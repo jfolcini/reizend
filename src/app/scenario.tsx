@@ -1,0 +1,606 @@
+/** Puzzle player: look at the table, decide, then hear why. */
+import './scenario.css';
+import type { ComponentChildren } from 'preact';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { pickCards, positionOf, type Scenario, type ScenarioOption } from '../content/scenario.ts';
+import {
+  type Card,
+  cardText,
+  contract,
+  GAME_NAME_DE,
+  type Game,
+  type GameState,
+  GRAND,
+  legalCards,
+  NULL,
+  type Suit,
+  sortHand,
+  viewOf,
+  whyIllegal,
+  whyNotDeclare,
+} from '../engine/index.ts';
+import { Say } from '../lessons/kit.tsx';
+import { level } from '../lessons/levels.ts';
+import { CardRef, Hand, SuitIcon } from '../ui/cards.tsx';
+import { Ask } from './ask.tsx';
+import { describePosition } from './describe.ts';
+import { levelSteps } from './learn-next.ts';
+import { markDone, markMissed, type Progress, progress, useProgress } from './progress.ts';
+import {
+  type Answer,
+  asksForGame,
+  framesAfter,
+  gameOf,
+  type Judged,
+  judge,
+  optionOrder,
+  sayLabel,
+  sortGame,
+} from './scenario-judge.ts';
+import { PuzzleTable } from './scenario-table.tsx';
+import { CONTENT, InnerHead, Missing, reveal, scenarioById } from './shell.tsx';
+import { Icon } from './shell-icons.tsx';
+import { LevelMat } from './shell-tally.tsx';
+import { text } from './shell-text.tsx';
+import type { Verdict } from './train-select.ts';
+
+export interface PuzzlePlayerProps {
+  s: Scenario;
+  /** The way on after the answer. */
+  next: { label: string; href: string } | { label: string; onClick: () => void };
+  onJudged?: (v: Verdict) => void;
+}
+
+const VERDICT: Record<Verdict, string> = {
+  best: 'That is the one.',
+  fine: 'Good enough, but there is better.',
+  bad: 'Not this one.',
+};
+
+const Cards = ({ cards }: { cards: readonly Card[] }) => (
+  <>
+    {cards.map((c, i) => (
+      <span key={c}>
+        {i > 0 && ' '}
+        <CardRef c={c} />
+      </span>
+    ))}
+  </>
+);
+
+/** An option in a few words: "♦A", "♣10 ♣Q away, Karo", "Say 20". */
+function PickText({ s, o, g }: { s: Scenario; o: ScenarioOption; g: GameState }) {
+  if (s.kind === 'play') return <Cards cards={pickCards(o.pick)} />;
+  if (s.kind === 'discard') {
+    const game = gameOf(o.pick);
+    return (
+      <>
+        <Cards cards={pickCards(o.pick)} /> away
+        {game !== null && (
+          <>
+            , play <i lang="de">{GAME_NAME_DE[game]}</i>
+          </>
+        )}
+      </>
+    );
+  }
+  if (s.kind === 'bid') {
+    const { en, de } = sayLabel(o.pick, g);
+    return (
+      <>
+        {en}
+        {de && (
+          <>
+            , <i lang="de">{de}</i>
+          </>
+        )}
+      </>
+    );
+  }
+  return <>{text(o.pick)}</>;
+}
+
+/** The same in plain text, as a fact for the question to Claude. */
+function plainPick(s: Scenario, o: ScenarioOption, g: GameState): string {
+  if (s.kind === 'play')
+    return pickCards(o.pick)
+      .map((c) => cardText(c))
+      .join(' ');
+  if (s.kind === 'discard') {
+    const game = gameOf(o.pick);
+    const cards = pickCards(o.pick).map((c) => cardText(c));
+    return `put ${cards.join(' ')} away${game === null ? '' : ` and play ${GAME_NAME_DE[game]}`}`;
+  }
+  return s.kind === 'bid' ? sayLabel(o.pick, g).en : o.pick;
+}
+
+export function PuzzlePlayer({ s, next, onJudged }: PuzzlePlayerProps) {
+  const g = useMemo(() => positionOf(s), [s]);
+  const frames = useMemo(() => {
+    try {
+      return framesAfter(s, g);
+    } catch {
+      return []; // the question stands without the rest of the deal
+    }
+  }, [s, g]);
+  const [picked, setPicked] = useState<Card[]>([]);
+  const [game, setGame] = useState<Game | null>(null);
+  const [said, setSaid] = useState<string | null>(null);
+  const [judged, setJudged] = useState<Judged | null>(null);
+  const [note, setNote] = useState('');
+  /** The first thought of a good player, for whoever does not know where to start. */
+  const [hint, setHint] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [past, setPast] = useState(false);
+  /** Step of the rest of the deal, or null while the question is on the table. */
+  const [step, setStep] = useState<number | null>(null);
+  const [thoughts, setThoughts] = useState(1);
+  /** The stroke this answer has earned. */
+  const [fresh, setFresh] = useState(false);
+  const judgedAt = useRef(0);
+  const table = useRef<HTMLDivElement>(null);
+  const choices = useRef<HTMLDivElement>(null);
+
+  const options = useMemo(() => optionOrder(s), [s]);
+  const byCard = s.kind === 'play' || s.kind === 'discard';
+  const wanted = s.kind === 'discard' ? 2 : 1;
+  const needsGame = asksForGame(s);
+  const legal = s.kind === 'play' ? legalCards(g.hands[0], g.trick, g.contract!.game) : g.hands[0];
+
+  const answer = (a: Answer): void => {
+    if (judged) return;
+    const j = judge(s, g, a);
+    const { done, missed } = progress();
+    judgedAt.current = Date.now();
+    setJudged(j);
+    setNote('');
+    setFresh(j.verdict !== 'bad' && (!done[s.id] || !!missed[s.id]));
+    if (j.verdict === 'bad') markMissed(s.id);
+    else markDone(s.id);
+    onJudged?.(j.verdict);
+  };
+  const confirm = (): void => {
+    if (s.kind === 'play') answer({ kind: 'play', card: picked[0]! });
+    else answer({ kind: 'discard', cards: [picked[0]!, picked[1]!], game });
+  };
+  const pick = (c: Card): void => {
+    if (!legal.includes(c)) {
+      setNote(whyIllegal(c, g.hands[0], g.trick, g.contract!.game) ?? '');
+      return;
+    }
+    setNote('');
+    if (s.kind === 'play' && picked[0] === c) confirm();
+    else if (picked.includes(c)) setPicked(picked.filter((x) => x !== c));
+    else setPicked([...picked, c].slice(-wanted));
+  };
+
+  // The question has done its work: bring the table to the top, so that the reasons appear right below it.
+  useEffect(() => {
+    if (judged) reveal((byCard ? table : choices).current);
+  }, [judged, byCard]);
+
+  /** "Next" takes the place of "Play": the second tap of a double tap must not skip the reasons. */
+  const tooSoon = (): boolean => Date.now() - judgedAt.current < 500;
+
+  /** What the learner did, in plain words. */
+  const chosen = (): string => {
+    if (s.kind === 'play') return cardText(picked[0]!);
+    if (s.kind === 'discard')
+      return `${picked.map((c) => cardText(c)).join(' ')} away${game === null ? '' : `, ${GAME_NAME_DE[game]}`}`;
+    return s.kind === 'bid' ? sayLabel(said ?? '', g).en : (said ?? '');
+  };
+
+  const frame = step === null ? null : frames[step]!;
+  const shown = frame?.state ?? g;
+  const show = (n: number | null): void => {
+    setStep(n);
+    setPast(false);
+    reveal(table.current);
+  };
+  const bestCards = judged && byCard ? pickCards(judged.best.pick) : [];
+  const ready = picked.length === wanted && (!needsGame || game !== null);
+  const prompt =
+    picked.length === 0
+      ? s.kind === 'play'
+        ? 'Tap the card you would play'
+        : `Tap two cards${needsGame && game === null ? ' and choose a game' : ''}`
+      : picked.length < wanted
+        ? 'One more card'
+        : 'Now choose the game';
+  /** What to do next, why a card is not allowed, or the hint. */
+  const help = (
+    <>
+      {(byCard || hint) && (
+        <p aria-live="polite" class={note || hint ? 'pz-note' : undefined}>
+          {note ? (
+            text(note)
+          ) : hint ? (
+            <>
+              <b>First thought:</b> {text(s.think[0]!)}
+            </>
+          ) : (
+            prompt
+          )}
+        </p>
+      )}
+      {!hint && s.think.length > 1 && (
+        <button type="button" class="pz-hint" onClick={() => setHint(true)}>
+          Hint
+        </button>
+      )}
+    </>
+  );
+
+  return (
+    <div class={`pz${judged ? ' is-judged' : ''}`}>
+      <div class="pz-ask">
+        <p>{text(s.situation)}</p>
+        <h2>{text(s.question)}</h2>
+      </div>
+
+      <div class="pz-left" ref={table}>
+        <PuzzleTable
+          g={shown}
+          trick={frame?.trick ?? null}
+          open={open}
+          past={past}
+          onPast={() => setPast(!past)}
+          hand={
+            frame ? (
+              shown.hands[0].length > 0 ? (
+                <Hand
+                  cards={sortHand(shown.hands[0], sortGame(shown))}
+                  size="var(--hand, 66px)"
+                  label="your hand"
+                />
+              ) : (
+                <p class="cap pz-empty">All cards are played.</p>
+              )
+            ) : (
+              <Hand
+                cards={sortHand(g.hands[0], sortGame(g))}
+                size="var(--hand, 66px)"
+                label="your hand"
+                onPick={byCard && !judged ? pick : undefined}
+                picked={picked}
+                win={bestCards}
+                dim={s.kind === 'play' && !judged ? g.hands[0].filter((c) => !legal.includes(c)) : []}
+              />
+            )
+          }
+          foot={
+            frame && (
+              <div class="pz-steps">
+                <p aria-live="polite">{text(frame.text)}</p>
+                <div class="a-row">
+                  <button type="button" class="btn" onClick={() => setStep(step! > 0 ? step! - 1 : null)}>
+                    Back
+                  </button>
+                  {step! < frames.length - 1 ? (
+                    <button type="button" class="btn primary" onClick={() => setStep(step! + 1)}>
+                      Next trick
+                    </button>
+                  ) : (
+                    <button type="button" class="btn primary" onClick={() => show(null)}>
+                      Back to the question
+                    </button>
+                  )}
+                  <span class="num">
+                    {step! + 1} of {frames.length}
+                  </span>
+                </div>
+              </div>
+            )
+          }
+        />
+      </div>
+
+      <div class="pz-right">
+        {!byCard && (
+          <div class="opts" ref={choices}>
+            {options.map((o) => {
+              const mark = !judged
+                ? ''
+                : o.verdict === 'best'
+                  ? ' right'
+                  : o.pick === said
+                    ? ` ${o.verdict === 'fine' ? 'okay' : 'wrong'}`
+                    : ' off';
+              return (
+                <button
+                  key={o.pick}
+                  type="button"
+                  class={`opt${mark}`}
+                  aria-disabled={judged ? 'true' : undefined}
+                  onClick={() => {
+                    if (judged) return;
+                    setSaid(o.pick);
+                    answer({ kind: 'say', pick: o.pick });
+                  }}
+                >
+                  {s.kind === 'bid' ? <BidText pick={o.pick} g={g} /> : <span>{text(o.pick)}</span>}
+                </button>
+              );
+            })}
+          </div>
+        )}
+        {!byCard && !judged && <div class="pz-prompt">{help}</div>}
+        {needsGame && !judged && (
+          <GamePicker
+            g={g}
+            value={game}
+            onPick={(x) => {
+              setNote('');
+              setGame(x);
+            }}
+            onRefuse={setNote}
+          />
+        )}
+
+        <div class="pz-verdict" aria-live="polite">
+          {judged && (
+            <>
+              {fresh && <Stroke s={s} />}
+              <h2 class={`is-${judged.verdict}`}>
+                {s.kind === 'discard' && judged.verdict === 'bad'
+                  ? 'Not like this.'
+                  : VERDICT[judged.verdict]}
+              </h2>
+              <p>{text(judged.why)}</p>
+              {judged.verdict !== 'best' && (
+                <p>
+                  <b>
+                    Better: <PickText s={s} o={judged.best} g={g} />
+                    {/[.?]$/.test(judged.best.pick) ? '' : '.'}
+                  </b>{' '}
+                  {text(judged.best.why)}
+                </p>
+              )}
+            </>
+          )}
+        </div>
+
+        {judged && (
+          <>
+            <Others s={s} g={g} judged={judged} />
+            <div class="think">
+              <h3>How a player gets there</h3>
+              <ol aria-live="polite">
+                {s.think.slice(0, thoughts).map((t) => (
+                  <li key={t}>{text(t)}</li>
+                ))}
+              </ol>
+              {thoughts < s.think.length && (
+                <button type="button" class="btn" onClick={() => setThoughts(thoughts + 1)}>
+                  Next thought
+                </button>
+              )}
+            </div>
+            <p class="keep pz-keep">{text(s.takeaway)}</p>
+            {s.say && <Say id={s.say} />}
+            <section class="pz-more">
+              <h3>Look behind the cards</h3>
+              <div class="a-row">
+                <button
+                  type="button"
+                  class="btn"
+                  aria-pressed={open}
+                  onClick={() => {
+                    setOpen(!open);
+                    if (!open) reveal(table.current);
+                  }}
+                >
+                  {open ? 'Hide their cards' : 'Show all cards'}
+                </button>
+                {frames.length > 0 && step === null && (
+                  <button type="button" class="btn" onClick={() => show(0)}>
+                    Watch the rest
+                  </button>
+                )}
+                <a class="btn" href={`#play-${s.id}`}>
+                  Play it out
+                </a>
+              </div>
+            </section>
+            <Ask
+              key={s.id}
+              facts={() =>
+                [
+                  describePosition(viewOf(g, 0)),
+                  `The question of the puzzle: ${s.question}`,
+                  `The learner chose: ${chosen()} (${judged.verdict === 'best' ? 'right' : judged.verdict === 'fine' ? 'playable' : 'wrong'}).`,
+                  `Best choice: ${plainPick(s, judged.best, g)}. Why: ${judged.best.why}`,
+                  `Takeaway: ${s.takeaway}`,
+                ].join('\n')
+              }
+            />
+          </>
+        )}
+      </div>
+
+      {judged ? (
+        <div class="pz-bar">
+          {'href' in next ? (
+            <a
+              class="btn primary"
+              href={next.href}
+              onClick={(e) => {
+                if (tooSoon()) e.preventDefault();
+              }}
+            >
+              {next.label}
+            </a>
+          ) : (
+            <button
+              type="button"
+              class="btn primary"
+              onClick={() => {
+                if (!tooSoon()) next.onClick();
+              }}
+            >
+              {next.label}
+            </button>
+          )}
+        </div>
+      ) : (
+        byCard && (
+          <div class="pz-bar">
+            {(!ready || note) && <div class="pz-prompt">{help}</div>}
+            {ready && (
+              <button type="button" class="btn primary" onClick={confirm}>
+                <span>
+                  {s.kind === 'play' ? 'Play ' : 'Put '}
+                  <Cards cards={picked} />
+                  {s.kind === 'discard' && ' away'}
+                  {game !== null && (
+                    <>
+                      , play <span lang="de">{GAME_NAME_DE[game]}</span>
+                    </>
+                  )}
+                </span>
+              </button>
+            )}
+          </div>
+        )
+      )}
+    </div>
+  );
+}
+
+const BidText = ({ pick, g }: { pick: string; g: GameState }): ComponentChildren => {
+  const { en, de } = sayLabel(pick, g);
+  return (
+    <>
+      <b>{en}</b>
+      {de && (
+        <span class="opt-de" lang="de">
+          {de}
+        </span>
+      )}
+    </>
+  );
+};
+
+/** The six games to choose from after picking up the skat. */
+const GAME_CHOICES = [0, 1, 2, 3, GRAND, NULL] as const;
+
+function GamePicker({
+  g,
+  value,
+  onPick,
+  onRefuse,
+}: {
+  g: GameState;
+  value: Game | null;
+  onPick: (x: Game) => void;
+  /** Called with the reason when a game is not possible. */
+  onRefuse: (why: string) => void;
+}) {
+  const two = g.hands[0].slice(0, 2);
+  return (
+    <fieldset class="seg pz-games">
+      <legend>And what do you play?</legend>
+      {GAME_CHOICES.map((x) => {
+        // Null has a fixed value; if the bid was higher, it is not on offer.
+        const no = whyNotDeclare(g, contract(x), two);
+        return (
+          <button
+            key={x}
+            type="button"
+            aria-pressed={value === x}
+            aria-disabled={no ? 'true' : undefined}
+            onClick={() => (no ? onRefuse(no) : onPick(x))}
+          >
+            {x < 4 && <SuitIcon suit={x as Suit} />}
+            <span lang="de">{GAME_NAME_DE[x]}</span>
+          </button>
+        );
+      })}
+    </fieldset>
+  );
+}
+
+/** The mat of the level, with one stroke more than before. */
+function Stroke({ s }: { s: Scenario }) {
+  const steps = levelSteps(s.level, useProgress(), CONTENT);
+  const done = steps.filter((x) => x.state === 'done').length;
+  return (
+    <LevelMat
+      id={s.level}
+      steps={steps}
+      fresh={s.id}
+      label={`One more stroke on the mat: ${done} of ${steps.length} in level ${level(s.level).n}.`}
+    />
+  );
+}
+
+/** What speaks against the choices the learner did not make. */
+function Others({ s, g, judged }: { s: Scenario; g: GameState; judged: Judged }) {
+  const rest = s.options.filter((o) => o !== judged.option && o !== judged.best);
+  if (!rest.length) return null;
+  return (
+    <details class="pz-others">
+      <summary>
+        What about the others?
+        <Icon name="next" />
+      </summary>
+      <dl>
+        {rest.map((o) => (
+          <div key={o.pick}>
+            <dt>
+              <PickText s={s} o={o} g={g} />
+              {o.verdict !== 'bad' && (
+                <span class="pz-tag">{o.verdict === 'best' ? 'as good' : 'playable'}</span>
+              )}
+            </dt>
+            <dd>{text(o.why)}</dd>
+          </div>
+        ))}
+      </dl>
+    </details>
+  );
+}
+
+/** The next puzzle of the same level that is not solved yet, looking forward first. */
+export function nextPuzzle(id: string, p: Progress, all = CONTENT.scenarios): string | null {
+  const me = all.find((x) => x.id === id);
+  const list = all.filter((x) => x.level === me?.level);
+  const here = list.findIndex((x) => x.id === id);
+  const order = [...list.slice(here + 1), ...list.slice(0, Math.max(0, here))];
+  return order.find((x) => !p.done[x.id] || p.missed[x.id])?.id ?? null;
+}
+
+export function PuzzleScreen({ id }: { id: string }) {
+  const p = useProgress();
+  const s = scenarioById(id);
+  if (!s) return <Missing what="puzzle" />;
+  const l = level(s.level);
+  const list = CONTENT.scenarios.filter((x) => x.level === s.level);
+  const to = nextPuzzle(id, p);
+  return (
+    <div class={`ipage lv-${s.level}`}>
+      <InnerHead back={`#train-${s.level}`} backLabel={`Back to level ${l.n}`} title={s.title}>
+        {list.findIndex((x) => x.id === id) + 1} of {list.length}
+      </InnerHead>
+      <PuzzlePlayer
+        key={id}
+        s={s}
+        next={
+          to
+            ? { label: 'Next puzzle', href: `#puzzle-${to}` }
+            : { label: `Back to level ${l.n}`, href: `#train-${s.level}` }
+        }
+      />
+    </div>
+  );
+}
+
+export const VerdictIcon = ({ v }: { v: Verdict }) => (
+  <span
+    class={`mx-mark is-${v}`}
+    role="img"
+    aria-label={{ best: 'right', fine: 'playable', bad: 'missed' }[v]}
+  >
+    <Icon name={v === 'bad' ? 'close' : 'done'} />
+  </span>
+);

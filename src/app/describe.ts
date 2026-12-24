@@ -85,18 +85,18 @@ export function describePosition(
   return lines.join('\n');
 }
 
-export const describeBidding = (v: View, advice: BidAdvice): string =>
+export const describeBidding = (v: View, advice: BidAdvice, names?: readonly string[]): string =>
   [
-    describePosition(v),
+    describePosition(v, null, names),
     `Estimate: highest sensible bid ${advice.limit || 'none, pass'}. Outlook: ${advice.games
       .slice(0, 4)
       .map((g) => `${GAME_NAME[g.game]} ${pct(g.win)} (worth ${g.value})`)
       .join(', ')}.`,
   ].join('\n');
 
-export const describeDeclaring = (v: View, advice: DeclareAdvice): string =>
+export const describeDeclaring = (v: View, advice: DeclareAdvice, names?: readonly string[]): string =>
   [
-    describePosition(v),
+    describePosition(v, null, names),
     `Best declarations: ${advice.options
       .slice(0, 4)
       .map(

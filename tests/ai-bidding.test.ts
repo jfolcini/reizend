@@ -1,0 +1,158 @@
+import { describe, expect, it } from 'vitest';
+import { adviseBid, adviseDeclare, adviseSkat, expected } from '../src/ai/bidding.ts';
+import {
+  apply,
+  BIDS,
+  type Card,
+  cardsCode,
+  contract,
+  DECK,
+  type Game,
+  type GameState,
+  GRAND,
+  gameValue,
+  isTrump,
+  NULL,
+  newGame,
+  parseCards,
+  rng,
+  type Seat,
+  shuffled,
+  toAct,
+  viewOf,
+} from '../src/engine/index.ts';
+
+const H = parseCards;
+/** Seat 1 is forehand (seat 0 deals), seat 2 middlehand. */
+function dealt(hand: string, seat: Seat, skat = ''): GameState {
+  const mine = H(hand);
+  const down = H(skat);
+  const rest = shuffled(
+    DECK.filter((c) => !mine.includes(c) && !down.includes(c)),
+    rng(1),
+  );
+  const hands: [Card[], Card[], Card[]] = [[], [], []];
+  hands[seat] = mine;
+  for (const s of [0, 1, 2] as Seat[]) if (s !== seat) hands[s] = rest.splice(0, 10);
+  return newGame(0, 0, { hands, skat: [...down, ...rest].slice(0, 2) as [Card, Card] });
+}
+const bid = (hand: string, seat: Seat = 2) => adviseBid(viewOf(dealt(hand, seat), seat));
+
+/** The auction is over, this seat has won it at `value`. */
+function won(hand: string, seat: Seat, value: number, skat: string): GameState {
+  let g = dealt(hand, seat, skat);
+  while (g.phase === 'bidding') {
+    const s = toAct(g)!;
+    const listening = g.bidding.turn === g.bidding.listener && g.bidding.stage !== 'fore-alone';
+    g = apply(g, s !== seat ? { type: 'pass' } : listening ? { type: 'hold' } : { type: 'bid', value });
+  }
+  return g;
+}
+const NO_SOLVER = { finalists: 6, layouts: 0, budget: 0 };
+const declare = (g: GameState, settings = NO_SOLVER) =>
+  adviseDeclare(viewOf(g, g.declarer!), settings).options;
+
+describe('bidding', () => {
+  it('says nothing with nothing', () => {
+    expect(bid('D7 D8 S9 SK HQ H10 C9 CQ DJ CK').limit).toBe(0);
+  });
+
+  it('goes to the value of a safe hand, in a number that can be said', () => {
+    const { limit, games } = bid('CJ SJ HA H10 HK H9 H7 CA C8 S7');
+    expect(limit).toBeGreaterThanOrEqual(30); // hearts with 2, game 3
+    expect(BIDS).toContain(limit);
+    expect(games).toHaveLength(6);
+    expect(new Set(games.map((g) => g.game)).size).toBe(6);
+    for (const g of games) {
+      expect(g.win).toBeGreaterThanOrEqual(0);
+      expect(g.win).toBeLessThanOrEqual(1);
+      expect(g.limit).toBeLessThanOrEqual(limit);
+    }
+  });
+
+  it('knows the fixed values of Null', () => {
+    const { limit, games } = bid('C7 C8 C9 S7 S8 H7 H9 D7 D8 DQ');
+    expect(games[0]!.game).toBe(NULL);
+    expect([23, 46]).toContain(limit);
+  });
+
+  it('is careful with a bid "without": a jack in the skat can ruin it', () => {
+    // Without 3 the hearts are worth 40, but any black jack in the skat takes that away.
+    const { games } = bid('DJ HA H10 HK HQ H9 H8 CA C10 D7');
+    const hearts = games.find((g) => g.game === 1)!;
+    expect(hearts.value).toBe(40);
+    expect(hearts.win).toBeGreaterThan(0.7);
+    expect(hearts.limit).toBeLessThanOrEqual(40);
+  });
+
+  it('thinks less of its hand when others bid too', () => {
+    const quiet = dealt('CJ HJ HA HK H9 H7 CA C8 S9 D7', 1);
+    const loud = apply(quiet, { type: 'bid', value: 18 });
+    const win = (g: GameState): number => adviseBid(viewOf(g, 1)).games.find((x) => x.game === 1)!.win;
+    expect(win(loud)).toBeLessThan(win(quiet));
+  });
+
+  it('is quick: all 231 skats in a fraction of a second', () => {
+    bid('CJ SJ HA H10 HK H9 H7 CA C8 S7');
+    const t = process.cpuUsage();
+    for (let i = 0; i < 5; i++) bid('CJ HJ CA C10 CK C9 HA H8 S9 D7');
+    const { user, system } = process.cpuUsage(t);
+    expect((user + system) / 5000).toBeLessThan(150);
+  });
+});
+
+describe('skat and discard', () => {
+  it('looks at the skat unless the hand is strong enough without it', () => {
+    const weak = won('CJ HJ HA HK H9 H7 CA C8 S9 D7', 2, 18, 'S7 D8');
+    expect(adviseSkat(viewOf(weak, 2)).pickup).toBe(true);
+    const strong = won('CJ SJ HJ DJ HA H10 HK HQ H9 CA', 2, 18, 'S7 D8');
+    const advice = adviseSkat(viewOf(strong, 2));
+    expect(advice.hand!.win).toBeGreaterThan(0.95);
+    expect(advice.hand!.contract.hand).toBe(true);
+    expect(advice.pickup).toBe(false);
+  });
+
+  it('puts bare points and short suits away, never a trump', () => {
+    const g = apply(won('CJ SJ HA HK H9 H8 H7 CA C8 S10', 2, 18, 'D10 D7'), { type: 'pickup' });
+    const hearts = declare(g).find((o) => o.contract.game === 1)!;
+    expect(hearts.discard!.some((c) => isTrump(c, 1))).toBe(false);
+    expect(cardsCode(hearts.discard!)).toMatch(/10/);
+  });
+
+  it('offers only declarations that the rules allow, best first, with honest values', () => {
+    for (let seed = 0; seed < 6; seed++) {
+      const d = shuffled(DECK, rng(seed));
+      let g = newGame(seed, 0, {
+        hands: [d.slice(0, 10), d.slice(10, 20), d.slice(20, 30)],
+        skat: [d[30]!, d[31]!],
+      });
+      while (g.phase === 'bidding')
+        g = apply(g, toAct(g) === 2 ? { type: 'bid', value: 27 } : { type: 'pass' });
+      g = apply(g, { type: 'pickup' });
+      const options = declare(g);
+      expect(options.length).toBeGreaterThan(3);
+      options.forEach((o, i) => {
+        expect(() => apply(g, { type: 'declare', contract: o.contract, discard: o.discard! })).not.toThrow();
+        if (o.contract.game !== NULL) expect(o.value).toBe(gameValue(g.hands[2], o.contract).value);
+        if (o.value >= 27) expect(o.expected).toBeCloseTo(expected(o.value, o.win), 6);
+        if (i > 0) expect(options[i - 1]!.expected).toBeGreaterThanOrEqual(o.expected);
+      });
+    }
+  });
+
+  it('checks the favourites with the solver', () => {
+    const g = apply(won('CJ SJ CA C10 HA H10 DA D10 S9 S8', 2, 48, 'D7 C7'), { type: 'pickup' });
+    const best = declare(g, { finalists: 4, layouts: 12, budget: 1e9 })[0]!;
+    expect(best.contract.game).toBe(GRAND);
+    expect(best.win).toBeGreaterThan(0.85);
+  });
+
+  it('makes the best of an overbid hand', () => {
+    // Bid 60 on a hand worth 24 at most: every option has to admit that it is nearly lost.
+    const g = apply(won('CJ HJ CA CK C9 C8 HA H8 S9 D7', 2, 60, 'S7 D8'), { type: 'pickup' });
+    for (const o of declare(g)) {
+      expect(o.contract).toEqual(contract(o.contract.game as Game, { ouvert: o.contract.ouvert }));
+      if (o.value < 60) expect(o.expected).toBeLessThan(0);
+    }
+  });
+});

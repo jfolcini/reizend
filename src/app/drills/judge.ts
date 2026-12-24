@@ -1,0 +1,167 @@
+/**
+ * The computer player as a judge. One instance serves all exercises. If it fails, the rule-of-thumb player
+ * answers instead, so a question never hangs.
+ */
+import { estimateWinAfterDiscard } from '../../ai/handEval.ts';
+import { createAi } from '../../ai/index.ts';
+import { SimpleAi } from '../../ai/simple.ts';
+import type { Ai, BidAdvice, DeclareAdvice, GameEstimate, PlayAdvice } from '../../ai/types.ts';
+import { explainPlay, type MoveReview, reviewDeclare, reviewPlay, type Verdict } from '../../coach/index.ts';
+import {
+  type Card,
+  cardText,
+  contract,
+  type Game,
+  gameValue,
+  isFull,
+  nextSeat,
+  sumPoints,
+  type View,
+} from '../../engine/index.ts';
+import type { Outcome } from './climb.ts';
+import { list } from './gen/common.ts';
+
+let shared: Ai | null = null;
+const plain = new SimpleAi();
+
+async function ask<T>(f: (ai: Ai) => Promise<T>): Promise<T> {
+  try {
+    shared ??= createAi();
+    return await f(shared);
+  } catch {
+    return f(plain);
+  }
+}
+
+export const playAdvice = (v: View): Promise<PlayAdvice> => ask((ai) => ai.play(v, 'master'));
+export const bidAdvice = (v: View): Promise<BidAdvice> => ask((ai) => ai.bid(v, 'master'));
+
+const OUTCOME: Record<Verdict, Outcome> = {
+  best: 'right',
+  good: 'right',
+  slip: 'close',
+  mistake: 'wrong',
+  blunder: 'wrong',
+};
+export const outcomeOf = (v: Verdict): Outcome => OUTCOME[v];
+
+/** Little verdicts the coach likes to begin with. In an exercise the verdict is already on the screen. */
+const OPENERS =
+  /^(Exactly( that)?|That is the card|Right|Yes|Good( enough)?|Fine|Nothing wrong with that|Not quite|Almost|There was a better card|Not the moment for that|No, think again|That one was expensive|That hurts)\. (?=\S)/;
+/** The better choice, which the verdict names as well. */
+const BETTER = /(Better was \S+\.|Better: put [^.]+ away\.|(?<=\. )\S+ was better\.) ?/;
+const reason = (r: MoveReview): string => {
+  const text = r.text.replace(OPENERS, '');
+  return text.replace(BETTER, '').trim() || text;
+};
+
+export interface CardOpinion {
+  outcome: Outcome;
+  text: string;
+  best: Card;
+  /** First-person steps that lead to the best card. */
+  thinking: string[];
+  saying: string | null;
+}
+
+/** With fewer layouts than this the chances are too rough to be shown, or to call a close decision a mistake. */
+const ENOUGH = 20;
+/** What the coach says about wins in 100. */
+const COUNTED = / ?(Your chances drop from \d+ in 100 to (\d+|nothing)|That costs about \d+ wins in 100)\./g;
+
+/** The coach on a card, backed by the numbers of the computer player. */
+export function opinionOn(v: View, chosen: Card, advice: PlayAdvice): CardOpinion {
+  const review = reviewPlay(v, chosen, advice);
+  const note = explainPlay(v, advice);
+  const rough = advice.samples > 0 && advice.samples < ENOUGH;
+  const outcome = outcomeOf(review.verdict);
+  return {
+    outcome: outcome === 'wrong' && rough && review.lost < 0.2 ? 'close' : outcome,
+    text: rough ? reason(review).replace(COUNTED, '') : reason(review),
+    // Of several equally good cards the coach picks the one a rule speaks for.
+    best: review.better ?? advice.options[0]!.card,
+    thinking: note.thinking,
+    saying: review.saying ?? note.saying ?? null,
+  };
+}
+
+/**
+ * What every legal card costs against the best one, in wins out of 100: "best", "−12". Empty if nothing hangs on the
+ * choice, or if too little was counted. All cards were tried in the same deals, so the difference between two of them
+ * is far more reliable than the chance to win itself.
+ */
+export function costTags(advice: PlayAdvice, best: Card): Map<Card, string> {
+  if (advice.samples < ENOUGH || stakes(advice) < 0.015) return new Map();
+  const top = advice.options.find((o) => o.card === best)!.win;
+  return new Map(
+    advice.options.map((o) => {
+      const cost = Math.max(0, Math.round(100 * (top - o.win)));
+      return [o.card, o.card === best ? 'best' : cost ? `−${cost}` : '0'];
+    }),
+  );
+}
+
+/** How much hangs on the choice: best against worst card, as win chance. */
+export function stakes(advice: PlayAdvice): number {
+  const wins = advice.options.map((o) => o.win);
+  return Math.max(...wins) - Math.min(...wins);
+}
+
+export type Pair = [Card, Card];
+
+/** Every way to put two of twelve cards away, by the quick estimate. */
+export function quickDiscards(v: View, game: Game): GameEstimate[] {
+  const c = contract(game);
+  const value = gameValue(v.hand, c).value;
+  const forehand = v.seat === nextSeat(v.dealer);
+  const out: GameEstimate[] = [];
+  v.hand.forEach((a, i) => {
+    for (const b of v.hand.slice(i + 1)) {
+      const discard: Pair = [a, b];
+      const ten = v.hand.filter((x) => x !== a && x !== b);
+      const win = estimateWinAfterDiscard(ten, discard, game, forehand);
+      out.push({ contract: c, discard, value, win, expected: value * (3 * win - 2) });
+    }
+  });
+  return out.sort((x, y) => y.win - x.win);
+}
+
+/** Best discards for a given game, best first: what the computer player has examined, or the quick estimate. */
+export async function discardAdvice(v: View, game: Game): Promise<DeclareAdvice> {
+  const { options } = await ask((ai) => ai.declare(v, 'master'));
+  const mine = options.filter((o) => o.contract.game === game && !o.contract.ouvert && o.discard);
+  return { options: mine.length ? mine : quickDiscards(v, game).slice(0, 12) };
+}
+
+export function opinionOnDiscard(
+  v: View,
+  game: Game,
+  discard: Pair,
+  advice: DeclareAdvice,
+): { outcome: Outcome; text: string; best: Pair } {
+  const chosen = { contract: contract(game), discard };
+  const review = reviewDeclare(v, chosen, advice);
+  const outcome = outcomeOf(review.verdict);
+  const top = advice.options[0]!;
+  const best = top.discard!;
+  let text = reason(review);
+  if (outcome !== 'right' && !review.broke?.length) {
+    // Nothing was wrong with the choice as such: say what the other pair has over it, not what both have.
+    const mine = reviewDeclare(v, chosen, { options: [{ ...top, discard }] }).reasons.map((r) => r.text);
+    const gaveFull = discard.some((c) => isFull(c) && !best.includes(c));
+    const news = review.reasons.find(
+      (r) => r.id !== 'points-in-the-skat' && (r.id !== 'keep-aces' || gaveFull) && !mine.includes(r.text),
+    );
+    const cost = text.match(/ That costs about \d+ wins in 100\.$/)?.[0] ?? '';
+    text = `${news?.text ?? pointsAway(discard, best)}${cost}`;
+  }
+  return { outcome, best, text };
+}
+
+/** Two pairs that do the same job differ in the points they bring home. */
+function pointsAway(mine: Pair, best: Pair): string {
+  const [x, y] = [sumPoints(best), sumPoints(mine)];
+  return x > y
+    ? `${list(best.map((c) => cardText(c)))} bring ${x} points into the skat, your pair only ${y}.`
+    : 'Your pair does the same job. The other one just wins a little more often.';
+}

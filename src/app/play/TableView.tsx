@@ -1,0 +1,461 @@
+/** The screen: before the deal, the running game, or the result, and whatever panel is open. */
+import type { ComponentChildren, Ref } from 'preact';
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { saying } from '../../content/sayings.ts';
+import { type Action, type Card, type Seat, viewOf } from '../../engine/index.ts';
+import { GermanLetters } from '../../ui/cards.tsx';
+import { rich } from '../../ui/rich.tsx';
+import { speakGerman } from '../../ui/speak.tsx';
+import { useProgress } from '../progress.ts';
+import { AuctionButtons, auctionText, BigButton } from './Auction.tsx';
+import {
+  Contract,
+  Corners,
+  isBad,
+  Ladder,
+  legalNow,
+  Middle,
+  MyHand,
+  moodOf,
+  OpenHand,
+  Plate,
+  Slip,
+  SpeechBubble,
+  Strip,
+  useRefusal,
+} from './Board.tsx';
+import { CoachBody, TakeOver, useReveal } from './Coach.tsx';
+import { DeclareButton, DeclareMiddle, SkatBacks, useDeclaration } from './Declare.tsx';
+import { Icon } from './icons.tsx';
+import { Panel } from './Panel.tsx';
+import {
+  LastTrickBody,
+  MenuBody,
+  PlayerBody,
+  SayingBody,
+  ScoreSheet,
+  StripHelp,
+  YouBody,
+} from './Panels.tsx';
+import { nameOf, PEOPLE, type Regular } from './people.ts';
+import { Quiz } from './Quiz.tsx';
+import { MoveDetail, Result } from './Result.tsx';
+import { Setup } from './Setup.tsx';
+import { actionCode, type Bubble, goalOf } from './state.ts';
+import { ai } from './store.ts';
+import type { Table } from './table.ts';
+
+type Open =
+  | { what: 'coach' | 'menu' | 'sheet' | 'last' | 'strip' | 'you' }
+  | { what: 'why'; move: number }
+  | { what: 'player'; seat: Regular }
+  | { what: 'saying'; id: string; seat: Seat }
+  | null;
+
+/** Reads new calls and sayings aloud, if the learner wants that. */
+function useVoice(table: Table): void {
+  const said = useRef(0);
+  const { bubbles, prefs } = table.state;
+  useEffect(() => {
+    for (const b of bubbles) {
+      if (!b || b.n <= said.current) continue;
+      said.current = b.n;
+      if (!prefs.voice || b.seat === 0) continue;
+      const text = [b.call?.de, b.say && saying(b.say).de].filter(Boolean).join('. ');
+      if (text) void speakGerman(text);
+    }
+  }, [bubbles, prefs.voice]);
+}
+
+/** Everything on and around one table. Has to be drawn again whenever the table changes. */
+export function TableView({ table, onLeave }: { table: Table; onLeave?: (() => void) | undefined }) {
+  const { settings } = useProgress();
+  const s = table.state;
+  const g = s.game;
+  const [open, setOpen] = useState<Open>(null);
+  const key = s.deal ? `${s.deal.base.seed}/${s.deal.log.map(actionCode).join(' ')}` : '';
+  const [revealed, reveal] = useReveal(key);
+  const d = useDeclaration(g);
+  const [refused, refuse] = useRefusal(g);
+  const lastTap = useRef(0);
+  const close = (): void => setOpen(null);
+  useVoice(table);
+
+  // A long silence on your side gets a comment now and then.
+  const myTurn = table.myTurn;
+  useEffect(() => {
+    if (!myTurn || open || !settings.chatter) return;
+    const t = setTimeout(() => table.nudge(), 45_000);
+    return () => clearTimeout(t);
+  }, [myTurn, key, open, settings.chatter, table]);
+
+  // Whatever was open belongs to a position that is gone.
+  useEffect(() => {
+    if (open?.what === 'coach' || open?.what === 'last' || open?.what === 'why') setOpen(null);
+  }, [key]);
+
+  const act = (a: Action): void => {
+    setOpen(null);
+    table.act(a);
+  };
+
+  // Whoever plays with the keyboard finds the focus on something useful when the turn comes round.
+  const frame = useRef<HTMLElement>(null);
+  const byKey = useRef(false);
+  useEffect(() => {
+    if (!myTurn || open || !byKey.current) return;
+    if (document.activeElement && document.activeElement !== document.body) return;
+    frame.current
+      ?.querySelector<HTMLElement>('.pl-row button:not([aria-disabled="true"]), .pl-big.yes')
+      ?.focus({ preventScroll: true });
+  }, [myTurn, key, open]);
+  const input = {
+    frame,
+    onKeyDown: () => {
+      byKey.current = true;
+    },
+    onPointerDown: () => {
+      byKey.current = false;
+    },
+  };
+
+  if (s.shuffling)
+    return (
+      <Frame>
+        <div class="pl-shuffle" aria-live="polite">
+          <SkatBacks
+            note={
+              <>
+                <b lang="de">Mischen</b> shuffling
+              </>
+            }
+          />
+        </div>
+      </Frame>
+    );
+
+  if (!g || !s.deal)
+    return (
+      <Frame>
+        <Setup table={table} settings={settings}>
+          {s.sheet.length > 0 && (
+            <button type="button" class="btn" onClick={() => setOpen({ what: 'sheet' })}>
+              Score sheet
+            </button>
+          )}
+        </Setup>
+        {open?.what === 'sheet' && (
+          <Panel title="Score sheet" onClose={close}>
+            <ScoreSheet rows={s.sheet} onClear={() => table.clearSheet()} />
+          </Panel>
+        )}
+      </Frame>
+    );
+
+  if (table.over)
+    return (
+      <Frame german={settings.germanLetters}>
+        <Result table={table} ai={ai} onSheet={() => setOpen({ what: 'sheet' })} onLeave={onLeave} />
+        {open?.what === 'sheet' && (
+          <Panel title="Score sheet" onClose={close}>
+            <ScoreSheet rows={s.sheet} onClear={() => table.clearSheet()} />
+          </Panel>
+        )}
+        <p class="vh" aria-live="polite">
+          {s.event}
+        </p>
+      </Frame>
+    );
+
+  const v = viewOf(g, 0);
+  const mineNow = myTurn && !s.quiz;
+  const legal = mineNow ? legalNow(g) : null;
+  const aid = settings.tracker ? (s.prefs.test ? 'test' : 'shown') : 'hidden';
+  const covered = aid === 'test' && !(s.quiz && s.quiz.picked !== null);
+  const declaring = mineNow && (g.phase === 'declare' || (g.phase === 'skat' && d.hand));
+  const last = s.deal.moves.at(-1) ?? null;
+  const review = last?.review ?? null;
+  // A comment belongs to the phase it was made in: nobody wants to hear about the bidding in the first trick.
+  const fresh =
+    g.phase === 'play'
+      ? last?.action.type === 'play' || last?.action.type === 'declare'
+      : g.phase === 'bidding';
+  const speaks =
+    !!review && fresh && (settings.coach === 'always' || (settings.coach === 'mistakes' && isBad(review)));
+
+  // A saying needs the whole width, so the other regular's word steps aside; naming a game needs the whole middle.
+  const wide = s.bubbles.find((b) => b?.say && b.seat !== 0);
+  const bubbles = s.bubbles.filter(
+    (b): b is Bubble =>
+      b !== null &&
+      !declaring &&
+      (!wide || b === wide || b.seat === 0) &&
+      // Your own word is only worth showing while the auction runs.
+      (b.seat !== 0 || g.phase === 'bidding'),
+  );
+
+  const pick = (c: Card): void => {
+    // The second tap of a double tap must not play another card.
+    const now = Date.now();
+    if (now - lastTap.current < 280) return;
+    lastTap.current = now;
+    if (declaring) d.toggle(c);
+    else if (g.phase !== 'play') return;
+    else if (!mineNow) table.hurry();
+    else if (legal && !legal.includes(c)) refuse(c);
+    else act({ type: 'play', card: c });
+  };
+
+  const prompt = refused
+    ? rich(refused)
+    : g.phase === 'bidding'
+      ? rich(auctionText(g))
+      : g.phase === 'skat'
+        ? g.declarer === 0
+          ? `The game is yours at ${g.bid}. Take the two cards, or play from the hand?`
+          : `${nameOf(g.declarer!)} gets the game at ${g.bid}.`
+        : g.phase === 'declare'
+          ? g.declarer === 0
+            ? null
+            : `${nameOf(g.declarer!)} is putting two cards away.`
+          : null;
+
+  const slip =
+    speaks && last && !refused ? (
+      <Slip review={review} onWhy={() => setOpen({ what: 'why', move: last.id })} />
+    ) : (
+      <Slip text={prompt} />
+    );
+
+  const why = open?.what === 'why' ? s.deal.moves.find((m) => m.id === open.move) : undefined;
+
+  return (
+    <Frame german={settings.germanLetters} input={input}>
+      <div class={`pl-board ph-${declaring ? 'declare' : g.phase}`}>
+        <div class="pl-top">
+          <Plate
+            s={s}
+            seat={1}
+            mood={moodOf(s, 1)}
+            voids={aid === 'shown' || (aid === 'test' && !covered)}
+            onOpen={() => setOpen({ what: 'player', seat: 1 })}
+          />
+          <Contract g={g} />
+          <Plate
+            s={s}
+            seat={2}
+            mood={moodOf(s, 2)}
+            voids={aid === 'shown' || (aid === 'test' && !covered)}
+            onOpen={() => setOpen({ what: 'player', seat: 2 })}
+          />
+        </div>
+
+        {/* biome-ignore lint/a11y/noStaticElementInteractions: only a shortcut, nothing depends on it */}
+        {/* biome-ignore lint/a11y/useKeyWithClickEvents: hurrying is a convenience for fingers */}
+        <div class="pl-mid" onClick={() => table.hurry()}>
+          {bubbles.map((b) => (
+            <SpeechBubble
+              key={b.n}
+              b={b}
+              brief={g.phase === 'play'}
+              onRead={() => table.hush(b.n)}
+              onOpen={(id) => setOpen({ what: 'saying', id, seat: b.seat })}
+            />
+          ))}
+          {declaring ? (
+            <DeclareMiddle g={g} d={d} T={rich} />
+          ) : g.phase === 'play' || g.phase === 'done' ? (
+            <>
+              <OpenHand g={g} />
+              <Middle s={s} myTurn={mineNow} />
+            </>
+          ) : (
+            <div class="pl-wait0">
+              <SkatBacks />
+              {g.phase === 'bidding' && <Ladder value={g.bidding.value} />}
+            </div>
+          )}
+          {(g.phase === 'play' || g.phase === 'done') && (
+            <Corners s={s} points={aid === 'shown'} onOpen={() => setOpen({ what: 'you' })} />
+          )}
+          {s.quiz && <Quiz table={table} />}
+        </div>
+
+        {(g.phase === 'play' || g.phase === 'done') && aid !== 'hidden' && (
+          <Strip v={v} goal={goalOf(g)} covered={covered} onOpen={() => setOpen({ what: 'strip' })} />
+        )}
+        {!declaring && slip}
+
+        {g.phase === 'bidding' && <AuctionButtons g={g} onAct={act} />}
+        {mineNow && g.phase === 'skat' && !d.hand && (
+          <div class="pl-bigs">
+            <BigButton de="Hand" en="play without it" onClick={() => d.set({ hand: true })} />
+            <BigButton de="Aufnehmen" en="pick up the skat" yes onClick={() => act({ type: 'pickup' })} />
+          </div>
+        )}
+        {declaring && (
+          <div class="pl-bigs">
+            {d.hand && (
+              <BigButton
+                de="Zurück"
+                en="back"
+                onClick={() => d.set({ hand: false, game: null, ouvert: false })}
+              />
+            )}
+            <DeclareButton d={d} onGo={act} />
+          </div>
+        )}
+
+        <div class="pl-bar">
+          <button
+            type="button"
+            class="pl-act icon"
+            aria-label="Menu"
+            onClick={() => setOpen({ what: 'menu' })}
+          >
+            <Icon name="menu" />
+          </button>
+          <button
+            type="button"
+            class={`pl-act${speaks && isBad(review) ? ' offer' : ''}`}
+            disabled={!table.canTakeBack}
+            onClick={() => table.takeBack()}
+          >
+            <Icon name="back" />
+            Take back
+          </button>
+          {g.phase === 'play' && (
+            <button
+              type="button"
+              class="pl-act last"
+              disabled={g.tricks.length === 0}
+              aria-label="Last trick"
+              onClick={() => setOpen({ what: 'last' })}
+            >
+              <Icon name="trick" />
+              <span>Last trick</span>
+            </button>
+          )}
+          <button
+            type="button"
+            class="pl-act coach"
+            disabled={!mineNow}
+            onClick={() => setOpen({ what: 'coach' })}
+          >
+            Coach
+          </button>
+        </div>
+
+        <MyHand
+          g={g}
+          label="Your cards"
+          {...(declaring && d.game !== null ? { game: d.game } : {})}
+          onPick={pick}
+          legal={legal}
+          dealing={s.deal.log.length === 0 && s.deal.base.phase === 'bidding'}
+          without={declaring ? d.put : []}
+          fresh={g.phase === 'declare' && g.declarer === 0 ? g.dealt.skat : []}
+        />
+      </div>
+
+      <p class="vh" aria-live="polite">
+        {s.event}
+      </p>
+
+      {open?.what === 'coach' && (
+        <Panel
+          title="Coach"
+          onClose={close}
+          foot={revealed && s.advice && <TakeOver g={g} advice={s.advice} onAct={act} />}
+        >
+          <CoachBody g={g} position={key} advice={s.advice} open={revealed} onOpen={reveal} />
+        </Panel>
+      )}
+      {open?.what === 'why' && why && (
+        <Panel
+          title="Your last decision"
+          onClose={close}
+          foot={
+            <button
+              type="button"
+              class="btn primary"
+              onClick={() => {
+                close();
+                table.rewind(why.id);
+              }}
+            >
+              Take back and try again
+            </button>
+          }
+        >
+          <MoveDetail d={s.deal} m={why} ai={ai} />
+        </Panel>
+      )}
+      {open?.what === 'menu' && (
+        <Panel title="At the table" onClose={close}>
+          <MenuBody
+            table={table}
+            settings={settings}
+            onSheet={() => setOpen({ what: 'sheet' })}
+            onDone={close}
+            onLeave={onLeave}
+          />
+        </Panel>
+      )}
+      {open?.what === 'sheet' && (
+        <Panel title="Score sheet" onClose={close}>
+          <ScoreSheet rows={s.sheet} />
+        </Panel>
+      )}
+      {open?.what === 'last' && (
+        <Panel title="The last trick" onClose={close}>
+          <LastTrickBody g={g} />
+        </Panel>
+      )}
+      {open?.what === 'player' && (
+        <Panel title={PEOPLE[open.seat].name} onClose={close}>
+          <PlayerBody g={g} seat={open.seat} voids={aid === 'shown'} />
+        </Panel>
+      )}
+      {open?.what === 'you' && (
+        <Panel title="You" onClose={close}>
+          <YouBody g={g} />
+        </Panel>
+      )}
+      {open?.what === 'saying' && (
+        <Panel title="What they say" onClose={close}>
+          <SayingBody id={open.id} seat={open.seat} />
+        </Panel>
+      )}
+      {open?.what === 'strip' && (
+        <Panel title="Memory aid" onClose={close}>
+          <StripHelp aid={aid} />
+        </Panel>
+      )}
+    </Frame>
+  );
+}
+
+function Frame({
+  children,
+  german,
+  input,
+}: {
+  children: ComponentChildren;
+  german?: boolean;
+  input?: { frame: Ref<HTMLElement>; onKeyDown: () => void; onPointerDown: () => void };
+}) {
+  return (
+    <GermanLetters.Provider value={german ?? false}>
+      <section
+        class="pl"
+        aria-label="Skat table"
+        ref={input?.frame ?? null}
+        onKeyDown={input?.onKeyDown}
+        onPointerDown={input?.onPointerDown}
+      >
+        {children}
+      </section>
+    </GermanLetters.Provider>
+  );
+}

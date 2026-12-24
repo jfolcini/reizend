@@ -1,0 +1,84 @@
+/** An annotated game: what it is about, the game itself, and what to take away. */
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { GAMES } from '../content/games/index.ts';
+import { level } from '../lessons/levels.ts';
+import { GameStepper } from '../ui/GameStepper.tsx';
+import { levelSteps, lower, type Step } from './learn-next.ts';
+import { markDone, progress, useProgress } from './progress.ts';
+import { CONTENT, InnerHead, Missing, reveal } from './shell.tsx';
+import { text } from './shell-text.tsx';
+
+const HREF: Record<Step['kind'], string> = {
+  lesson: '#train-',
+  game: '#game-',
+  drill: '#drill-',
+  puzzle: '#puzzle-',
+};
+
+export function GameScreen({ id }: { id: string }) {
+  const p = useProgress();
+  const w = GAMES.find((x) => x.id === id);
+  // Somebody who has seen the game before may read the summary at once.
+  const [seen, setSeen] = useState(() => !!progress().done[id]);
+  const game = useRef<HTMLDivElement>(null);
+  // Every step starts with a look at the table, and every answer with its reason, however long the text is.
+  useEffect(() => {
+    const el = game.current;
+    const on = (e: Event): void => {
+      const at = e.target as Element;
+      if (at.closest('.gs-nav .btn')) reveal(el);
+      else if (at.closest('.gs-ask .opt'))
+        setTimeout(() => reveal(el?.querySelector('.gs-ask .fb'), 'nearest'), 40);
+    };
+    el?.addEventListener('click', on);
+    return () => el?.removeEventListener('click', on);
+  }, []);
+  if (!w) return <Missing what="game" />;
+  const l = level(w.level);
+  const next = levelSteps(w.level, p, CONTENT).find(
+    (s) => s.state === 'new' && s.kind !== 'lesson' && s.id !== id,
+  );
+  return (
+    <div class={`ipage lv-${w.level}`}>
+      <InnerHead back={`#train-${w.level}`} backLabel={`Back to level ${l.n}`} title={w.title} />
+      <div class="walk">
+        <p class="walk-intro">{text(w.intro)}</p>
+        <div class="walk-game" ref={game}>
+          <GameStepper
+            key={id}
+            game={w}
+            onDone={() => {
+              markDone(id);
+              setSeen(true);
+            }}
+          />
+        </div>
+        <div aria-live="polite">
+          {seen && (
+            <div class="keep walk-keep">
+              <h2>What this game teaches</h2>
+              <ul>
+                {w.takeaways.map((t) => (
+                  <li key={t}>{text(t)}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+        {seen && (
+          <p class="lvl-end">
+            {next ? (
+              <a class="btn primary" href={`${HREF[next.kind]}${next.id}`}>
+                Next: {lower(next.title)}
+              </a>
+            ) : (
+              <a class="btn primary" href={`#train-${w.level}`}>
+                Back to level {l.n}
+              </a>
+            )}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}

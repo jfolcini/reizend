@@ -1,0 +1,311 @@
+/** Things that lie on the table in more than one exercise. */
+import type { ComponentChildren, CSSProperties } from 'preact';
+import {
+  type Card,
+  cardName,
+  type Game,
+  GRAND,
+  NULL,
+  type Seat,
+  type Suit,
+  type Trick,
+} from '../../engine/index.ts';
+import { CardFace, CardRef, SuitIcon } from '../../ui/cards.tsx';
+import { Choices } from './frame.tsx';
+import { gameWord } from './gen/common.ts';
+
+/** What is played, on a white tag. */
+export const GameChip = ({ game, children }: { game: Game; children?: ComponentChildren }) => (
+  <span class="d-chip on-card">
+    {game < 4 && <SuitIcon suit={game as Suit} />}
+    <b>{gameWord(game)}</b>
+    {children ?? (game === NULL ? 'no trumps' : game === GRAND ? 'jacks only' : 'are trumps')}
+  </span>
+);
+
+const GAMES: readonly Game[] = [3, 2, 1, 0, GRAND, NULL];
+
+/** The six games as buttons. */
+export const GameChoices = ({ onPick }: { onPick: (g: Game) => void }) => (
+  <Choices
+    cols={3}
+    label="Games"
+    items={GAMES.map((g) => ({
+      key: g,
+      name: gameWord(g),
+      label: (
+        <>
+          {g < 4 && <SuitIcon suit={g as Suit} />} {gameWord(g)}
+        </>
+      ),
+    }))}
+    onPick={(i) => onPick(GAMES[i]!)}
+  />
+);
+
+export type CardMark = 'yes' | 'no' | 'also';
+
+export interface CardRowsProps {
+  cards: readonly Card[];
+  /** Cards per row; found from the number of cards if left out. */
+  cols?: number;
+  onTap?: ((c: Card) => void) | undefined;
+  picked?: readonly Card[];
+  marks?: ReadonlyMap<Card, CardMark>;
+  /** Small tags on the corner of a card, e.g. what it costs. */
+  tags?: ReadonlyMap<Card, string>;
+  dim?: ((c: Card) => boolean) | undefined;
+  glow?: ((c: Card) => boolean) | undefined;
+  disabled?: boolean;
+  label?: string;
+}
+
+const COLS: Record<number, number> = {
+  1: 1,
+  2: 2,
+  3: 3,
+  4: 4,
+  5: 5,
+  6: 3,
+  7: 4,
+  8: 4,
+  9: 5,
+  10: 5,
+  11: 6,
+  12: 6,
+};
+const MARK: Record<CardMark, string> = { yes: 'right', no: 'wrong', also: 'missed' };
+
+/** Cards in rows instead of a fan: every one is wide enough for a thumb. The second row covers the first a little. */
+export function CardRows({
+  cards,
+  cols = COLS[cards.length] ?? 6,
+  onTap,
+  picked = [],
+  marks,
+  tags,
+  dim,
+  glow,
+  disabled,
+  label = 'your hand',
+}: CardRowsProps) {
+  const rows: Card[][] = [];
+  for (let i = 0; i < cards.length; i += cols) rows.push(cards.slice(i, i + cols));
+  const one = (c: Card) => {
+    const mark = marks?.get(c);
+    const tag = tags?.get(c);
+    const cls = [
+      'd-card',
+      picked.includes(c) && 'up',
+      dim?.(c) && 'dim',
+      glow?.(c) && 'glow',
+      mark && `m-${mark}`,
+    ]
+      .filter(Boolean)
+      .join(' ');
+    const name = `${cardName(c)}${mark ? `, ${MARK[mark]}` : ''}${tag ? `, ${tag}` : ''}`;
+    const inside = (
+      <>
+        <CardFace c={c} />
+        {mark && (
+          <svg class="d-cardmark" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="11" />
+            <path
+              d={
+                mark === 'no'
+                  ? 'M7.500 7.500l9 9m0-9l-9 9'
+                  : mark === 'yes'
+                    ? 'M6.500 12.500l3.700 3.700 7.300-8'
+                    : 'M12 6.500v11M6.500 12h11'
+              }
+            />
+          </svg>
+        )}
+        {tag && (
+          <span class="d-cardtag num" aria-hidden="true">
+            {tag}
+          </span>
+        )}
+      </>
+    );
+    return onTap && !disabled ? (
+      <button
+        type="button"
+        key={c}
+        class={cls}
+        aria-label={name}
+        aria-pressed={picked.includes(c)}
+        onClick={() => onTap(c)}
+      >
+        {inside}
+      </button>
+    ) : (
+      <span key={c} class={cls} role="img" aria-label={name}>
+        {inside}
+      </span>
+    );
+  };
+  return (
+    <div class="d-rows" style={{ '--cols': cols } as CSSProperties} role="group" aria-label={label}>
+      {rows.map((row) => (
+        <div key={row[0]}>{row.map(one)}</div>
+      ))}
+    </div>
+  );
+}
+
+/** A card named on a white tag: ♣J. */
+export const CardTag = ({ c, class: k = '' }: { c: Card; class?: string }) => (
+  <span class={`d-tag on-card ${k}`}>
+    <CardRef c={c} />
+  </span>
+);
+
+const NAMES = ['You', 'Left', 'Right'];
+
+/** The cards of a trick in progress, side by side, with who played them and what they are. */
+export const OnTable = ({
+  cards,
+  leader,
+  roles,
+}: {
+  cards: readonly Card[];
+  leader: Seat;
+  /** A word under the name, by seat: "declarer", "your partner". */
+  roles?: readonly (string | null)[];
+}) => (
+  <div class="d-lead is-mid">
+    {cards.map((c, i) => {
+      const seat = (leader + i) % 3;
+      return (
+        <figure key={c}>
+          <CardRows cards={[c]} label={NAMES[seat]!} />
+          <figcaption>
+            <b>{NAMES[seat]}</b>
+            {i === 0 && ' led'}
+            {roles?.[seat] && <small>{roles[seat]}</small>}
+          </figcaption>
+        </figure>
+      );
+    })}
+  </div>
+);
+
+export interface TrickLine {
+  /** What stands at the end of the line: the running number after this trick. */
+  after?: ComponentChildren;
+  /** Something small before it: "+17". */
+  change?: ComponentChildren;
+  /** Tricks that do not count are pale. */
+  pale?: boolean;
+}
+
+/**
+ * All tricks of a question on one sheet, one column per player. The card that was led carries a small arrow. The last
+ * column has room for the running number a player keeps in mind.
+ */
+export function TrickList({
+  tricks,
+  lines = [],
+  strong,
+  head,
+  start,
+  declarer,
+}: {
+  tricks: readonly Trick[];
+  lines?: readonly TrickLine[];
+  /** Cards to point out. */
+  strong?: ((c: Card, seat: Seat, trick: number) => boolean) | undefined;
+  /** Heading of the last column; without one the column is left out. */
+  head?: string | undefined;
+  /** Number before the first trick, with a word on where it comes from. */
+  start?: { text: ComponentChildren; value: ComponentChildren };
+  declarer: Seat;
+}) {
+  return (
+    <table class="d-list num">
+      <thead>
+        <tr>
+          <th scope="col">
+            <span class="vh">Trick</span>
+          </th>
+          {NAMES.map((n, s) => (
+            <th scope="col" key={n}>
+              {s === declarer ? <b>{n}</b> : n}
+            </th>
+          ))}
+          {head !== undefined && (
+            <th scope="col" class="r">
+              {head}
+            </th>
+          )}
+        </tr>
+      </thead>
+      <tbody>
+        {start && (
+          <tr>
+            <td />
+            <td colSpan={3}>{start.text}</td>
+            <td class="r">
+              <b>{start.value}</b>
+            </td>
+          </tr>
+        )}
+        {tricks.map((t, i) => (
+          <tr key={i} class={lines[i]?.pale ? 'pale' : undefined}>
+            <td>{i + 1}</td>
+            {([0, 1, 2] as Seat[]).map((seat) => {
+              const c = t.cards[(seat - t.leader + 3) % 3]!;
+              const cls = `d-tag on-card${strong?.(c, seat, i) ? ' strong' : ''}`;
+              return (
+                <td key={seat} class={seat === t.leader ? 'led' : undefined}>
+                  <span class={cls}>
+                    <CardRef c={c} />
+                    {seat === t.leader && <span class="vh"> led</span>}
+                  </span>
+                </td>
+              );
+            })}
+            {head !== undefined && (
+              <td class="r">
+                {lines[i]?.change && <small>{lines[i]!.change} </small>}
+                <b>{lines[i]?.after}</b>
+              </td>
+            )}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+/** A small bill on a beer mat: what counts, line by line, and the total. */
+export function Bill({
+  rows,
+  total,
+  title,
+}: {
+  rows: readonly { text: ComponentChildren; value: ComponentChildren; key?: string }[];
+  total?: { text: ComponentChildren; value: ComponentChildren };
+  title?: string;
+}) {
+  return (
+    <div class="d-bill">
+      {title && <p class="d-billhead">{title}</p>}
+      <dl class="num">
+        {rows.map((x, i) => (
+          <div key={x.key ?? i}>
+            <dt>{x.text}</dt>
+            <dd>{x.value}</dd>
+          </div>
+        ))}
+        {total && (
+          <div class="sum">
+            <dt>{total.text}</dt>
+            <dd>{total.value}</dd>
+          </div>
+        )}
+      </dl>
+    </div>
+  );
+}

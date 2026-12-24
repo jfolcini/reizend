@@ -1,0 +1,1185 @@
+/*
+ * The exercises. From top to bottom on a phone: step and streak on the color of the level, the question, the
+ * brown table, and a panel for the thumb. The table takes whatever height is left, so the panel stays put.
+ */
+.drill {
+  --pad: var(--gut, clamp(16px, 4vw, 40px));
+  display: grid;
+  grid-template: auto auto minmax(0, 1fr) auto / minmax(0, 1fr);
+  min-height: var(--room, 0);
+}
+.d-strip {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 40px;
+  padding: 0 var(--pad) 9px;
+  background: var(--field);
+  color: var(--on-field);
+  font-size: 15px;
+  line-height: 1.3;
+}
+.d-steps {
+  display: flex;
+  flex: none;
+  gap: 6px;
+}
+.d-steps button {
+  position: relative;
+  width: 27px;
+  height: 27px;
+  padding: 0;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  background: none;
+  font-weight: 600;
+  line-height: 1;
+}
+/* a wider target than the circle shows */
+.d-steps button::after {
+  content: "";
+  position: absolute;
+  inset: -9px -4px;
+}
+.d-steps button[aria-pressed="true"] {
+  background: var(--on-field);
+  color: var(--field);
+}
+.d-steps button:not([aria-pressed="true"]) {
+  opacity: 0.78;
+}
+.d-steps :focus-visible {
+  outline-color: var(--on-field);
+}
+.d-step {
+  flex: 1;
+}
+.d-streak {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+.d-streak .tally {
+  font-size: 13px;
+}
+.d-task {
+  padding: 14px var(--pad) 14px;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.d-task:focus {
+  outline: none;
+}
+.d-task small {
+  display: block;
+  margin-top: 5px;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.4;
+}
+.d-table {
+  --accent: #ffce3a;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 16px;
+  padding: 14px var(--pad) 18px;
+  background: var(--f-table);
+  color: #fff;
+}
+.d-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 178px;
+  padding: 14px var(--pad) max(16px, env(safe-area-inset-bottom));
+}
+.d-panel > :last-child:not(.d-hint) {
+  margin-top: auto;
+}
+.d-hint {
+  color: var(--muted);
+  line-height: 1.4;
+}
+.d-go {
+  width: 100%;
+  min-height: 50px;
+  font-size: 18px;
+}
+
+/* the verdict and the reason */
+.d-say:empty {
+  display: none;
+}
+.d-say > * + * {
+  margin-top: 6px;
+}
+.d-verdict {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.d-mark {
+  width: 25px;
+  height: 25px;
+  flex: none;
+  fill: var(--muted);
+}
+.d-mark path,
+.d-cardmark path {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.d-mark path {
+  stroke: var(--bg);
+}
+.is-right .d-mark {
+  fill: var(--good);
+}
+.is-wrong .d-mark {
+  fill: var(--bad);
+}
+.is-right .d-verdict {
+  color: var(--good);
+}
+.is-wrong .d-verdict {
+  color: var(--bad);
+}
+.d-why {
+  line-height: 1.42;
+}
+.d-why p + p {
+  margin-top: 6px;
+}
+.d-saying {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 9px;
+}
+.d-saying q {
+  quotes: none;
+  font: 600 21px / 1.15 var(--gothic);
+}
+.d-saying span {
+  color: var(--muted);
+}
+.d-saying .iconbtn {
+  margin-left: -11px;
+  margin-right: -6px;
+  color: var(--accent);
+}
+.d-moved {
+  padding-left: 12px;
+  border-left: 4px solid var(--accent);
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+/* answers: big enough to hit without looking */
+.d-choices .suit {
+  flex: none;
+}
+.d-choices i {
+  font: 600 21px / 1 var(--gothic);
+  color: var(--muted);
+}
+.d-choices {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  gap: 8px;
+}
+.d-choices button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 52px;
+  padding: 8px 5px;
+  border: 2px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+}
+.d-choices.big button {
+  font-size: 22px;
+}
+.d-choices button:active {
+  border-color: var(--ink);
+  background: var(--soft);
+}
+@media (hover: hover) {
+  .d-choices button:hover {
+    border-color: var(--ink);
+  }
+}
+
+/* cards in rows */
+.d-rows {
+  --gap: 6px;
+  --cw: min(84px, calc((100cqw - (var(--cols) - 1) * var(--gap)) / var(--cols)));
+  display: grid;
+  width: 100%;
+}
+.d-table {
+  container-type: inline-size;
+}
+.d-table figcaption,
+.d-table .cap,
+.d-table .suit,
+.d-table .cardref {
+  color: inherit;
+}
+.d-rows > div {
+  display: flex;
+  justify-content: center;
+  gap: var(--gap);
+}
+.d-rows > div + div {
+  margin-top: calc(var(--cw) * -0.5);
+}
+@media (min-height: 760px) {
+  .d-rows > div + div {
+    margin-top: var(--gap);
+  }
+}
+.d-card {
+  position: relative;
+  display: block;
+  width: var(--cw);
+  aspect-ratio: 5 / 7.2;
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  transition: transform 0.12s ease-out;
+}
+.d-card > svg:first-child {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 1px 1.5px #00000059);
+}
+/* no z-index: a raised card must not cover the names of the row below it */
+.d-card.up {
+  transform: translateY(-12%);
+}
+.d-card.up > svg:first-child {
+  filter: drop-shadow(0 0 0 #ffce3a) drop-shadow(0 0 5px #ffce3a) drop-shadow(0 0 2px #ffce3a);
+}
+.d-card.dim > svg:first-child {
+  filter: brightness(0.62) saturate(0.6);
+}
+.d-card.glow > svg:first-child {
+  filter: drop-shadow(0 0 0 #ffce3a) drop-shadow(0 0 5px #ffce3a) drop-shadow(0 0 2px #ffce3a);
+}
+.d-cardmark {
+  position: absolute;
+  top: -7px;
+  right: -5px;
+  width: 25px;
+  height: 25px;
+  fill: #00713a;
+  stroke: #fff;
+  stroke-width: 1.5;
+}
+.m-no .d-cardmark {
+  fill: #c8102e;
+}
+.m-also .d-cardmark {
+  fill: #1c4f9c;
+}
+.d-cardtag {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: #17130f;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+/* A hand that shrinks from ten cards to three keeps the size of its cards. */
+@media (max-width: 699.9px) {
+  .d-judged .d-rows {
+    --cw: min(66px, calc((100cqw - (var(--cols) - 1) * var(--gap)) / var(--cols)));
+  }
+}
+.d-table .d-legend {
+  margin-top: 9px;
+  text-align: center;
+}
+
+/* a mark sits on the corner, so the tag makes room */
+.d-card[class*="m-"] .d-cardtag {
+  top: 20px;
+}
+
+/* white tags on the table */
+.d-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 13px 4px 11px;
+  border-radius: 999px;
+  background: #fff;
+  color: #17130f;
+  line-height: 1.35;
+}
+.d-info {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  line-height: 1.35;
+}
+.d-tag {
+  display: inline-block;
+  min-width: 3.1em;
+  padding: 2px 5px;
+  border-radius: 5px;
+  background: #fff;
+  text-align: center;
+  line-height: 1.4;
+}
+.d-table .on-card .cardref {
+  color: #17130f;
+}
+.d-table .on-card .s0 {
+  color: #dc7a00;
+}
+.d-table .on-card .s1 {
+  color: #c8102e;
+}
+.d-table .on-card .s2 {
+  color: #00713a;
+}
+
+/* the tricks on one sheet */
+.d-list {
+  width: 100%;
+  max-width: 21rem;
+  margin-inline: auto;
+  border-collapse: collapse;
+  font-size: 16px;
+  line-height: 1.3;
+}
+.d-list th {
+  padding: 0 0 3px;
+  font-size: 14px;
+  font-weight: 400;
+}
+.d-list td {
+  padding: 3px 0;
+  text-align: center;
+}
+.d-list td:first-child {
+  width: 1.3em;
+  text-align: left;
+  opacity: 0.85;
+}
+.d-list td[colspan] {
+  text-align: left;
+}
+.d-list th.r,
+.d-list td.r {
+  text-align: right;
+  white-space: nowrap;
+}
+.d-list td b {
+  font-size: 19px;
+}
+.d-list small {
+  font-size: 15px;
+}
+.d-list .d-tag {
+  background: #ffffffb8;
+}
+.d-list .d-tag.strong {
+  background: #fff;
+  box-shadow: 0 0 0 2.5px #ffce3a;
+}
+.d-list .pale .d-tag {
+  opacity: 0.7;
+}
+.d-list .led {
+  position: relative;
+}
+.d-list .led::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: calc(50% - 1.95em);
+  border: 5px solid transparent;
+  border-left: 6px solid #fff;
+  border-right: 0;
+  transform: translateY(-50%);
+}
+
+/* a bill on a beer mat */
+.d-bill {
+  color-scheme: light;
+  align-self: center;
+  width: min(100%, 23rem);
+  padding: 12px 18px 13px;
+  border: 5px solid var(--field);
+  border-radius: 20px;
+  background: #fffdf8;
+  color: #17130f;
+  box-shadow: 0 4px 0 #0000002e;
+}
+.d-billhead {
+  margin-bottom: 4px;
+  font-weight: 600;
+}
+.d-bill dl {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.4;
+}
+.d-bill dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 3px 0;
+}
+.d-bill dl > div + div {
+  border-top: 1px solid #17130f1f;
+}
+.d-bill dl > .sum {
+  border-top: 2px solid #17130f;
+  font-weight: 600;
+}
+.d-bill dd {
+  margin: 0;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.d-bill .sum dd {
+  font-size: 19px;
+}
+
+/* wide screens and phones on their side: the table on the left, question and answers beside it */
+@media (min-width: 700px) {
+  .drill {
+    grid-template: auto auto minmax(0, 1fr) / minmax(0, 1.2fr) minmax(0, 1fr);
+    grid-template-areas: "strip strip" "table task" "table panel";
+    column-gap: 40px;
+    width: 100%;
+    min-height: min(var(--room, 0), 44rem);
+    padding-bottom: 32px;
+  }
+  .d-strip {
+    grid-area: strip;
+    margin-bottom: 28px;
+    padding-inline: var(--edge, var(--pad));
+  }
+  .d-task {
+    grid-area: task;
+    padding: 4px var(--edge, var(--pad)) 18px 0;
+    font-size: 25px;
+  }
+  .d-table {
+    grid-area: table;
+    align-self: start;
+    min-height: 31rem;
+    margin-left: var(--edge, var(--pad));
+    padding: 28px;
+    border-radius: 14px;
+    gap: 24px;
+  }
+  .d-panel {
+    grid-area: panel;
+    padding: 0 var(--edge, var(--pad)) 0 0;
+  }
+  .d-panel > :last-child:not(.d-hint) {
+    margin-top: 0;
+  }
+  .d-go {
+    width: auto;
+    align-self: start;
+    min-width: 9rem;
+  }
+}
+
+/* two buttons side by side */
+.d-two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.d-two .btn {
+  min-height: 50px;
+  font-size: 17px;
+}
+
+/* three cards of a trick, large */
+.d-trick {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 7.5rem));
+  justify-content: center;
+  gap: clamp(10px, 4vw, 26px);
+  text-align: center;
+}
+.d-trick figure,
+.d-lead figure {
+  container-type: inline-size;
+}
+.d-trick .d-rows {
+  --cw: 100cqw;
+}
+.d-trick figcaption,
+.d-lead figcaption {
+  margin-top: 6px;
+  font-size: 15px;
+}
+
+/* the trick you have to answer, beside the name of the game */
+.d-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 14px;
+}
+.d-lead {
+  display: flex;
+  gap: 10px;
+  text-align: center;
+}
+.d-lead figure {
+  width: 62px;
+}
+.d-lead .d-rows {
+  --cw: 62px;
+}
+
+/* a pile sorted into blocks */
+.d-blocks {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px 18px;
+}
+.d-blocks figure {
+  --cw: 56px;
+  text-align: center;
+}
+.d-blocks .d-rows {
+  --cw: 56px;
+  width: auto;
+}
+.d-blocks .d-rows > div {
+  gap: 0;
+}
+.d-blocks .d-card + .d-card {
+  margin-left: -26px;
+}
+.d-blocks figcaption {
+  margin-top: 7px;
+  padding-top: 4px;
+  border-top: 3px solid #ffce3a;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+.d-blocks .zero {
+  opacity: 0.6;
+}
+
+/* with or without */
+.d-sides {
+  display: grid;
+  gap: 12px;
+}
+.d-sides p {
+  margin-bottom: 5px;
+  color: var(--muted);
+}
+.d-sides i {
+  margin-right: 4px;
+  font: 600 22px / 1 var(--gothic);
+  color: var(--ink);
+}
+.d-sides .d-choices {
+  gap: 6px;
+}
+.d-sides button {
+  min-height: 48px;
+  padding: 4px;
+}
+.d-run {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.d-run .strong {
+  box-shadow: 0 0 0 2.5px #ffce3a;
+}
+.d-run .gone {
+  background: none;
+  box-shadow: inset 0 0 0 2px #ffffffb3;
+  text-decoration: line-through;
+}
+.d-table .d-run .gone,
+.d-table .d-run .gone * {
+  color: #fff;
+}
+
+/* the skat with a word beside it */
+.d-skat {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  line-height: 1.35;
+}
+.d-skat .d-rows {
+  --cw: 58px;
+  width: auto;
+}
+
+/* German first: the chant, and a word to recognize */
+.d-chant {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.d-chant .iconbtn {
+  flex: none;
+  margin-left: -10px;
+  color: var(--accent);
+}
+.d-chant q {
+  quotes: none;
+  font: 600 22px / 1.15 var(--gothic);
+}
+.d-word {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  text-align: center;
+}
+.d-wordline {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.d-wordline q {
+  quotes: none;
+  font: 700 clamp(38px, 12vw, 72px) / 1 var(--gothic);
+}
+.d-hear {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 72px;
+  padding: 10px 26px 10px 20px;
+  border: 0;
+  border-radius: 20px;
+  background: #fff;
+  color: #17130f;
+  font-size: 20px;
+  font-weight: 600;
+}
+.d-hear svg {
+  width: 34px;
+  height: 34px;
+  fill: currentColor;
+}
+.d-link {
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 0;
+  background: none;
+  font-size: 16px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* a remark on the table */
+.d-note {
+  padding-left: 12px;
+  border-left: 4px solid #ffce3a;
+  font-size: 16px;
+  line-height: 1.4;
+}
+.d-wait span {
+  animation: d-wait 1.2s steps(4) infinite;
+}
+@keyframes d-wait {
+  50% {
+    opacity: 0.2;
+  }
+}
+.d-think summary {
+  min-height: 44px;
+  padding: 11px 0;
+  font-weight: 600;
+  line-height: 1.3;
+  cursor: pointer;
+}
+.d-think ol {
+  margin-bottom: 4px;
+  padding-left: 1.25em;
+  font-style: italic;
+  line-height: 1.4;
+}
+.d-think li + li {
+  margin-top: 5px;
+}
+
+/* small phones: everything a little tighter, so that one screen stays one screen */
+@media (max-height: 700px) and (max-width: 699.9px) {
+  .d-strip {
+    min-height: 35px;
+    padding-bottom: 7px;
+  }
+  .d-task {
+    padding-block: 10px 10px;
+    font-size: 18px;
+  }
+  .d-task small {
+    margin-top: 3px;
+    font-size: 15.5px;
+  }
+  .d-table {
+    gap: 11px;
+    padding-block: 11px 13px;
+  }
+  .d-rows {
+    --cw: min(62px, calc((100cqw - (var(--cols) - 1) * var(--gap)) / var(--cols)));
+  }
+  .d-rows > div + div {
+    margin-top: calc(var(--cw) * -0.7);
+  }
+  .d-panel {
+    gap: 8px;
+    min-height: 134px;
+    padding-block: 11px 12px;
+  }
+  .d-go {
+    min-height: 47px;
+  }
+  .d-panel:has(> .d-say:empty + .d-hint:last-child) {
+    min-height: 84px;
+  }
+  .d-skat {
+    gap: 12px;
+    font-size: 15.5px;
+  }
+  .d-duel {
+    gap: 8px;
+  }
+  .d-duel ol {
+    gap: 4px;
+  }
+  .d-duel li {
+    min-width: 2.15em;
+    padding: 3px 4px;
+    font-size: 15px;
+  }
+  .d-duel .stop {
+    font-size: 19px;
+  }
+  .d-duelend q {
+    font-size: 25px;
+  }
+  .d-skat .d-rows {
+    --cw: 46px;
+  }
+  .d-lead.is-mid figure {
+    width: 58px;
+  }
+  .d-lead.is-mid .d-rows {
+    --cw: 58px;
+  }
+  .d-bill {
+    padding: 7px 14px 8px;
+  }
+  .d-bill dl {
+    font-size: 15px;
+    line-height: 1.3;
+  }
+}
+
+/* tricks going by */
+.d-table {
+  --reel: clamp(62px, 18.5vw, 92px);
+  --mine: clamp(56px, 16vw, 78px);
+}
+.d-reel {
+  display: grid;
+  gap: 16px;
+}
+.d-reel .tt-note {
+  font-weight: 600;
+  color: #ffce3a;
+}
+.d-pile {
+  padding-block: 18px;
+}
+.d-mine .cap {
+  margin-bottom: 5px;
+}
+.d-fall .tt-mid .card {
+  animation: d-fall 0.18s ease-out backwards;
+}
+.lead-1 .tt-cleft .card,
+.lead-2 .tt-cright .card,
+.lead-0 .tt-cyou .card {
+  animation-delay: 0s;
+}
+.lead-1 .tt-cright .card,
+.lead-2 .tt-cyou .card,
+.lead-0 .tt-cleft .card {
+  animation-delay: 0.16s;
+}
+.lead-1 .tt-cyou .card,
+.lead-2 .tt-cleft .card,
+.lead-0 .tt-cright .card {
+  animation-delay: 0.32s;
+}
+@keyframes d-fall {
+  from {
+    opacity: 0;
+    transform: translateY(-10px) scale(1.06);
+  }
+}
+.d-link.is-left {
+  align-self: start;
+  margin-block: -8px -4px;
+  padding-inline: 0;
+}
+.d-bill small {
+  margin-left: 5px;
+  font-size: 15px;
+}
+.d-bill s {
+  margin-right: 4px;
+  color: #c8102e;
+  font-weight: 400;
+}
+@media (max-height: 700px) and (max-width: 699.9px) {
+  .d-table {
+    --reel: 55px;
+    --mine: 52px;
+  }
+  .d-reel {
+    gap: 9px;
+  }
+  .d-pile {
+    padding-block: 8px;
+  }
+  .drill .is-extra {
+    display: none;
+  }
+  .d-list {
+    font-size: 15px;
+  }
+  .d-list td {
+    padding: 1.5px 0;
+  }
+}
+
+/* who plays after whom: you lead, then the next, then the last */
+.d-order {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: center;
+}
+.d-order li {
+  position: relative;
+  padding: 7px 6px 8px;
+  border-radius: 10px;
+  box-shadow: inset 0 0 0 2px #ffffff80;
+  line-height: 1.25;
+}
+.d-order li + li::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: -13px;
+  width: 8px;
+  height: 8px;
+  border: solid #fff;
+  border-width: 2.5px 2.5px 0 0;
+  transform: translateY(-50%) rotate(45deg);
+}
+.d-order .is-decl {
+  background: #fff;
+  color: #17130f;
+}
+.d-order span {
+  display: block;
+  font-size: 14.5px;
+}
+
+/* several answers at once */
+.d-toggles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.d-toggles button:not(.btn) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 48px;
+  padding: 6px 5px;
+  border: 2px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  font-weight: 600;
+}
+.d-toggles button[aria-pressed="true"] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--bg);
+}
+.d-toggles button[aria-pressed="true"] .suit {
+  color: inherit;
+}
+
+/* a Null suit under attack */
+.d-attack {
+  margin-inline: auto;
+  border-collapse: collapse;
+}
+.d-attack th {
+  padding-right: 12px;
+  font-weight: 400;
+  text-align: left;
+}
+.d-attack td {
+  padding: 4px 4px;
+}
+.d-attack .over {
+  background: #c8102e;
+}
+.d-table .d-attack .over .cardref,
+.d-table .d-attack .over .suit {
+  color: #fff;
+}
+
+/* four suits, each a small fan that can be tapped */
+.d-clusters {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px 10px;
+}
+.d-clusters > * {
+  display: grid;
+  align-items: center;
+  padding: 8px 4px;
+  border: 2px solid #ffffff59;
+  border-radius: 12px;
+  background: none;
+}
+.d-clusters .d-rows {
+  --cw: min(64px, calc((50cqw - 24px) / (1 + 0.56 * (var(--n) - 1))));
+}
+.d-clusters .none {
+  justify-items: center;
+  border-style: dashed;
+  opacity: 0.75;
+}
+.d-clusters .d-rows > div {
+  gap: 0;
+}
+.d-clusters .d-card + .d-card {
+  margin-left: calc(var(--cw) * -0.44);
+}
+.d-clusters .leak {
+  border-color: #ffce3a;
+  box-shadow: 0 0 0 2px #ffce3a;
+}
+.d-clusters .not {
+  border-style: dashed;
+}
+.d-clusters .rest {
+  opacity: 0.6;
+}
+
+/* two bidders, one drops out */
+.d-duel {
+  display: grid;
+  gap: 12px;
+  line-height: 1.35;
+}
+.d-duel i[lang] {
+  font: 600 1.2em / 1 var(--gothic);
+}
+.d-duel ol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.d-duel li {
+  min-width: 2.35em;
+  padding: 4px 6px;
+  border-radius: 6px;
+  background: #ffffff2e;
+  font-weight: 600;
+  text-align: center;
+}
+.d-duel .stop {
+  background: #fff;
+  color: #17130f;
+  font-size: 22px;
+  line-height: 1.2;
+}
+.d-duel .over {
+  background: none;
+  box-shadow: inset 0 0 0 2px #ffffff66;
+}
+.d-duelend q {
+  quotes: none;
+  font: 700 30px / 1 var(--gothic);
+}
+.d-duelend span {
+  font: 600 1.2em / 1 var(--gothic);
+}
+.d-duelend small {
+  font-size: 15px;
+}
+
+/* cards as tags to switch on and off */
+.d-picker {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  gap: 7px;
+}
+.d-pick {
+  min-height: 46px;
+  padding: 4px;
+  border: 2px solid #17130f2e;
+  border-radius: 9px;
+  background: #fff;
+  color: #17130f;
+}
+.d-pick[aria-pressed="true"] {
+  border-color: #17130f;
+  background: #ffce3a;
+}
+.d-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.d-tags .strong {
+  box-shadow: 0 0 0 2.5px #ffce3a;
+}
+
+/* the hands of the other two, side by side */
+.d-ends {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.d-ends small {
+  font-size: 14px;
+}
+.d-ends .d-rows {
+  --cw: min(56px, calc((50cqw - 20px) / 3));
+  margin-top: 5px;
+}
+.d-ends .d-rows > div {
+  justify-content: flex-start;
+  gap: 5px;
+}
+.d-ends > :last-child {
+  text-align: right;
+}
+.d-ends > :last-child .d-rows > div {
+  justify-content: flex-end;
+}
+.d-tags.is-row {
+  flex-wrap: nowrap;
+  max-width: 26rem;
+}
+.d-tags.is-row > * {
+  flex: 1;
+  min-width: 0;
+  padding-inline: 2px;
+}
+.d-lead.is-mid {
+  justify-content: center;
+  gap: 44px;
+}
+.d-lead.is-mid figure {
+  width: 72px;
+}
+.d-lead.is-mid .d-rows {
+  --cw: 72px;
+}
+.d-lead.is-mid figcaption {
+  margin-inline: -20px;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+.d-lead.is-mid small {
+  display: block;
+  font-size: 14px;
+}
+.d-facts {
+  display: grid;
+  gap: 5px;
+  line-height: 1.4;
+}
+
+/* two views of the same thing, on the table */
+.d-seg {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.d-seg button {
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 2px solid #ffffff80;
+  border-radius: 999px;
+  background: none;
+  font-weight: 600;
+}
+.d-seg button[aria-pressed="true"] {
+  border-color: #fff;
+  background: #fff;
+  color: #17130f;
+}
+.d-table .d-seg button[aria-pressed="true"] .cardref {
+  color: #17130f;
+}
+.d-table .d-seg button[aria-pressed="true"] .s0 {
+  color: #dc7a00;
+}
+.d-table .d-seg button[aria-pressed="true"] .s1 {
+  color: #c8102e;
+}
+.d-table .d-seg button[aria-pressed="true"] .s2 {
+  color: #00713a;
+}

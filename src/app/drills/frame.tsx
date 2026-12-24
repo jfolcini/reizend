@@ -1,0 +1,282 @@
+/** The look all exercises share: step and streak, the task, the table, and a panel in reach of the thumb. */
+import '../../lessons/kit.css';
+import './drills.css';
+import type { ComponentChildren, CSSProperties } from 'preact';
+import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
+import { saying } from '../../content/sayings.ts';
+import { rich } from '../../ui/rich.tsx';
+import { SpeakButton } from '../../ui/speak.tsx';
+import { Tally } from '../shell-tally.tsx';
+import { type Outcome, STEP_UP } from './climb.ts';
+import { cap, word } from './gen/common.ts';
+import { infoOf } from './info.ts';
+import type { Run } from './run.ts';
+
+export interface Feedback {
+  /** The right answer in short, if it is one thing: "44", "with 2", "♠J". Stands beside the verdict. */
+  answer?: string | undefined;
+  /** Or the verdict as a clause of its own: "it leaks" becomes "Yes, it leaks." and "No, it leaks." */
+  says?: string | undefined;
+  /** Or the whole line, if none of these words fit. */
+  verdict?: string | undefined;
+  /** The reason, one or two sentences. */
+  why: ComponentChildren;
+  /** Id of a saying that belongs here. */
+  say?: string | null | undefined;
+  /** Something to open for those who want to know more. */
+  more?: ComponentChildren;
+}
+
+export interface FrameProps {
+  run: Run<unknown, unknown>;
+  /** What to do, as a question or an order. */
+  task: ComponentChildren;
+  /** What lies on the table. */
+  children: ComponentChildren;
+  /** Buttons to answer with, or a hint if the answer is given on the table. */
+  panel: ComponentChildren;
+  /** Replaces the panel once the question is answered. */
+  feedback: Feedback | null;
+}
+
+/** Not "Right": that is also the name of a player. */
+const VERDICT: Record<Outcome, string> = { right: 'Yes', close: 'Playable', wrong: 'No' };
+
+/** "Yes, 46." "No, it is 46." "Playable, but the best is ♣10." */
+export function verdictLine(o: Outcome, f: Pick<Feedback, 'answer' | 'says' | 'verdict'>): string {
+  if (f.verdict) return f.verdict;
+  if (f.says) return `${VERDICT[o]}, ${f.says}.`;
+  if (!f.answer) return `${VERDICT[o]}.`;
+  return `${VERDICT[o]}${o === 'right' ? ', ' : o === 'wrong' ? ', it is ' : ', but the best is '}${f.answer}.`;
+}
+
+const Mark = ({ kind }: { kind: Outcome }) => (
+  <svg class="d-mark" viewBox="0 0 24 24" aria-hidden="true">
+    <circle cx="12" cy="12" r="12" />
+    <path
+      d={
+        kind === 'right'
+          ? 'M6.500 12.500l3.700 3.700 7.300-8'
+          : kind === 'wrong'
+            ? 'M7.500 7.500l9 9m0-9l-9 9'
+            : 'M6 14c2-4 4-4 6-2s4 2 6-2'
+      }
+    />
+  </svg>
+);
+
+/**
+ * Lets the exercise use the rest of the screen it was put into, whoever built that screen: the table grows, and
+ * the panel ends up at the bottom, where the thumb is.
+ */
+function useRoom() {
+  const ref = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    let box = el.parentElement;
+    let below = 0;
+    while (box && box !== document.body) {
+      const s = getComputedStyle(box);
+      below += Number.parseFloat(s.paddingBottom) || 0;
+      if (/(auto|scroll)/.test(s.overflowY)) break;
+      box = box.parentElement;
+    }
+    const scroller = box && box !== document.body ? box : document.documentElement;
+    const measure = (): void => {
+      const top =
+        scroller === document.documentElement
+          ? el.getBoundingClientRect().top + scroller.scrollTop
+          : el.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop;
+      el.style.setProperty('--room', `${Math.max(0, Math.floor(scroller.clientHeight - top - below))}px`);
+    };
+    measure();
+    const watch = new ResizeObserver(measure);
+    watch.observe(scroller);
+    return () => watch.disconnect();
+  }, []);
+  return ref;
+}
+
+export function Frame({ run, task, children, panel, feedback }: FrameProps) {
+  const info = infoOf(run.id);
+  const root = useRoom();
+  const question = useRef<HTMLHeadingElement>(null);
+  const nextButton = useRef<HTMLButtonElement>(null);
+  const answered = feedback !== null && run.outcome !== null;
+
+  // A new question: start reading at the top. The first one leaves the focus where it was.
+  useEffect(() => {
+    if (run.n > 1) question.current?.focus({ preventScroll: true });
+    const box = root.current;
+    if (run.n > 1 && box && box.getBoundingClientRect().top < 0) box.scrollIntoView({ block: 'start' });
+  }, [run.n]);
+
+  // Answered: the way on is one tap or one key away, and the reason is on the screen.
+  useEffect(() => {
+    if (!answered) return;
+    nextButton.current?.focus({ preventScroll: true });
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    nextButton.current?.scrollIntoView({ block: 'nearest', behavior: still ? 'auto' : 'smooth' });
+  }, [answered]);
+
+  const { streak, best, outcome } = run;
+  return (
+    <section class={`drill lv-${info.level}`} aria-label={info.title} ref={root} data-step={run.step}>
+      <div class="d-strip num">
+        <div class="d-steps" role="group" aria-label="Difficulty">
+          {run.steps.map((name, i) => (
+            <button
+              type="button"
+              key={name}
+              aria-pressed={i + 1 === run.step}
+              aria-label={`Step ${i + 1}: ${name}`}
+              onClick={() => run.jump(i + 1)}
+            >
+              {i + 1}
+            </button>
+          ))}
+        </div>
+        <p class="d-step">{run.steps[run.step - 1]}</p>
+        {streak > 0 ? (
+          <p class="d-streak">
+            {streak > 20 && <b>{streak}</b>}
+            <Tally
+              n={streak > 20 ? 5 : streak}
+              fresh={outcome === 'right'}
+              label={`${streak} right in a row`}
+            />
+          </p>
+        ) : (
+          best > 0 && <p class="d-streak">Best run: {best}</p>
+        )}
+      </div>
+      <h2 class="d-task" tabIndex={-1} ref={question}>
+        {task}
+      </h2>
+      <div class="d-table">{children}</div>
+      <div class={`d-panel${answered ? ` is-${outcome}` : ''}`}>
+        <div class="d-say" aria-live="polite">
+          {answered && (
+            <>
+              <p class="d-verdict">
+                <Mark kind={outcome!} />
+                <span class="num">{rich(verdictLine(outcome!, feedback))}</span>
+              </p>
+              <div class="d-why">
+                {typeof feedback.why === 'string' ? <p>{rich(feedback.why)}</p> : feedback.why}
+              </div>
+              {feedback.say && <SayLine id={feedback.say} />}
+              {feedback.more}
+              {run.moved > 0 && (
+                <p class="d-moved">
+                  {cap(word(STEP_UP))} in a row. Now it gets harder: {run.steps[run.step]}.
+                </p>
+              )}
+              {run.moved < 0 && (
+                <p class="d-moved">One step back, to get the hang of it: {run.steps[run.step - 2]}.</p>
+              )}
+            </>
+          )}
+        </div>
+        {answered ? (
+          <button type="button" class="btn primary d-go" ref={nextButton} onClick={run.next}>
+            Next
+          </button>
+        ) : (
+          panel
+        )}
+      </div>
+    </section>
+  );
+}
+
+/** A saying in one line: German first, then what it says in English. */
+function SayLine({ id }: { id: string }) {
+  const s = saying(id);
+  return (
+    <p class="d-saying">
+      <SpeakButton text={s.de} />
+      <q lang="de">{s.de}</q> <span>{s.en}</span>
+    </p>
+  );
+}
+
+/** Shown when the learner was quicker than the computer. */
+export const Waiting = () => (
+  <p class="d-hint d-wait" role="status">
+    The computer is still counting <span aria-hidden="true">…</span>
+  </p>
+);
+
+/** The thoughts that lead to the answer, one tap away. */
+export const Thoughts = ({ steps }: { steps: readonly string[] }) =>
+  steps.length > 0 ? (
+    <details class="d-think">
+      <summary>How a player thinks here</summary>
+      <ol>
+        {steps.map((x) => (
+          <li key={x}>{rich(x)}</li>
+        ))}
+      </ol>
+    </details>
+  ) : null;
+
+export interface Choice {
+  key: string | number;
+  label: ComponentChildren;
+  /** Spoken name, if the label is not text. */
+  name?: string;
+}
+
+/** A row or a grid of big buttons; one tap answers. */
+export function Choices({
+  items,
+  cols,
+  onPick,
+  label,
+  big,
+}: {
+  items: readonly Choice[];
+  cols: number;
+  onPick: (index: number) => void;
+  label?: string;
+  /** Numbers set large. */
+  big?: boolean;
+}) {
+  return (
+    <div
+      class={`d-choices${big ? ' big num' : ''}`}
+      style={{ '--cols': cols } as CSSProperties}
+      role="group"
+      aria-label={label ?? 'Answers'}
+    >
+      {items.map((x, i) => (
+        <button type="button" key={x.key} aria-label={x.name} onClick={() => onPick(i)}>
+          {x.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Numbers to choose from. */
+export const NumberChoices = ({
+  options,
+  onPick,
+  cols = 3,
+  label,
+}: {
+  options: readonly number[];
+  onPick: (n: number) => void;
+  cols?: number;
+  label?: string;
+}) => (
+  <Choices
+    big
+    cols={cols}
+    {...(label ? { label } : {})}
+    items={options.map((n) => ({ key: n, label: n < 0 ? `−${-n}` : String(n) }))}
+    onPick={(i) => onPick(options[i]!)}
+  />
+);

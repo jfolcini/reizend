@@ -1,0 +1,196 @@
+/** Before the cards are dealt: who sits there, what kind of cards you want, how much help. */
+import type { ComponentChildren } from 'preact';
+import { useState } from 'preact/hooks';
+import {
+  forehand,
+  middlehand,
+  POSITION_DE,
+  type Position,
+  positionOf,
+  type Seat,
+} from '../../engine/index.ts';
+import { type Settings, setSettings } from '../progress.ts';
+import { Portrait } from './Face.tsx';
+import { PEOPLE, type Regular } from './people.ts';
+import type { Wish } from './state.ts';
+import type { Table } from './table.ts';
+
+export interface Choice<V extends string> {
+  value: V;
+  label: string;
+  /** One line about the chosen option. */
+  about: string;
+}
+
+export function Choose<V extends string>({
+  title,
+  options,
+  value,
+  onChange,
+}: {
+  title: string;
+  options: readonly Choice<V>[];
+  value: V;
+  onChange: (v: V) => void;
+}) {
+  return (
+    <fieldset class="pl-choose">
+      <legend>{title}</legend>
+      <div class="pl-seg">
+        {options.map((o) => (
+          <button
+            type="button"
+            key={o.value}
+            aria-pressed={o.value === value}
+            onClick={() => onChange(o.value)}
+          >
+            {o.label}
+          </button>
+        ))}
+      </div>
+      <p>{options.find((o) => o.value === value)?.about}</p>
+    </fieldset>
+  );
+}
+
+const WISHES: Choice<Wish>[] = [
+  { value: 'any', label: 'Any cards', about: 'As they come. One deal in three is usually yours.' },
+  { value: 'alone', label: 'To play alone', about: 'Dealt until you hold the best hand at the table.' },
+  { value: 'defend', label: 'To defend', about: 'Dealt until somebody else has the better hand.' },
+];
+export const STRENGTHS: Choice<Settings['strength']>[] = [
+  { value: 'beginner', label: 'Beginners', about: 'Play by rule of thumb and count nothing.' },
+  { value: 'club', label: 'Club', about: 'Count well, know the conventions, err now and then.' },
+  { value: 'master', label: 'Master', about: 'Give nothing away.' },
+];
+export const COACHES: Choice<Settings['coach']>[] = [
+  { value: 'always', label: 'Every card', about: 'A line after each of your cards.' },
+  { value: 'mistakes', label: 'Mistakes', about: 'Speaks up when a card costs you something.' },
+  {
+    value: 'asked',
+    label: 'When asked',
+    about: 'Silent until you press Coach. The review comes at the end.',
+  },
+];
+export type Aid = 'shown' | 'hidden' | 'test';
+export const AIDS: Choice<Aid>[] = [
+  { value: 'shown', label: 'Shown', about: 'Trumps, points, fulls and voids, counted for you.' },
+  { value: 'hidden', label: 'Hidden', about: 'As at a real table: it is all in your head.' },
+  { value: 'test', label: 'Test me', about: 'Covered. Twice a deal the table asks what you remember.' },
+];
+
+export const aidOf = (tracker: boolean, test: boolean): Aid =>
+  !tracker ? 'hidden' : test ? 'test' : 'shown';
+export function setAid(table: Table, a: Aid): void {
+  setSettings({ tracker: a !== 'hidden' });
+  table.setPrefs({ test: a === 'test' });
+}
+
+const dealerFor = (p: Position): Seat =>
+  ([0, 1, 2] as Seat[]).find(
+    (d) => (p === 'forehand' ? forehand(d) : p === 'middlehand' ? middlehand(d) : d) === 0,
+  )!;
+
+export function Setup({
+  table,
+  settings,
+  children,
+}: {
+  table: Table;
+  settings: Settings;
+  children?: ComponentChildren;
+}) {
+  const { prefs, dealer, sheet } = table.state;
+  const [text, setText] = useState('');
+  const [seat, setSeat] = useState<Position | null>(null);
+  const seed = /^\d{1,9}$/.test(text.trim()) && Number(text) > 0 ? Number(text) : undefined;
+  const mine = seat ?? positionOf(0, dealer);
+  const start = (): void => {
+    void table.next(seed === undefined ? {} : { seed, dealer: dealerFor(mine) });
+  };
+  return (
+    <div class="pl-setup">
+      <div class="pl-setuptop">
+        {([1, 2] as Regular[]).map((s) => (
+          <figure key={s}>
+            <span class="pl-photo">
+              <Portrait seat={s} />
+            </span>
+            <figcaption>
+              <b>{PEOPLE[s].name}</b>
+              <span>{PEOPLE[s].about}</span>
+            </figcaption>
+          </figure>
+        ))}
+      </div>
+      <form
+        class="pl-setupform"
+        onSubmit={(e) => {
+          e.preventDefault();
+          start();
+        }}
+      >
+        <div class="pl-setupbody">
+          <Choose
+            title="Your cards"
+            options={WISHES}
+            value={prefs.wish}
+            onChange={(wish) => table.setPrefs({ wish })}
+          />
+          <Choose
+            title="Renate and Jupp play like"
+            options={STRENGTHS}
+            value={settings.strength}
+            onChange={(strength) => setSettings({ strength })}
+          />
+          <Choose
+            title="The coach speaks"
+            options={COACHES}
+            value={settings.coach}
+            onChange={(coach) => setSettings({ coach })}
+          />
+          <Choose
+            title="Memory aid"
+            options={AIDS}
+            value={aidOf(settings.tracker, prefs.test)}
+            onChange={(a) => setAid(table, a)}
+          />
+          <div class="pl-number">
+            <label for="pl-deal">Deal number</label>
+            <input
+              id="pl-deal"
+              inputMode="numeric"
+              pattern="[0-9]*"
+              maxLength={9}
+              autocomplete="off"
+              placeholder="any"
+              value={text}
+              onInput={(e) => setText(e.currentTarget.value.replace(/\D/g, ''))}
+            />
+            <p>
+              {seed === undefined
+                ? 'The same number always gives the same cards, so friends can play your deal.'
+                : 'You sit in:'}
+            </p>
+            {seed !== undefined && (
+              <div class="pl-seg">
+                {(['forehand', 'middlehand', 'rearhand'] as Position[]).map((p) => (
+                  <button type="button" key={p} aria-pressed={mine === p} onClick={() => setSeat(p)}>
+                    <span lang="de">{POSITION_DE[p]}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+          {children}
+        </div>
+        <div class="pl-setupgo">
+          <button type="submit" class="pl-big yes full">
+            <b lang="de">Geben</b>
+            <span>{sheet.length ? 'deal the next hand' : 'deal the cards'}</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}

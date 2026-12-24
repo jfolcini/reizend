@@ -1,0 +1,218 @@
+/** What there is to do in each level, what is done, and the one thing to do next. No DOM, no storage. */
+import type { Scenario } from '../content/scenario.ts';
+import type { Walkthrough } from '../content/walkthrough.ts';
+import { inlineTitle, LEVELS, type Level, type LevelId } from '../lessons/levels.ts';
+import type { Drill } from './drills/index.tsx';
+import type { Progress } from './progress.ts';
+
+export interface Content {
+  scenarios: readonly Pick<Scenario, 'id' | 'level' | 'title'>[];
+  games: readonly Pick<Walkthrough, 'id' | 'level' | 'title'>[];
+  drills: readonly Pick<Drill, 'id' | 'level' | 'title' | 'blurb'>[];
+  /** Level id → address of the lesson; empty or missing = not published yet. */
+  links: Readonly<Record<string, string>>;
+}
+
+/** Right answers after which a drill counts as done and earns its stroke. */
+export const DRILL_GOAL = 5;
+/** Deals to play before each level beyond the first is complete. */
+const DEALS_PER_LEVEL = 3;
+/** After a break this long, missed puzzles come before anything new. */
+const BREAK_MS = 4 * 3600_000;
+
+export type StepKind = 'lesson' | 'game' | 'drill' | 'puzzle';
+export interface Step {
+  kind: StepKind;
+  id: string;
+  level: LevelId;
+  title: string;
+  state: 'new' | 'missed' | 'done';
+}
+
+export const lessonKey = (id: LevelId): string => `lesson-${id}`;
+
+/** Everything a level offers, in the order it is meant to be done. */
+export function levelSteps(id: LevelId, p: Progress, c: Content): Step[] {
+  const steps: Step[] = [];
+  const l = LEVELS.find((x) => x.id === id)!;
+  const done = (key: string): Step['state'] => (p.done[key] ? 'done' : 'new');
+  if (c.links[id]) steps.push({ kind: 'lesson', id, level: id, title: l.title, state: done(lessonKey(id)) });
+  for (const g of c.games)
+    if (g.level === id) steps.push({ kind: 'game', id: g.id, level: id, title: g.title, state: done(g.id) });
+  for (const d of c.drills)
+    if (d.level === id)
+      steps.push({
+        kind: 'drill',
+        id: d.id,
+        level: id,
+        title: d.title,
+        state: (p.drills[d.id]?.right ?? 0) >= DRILL_GOAL ? 'done' : 'new',
+      });
+  for (const s of c.scenarios)
+    if (s.level === id)
+      steps.push({
+        kind: 'puzzle',
+        id: s.id,
+        level: id,
+        title: s.title,
+        state: p.missed[s.id] ? 'missed' : done(s.id),
+      });
+  return steps;
+}
+
+const practiced = (steps: readonly Step[]): number =>
+  steps.filter((s) => s.kind !== 'lesson' && s.state !== 'new').length;
+
+/**
+ * The level the learner is working on: the highest one with real practice in it. Opening a lesson does not
+ * count, because people look around before they start.
+ */
+export function currentLevel(p: Progress, c: Content): Level {
+  let found = LEVELS[0]!;
+  for (const l of LEVELS) if (practiced(levelSteps(l.id, p, c)) >= 3) found = l;
+  return found;
+}
+
+export interface Suggestion {
+  kind: StepKind | 'again' | 'mixed' | 'deal';
+  level: LevelId;
+  /** Id of the lesson, game, drill or puzzle, if it is about one. */
+  id?: string;
+  href: string;
+  title: string;
+  text: string;
+  /** Label of the button. */
+  action: string;
+}
+
+const COUNT = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+/** Small numbers as words, the rest as digits. */
+export const countWord = (n: number): string => COUNT[n] ?? String(n);
+/** For titles inside a sentence; names of games keep their capital. */
+export const lower = (s: string): string =>
+  /^(Grand|Null|Kontra|Ramsch|Schneider|Schwarz|German)\b/.test(s)
+    ? s
+    : s.charAt(0).toLowerCase() + s.slice(1);
+
+function suggest(s: Step, p: Progress, c: Content): Suggestion {
+  const l = LEVELS.find((x) => x.id === s.level)!;
+  const base = { level: s.level, id: s.id };
+  switch (s.kind) {
+    case 'lesson':
+      return {
+        ...base,
+        kind: 'lesson',
+        href: c.links[s.id]!,
+        title: l.n === 1 ? 'Start with the basics' : `Next: ${inlineTitle(l)}`,
+        text:
+          l.n === 1
+            ? 'The deck, the trumps, the tricks and the race to 61. Come back here afterwards and try it with real cards.'
+            : `${l.promise} The lesson takes about ${l.minutes} minutes.`,
+        action: `Read level ${l.n}`,
+      };
+    case 'game':
+      return {
+        ...base,
+        kind: 'game',
+        href: `#game-${s.id}`,
+        title: 'Watch a whole game',
+        text: `“${s.title}”, trick by trick, with the thoughts behind every card.`,
+        action: 'Open the game',
+      };
+    case 'drill': {
+      const d = c.drills.find((x) => x.id === s.id)!;
+      const right = p.drills[s.id]?.right ?? 0;
+      return {
+        ...base,
+        kind: 'drill',
+        href: `#drill-${s.id}`,
+        title: `Drill: ${lower(s.title)}`,
+        text: `${d.blurb}${/[.?]$/.test(d.blurb) ? '' : '.'} ${
+          right > 0
+            ? `${cap(countWord(right))} right so far, ${countWord(DRILL_GOAL)} make a stroke on the mat.`
+            : `${cap(countWord(DRILL_GOAL))} right answers make a stroke on the mat.`
+        }`,
+        action: right > 0 ? 'Go on' : 'Start the drill',
+      };
+    }
+    default:
+      return {
+        ...base,
+        kind: 'puzzle',
+        href: `#puzzle-${s.id}`,
+        title: s.title,
+        text: `A puzzle from level ${l.n}, ${inlineTitle(l)}. You hold the cards, one decision matters.`,
+        action: 'Solve it',
+      };
+  }
+}
+const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** The one thing to do next. */
+export function nextStep(p: Progress, c: Content, now: number): Suggestion {
+  const cur = currentLevel(p, c);
+  const missed = c.scenarios.filter((s) => p.missed[s.id]);
+  if (missed.length >= 3 || (missed.length > 0 && now - p.at > BREAK_MS)) {
+    const one = missed.length === 1;
+    return {
+      kind: 'again',
+      level: missed[0]!.level,
+      ...(one ? { id: missed[0]!.id } : {}),
+      href: one ? `#puzzle-${missed[0]!.id}` : '#mixed',
+      title: `${cap(countWord(missed.length))} ${one ? 'puzzle' : 'puzzles'} to win back`,
+      text: one
+        ? `“${missed[0]!.title}” went wrong last time. The second try is where it sticks.`
+        : 'They went wrong last time. A mixed ten starts with them, because the second try is where it sticks.',
+      action: one ? 'Try it again' : 'Start a mixed ten',
+    };
+  }
+  // From the current level upwards, then whatever was skipped below.
+  const order = [...LEVELS.slice(cur.n - 1), ...LEVELS.slice(0, cur.n - 1)];
+  for (const l of order) {
+    const steps = levelSteps(l.id, p, c);
+    const open = steps.find((s) => s.state === 'new' && !(s.kind === 'lesson' && practiced(steps) > 0));
+    if (open) return suggest(open, p, c);
+    const wanted = DEALS_PER_LEVEL * (l.n - 1);
+    if (steps.length > 0 && l.n >= cur.n && p.games.length < wanted) {
+      const n = Math.min(DEALS_PER_LEVEL, wanted - p.games.length);
+      return {
+        kind: 'deal',
+        level: l.id,
+        href: '#play',
+        title: `Now play ${countWord(n)} ${n === 1 ? 'deal' : 'deals'}`,
+        text: `Level ${l.n} is done on paper. At the table nobody tells you which question is being asked.`,
+        action: 'Sit down',
+      };
+    }
+  }
+  const left = c.scenarios.find((s) => p.missed[s.id]);
+  if (left)
+    return {
+      kind: 'again',
+      level: left.level,
+      id: left.id,
+      href: `#puzzle-${left.id}`,
+      title: 'One puzzle to win back',
+      text: `“${left.title}” is the only one still open.`,
+      action: 'Try it again',
+    };
+  const lastDeal = p.games.at(-1)?.at ?? 0;
+  const lastPuzzle = Math.max(0, ...c.scenarios.map((s) => p.done[s.id] ?? 0));
+  if (c.scenarios.length > 0 && lastDeal > lastPuzzle)
+    return {
+      kind: 'mixed',
+      level: cur.id,
+      href: '#mixed',
+      title: 'Ten puzzles against the rust',
+      text: 'You have done everything once. The mixed ten brings back what you solved longest ago.',
+      action: 'Start a mixed ten',
+    };
+  return {
+    kind: 'deal',
+    level: cur.id,
+    href: '#play',
+    title: 'Play a deal',
+    text: 'Everything here is done. What is left is practice at the table, and the review after every deal.',
+    action: 'Sit down',
+  };
+}

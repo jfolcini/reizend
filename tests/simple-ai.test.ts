@@ -33,7 +33,7 @@ it('plays complete games against itself without illegal moves or lost knowledge'
           for (const c of g.hands[s]) if (!v.open) expect(k.unseen).toContain(c);
         }
       }
-      g = apply(g, await ai.act(v));
+      g = apply(g, await ai.act(v, 'beginner'));
     }
     if (!g.result) passed++;
     else {

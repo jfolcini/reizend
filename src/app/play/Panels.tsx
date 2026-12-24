@@ -1,0 +1,447 @@
+/** The smaller sheets: menu, score sheet, what is known about a player, the last trick, a saying explained. */
+import { useState } from 'preact/hooks';
+import { saying } from '../../content/sayings.ts';
+import {
+  apply,
+  canConcede,
+  type GameState,
+  highestBidOf,
+  isVoid,
+  knowledge,
+  type Lead,
+  NULL,
+  POSITION_DE,
+  positionOf,
+  type Seat,
+  SUIT_NAME,
+  type Suit,
+  sumPoints,
+  TRUMP,
+  viewOf,
+} from '../../engine/index.ts';
+import { Hand, SuitIcon, TrickRow } from '../../ui/cards.tsx';
+import { rich } from '../../ui/rich.tsx';
+import { SpeakButton, useSpeech } from '../../ui/speak.tsx';
+import { type Settings, setSettings } from '../progress.ts';
+import { Portrait } from './Face.tsx';
+import { nameOf, PEOPLE, type Regular } from './people.ts';
+import { AIDS, aidOf, Choose, COACHES, STRENGTHS, setAid } from './Setup.tsx';
+import { type SheetRow, totals } from './state.ts';
+import type { Table } from './table.ts';
+import { gameEn, list, signed } from './words.ts';
+
+const SPEEDS = [
+  { value: 'slow', label: 'Slow', about: 'Time to say every trick to yourself.' },
+  { value: 'normal', label: 'Normal', about: 'Tap the table to hurry them.' },
+  { value: 'fast', label: 'Fast', about: 'As at the club.' },
+] as const;
+const TALK = [
+  { value: 'all', label: 'All of it', about: 'Sayings now and then, the coarse ones included.' },
+  { value: 'polite', label: 'Polite', about: 'Sayings now and then, without the coarse ones.' },
+  { value: 'none', label: 'None', about: 'They only say what the game needs.' },
+] as const;
+const VOICE = [
+  { value: 'off', label: 'Off', about: 'You read what they say.' },
+  { value: 'on', label: 'On', about: 'Bids and sayings are read aloud in German.' },
+] as const;
+
+export function MenuBody({
+  table,
+  settings,
+  onSheet,
+  onDone,
+  onLeave,
+}: {
+  table: Table;
+  settings: Settings;
+  onSheet: () => void;
+  onDone: () => void;
+  onLeave?: (() => void) | undefined;
+}) {
+  const { game: g, deal, prefs } = table.state;
+  const [ask, setAsk] = useState<'concede' | 'drop' | null>(null);
+  const speech = useSpeech();
+  const talk = !settings.chatter ? 'none' : settings.coarse ? 'all' : 'polite';
+  const mayGiveUp = !!g && g.declarer === 0 && canConcede(g);
+  const cost = mayGiveUp ? -apply(g, { type: 'concede' }).result!.score : 0;
+  return (
+    <div class="pl-menu">
+      <div class="pl-rows">
+        <button type="button" onClick={onSheet}>
+          Score sheet
+        </button>
+        {mayGiveUp &&
+          (ask === 'concede' ? (
+            <div class="pl-sure">
+              <p>Give up now and the game is lost: minus {cost}. Sure?</p>
+              <button
+                type="button"
+                class="btn primary"
+                onClick={() => {
+                  table.act({ type: 'concede' });
+                  onDone();
+                }}
+              >
+                Give up
+              </button>
+              <button type="button" class="btn" onClick={() => setAsk(null)}>
+                Play on
+              </button>
+            </div>
+          ) : (
+            <button type="button" onClick={() => setAsk('concede')}>
+              Give up this game
+            </button>
+          ))}
+        {g &&
+          (ask === 'drop' && !table.over ? (
+            <div class="pl-sure">
+              <p>These cards will be gone. They do not go on the sheet.</p>
+              <button
+                type="button"
+                class="btn primary"
+                onClick={() => {
+                  table.leave();
+                  onDone();
+                }}
+              >
+                Put them away
+              </button>
+              <button type="button" class="btn" onClick={() => setAsk(null)}>
+                Play on
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                if (!table.over) return setAsk('drop');
+                table.leave();
+                onDone();
+              }}
+            >
+              {deal?.practice === 'puzzle' ? 'Put these cards away' : 'New cards and other settings'}
+            </button>
+          ))}
+        {onLeave && (
+          <button type="button" onClick={onLeave}>
+            Leave the table
+          </button>
+        )}
+      </div>
+      <Choose
+        title="Speed"
+        options={SPEEDS}
+        value={settings.speed}
+        onChange={(speed) => setSettings({ speed })}
+      />
+      <Choose
+        title="The coach speaks"
+        options={COACHES}
+        value={settings.coach}
+        onChange={(coach) => setSettings({ coach })}
+      />
+      <Choose
+        title="Memory aid"
+        options={AIDS}
+        value={aidOf(settings.tracker, prefs.test)}
+        onChange={(a) => setAid(table, a)}
+      />
+      <Choose
+        title="Renate and Jupp play like"
+        options={STRENGTHS}
+        value={settings.strength}
+        onChange={(strength) => setSettings({ strength })}
+      />
+      <Choose
+        title="Table talk"
+        options={TALK}
+        value={talk}
+        onChange={(t) => setSettings({ chatter: t !== 'none', coarse: t === 'all' })}
+      />
+      {speech && (
+        <Choose
+          title="Voices"
+          options={VOICE}
+          value={prefs.voice ? 'on' : 'off'}
+          onChange={(x) => table.setPrefs({ voice: x === 'on' })}
+        />
+      )}
+      {g && g.seed > 0 && <p class="pl-small num">Deal number {g.seed}</p>}
+    </div>
+  );
+}
+
+const minus = (n: number): string => (n < 0 ? `−${-n}` : `${n}`);
+
+/** The sheet as it is kept at the table: only the declarer's column moves, always with the running total. */
+export function ScoreSheet({ rows, onClear }: { rows: readonly SheetRow[]; onClear?: () => void }) {
+  const [sure, setSure] = useState(false);
+  if (!rows.length)
+    return (
+      <p class="pl-empty-text">
+        Nothing written down yet. After every deal the declarer's score goes on the sheet: the value of the
+        game if it is won, minus twice the value if it is lost.
+      </p>
+    );
+  const sums = totals(rows);
+  const run: [number, number, number] = [0, 0, 0];
+  const line = (f: (s: Seat) => string) => ([0, 1, 2] as Seat[]).map((s) => <td key={s}>{f(s)}</td>);
+  return (
+    <div class="pl-sheet">
+      <table class="num">
+        <thead>
+          <tr>
+            <th>Game</th>
+            <th>You</th>
+            <th>{PEOPLE[1].name}</th>
+            <th>{PEOPLE[2].name}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r, i) => {
+            if (r.declarer !== null) run[r.declarer] += r.score;
+            const now = [...run];
+            return (
+              <tr key={i}>
+                <th scope="row">
+                  {r.contract && r.declarer !== null ? (
+                    <>
+                      {r.contract.game < 4 ? <SuitIcon suit={r.contract.game as Suit} /> : null}{' '}
+                      {r.contract.game < 4 ? '' : gameEn(r.contract).split(',')[0]}{' '}
+                      <small>
+                        {r.tops}
+                        {r.contract.hand ? ', hand' : ''}
+                      </small>{' '}
+                      <span class={r.won ? 'won' : 'lost'}>{signed(r.score)}</span>
+                    </>
+                  ) : (
+                    <small>passed in</small>
+                  )}
+                </th>
+                {line((s) => (s === r.declarer ? minus(now[s]!) : ''))}
+              </tr>
+            );
+          })}
+        </tbody>
+        <tfoot>
+          <tr>
+            <th scope="row">Sum</th>
+            {line((s) => minus(sums[s].plain))}
+          </tr>
+          <tr>
+            <th scope="row">Won, lost</th>
+            {line((s) => `${sums[s].won}, ${sums[s].lost}`)}
+          </tr>
+          <tr>
+            <th scope="row">Tournament</th>
+            {line((s) => minus(sums[s].tournament))}
+          </tr>
+        </tfoot>
+      </table>
+      <p class="pl-small">
+        Tournament: the sum, plus 50 for every game won, minus 50 for every game lost, plus 40 for every game
+        somebody else loses.
+      </p>
+      {onClear &&
+        (sure ? (
+          <div class="pl-sure">
+            <p>Tear off this sheet and start a new one?</p>
+            <button
+              type="button"
+              class="btn primary"
+              onClick={() => {
+                onClear();
+                setSure(false);
+              }}
+            >
+              New sheet
+            </button>
+            <button type="button" class="btn" onClick={() => setSure(false)}>
+              Keep it
+            </button>
+          </div>
+        ) : (
+          <button type="button" class="btn" onClick={() => setSure(true)}>
+            New sheet
+          </button>
+        ))}
+    </div>
+  );
+}
+
+/** What it usually means when somebody stops at a number (docs/knowledge.md, section 2). */
+const STOPS: Record<number, string> = {
+  18: '♦, one step',
+  20: '♥, one step',
+  22: '♠, one step',
+  23: 'Null',
+  24: '♣, one step',
+  27: '♦, two steps',
+  30: '♥, two steps',
+  33: '♠, two steps',
+  35: 'a Null hand game',
+  36: '♣, two steps, or ♦, three',
+  40: '♥, three steps',
+  44: '♠, three steps',
+  46: 'Null with open cards',
+  48: 'a Grand, or ♣, three steps',
+  59: 'Null, hand and open',
+};
+
+/** Everything the learner may know about one of the regulars. */
+export function PlayerBody({ g, seat, voids }: { g: GameState; seat: Regular; voids: boolean }) {
+  const p = PEOPLE[seat];
+  const at = positionOf(seat, g.dealer);
+  const top = highestBidOf(g.bidding, seat);
+  const passed = g.bidding.history.some((e) => e.seat === seat && e.kind === 'pass');
+  const k = g.contract ? knowledge(viewOf(g, 0)) : null;
+  const out = k
+    ? ([4, 3, 2, 1, 0] as Lead[]).filter(
+        (l) => isVoid(k, seat, l) && l !== (k.game as number) && !(l === TRUMP && k.game === NULL),
+      )
+    : [];
+  return (
+    <div class="pl-player">
+      <div class="pl-portrait">
+        <span class="pl-photo">
+          <Portrait seat={seat} />
+        </span>
+        <p>{p.about}</p>
+      </div>
+      <ul class="pl-facts">
+        <li>
+          Sits in {at} (<span lang="de">{POSITION_DE[at]}</span>)
+          {at === 'forehand' ? ' and leads to the first trick.' : at === 'rearhand' ? ' and dealt.' : '.'}
+        </li>
+        <li>
+          {top === 0
+            ? passed
+              ? 'Passed without a number: no game in that hand.'
+              : 'Has not said a number yet.'
+            : passed
+              ? rich(
+                  `Went up to **${top}** and stopped.${STOPS[top] ? ` That usually means ${STOPS[top]}.` : ''}${seat === 2 ? ' With Jupp, take it with a grain of salt.' : ''}`,
+                )
+              : rich(`Said **${top}** and is still in, so the real limit may be higher.`)}
+        </li>
+        {g.declarer === seat && <li>Plays alone.</li>}
+        {k && voids && (
+          <li>
+            {out.length
+              ? `Has shown to be out of ${list(out.map((l) => (l === TRUMP ? 'trumps' : SUIT_NAME[l]!)))}.`
+              : 'Has followed every suit so far.'}
+          </li>
+        )}
+      </ul>
+      {top > 0 && passed && (
+        <p class="pl-small">
+          One step means with one or without one. What a bid suggests is a habit, not a rule: 22 can hide a
+          long club suit.
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Your own seat, your bids, and the two cards only you know. */
+export function YouBody({ g }: { g: GameState }) {
+  const at = positionOf(0, g.dealer);
+  const top = highestBidOf(g.bidding, 0);
+  const alone = g.declarer === 0;
+  return (
+    <div class="pl-player">
+      <ul class="pl-facts">
+        <li>
+          You sit in {at} (<span lang="de">{POSITION_DE[at]}</span>)
+          {at === 'forehand' ? ' and lead to the first trick.' : at === 'rearhand' ? ' and dealt.' : '.'}
+        </li>
+        <li>{top ? rich(`You went up to **${top}**.`) : 'You passed without a number.'}</li>
+        <li>
+          {alone
+            ? 'You play alone.'
+            : g.declarer === null
+              ? 'Nobody plays yet.'
+              : `${nameOf(g.declarer)} plays alone, ${nameOf(g.declarer === 1 ? 2 : 1)} is your partner.`}
+        </li>
+      </ul>
+      {alone && g.pickedUp && g.skat.length === 2 && (
+        <div>
+          <h3>You put away</h3>
+          <Hand cards={g.skat} size="72px" align="left" />
+          <p class="pl-small">
+            {sumPoints(g.skat)} points, and they are already counted for you. At the table only you may know
+            them.
+          </p>
+        </div>
+      )}
+      {alone && !g.pickedUp && (
+        <p class="pl-small">The skat is still closed. Its points count for you at the end.</p>
+      )}
+    </div>
+  );
+}
+
+export function LastTrickBody({ g }: { g: GameState }) {
+  const t = g.tricks.at(-1);
+  if (!t) return null;
+  return (
+    <div class="pl-last">
+      <TrickRow
+        size="clamp(76px, 24vw, 104px)"
+        slots={t.cards.map((c, i) => {
+          const seat = ((t.leader + i) % 3) as Seat;
+          return { c, who: nameOf(seat), note: i === 0 ? 'led' : undefined, win: seat === t.winner };
+        })}
+      />
+      <p>
+        {nameOf(t.winner)} took it, <b class="num">{t.points}</b> points.
+      </p>
+      <p class="pl-small">
+        At a real table you may look at the last trick until the next card is played. Not further back.
+      </p>
+    </div>
+  );
+}
+
+export function SayingBody({ id, seat }: { id: string; seat?: Seat }) {
+  const s = saying(id);
+  return (
+    <div class="pl-sayingbody">
+      <q lang="de">{s.de}</q>
+      <p class="lit">{s.en}</p>
+      <p>{s.means}</p>
+      <p class="pl-small">
+        {seat !== undefined && seat !== 0 ? `${nameOf(seat)} said it. ` : ''}
+        {s.advice ? 'Real advice, you can play by it.' : 'Table music, not advice.'}
+        {s.coarse ? ' Coarse, and very common.' : ''}
+      </p>
+      <SpeakButton text={s.de} label={`Hear it in German: ${s.de}`} />
+    </div>
+  );
+}
+
+export const StripHelp = ({ aid }: { aid: string }) => (
+  <div class="pl-help">
+    <p>What a good player keeps in mind, in the order you should learn it:</p>
+    <ol>
+      <li>
+        <b>Trumps out.</b> Trumps you have not seen: neither in your hand nor played.
+      </li>
+      <li>
+        <b>Points of your side.</b> As declarer with the two cards you put away.
+      </li>
+      <li>
+        <b>The eight fulls.</b> White: still out there. Outlined: yours. Faded: gone.
+      </li>
+      <li>
+        <b>Who is out of what.</b> Struck-out suits under a name: that player has none left.
+      </li>
+    </ol>
+    <p>
+      {aid === 'test'
+        ? 'It is covered because you asked to be tested. Twice a deal the table asks one question.'
+        : 'In the menu you can hide it, or have the table test you instead.'}
+    </p>
+  </div>
+);
