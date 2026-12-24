@@ -4,7 +4,7 @@ import { useState } from 'preact/hooks';
 import { parseCards } from '../engine/cards.ts';
 import { GermanLetters, Hand } from '../ui/cards.tsx';
 import { PEOPLE } from './play/people.ts';
-import { DEFAULTS, type Settings, setSettings, update, useProgress } from './progress.ts';
+import { cleanSlate, type Settings, setSettings, useProgress } from './progress.ts';
 import { InnerHead, lastPlace } from './shell.tsx';
 import { startOver } from './train-select.ts';
 
@@ -189,14 +189,14 @@ export function OptionsScreen() {
               <>
                 <p>
                   <b>Wipe off every stroke?</b> This deletes {new Intl.ListFormat('en').format(all)}. There is
-                  no way back. On a second device, do the same there.
+                  no way back.
                 </p>
                 <p class="a-row">
                   <button
                     type="button"
                     class="btn is-danger"
                     onClick={() => {
-                      update((p) => ({ ...DEFAULTS, settings: p.settings }));
+                      cleanSlate();
                       startOver();
                       setGone(true);
                     }}

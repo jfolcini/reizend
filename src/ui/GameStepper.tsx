@@ -10,30 +10,20 @@ import {
   knowledge,
   NULL,
   pointsBySide,
-  rng,
   type Seat,
-  shuffled,
   sortHand,
   spokenBid,
   sumPoints,
   viewOf,
 } from '../engine/index.ts';
 import { Hand } from './cards.tsx';
+import { mixed } from './mixed.ts';
 import { rich } from './rich.tsx';
 import { SpeakButton } from './speak.tsx';
 import { TrickTable } from './TrickTable.tsx';
 
 const SEATS: readonly Seat[] = [0, 1, 2];
 
-/** The answers in an order that is mixed but always the same for the same step. */
-function mixed(id: string, step: number, n: number): number[] {
-  let h = step + 1;
-  for (const ch of id) h = (Math.imul(h, 31) + ch.charCodeAt(0)) >>> 0;
-  return shuffled(
-    Array.from({ length: n }, (_, k) => k),
-    rng(h),
-  );
-}
 const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 
 function bidNotes(g: GameState): [string, string, string] {

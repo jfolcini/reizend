@@ -378,6 +378,11 @@ export const GRAND_SCENARIOS: Scenario[] = [
         why: 'The same idea, one point less. In hearts you have two fulls and can spare one.',
       },
       {
+        pick: 'HK',
+        verdict: 'fine',
+        why: 'The right suit and better than nothing. But this trick can take eleven points, and here the four are only just enough.',
+      },
+      {
         pick: 'S10',
         verdict: 'bad',
         why: 'In a suit game this would be the card: a ten whose ace is still out. Here it is a guard. The declarer has ♠A ♠K ♠Q, and without your ten the whole suit runs, up to 78 points.',
@@ -482,6 +487,11 @@ export const GRAND_SCENARIOS: Scenario[] = [
         why: 'Without the discard this would be a fair guess, and in this deal it even works. But your partner has told you something, and you did not listen.',
       },
       {
+        pick: 'SQ',
+        verdict: 'fine',
+        why: 'Like ♠9: it happens to work here, and it passes over what your partner has asked for.',
+      },
+      {
         pick: 'C10',
         verdict: 'bad',
         why: 'That is the declarer’s suit: ♣A ♣K ♣Q ♣8. With your ten gone it runs from the top, and the Grand ends with 79 points.',
@@ -490,7 +500,8 @@ export const GRAND_SCENARIOS: Scenario[] = [
     otherwise:
       'Your partner asked for diamonds. Keep the clubs closed, that is where the declarer is strong.',
     think: [
-      'What did my partner throw first? ♥7. At this table that asks for the other red suit: diamonds.',
+      'What did my partner throw first? A heart. At this table that is a request, and not for hearts.',
+      'The other red suit is diamonds.',
       'Does that fit what I see? I have only ♦Q ♦9 ♦7. The big ones are somewhere else, and the declarer went for hearts, not for diamonds.',
       'So diamonds, and a small one. My partner takes over from there.',
     ],

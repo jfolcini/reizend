@@ -3,6 +3,7 @@
  *
  *   exp hands   --n N     suit games by dealt trumps (4..9) and side aces (0..3), N deals per cell
  *   exp grands  --n N     Grand by dealt jacks (1..4), aces (0..4) and forehand / not
+ *   exp weakgrands --n N  Grand with only three or four jacks and aces together, the hands that are hard to judge
  *   exp suitlead --n N    opening lead against a suit game: longest or shortest side suit
  *   exp trumplead --n N   opening lead: trump or side suit
  *   exp cardlead --n N    opening lead: ace, ten, picture, dud from length, dud from a short suit, singleton
@@ -134,16 +135,26 @@ static void item_hands(void *ctx, int th, long i) {
   u32 ten = rng_subset(&r, T, trumps) | rng_subset(&r, A, aces) | rng_subset(&r, rest, 10 - trumps - aces);
   play_dealt(e, th, &r, ten, game, (int)(i % 3), i, "suit");
 }
-static void item_grands(void *ctx, int th, long i) {
-  Exp *e = ctx;
-  int cell = (int)(i / e->per), jacks = 1 + cell / 5, aces = cell % 5;
-  if (jacks + aces < 3) return; /* nobody plays these */
+static void play_grand(Exp *e, int th, long i, int jacks, int aces) {
   Rng r = rng_for(e->seed, i);
   u32 J = 0x80808080u, A = 0x40404040u, rest = ~(J | A);
   u32 ten = rng_subset(&r, J, jacks) | rng_subset(&r, A, aces) | rng_subset(&r, rest, 10 - jacks - aces);
   /* half of the deals from forehand */
   int leader = i % 2 ? 0 : 1 + (int)((i / 2) % 2);
   play_dealt(e, th, &r, ten, GRAND, leader, i, "grand");
+}
+static void item_grands(void *ctx, int th, long i) {
+  Exp *e = ctx;
+  int cell = (int)(i / e->per), jacks = 1 + cell / 5, aces = cell % 5;
+  if (jacks + aces < 3) return; /* nobody plays these */
+  play_grand(e, th, i, jacks, aces);
+}
+/* Grands at the edge of what anybody would play. The evaluator needs many of them, because this is where bids are decided. */
+static void item_weakgrands(void *ctx, int th, long i) {
+  static const int CELL[6][2] = {{3, 0}, {2, 1}, {1, 2}, {4, 0}, {3, 1}, {2, 2}};
+  Exp *e = ctx;
+  const int *c = CELL[i / e->per];
+  play_grand(e, th, i, c[0], c[1]);
 }
 
 /* ---- opening leads ---------------------------------------------------------------------------- */
@@ -489,7 +500,7 @@ int main(int argc, char **argv) {
     const char *name;
     ItemFn fn;
     int cells, open;
-  } ALL[] = {{"hands", item_hands, 24, 0},        {"grands", item_grands, 20, 0},  {"suitlead", item_suitlead, 1, 1},
+  } ALL[] = {{"hands", item_hands, 24, 0},        {"grands", item_grands, 20, 0},  {"weakgrands", item_weakgrands, 6, 0}, {"suitlead", item_suitlead, 1, 1},
              {"trumplead", item_trumplead, 1, 1}, {"cardlead", item_cardlead, 1, 1}, {"drawing", item_drawing, 1, 1},
              {"grandlead", item_grandlead, 1, 1}, {"leave", item_leave, 1, 0},       {"void", item_void, 1, 1},
              {"ten", item_ten, 1, 1},{"strength", item_strength, 1, 0},

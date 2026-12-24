@@ -125,11 +125,6 @@ export const KONTRA_SCENARIOS: Scenario[] = [
       {
         pick: 'HQ',
         verdict: 'fine',
-        why: 'Also right, and one point cheaper than the king. But the small one asks the declarer the same question for nothing.',
-      },
-      {
-        pick: 'HQ',
-        verdict: 'fine',
         why: 'The right suit, and here the same result. But it costs three points when ♥A or ♥10 takes it, and most players do not lead a queen into the declarer. A small card asks the same question for nothing.',
       },
       {
@@ -298,16 +293,12 @@ export const KONTRA_SCENARIOS: Scenario[] = [
         why: 'You leave the trick to your partner, that is the main thing. But there was room for a full.',
       },
       {
-        pick: 'D10',
-        verdict: 'fine',
-        why: 'A full for your partner is right. In hearts it costs you less, because there you have ace and ten.',
-      },
-      {
         pick: 'DJ',
         verdict: 'bad',
         why: 'You can win a trick with this jack at any time, and that is why you need not do it now. Your partner would have won this one without help. You pay a top trump for it, and the declarer ends with 79 points instead of 53.',
       },
     ],
+    otherwise: 'Every jack of yours is too much for this trick. Your partner can win it without help.',
     think: [
       'What is in this trick? Nothing so far. Do I want to pay a jack for that?',
       '♣J is gone. ♠J ♥J ♦J are the three highest trumps now, three tricks whenever I want them.',

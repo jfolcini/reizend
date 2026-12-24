@@ -177,12 +177,16 @@ export const OUVERT_SCENARIOS: Scenario[] = [
         why: 'Any club is right. If ♣J comes down at once, it costs ten points instead of none, but you can afford that here.',
       },
       {
+        pick: 'CQ',
+        verdict: 'fine',
+        why: 'Also right: ♥10 stays at home, and that is what counts. The nine is only the cheapest one to lose.',
+      },
+      {
         pick: 'H10',
         verdict: 'bad',
         why: 'This is the card ♣J has been waiting for. It takes the ten and your last trump, and then they play what you do not have. You stay at 36.',
       },
     ],
-    otherwise: 'Any club is right. What counts is that ♥10 stays at home.',
     think: [
       'Nine trumps have fallen, and I hold ♥10. The one that is missing is ♣J, and it beats mine.',
       'Clubs: ♣A ♣K ♣8 are gone, three are mine, so only ♣7 is out. All three of mine win.',
@@ -430,15 +434,15 @@ export const OUVERT_SCENARIOS: Scenario[] = [
     kind: 'play',
     dealer: 0,
     hands: [
-      'CQ C9 SA S8 HK HQ H9 H7 DQ D8',
-      'SJ HJ C8 C7 S10 SK S9 H8 DA D10',
+      'CQ C9 SA S8 HK HQ H9 H8 DQ D8',
+      'SJ HJ C8 C7 S10 SK S9 H7 DA D10',
       'CJ DJ CA CK SQ S7 HA DK D9 D7',
     ],
     skat: 'C10 H10',
     before:
-      'bid 18; hold; pass; pass; pickup; declare C H10 H8; SJ CJ CQ; HA HQ C10; DA D7 D8; HJ DJ C9; C8 CK DQ; CA',
+      'bid 18; hold; pass; pass; pickup; declare C H10 H7; SJ CJ CQ; HA HQ C10; DA D7 D8; HJ DJ C9; C8 CK DQ; CA',
     situation:
-      'Clubs are trumps, the declarer sits on your left. Your partner leads ♣A, the highest trump now that all jacks are gone. You have no trumps and hold ♠A ♠8 and ♥K ♥9 ♥7. The declarer trumped the first heart. Your side has only 14 points.',
+      'Clubs are trumps, the declarer sits on your left. Your partner leads ♣A, the highest trump now that all jacks are gone. You have no trumps and hold ♠A ♠8 and ♥K ♥9 ♥8. The declarer trumped the first heart. Your side has only 14 points.',
     question: 'What do you play?',
     options: [
       {
@@ -449,7 +453,12 @@ export const OUVERT_SCENARIOS: Scenario[] = [
       {
         pick: 'HK',
         verdict: 'fine',
-        why: 'Four points on a safe trick, and here it is enough. But a heart would have won later, and ♠8 will not. That gives the declarer one more trick.',
+        why: 'Four points on a safe trick, and here it is just enough. But a heart would have won later, and ♠8 will not. The declarer gets one more trick and ends with 59.',
+      },
+      {
+        pick: 'H9',
+        verdict: 'fine',
+        why: 'It costs nothing now and a trick later: your hearts all win, ♠8 does not. The declarer ends with 59 and not with 49.',
       },
       {
         pick: 'SA',
@@ -467,6 +476,6 @@ export const OUVERT_SCENARIOS: Scenario[] = [
     ],
     takeaway:
       'Near the end a safe trick is also the place to get rid of a loser. Keep every card that will win.',
-    after: 'S8 C7; S7 SA S9; H9 SK D9; H7 S10 SQ; HK D10 DK',
+    after: 'S8 C7; S7 SA S9; H9 SK D9; H8 S10 SQ; HK D10 DK',
   },
 ];

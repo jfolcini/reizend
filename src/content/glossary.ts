@@ -404,6 +404,14 @@ export const SENTENCES: readonly { title: string; list: readonly Sentence[] }[] 
       { de: 'Wie viele Augen hast du?', en: 'How many points do you have?' },
       { de: 'Gut gespielt.', en: 'Well played.' },
       {
+        de: 'Was hätte ich spielen sollen?',
+        en: 'What should I have played?',
+        when: 'Best question of the evening. After the deal, never during it.',
+      },
+      { de: 'Warum hast du nicht Herz gespielt?', en: 'Why did you not play hearts?' },
+      { de: 'Ich hatte kein Herz mehr.', en: 'I had no hearts left.' },
+      { de: 'Ich dachte, du hast das Ass.', en: 'I thought you had the ace.' },
+      {
         de: 'Das war mein Fehler.',
         en: 'That was my mistake.',
         when: 'Your partner will remember it kindly.',

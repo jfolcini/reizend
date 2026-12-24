@@ -45,10 +45,13 @@ export interface GameRecord {
 
 export interface Progress {
   v: 1;
+  /** Time of the last change. */
   at: number;
+  /** Time of the last clean slate. Whatever another device remembers from before it is dropped. */
+  since: number;
   /** Scenario, annotated game or quiz id → time it was last solved. */
   done: Record<string, number>;
-  /** Scenario id → number of tries that went wrong; those come back first. */
+  /** Scenario id → time of the last try that went wrong; those come back first until they are solved. */
   missed: Record<string, number>;
   drills: Record<string, DrillRecord>;
   games: GameRecord[];
@@ -58,6 +61,7 @@ export interface Progress {
 export const DEFAULTS: Progress = {
   v: 1,
   at: 0,
+  since: 0,
   done: {},
   missed: {},
   drills: {},
@@ -98,25 +102,34 @@ function readLocal(): Progress {
   }
 }
 
-/** Joins two histories: nothing learned on either device is lost, the newer settings win. */
+/** Joins two histories: nothing learned on either device is lost, the newer settings win, a clean slate stays clean. */
 export function merge(a: Progress, b: Progress): Progress {
-  const newer = a.at >= b.at ? a : b;
-  const max = (x: Record<string, number>, y: Record<string, number>): Record<string, number> => {
-    const out = { ...x };
-    for (const [k, v] of Object.entries(y)) out[k] = Math.max(out[k] ?? 0, v);
+  const since = Math.max(a.since, b.since);
+  const later = (x: Record<string, number>, y: Record<string, number>): Record<string, number> => {
+    const out: Record<string, number> = {};
+    for (const [k, t] of [...Object.entries(x), ...Object.entries(y)])
+      if (t >= since) out[k] = Math.max(out[k] ?? 0, t);
     return out;
   };
-  const drills = { ...a.drills };
-  for (const [k, d] of Object.entries(b.drills)) if (!drills[k] || d.total > drills[k].total) drills[k] = d;
-  const games = new Map([...a.games, ...b.games].map((g) => [`${g.at}-${g.seed}`, g]));
+  const done = later(a.done, b.done);
+  const missed = later(a.missed, b.missed);
+  // Solved on one device after it went wrong on the other.
+  for (const k of Object.keys(missed)) if ((done[k] ?? 0) >= missed[k]!) delete missed[k];
+  const drills: Record<string, DrillRecord> = {};
+  for (const [k, d] of [...Object.entries(a.drills), ...Object.entries(b.drills)])
+    if (d.last >= since && (!drills[k] || d.total > drills[k].total)) drills[k] = d;
+  const games = new Map(
+    [...a.games, ...b.games].filter((g) => g.at >= since).map((g) => [`${g.at}-${g.seed}`, g]),
+  );
   return clean({
     v: 1,
     at: Math.max(a.at, b.at),
-    done: max(a.done, b.done),
-    missed: max(a.missed, b.missed),
+    since,
+    done,
+    missed,
     drills,
     games: [...games.values()].sort((x, y) => x.at - y.at),
-    settings: newer.settings,
+    settings: (a.at >= b.at ? a : b).settings,
   });
 }
 
@@ -124,29 +137,72 @@ let state: Progress = readLocal();
 const listeners = new Set<() => void>();
 
 interface DocRef {
-  get(): Promise<{ exists: boolean; data(): unknown }>;
+  get(): Promise<{ exists: boolean; data(): unknown; metadata?: { fromCache?: boolean } }>;
   set(x: unknown): Promise<void>;
 }
 let remote: DocRef | null = null;
-let saving: ReturnType<typeof setTimeout> | null = null;
+let timer: ReturnType<typeof setTimeout> | null = null;
+let busy = false;
 
-function store(): void {
+function keep(): void {
   try {
     localStorage.setItem(KEY, JSON.stringify(state));
   } catch {
     /* private mode or full: keep going without */
   }
+}
+
+const plain = (p: Progress): Progress => JSON.parse(JSON.stringify(p));
+const same = (a: Progress, b: Progress): boolean => JSON.stringify(sorted(a)) === JSON.stringify(sorted(b));
+/** Key order must not matter when two histories are compared. */
+function sorted(x: unknown): unknown {
+  if (Array.isArray(x)) return x.map(sorted);
+  if (!x || typeof x !== 'object') return x;
+  return Object.fromEntries(
+    Object.entries(x)
+      .sort(([a], [b]) => (a < b ? -1 : 1))
+      .map(([k, v]) => [k, sorted(v)]),
+  );
+}
+
+function schedule(ms = 1500): void {
   if (!remote) return;
-  if (saving) clearTimeout(saving);
-  saving = setTimeout(() => {
-    saving = null;
-    remote?.set(JSON.parse(JSON.stringify(state))).catch(() => {});
-  }, 1500);
+  if (timer) clearTimeout(timer);
+  timer = setTimeout(() => {
+    timer = null;
+    void sync();
+  }, ms);
+}
+
+/**
+ * Reads what is stored, joins it with what is known here, and writes only if that is news. Writing replaces the
+ * whole document, so it never happens on the strength of a cached or failed read.
+ */
+async function sync(): Promise<void> {
+  if (!remote) return;
+  if (busy) return schedule();
+  busy = true;
+  try {
+    const snap = await remote.get();
+    const stored = snap.exists ? clean(snap.data()) : null;
+    const before = state;
+    if (stored) state = merge(state, stored);
+    if (!same(before, state)) {
+      keep();
+      for (const f of listeners) f();
+    }
+    if (!snap.metadata?.fromCache && state.at > 0 && (!stored || !same(state, stored)))
+      await remote.set(plain(state));
+  } catch {
+    /* offline or refused: this browser remembers, and the next change tries again */
+  }
+  busy = false;
 }
 
 export function update(change: (p: Progress) => Progress): void {
   state = clean({ ...change(state), at: Date.now() });
-  store();
+  keep();
+  schedule();
   for (const f of listeners) f();
 }
 
@@ -175,7 +231,11 @@ export const markDone = (id: string): void =>
   });
 
 export const markMissed = (id: string): void =>
-  update((p) => ({ ...p, missed: { ...p.missed, [id]: (p.missed[id] ?? 0) + 1 } }));
+  update((p) => ({ ...p, missed: { ...p.missed, [id]: Date.now() } }));
+
+/** Wipes everything but the settings, here and at the next visit on every other device. */
+export const cleanSlate = (): void =>
+  update((p) => ({ ...DEFAULTS, since: Date.now(), settings: p.settings }));
 
 export const recordDrill = (id: string, right: boolean, streak: number): void =>
   update((p) => {
@@ -207,12 +267,8 @@ export async function connectStore(): Promise<void> {
     ];
     const id = await user?.id();
     if (!db || !id) return;
-    const ref = db.doc(`data/users/${id}/progress`);
-    const snap = await ref.get();
-    if (snap.exists) state = merge(state, clean(snap.data()));
-    remote = ref;
-    store();
-    for (const f of listeners) f();
+    remote = db.doc(`data/users/${id}/progress`);
+    await sync();
   } catch {
     /* offline or not allowed: localStorage is enough */
   }

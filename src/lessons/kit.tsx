@@ -7,6 +7,7 @@ import { saying } from '../content/sayings.ts';
 import { type Card, parseCards, type Suit } from '../engine/cards.ts';
 import { Hand, SUIT_PATH } from '../ui/cards.tsx';
 import { links } from '../ui/links.ts';
+import { answerOrder } from '../ui/mixed.ts';
 import { rich, T } from '../ui/rich.tsx';
 import { SpeakButton } from '../ui/speak.tsx';
 import { inlineTitle, LEVELS, type LevelId, level } from './levels.ts';
@@ -269,7 +270,7 @@ export function Quiz({ questions, title = 'Question' }: { questions: readonly Qu
         </div>
       )}
       <div class="opts">
-        {q.options.map((o, k) => (
+        {answerOrder(q.q, q.options).map((k) => (
           <button
             type="button"
             key={`${i}-${k}`}
@@ -280,7 +281,7 @@ export function Quiz({ questions, title = 'Question' }: { questions: readonly Qu
               if (k === q.answer) setScore(score + 1);
             }}
           >
-            <span>{rich(o)}</span>
+            <span>{rich(q.options[k]!)}</span>
           </button>
         ))}
       </div>
