@@ -3,13 +3,17 @@
  *
  *   gen --kind suit|grand|null|open --n 100000 --seed 1 --weights lab/weights.txt --out file.bin
  *
+ * With --play 1 the game is played out by the sampling players of play.h; `win` is then the played result and `extra`
+ * the open-card one.
+ *
  * A hand is drawn at random, twelve cards at a time. The current evaluator picks the game and the discard, with
  * some noise so that second-best choices are seen as well, and hopeless hands are mostly skipped.
  */
-#include "common.h"
+#include "play.h"
 
 typedef struct {
-  int kind;
+  int kind, play, width;
+  Skill skill;
   u64 seed;
   double temp, accept;
   Sample *out;
@@ -75,12 +79,21 @@ static void gen_item(void *ctx, int t, long i) {
   Pos p = {{cards_to_bits(s.ten, rg), 0, 0}, s.leader, 0, {0, 0}};
   deal_rest(&r, s.ten | s.skat, p.h, rg);
   Solver *sv = g->solver[t];
+  solver_width(sv, g->width);
   solver_layout(sv, rg, &p);
   if (rg == NULLGAME)
     s.win = solve_null(sv, &p);
   else {
     int need = 61 - card_points(s.skat);
     s.win = solve_bound(sv, &p, need) >= need;
+  }
+  if (g->play) {
+    s.extra = s.win;
+    u32 h[3] = {s.ten, bits_to_cards(p.h[1], rg), bits_to_cards(p.h[2], rg)};
+    Table tb;
+    table_init(&tb, rg, h, s.skat, s.leader);
+    tb.open = s.game == OPEN_NULL;
+    s.win = play_out(sv, &tb, &g->skill, g->seed * 1000003ull + i);
   }
   g->out[i] = s;
 }
@@ -96,14 +109,19 @@ int main(int argc, char **argv) {
   g.accept = arg_num(argc, argv, "--accept", 1.0);
   if (weights_load(arg_str(argc, argv, "--weights", "lab/weights.txt"))) return fprintf(stderr, "no weights\n"), 1;
   g.out = calloc(n, sizeof(Sample));
-  for (int i = 0; i < threads; i++) g.solver[i] = solver_new((int)arg_int(argc, argv, "--tt", 17));
+  g.play = (int)arg_int(argc, argv, "--play", 0);
+  g.width = arg_int(argc, argv, "--exact", 0) ? WIDTH_EXACT : WIDTH_WIDE; /* for the open-card result */
+  g.skill = SKILL_DEFAULT;
+  for (int i = 0; i < threads; i++)
+    g.solver[i] = solver_new((int)arg_int(argc, argv, "--tt", g.width == WIDTH_EXACT ? 17 : 14));
   double t0 = now(), c0 = cpu();
-  parallel(n, threads, 64, gen_item, &g);
+  parallel(n, threads, g.play ? 4 : 64, gen_item, &g);
   double dt = now() - t0, dc = cpu() - c0;
   u64 nodes = 0;
-  long win = 0;
+  long win = 0, open = 0;
   for (int i = 0; i < threads; i++) nodes += solver_nodes(g.solver[i]);
-  for (long i = 0; i < n; i++) win += g.out[i].win;
+  for (long i = 0; i < n; i++) win += g.out[i].win, open += g.out[i].extra;
+  if (g.play) fprintf(stderr, "open cards %.3f, played %.3f; ", (double)open / n, (double)win / n);
   fprintf(stderr, "%s: %ld deals, declarer wins %.3f, %.1f s, %.3f ms CPU per deal, %.0f nodes per deal\n", kind, n,
           (double)win / n, dt, dc / n * 1e3, (double)nodes / n);
   const char *out = arg_str(argc, argv, "--out", NULL);

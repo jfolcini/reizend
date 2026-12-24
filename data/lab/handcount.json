@@ -1,0 +1,63 @@
+{
+ "about": {"method": "Random ten-card hands, counted with countSuitGame / countGrand of src/ai/handcount.ts before the skat is seen (half a point, or one in a Grand, for forehand). Suit games: the suit with the highest count; hands with fewer than four trumps in it are left out. Then pick up, best discard for that game, play. Played out by three simulated players who do not see each other's cards: each decision deals the unseen cards 8 to 12 times (respecting everything the play has shown; defenders favour layouts in which the declarer's bid and discard make sense), solves every layout with open cards and takes the card that wins most often. Rows marked partlyEstimated contain a group that was not played but only judged by the fitted evaluator (Grand hands with ♣J, two more jacks or aces and the lead); its standard error is a guess of 5 points.", "n": 7227, "date": "2026-12-24", "caveat": "Simulated players, not people. They judge layouts with open cards, so they neither plan a bluff nor read signals; expect real win rates to differ by a few points, and trust differences more than levels."},
+ "suit": [
+  {"count": 6.0, "orMore": false, "win": 0.153, "se": 0.036, "n": 75, "share": 0.0761},
+  {"count": 6.5, "orMore": false, "win": 0.211, "se": 0.042, "n": 84, "share": 0.0832},
+  {"count": 7.0, "orMore": false, "win": 0.378, "se": 0.034, "n": 154, "share": 0.1174},
+  {"count": 7.5, "orMore": false, "win": 0.386, "se": 0.042, "n": 123, "share": 0.1041},
+  {"count": 8.0, "orMore": false, "win": 0.618, "se": 0.037, "n": 221, "share": 0.1211},
+  {"count": 8.5, "orMore": false, "win": 0.609, "se": 0.043, "n": 152, "share": 0.0893},
+  {"count": 9.0, "orMore": false, "win": 0.814, "se": 0.037, "n": 221, "share": 0.0835},
+  {"count": 9.5, "orMore": false, "win": 0.841, "se": 0.034, "n": 138, "share": 0.0569},
+  {"count": 10.0, "orMore": false, "win": 0.892, "se": 0.034, "n": 223, "share": 0.0464},
+  {"count": 10.5, "orMore": false, "win": 0.958, "se": 0.033, "n": 148, "share": 0.029},
+  {"count": 11.0, "orMore": false, "win": 0.969, "se": 0.028, "n": 227, "share": 0.021},
+  {"count": 11.5, "orMore": false, "win": 0.951, "se": 0.054, "n": 131, "share": 0.0119},
+  {"count": 12.0, "orMore": true, "win": 0.987, "se": 0.019, "n": 1086, "share": 0.0164}
+ ],
+ "suitFrom": [
+  {"from": 7.0, "win": 0.642, "se": 0.014, "n": 2824, "share": 0.6971},
+  {"from": 7.5, "win": 0.696, "se": 0.015, "n": 2670, "share": 0.5796},
+  {"from": 8.0, "win": 0.762, "se": 0.016, "n": 2547, "share": 0.4756},
+  {"from": 8.5, "win": 0.811, "se": 0.016, "n": 2326, "share": 0.3545},
+  {"from": 9.0, "win": 0.878, "se": 0.016, "n": 2174, "share": 0.2651},
+  {"from": 9.5, "win": 0.907, "se": 0.015, "n": 1953, "share": 0.1816},
+  {"from": 10.0, "win": 0.938, "se": 0.017, "n": 1815, "share": 0.1246}
+ ],
+ "grand": [
+  {
+   "count": 5,
+   "orMore": false,
+   "win": 0.722,
+   "se": 0.02,
+   "n": 648,
+   "share": 0.1203,
+   "partlyEstimated": true,
+   "parts": [
+    {"hands": "four or more jacks and aces", "share": 0.0827, "win": 0.806, "se": 0.018, "n": 648, "played": true},
+    {"hands": "♣J, two more jacks or aces, and the lead", "share": 0.0376, "win": 0.538, "se": 0.05, "n": 0, "played": false}
+   ]
+  },
+  {"count": 6, "orMore": false, "win": 0.852, "se": 0.017, "n": 874, "share": 0.045},
+  {"count": 7, "orMore": false, "win": 0.964, "se": 0.01, "n": 707, "share": 0.0104},
+  {"count": 8, "orMore": false, "win": 0.998, "se": 0.002, "n": 499, "share": 0.0013},
+  {"count": 9, "orMore": true, "win": 1.0, "se": 0.002, "n": 451, "share": 0.0001}
+ ],
+ "grandFrom": [
+  {
+   "from": 5,
+   "win": 0.77,
+   "se": 0.014,
+   "n": 3179,
+   "share": 0.177,
+   "partlyEstimated": true,
+   "parts": [
+    {"hands": "four or more jacks and aces", "share": 0.1394, "win": 0.833, "se": 0.012, "n": 3179, "played": true},
+    {"hands": "♣J, two more jacks or aces, and the lead", "share": 0.0376, "win": 0.538, "se": 0.05, "n": 0, "played": false}
+   ]
+  },
+  {"from": 6, "win": 0.876, "se": 0.013, "n": 2531, "share": 0.0567},
+  {"from": 7, "win": 0.968, "se": 0.009, "n": 1657, "share": 0.0118}
+ ],
+ "reading": ["Exactly 8½ points win 61% (± 4), 9 points 81%, all hands from 8½ up 81% together. So the rule marks the right spot: 8½ is just below the break-even point of about 65%, and most hands above it are better than the 70% it promises.", "Half points hardly matter: 7 and 7½ win 38% and 39%, 8 and 8½ 62% and 61%, 9 and 9½ 81% and 84%. A whole point is worth about 20 percentage points there. For the half point of forehand this may be the simulation's fault, see seats.json.", "Grand: 6 points win 85%, 7 points 96%. Five points win about 72%, but it depends on what they are made of: 81% with four or more jacks and aces, about 54% (evaluator estimate) when ♣J and the lead have to make up the number."]
+}

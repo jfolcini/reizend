@@ -18,7 +18,7 @@ def save(w, path):
         for k in SHAPES:
             a = np.asarray(w[k], dtype=float).ravel()
             assert a.size == int(np.prod(SHAPES[k])), k
-            f.write(f"{k} {a.size}\n" + " ".join(f"{x:.4f}" for x in a) + "\n")
+            f.write(f"{k} {a.size}\n" + " ".join(f"{x:.3f}" for x in a) + "\n")
 
 
 def load(path):

@@ -1,0 +1,315 @@
+{
+ "about": {"method": "Two ways to play on the same deal, everything else equal. diff is the first way minus the second in win rate of the side named in winRateOf, se its standard error, decided the share of deals in which it made a difference. Deals: random twelve cards for the declarer, best discard and best suit according to the fitted evaluator, estimated chance to win between 55% and 98% (by an earlier version of it that was some points too optimistic; the declarer won about two thirds of these games), so the kind of game people really play. played: Played out by three simulated players who do not see each other's cards: each decision deals the unseen cards 8 to 12 times (respecting everything the play has shown; defenders favour layouts in which the declarer's bid and discard make sense), solves every layout with open cards and takes the card that wins most often. openCards: Open cards: after the choice being compared everybody sees all cards and plays perfectly.", "n": 3700, "date": "2026-12-24", "caveat": "Simulated players, not people. They judge layouts with open cards, so they neither plan a bluff nor read signals; expect real win rates to differ by a few points, and trust differences more than levels. 'no measurable difference' means smaller than two standard errors, not proven zero."},
+ "tests": [
+  {
+   "id": "suit-length",
+   "saying": "freunde-kurz",
+   "question": "Opening lead against a suit game: longest or shortest side suit? (Defender with a side suit of three or more and one of one or two cards; within the suit the simulated player picks the card.)",
+   "first": "longest side suit",
+   "second": "shortest side suit",
+   "winRateOf": "defenders",
+   "played": {
+    "first": 0.336,
+    "second": 0.326,
+    "diff": 0.011,
+    "se": 0.012,
+    "n": 1600,
+    "decided": 0.229,
+    "verdict": "no measurable difference",
+    "groups": [
+     {"group": "declarer plays next (middlehand)", "first": 0.35, "second": 0.328, "diff": 0.022, "se": 0.017, "n": 800, "decided": 0.23, "verdict": "no measurable difference"},
+     {"group": "partner plays next, declarer last (rearhand)", "first": 0.323, "second": 0.324, "diff": -0.001, "se": 0.017, "n": 800, "decided": 0.229, "verdict": "no measurable difference"}
+    ]
+   },
+   "openCards": {
+    "first": 0.61,
+    "second": 0.581,
+    "diff": 0.029,
+    "se": 0.003,
+    "n": 10913,
+    "decided": 0.081,
+    "verdict": "first better",
+    "groups": [
+     {"group": "declarer plays next (middlehand)", "first": 0.62, "second": 0.591, "diff": 0.028, "se": 0.004, "n": 5456, "decided": 0.071, "verdict": "first better"},
+     {"group": "partner plays next, declarer last (rearhand)", "first": 0.6, "second": 0.57, "diff": 0.03, "se": 0.004, "n": 5457, "decided": 0.091, "verdict": "first better"},
+     {"group": "short suit holds a ten without the ace", "first": 0.592, "second": 0.534, "diff": 0.058, "se": 0.006, "n": 2112, "decided": 0.092, "verdict": "first better"},
+     {"group": "short suit holds no such ten", "first": 0.614, "second": 0.592, "diff": 0.022, "se": 0.003, "n": 8801, "decided": 0.079, "verdict": "first better"}
+    ]
+   },
+   "reading": "Long against short: +2.2 ± 1.7 points when the declarer plays next, -0.1 ± 1.7 points when partner does, played out. The pattern would fit the saying, but it is well within chance: no measurable difference between the seats. With open cards the long suit is better in both seats by about three points, more so when the short suit holds a bare or badly guarded ten."
+  },
+  {
+   "id": "trump-lead",
+   "saying": null,
+   "question": "Opening lead against a suit game: trump or a side suit?",
+   "first": "trump",
+   "second": "side suit",
+   "winRateOf": "defenders",
+   "played": {
+    "first": 0.327,
+    "second": 0.397,
+    "diff": -0.07,
+    "se": 0.025,
+    "n": 300,
+    "decided": 0.19,
+    "verdict": "second better (weak evidence)",
+    "groups": [
+     {"group": "declarer plays next (middlehand)", "first": 0.32, "second": 0.413, "diff": -0.093, "se": 0.036, "n": 150, "decided": 0.2, "verdict": "second better (weak evidence)"},
+     {"group": "partner plays next, declarer last (rearhand)", "first": 0.333, "second": 0.38, "diff": -0.047, "se": 0.035, "n": 150, "decided": 0.18, "verdict": "no measurable difference"},
+     {"group": "declarer has 4 or 5 trumps", "first": 0.43, "second": 0.556, "diff": -0.127, "se": 0.037, "n": 142, "decided": 0.211, "verdict": "second better"},
+     {"group": "declarer has 6 trumps", "first": 0.248, "second": 0.277, "diff": -0.029, "se": 0.037, "n": 137, "decided": 0.19, "verdict": "no measurable difference"},
+     {"group": "leader holds 4 or more trumps", "first": 0.573, "second": 0.622, "diff": -0.049, "se": 0.046, "n": 82, "decided": 0.171, "verdict": "no measurable difference"}
+    ]
+   },
+   "openCards": {
+    "first": 0.525,
+    "second": 0.654,
+    "diff": -0.129,
+    "se": 0.006,
+    "n": 3000,
+    "decided": 0.136,
+    "verdict": "second better",
+    "groups": [
+     {"group": "declarer plays next (middlehand)", "first": 0.549, "second": 0.665, "diff": -0.117, "se": 0.009, "n": 1500, "decided": 0.125, "verdict": "second better"},
+     {"group": "partner plays next, declarer last (rearhand)", "first": 0.501, "second": 0.643, "diff": -0.141, "se": 0.009, "n": 1500, "decided": 0.148, "verdict": "second better"},
+     {"group": "declarer has 4 or 5 trumps", "first": 0.642, "second": 0.751, "diff": -0.109, "se": 0.009, "n": 1342, "decided": 0.115, "verdict": "second better"},
+     {"group": "declarer has 6 trumps", "first": 0.434, "second": 0.575, "diff": -0.141, "se": 0.01, "n": 1434, "decided": 0.149, "verdict": "second better"},
+     {"group": "declarer has 7 or more trumps", "first": 0.406, "second": 0.58, "diff": -0.174, "se": 0.026, "n": 224, "decided": 0.183, "verdict": "second better"},
+     {"group": "leader holds 4 or more trumps", "first": 0.731, "second": 0.803, "diff": -0.072, "se": 0.01, "n": 725, "decided": 0.077, "verdict": "second better"}
+    ]
+   },
+   "reading": "A trump lead costs the defenders: -7.0 ± 2.5 points against the best side suit when played out, -12.9 ± 0.6 points with open cards. Even against a declarer with only four or five trumps it is worse on average (-10.9 ± 0.9 points with open cards)."
+  },
+  {
+   "id": "card-lead",
+   "saying": "neun-aufmachen",
+   "question": "Opening lead against a suit game by kind of card. Effect on the defenders' chance to win compared with a dud from a suit of three or more cards, on the same deals.",
+   "winRateOf": "defenders",
+   "played": {
+    "all": {
+     "n": 300,
+     "leads": [
+      {"lead": "singleton (not an ace)", "diff": 0.122, "se": 0.074, "n": 55},
+      {"lead": "ace", "diff": 0.08, "se": 0.054, "n": 98},
+      {"lead": "ten without the ace", "diff": 0.031, "se": 0.068, "n": 76},
+      {"lead": "dud from three or more cards", "diff": 0.0, "se": null, "n": 137},
+      {"lead": "king or queen", "diff": -0.006, "se": 0.055, "n": 141},
+      {"lead": "dud from a doubleton", "diff": -0.096, "se": 0.058, "n": 93}
+     ]
+    },
+    "declarerNext": {
+     "n": 150,
+     "leads": [
+      {"lead": "singleton (not an ace)", "diff": 0.289, "se": 0.107, "n": 26},
+      {"lead": "ace", "diff": 0.162, "se": 0.073, "n": 45},
+      {"lead": "king or queen", "diff": 0.078, "se": 0.071, "n": 70},
+      {"lead": "ten without the ace", "diff": 0.071, "se": 0.094, "n": 41},
+      {"lead": "dud from a doubleton", "diff": 0.026, "se": 0.082, "n": 51},
+      {"lead": "dud from three or more cards", "diff": 0.0, "se": null, "n": 67}
+     ]
+    },
+    "declarerLast": {
+     "n": 150,
+     "leads": [
+      {"lead": "ten without the ace", "diff": 0.007, "se": 0.097, "n": 35},
+      {"lead": "ace", "diff": 0.004, "se": 0.078, "n": 53},
+      {"lead": "dud from three or more cards", "diff": 0.0, "se": null, "n": 70},
+      {"lead": "singleton (not an ace)", "diff": -0.04, "se": 0.093, "n": 29},
+      {"lead": "king or queen", "diff": -0.097, "se": 0.083, "n": 71},
+      {"lead": "dud from a doubleton", "diff": -0.223, "se": 0.079, "n": 42}
+     ]
+    }
+   },
+   "openCards": {
+    "all": {
+     "n": 3000,
+     "leads": [
+      {"lead": "singleton (not an ace)", "diff": 0.057, "se": 0.008, "n": 1208},
+      {"lead": "ace", "diff": 0.049, "se": 0.008, "n": 2073},
+      {"lead": "king or queen", "diff": 0.029, "se": 0.006, "n": 2790},
+      {"lead": "dud from three or more cards", "diff": 0.0, "se": null, "n": 2658},
+      {"lead": "dud from a doubleton", "diff": -0.016, "se": 0.008, "n": 1778},
+      {"lead": "ten without the ace", "diff": -0.032, "se": 0.009, "n": 1625}
+     ]
+    },
+    "declarerNext": {
+     "n": 1500,
+     "leads": [
+      {"lead": "singleton (not an ace)", "diff": 0.06, "se": 0.012, "n": 617},
+      {"lead": "ace", "diff": 0.038, "se": 0.011, "n": 1006},
+      {"lead": "king or queen", "diff": 0.025, "se": 0.009, "n": 1401},
+      {"lead": "dud from three or more cards", "diff": 0.0, "se": null, "n": 1333},
+      {"lead": "dud from a doubleton", "diff": -0.013, "se": 0.011, "n": 923},
+      {"lead": "ten without the ace", "diff": -0.043, "se": 0.013, "n": 819}
+     ]
+    },
+    "declarerLast": {
+     "n": 1500,
+     "leads": [
+      {"lead": "ace", "diff": 0.059, "se": 0.01, "n": 1067},
+      {"lead": "singleton (not an ace)", "diff": 0.055, "se": 0.012, "n": 591},
+      {"lead": "king or queen", "diff": 0.034, "se": 0.008, "n": 1389},
+      {"lead": "dud from three or more cards", "diff": 0.0, "se": null, "n": 1325},
+      {"lead": "dud from a doubleton", "diff": -0.02, "se": 0.011, "n": 855},
+      {"lead": "ten without the ace", "diff": -0.021, "se": 0.012, "n": 806}
+     ]
+    }
+   },
+   "reading": "Compared with a dud from a long suit, with open cards: ace +4.9 ± 0.8 points, singleton +5.7 ± 0.8 points, king or queen +2.9 ± 0.6 points, dud from a doubleton -1.6 ± 0.8 points, ten without its ace -3.2 ± 0.9 points. So a singleton or an ace is the best opening and an unprotected ten the worst. The played deals point the same way for ace and singleton, but with standard errors of 5 to 7 points they prove nothing on their own. The test does not tell a nine from a seven or an eight: it backs the saying about the nine only in the sense that small cards are weak openings."
+  },
+  {
+   "id": "draw-trumps",
+   "saying": "trumpf-seele",
+   "question": "Declarer in forehand with at least one side ace: trump first or a side ace first? (First card only, free play afterwards.)",
+   "first": "trump",
+   "second": "side ace",
+   "winRateOf": "declarer",
+   "counterSaying": "doerfer",
+   "played": {
+    "first": 0.77,
+    "second": 0.667,
+    "diff": 0.103,
+    "se": 0.025,
+    "n": 300,
+    "decided": 0.203,
+    "verdict": "first better",
+    "groups": [
+     {"group": "5 trumps", "first": 0.64, "second": 0.55, "diff": 0.09, "se": 0.047, "n": 100, "decided": 0.23, "verdict": "no measurable difference"},
+     {"group": "6 trumps", "first": 0.75, "second": 0.69, "diff": 0.06, "se": 0.045, "n": 100, "decided": 0.2, "verdict": "no measurable difference"},
+     {"group": "7 or more trumps", "first": 0.92, "second": 0.76, "diff": 0.16, "se": 0.039, "n": 100, "decided": 0.18, "verdict": "first better"},
+     {"group": "holds no black jack", "first": 0.763, "second": 0.645, "diff": 0.118, "se": 0.045, "n": 93, "decided": 0.204, "verdict": "first better (weak evidence)"},
+     {"group": "one side ace", "first": 0.755, "second": 0.631, "diff": 0.124, "se": 0.03, "n": 233, "decided": 0.227, "verdict": "first better"},
+     {"group": "two or three side aces", "first": 0.821, "second": 0.791, "diff": 0.03, "se": 0.042, "n": 67, "decided": 0.119, "verdict": "no measurable difference"}
+    ]
+   },
+   "openCards": {
+    "first": 0.61,
+    "second": 0.569,
+    "diff": 0.041,
+    "se": 0.004,
+    "n": 3000,
+    "decided": 0.058,
+    "verdict": "first better",
+    "groups": [
+     {"group": "5 trumps", "first": 0.379, "second": 0.36, "diff": 0.019, "se": 0.007, "n": 1000, "decided": 0.047, "verdict": "first better (weak evidence)"},
+     {"group": "6 trumps", "first": 0.697, "second": 0.64, "diff": 0.057, "se": 0.008, "n": 1000, "decided": 0.065, "verdict": "first better"},
+     {"group": "7 or more trumps", "first": 0.753, "second": 0.706, "diff": 0.047, "se": 0.008, "n": 1000, "decided": 0.061, "verdict": "first better"},
+     {"group": "holds the two black jacks", "first": 0.77, "second": 0.698, "diff": 0.072, "se": 0.016, "n": 265, "decided": 0.072, "verdict": "first better"},
+     {"group": "holds no black jack", "first": 0.479, "second": 0.438, "diff": 0.041, "se": 0.009, "n": 860, "decided": 0.069, "verdict": "first better"},
+     {"group": "one side ace", "first": 0.577, "second": 0.527, "diff": 0.05, "se": 0.005, "n": 2390, "decided": 0.062, "verdict": "first better"},
+     {"group": "two or three side aces", "first": 0.736, "second": 0.731, "diff": 0.005, "se": 0.008, "n": 610, "decided": 0.041, "verdict": "no measurable difference"}
+    ]
+   },
+   "reading": "The saying holds. Trump first wins 10.3 ± 2.5 points more when played out and 4.1 ± 0.4 points more with open cards, and it is no worse with only five trumps (+1.9 ± 0.7 points). With two or three side aces the order makes no measurable difference (+0.5 ± 0.8 points)."
+  },
+  {
+   "id": "grand-aces",
+   "saying": "grand-aesse",
+   "question": "Opening lead against a Grand by a defender who holds an ace: the ace or something else?",
+   "first": "ace",
+   "second": "another side card",
+   "winRateOf": "defenders",
+   "played": {
+    "first": 0.293,
+    "second": 0.277,
+    "diff": 0.017,
+    "se": 0.028,
+    "n": 300,
+    "decided": 0.237,
+    "verdict": "no measurable difference",
+    "groups": [
+     {"group": "declarer plays next (middlehand)", "first": 0.287, "second": 0.26, "diff": 0.027, "se": 0.038, "n": 150, "decided": 0.213, "verdict": "no measurable difference"},
+     {"group": "partner plays next, declarer last (rearhand)", "first": 0.3, "second": 0.293, "diff": 0.007, "se": 0.042, "n": 150, "decided": 0.26, "verdict": "no measurable difference"},
+     {"group": "holds one ace", "first": 0.28, "second": 0.275, "diff": 0.005, "se": 0.037, "n": 189, "decided": 0.259, "verdict": "no measurable difference"},
+     {"group": "holds two or more aces", "first": 0.315, "second": 0.279, "diff": 0.036, "se": 0.042, "n": 111, "decided": 0.198, "verdict": "no measurable difference"}
+    ]
+   },
+   "openCards": {
+    "first": 0.565,
+    "second": 0.643,
+    "diff": -0.078,
+    "se": 0.004,
+    "n": 8000,
+    "decided": 0.105,
+    "verdict": "second better",
+    "groups": [
+     {"group": "declarer plays next (middlehand)", "first": 0.574, "second": 0.651, "diff": -0.077, "se": 0.005, "n": 4000, "decided": 0.102, "verdict": "second better"},
+     {"group": "partner plays next, declarer last (rearhand)", "first": 0.557, "second": 0.635, "diff": -0.079, "se": 0.005, "n": 4000, "decided": 0.108, "verdict": "second better"},
+     {"group": "holds one ace", "first": 0.494, "second": 0.605, "diff": -0.11, "se": 0.005, "n": 5060, "decided": 0.131, "verdict": "second better"},
+     {"group": "holds two or more aces", "first": 0.687, "second": 0.71, "diff": -0.022, "se": 0.005, "n": 2940, "decided": 0.061, "verdict": "second better"}
+    ]
+   },
+   "reading": "Played out, the ace against the best other card: +1.7 ± 2.8 points, no measurable difference. If everybody could see the cards, another lead would be better by 8 points, because the defenders would know where partner's strength lies. At the table they do not, and there the ace costs nothing measurable."
+  },
+  {
+   "id": "leave-suit",
+   "saying": "ass-und-zehn",
+   "question": "Defender on lead during the play, ace and ten of one of his suits are gone, he also has a suit where they are not: go on with the dead suit or switch?",
+   "first": "go on",
+   "second": "switch",
+   "winRateOf": "defenders",
+   "played": {
+    "first": 0.317,
+    "second": 0.363,
+    "diff": -0.047,
+    "se": 0.024,
+    "n": 300,
+    "decided": 0.18,
+    "verdict": "no measurable difference",
+    "groups": [
+     {"group": "declarer known to be out of the suit", "first": 0.261, "second": 0.304, "diff": -0.043, "se": 0.043, "n": 69, "decided": 0.13, "verdict": "no measurable difference"},
+     {"group": "declarer not known to be out of it", "first": 0.333, "second": 0.381, "diff": -0.048, "se": 0.029, "n": 231, "decided": 0.195, "verdict": "no measurable difference"},
+     {"group": "trick 2 to 4", "first": 0.248, "second": 0.368, "diff": -0.12, "se": 0.042, "n": 117, "decided": 0.222, "verdict": "second better (weak evidence)"},
+     {"group": "trick 5 or later", "first": 0.361, "second": 0.361, "diff": 0.0, "se": 0.029, "n": 183, "decided": 0.153, "verdict": "no measurable difference"}
+    ]
+   },
+   "reading": "Going on with the dead suit against switching: -4.7 ± 2.4 points for the defenders. That leans the way of the saying, but it stays just within two standard errors: no measurable difference. In tricks 2 to 4 the gap is -12.0 ± 4.2 points, later there is none; as one subgroup among four that is a hint, not a finding."
+  },
+  {
+   "id": "void",
+   "saying": null,
+   "question": "Discard in a suit game: both cards of a two-card side suit without the ace, or one card each from two suits that then keep at least one card? (The best discard of either kind.)",
+   "first": "empty a suit",
+   "second": "two single cards",
+   "winRateOf": "declarer",
+   "played": {"first": 0.65, "second": 0.6, "diff": 0.05, "se": 0.03, "n": 300, "decided": 0.27, "verdict": "no measurable difference"},
+   "openCards": {"first": 0.386, "second": 0.237, "diff": 0.149, "se": 0.007, "n": 3000, "decided": 0.172, "verdict": "first better"},
+   "reading": "With open cards emptying a suit is clearly better than putting away two single cards (14.9 ± 0.7 points more wins). Played out the difference is +5.0 ± 3.0 points: no measurable difference at this number of deals."
+  },
+  {
+   "id": "ten",
+   "saying": null,
+   "question": "Discard in a suit game with a ten that is bare or has one small companion and no ace: ten into the skat or keep it? (The best discard of either kind.)",
+   "first": "ten into the skat",
+   "second": "keep the ten",
+   "winRateOf": "declarer",
+   "played": {
+    "first": 0.683,
+    "second": 0.6,
+    "diff": 0.083,
+    "se": 0.033,
+    "n": 300,
+    "decided": 0.323,
+    "verdict": "first better (weak evidence)",
+    "groups": [
+     {"group": "bare ten", "first": 0.694, "second": 0.629, "diff": 0.065, "se": 0.079, "n": 62, "decided": 0.387, "verdict": "no measurable difference"},
+     {"group": "ten with one other card", "first": 0.681, "second": 0.592, "diff": 0.088, "se": 0.036, "n": 238, "decided": 0.307, "verdict": "first better (weak evidence)"}
+    ]
+   },
+   "openCards": {
+    "first": 0.389,
+    "second": 0.207,
+    "diff": 0.183,
+    "se": 0.008,
+    "n": 3000,
+    "decided": 0.237,
+    "verdict": "first better",
+    "groups": [
+     {"group": "bare ten", "first": 0.521, "second": 0.189, "diff": 0.332, "se": 0.018, "n": 714, "decided": 0.338, "verdict": "first better"},
+     {"group": "ten with one other card", "first": 0.348, "second": 0.212, "diff": 0.136, "se": 0.009, "n": 2286, "decided": 0.206, "verdict": "first better"}
+    ]
+   },
+   "reading": "The badly guarded ten belongs in the skat: 8.3 ± 3.3 points more wins than keeping it when played out, 18.3 ± 0.8 points more with open cards (bare ten +33.2 ± 1.8 points, ten with one other card +13.6 ± 0.9 points)."
+  }
+ ]
+}

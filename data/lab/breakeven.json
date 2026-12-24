@@ -1,0 +1,29 @@
+{
+ "about": {"method": "Exact. pub: win v, lose 2v, passing is worth nothing. tournament3 / tournament4: v + 50 or -2v - 50 for the declarer and, if he loses, +40 for each of the two others (three at the table) or +30 for each of the three others (four), measured against the average of the opponents. listOnly: only your own column counts and passing brings nothing.", "n": 0, "date": "2026-12-24", "caveat": "The value is what the game counts without Schneider. Passing is taken as worth zero; if somebody else then plays and loses, passing was worth more, and if nobody plays, it was worth exactly zero."},
+ "rows": [
+  {"value": 18, "pub": 0.667, "tournament3": 0.649, "tournament4": 0.63, "listOnly": 0.558},
+  {"value": 20, "pub": 0.667, "tournament3": 0.65, "tournament4": 0.632, "listOnly": 0.562},
+  {"value": 22, "pub": 0.667, "tournament3": 0.65, "tournament4": 0.633, "listOnly": 0.566},
+  {"value": 23, "pub": 0.667, "tournament3": 0.651, "tournament4": 0.633, "listOnly": 0.568},
+  {"value": 24, "pub": 0.667, "tournament3": 0.651, "tournament4": 0.634, "listOnly": 0.57},
+  {"value": 27, "pub": 0.667, "tournament3": 0.652, "tournament4": 0.635, "listOnly": 0.575},
+  {"value": 30, "pub": 0.667, "tournament3": 0.652, "tournament4": 0.636, "listOnly": 0.579},
+  {"value": 33, "pub": 0.667, "tournament3": 0.653, "tournament4": 0.638, "listOnly": 0.583},
+  {"value": 35, "pub": 0.667, "tournament3": 0.653, "tournament4": 0.638, "listOnly": 0.585},
+  {"value": 36, "pub": 0.667, "tournament3": 0.653, "tournament4": 0.639, "listOnly": 0.587},
+  {"value": 40, "pub": 0.667, "tournament3": 0.654, "tournament4": 0.64, "listOnly": 0.591},
+  {"value": 44, "pub": 0.667, "tournament3": 0.654, "tournament4": 0.641, "listOnly": 0.595},
+  {"value": 45, "pub": 0.667, "tournament3": 0.655, "tournament4": 0.642, "listOnly": 0.596},
+  {"value": 46, "pub": 0.667, "tournament3": 0.655, "tournament4": 0.642, "listOnly": 0.597},
+  {"value": 48, "pub": 0.667, "tournament3": 0.655, "tournament4": 0.642, "listOnly": 0.598},
+  {"value": 50, "pub": 0.667, "tournament3": 0.655, "tournament4": 0.643, "listOnly": 0.6},
+  {"value": 54, "pub": 0.667, "tournament3": 0.656, "tournament4": 0.644, "listOnly": 0.603},
+  {"value": 55, "pub": 0.667, "tournament3": 0.656, "tournament4": 0.644, "listOnly": 0.604},
+  {"value": 59, "pub": 0.667, "tournament3": 0.656, "tournament4": 0.645, "listOnly": 0.606},
+  {"value": 60, "pub": 0.667, "tournament3": 0.656, "tournament4": 0.645, "listOnly": 0.607},
+  {"value": 63, "pub": 0.667, "tournament3": 0.657, "tournament4": 0.646, "listOnly": 0.609},
+  {"value": 66, "pub": 0.667, "tournament3": 0.657, "tournament4": 0.646, "listOnly": 0.611},
+  {"value": 70, "pub": 0.667, "tournament3": 0.657, "tournament4": 0.647, "listOnly": 0.613},
+  {"value": 72, "pub": 0.667, "tournament3": 0.657, "tournament4": 0.647, "listOnly": 0.614}
+ ]
+}

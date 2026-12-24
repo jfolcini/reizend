@@ -1,0 +1,29 @@
+{
+ "about": {"method": "Logistic regression on played suit games: the items of the club hand count on the ten dealt cards, rescaled so that one more trump is one point. rule: what the count gives, fitted: what the simulation says. Hands with four to seven trumps. Played out by three simulated players who do not see each other's cards: each decision deals the unseen cards 8 to 12 times (respecting everything the play has shown; defenders favour layouts in which the declarer's bid and discard make sense), solves every layout with open cards and takes the card that wins most often.", "n": 3134, "date": "2026-12-24", "caveat": "Average effects over all hands with four to seven trumps, not exact for any single hand. The simulated declarer probably makes too little of the lead, so the value of forehand is a lower limit (see seats.json). Simulated players, not people. They judge layouts with open cards, so they neither plan a bluff nor read signals; expect real win rates to differ by a few points, and trust differences more than levels."},
+ "items": [
+  {"item": "each trump", "rule": 1, "fitted": 1.0, "se": null},
+  {"item": "trump ace, on top", "rule": 1, "fitted": 0.58, "se": 0.11},
+  {"item": "trump ten, on top", "rule": 1, "fitted": 0.5, "se": 0.11},
+  {"item": "each sure jack trick, on top", "rule": 1, "fitted": 0.52, "se": 0.07},
+  {"item": "each side ace", "rule": 1, "fitted": 0.8, "se": 0.07},
+  {"item": "ten next to the ace, on top", "rule": 1, "fitted": 0.44, "se": 0.12},
+  {"item": "king next to ace and ten, on top", "rule": 0.5, "fitted": -0.13, "se": 0.26},
+  {"item": "ten with king, no ace", "rule": 1, "fitted": 0.45, "se": 0.14},
+  {"item": "ten without ace and king", "rule": 0.5, "fitted": 0.17, "se": 0.08},
+  {"item": "king, queen and a small one", "rule": 0.5, "fitted": -0.27, "se": 0.23},
+  {"item": "each empty side suit", "rule": 0, "fitted": 0.13, "se": 0.11},
+  {"item": "forehand", "rule": 0.5, "fitted": 0.08, "se": 0.1}
+ ],
+ "logOddsPerPoint": 1.22,
+ "evenChancesAt": 6.3,
+ "twoThirdsAt": 6.9,
+ "shortCount": {
+  "rule": "1 per trump, 1 per side ace, 1/2 each for the trump ace, the trump ten, a sure jack trick and a ten next to its ace or king",
+  "exactly7": {"win": 0.636, "se": 0.033, "n": 308},
+  "exactly7half": {"win": 0.804, "se": 0.029, "n": 320},
+  "from7": {"win": 0.784, "se": 0.016, "n": 2832},
+  "ranking": {"clubCount": 0.783, "shortCount": 0.79},
+  "note": "Measured on the same deals it was fitted on. ranking: how often a winning hand counts more than a losing one (0.5 = guessing)."
+ },
+ "reading": ["A side ace is worth 0.8 of a trump. The trump ace, the trump ten and each sure jack trick add about half a point, not a whole one.", "A ten counts when its ace or king is with it (about 0.4 each); alone it is worth 0.2.", "On this scale a hand has even chances at 6.3 points and wins two times out of three at 6.9. That makes a shorter count: one per trump, one per side ace, a half for the trump ace, the trump ten, each sure jack trick and each ten next to its ace or king. Exactly seven points win 64% (± 3), seven and a half 80%. It ranks hands about as well as the club count (0.79 against 0.78). This is our own fit, not a club rule."]
+}

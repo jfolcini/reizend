@@ -1,10 +1,14 @@
 /*
- * Alpha-beta with zero windows on 32-bit card sets.
+ * Alpha-beta with zero windows on 32-bit card sets. What makes it fast, in order of effect:
  *
- * - Positions are stored in a hash table at trick boundaries only. The key is the set of cards left plus the
- *   leader; that is enough because within one layout every card has a fixed owner.
- * - A stored entry holds a lower and an upper bound of the points the declarer still gets.
- * - Neighbouring cards of one hand with the same points (7 8 9, jacks) are tried once.
+ * - declarer_floor / defender_floor: points a side has for certain settle most positions without search;
+ * - a hash table at trick boundaries. The key is the set of cards left plus the leader; that is enough because
+ *   within one layout every card has a fixed owner. An entry holds a lower and an upper bound of the points the
+ *   declarer still gets. Sevens, eights and nines (and jacks) are renamed so that positions that differ only in
+ *   which dud is gone share an entry;
+ * - neighbouring cards of one hand with the same points are tried once, and a neighbour with other points is
+ *   skipped when the difference in points cannot matter;
+ * - the last player of a trick first looks for a card that leads to a position known to be good enough.
  */
 #include "solver.h"
 
@@ -26,6 +30,7 @@ struct Solver {
   u64 nodes;
   u8 dud[4][8];  /* remaining duds of a suit -> lowest set with the same owners in the same order */
   u8 jack[16];   /* the same for the jacks */
+  u8 max_leads[12], max_replies[12]; /* by number of cards held, see solver_width */
 };
 
 __attribute__((constructor)) static void init_tables(void) {
@@ -60,17 +65,11 @@ __attribute__((constructor)) static void init_tables(void) {
       }
 }
 
-#ifndef USE_ETC
-#define USE_ETC 1
-#endif
-#ifndef USE_CANON
-#define USE_CANON 1
-#endif
-
 static inline int kind_of(int game) { return game == NULLGAME ? 2 : game == GRAND ? 1 : 0; }
 
 Solver *solver_new(int tt_bits) {
   Solver *s = calloc(1, sizeof *s);
+  solver_width(s, WIDTH_EXACT);
   s->size = 1u << tt_bits;
   s->shift = 64 - tt_bits;
   s->tt = aligned_alloc(64, sizeof(u64) * s->size);
@@ -82,11 +81,22 @@ void solver_free(Solver *s) {
   free(s);
 }
 u64 solver_nodes(const Solver *s) { return s->nodes; }
+void solver_width(Solver *s, int width) {
+  for (int n = 0; n < 12; n++) {
+    int leads = 99, replies = 99;
+    if (width == WIDTH_WIDE && n >= 7) leads = 4, replies = 3;
+    if (width == WIDTH_PLAY && n >= 6) leads = n >= 9 ? 2 : 3, replies = n >= 9 ? 1 : 2;
+    s->max_leads[n] = (u8)leads;
+    s->max_replies[n] = (u8)replies;
+  }
+}
 
 /* Entry: key 32 | leader 2 | lower 7 | upper 7 | move 5 | generation 11 */
 #define GEN_LIMIT 2047u
+
+/* For every subset of n neighbouring cards: the lowest subset with the same owners in the same order. An owner of 3
+ * marks a card that is not in play. */
 static void canon_table(u8 *out, int n, const u8 *owner) {
-  /* owner 0..2, or 3 for a card that is not in play */
   int first[121];
   memset(first, -1, sizeof first);
   for (int m = 0; m < 1 << n; m++) {
@@ -234,10 +244,8 @@ static inline int skip_similar(const Solver *s, const Moves *mv, const int *val,
 }
 
 static inline u64 make_key(const Solver *s, u32 all, int leader) {
-#if USE_CANON
   all = (all & 0x0F1E3C78u) | s->dud[0][all & 7] | (u32)s->dud[1][all >> 7 & 7] << 7 |
         (u32)s->dud[2][all >> 14 & 7] << 14 | (u32)s->dud[3][all >> 21 & 7] << 21 | (u32)s->jack[all >> 28] << 28;
-#endif
   return (u64)all | (u64)leader << 32;
 }
 static inline u64 *slot_of(const Solver *s, u64 key) { return &s->tt[(key * 0x9E3779B97F4A7C15ull) >> s->shift]; }
@@ -269,8 +277,8 @@ static inline int top_points(u32 h, int k) {
 /*
  * What the declarer gets at least. Some of his cards can never lose a trick: trumps above every trump of the
  * defenders and, once the defenders have no trumps (or he is on lead and can draw them all), every trump and
- * every side card nobody can beat, provided he can get the lead. Each of his other cards costs at most one trick, and in those tricks the
- * defenders can bring home at most their most valuable cards.
+ * every side card nobody can beat, provided he can get the lead. Each of his other cards costs at most one
+ * trick, and in those tricks the defenders can bring home at most their most valuable cards.
  */
 static inline int declarer_floor(const Solver *s, int leader, int rem) {
   u32 mine = s->h[0], o1 = s->h[1], o2 = s->h[2], opp = o1 | o2, T = s->trump;
@@ -361,7 +369,8 @@ static int third(Solver *s, int leader, int c0, int c1, int w, int cw, int need,
     push(&mv, c, me == 0 ? 200 + p * 2 - (trump ? c - 20 : 0) : 200 + p * 4 - (trump ? c - 16 : 0));
   }
   for (u32 k = m & ~mine; k; k &= k - 1) push(&mv, LOW(k), give(s, LOW(k)));
-#if USE_ETC
+  int cards = POP(h);
+  if (mv.n > s->max_replies[cards]) mv.n = s->max_replies[cards];
   u32 left = all & ~(1u << c0 | 1u << c1);
   for (int i = 0; i < mv.n; i++) {
     int c = CARD(mv, i);
@@ -378,7 +387,6 @@ static int third(Solver *s, int leader, int c0, int c1, int w, int cw, int need,
       if (hi < need) return hi;
     }
   }
-#endif
   int best = me == 0 ? -1 : 999;
   int val[12];
   for (int i = 0; i < mv.n; i++) {
@@ -431,6 +439,8 @@ static int second(Solver *s, int leader, int c0, int need, int rem, u32 all) {
     else
       push(&mv, c, give(s, c));
   }
+  int cards = POP(h);
+  if (mv.n > s->max_replies[cards]) mv.n = s->max_replies[cards];
   int best = me == 0 ? -1 : 999;
   int val[12];
   for (int i = 0; i < mv.n; i++) {
@@ -517,6 +527,8 @@ static int search(Solver *s, int leader, int need, int rem) {
     }
     push(&mv, c, score);
   }
+  int cards = POP(h);
+  if (mv.n > s->max_leads[cards]) mv.n = s->max_leads[cards];
   int best = me == 0 ? -1 : 999, move = CARD(mv, 0);
   int val[12];
   for (int i = 0; i < mv.n; i++) {
@@ -539,7 +551,7 @@ static int search(Solver *s, int leader, int need, int rem) {
     lo = best > lo ? best : lo;
   else
     hi = best < hi ? best : hi;
-  if (lo > hi) lo = hi; /* cannot happen; keeps a broken table from looping */
+  if (lo > hi) lo = hi; /* only possible with pruned widths, where bounds are estimates */
   *slot = key | (u64)lo << 34 | (u64)hi << 41 | (u64)move << 48 | (u64)s->gen << 53;
   return best;
 }

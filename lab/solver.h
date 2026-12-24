@@ -39,5 +39,15 @@ u32 pos_legal(const Pos *p, int game);
 /* Legal cards with interchangeable ones removed (the lowest of each group is kept). */
 u32 pos_moves(const Pos *p, int game);
 
+/*
+ * How many moves are searched per decision while the hands are still long; only the first few in the move ordering
+ * are kept. Measured on "does he reach 61?" from the first card: WIDTH_WIDE (four leads, three replies from seven
+ * cards up) gives the exact answer in 98 % of suit deals and 97 % of Grands, WIDTH_PLAY (three leads and two replies
+ * from six cards up, two and one from nine up) in 94 % and 92 %, without a clear bias, at about a third and a
+ * thirtieth of the search effort in suit games. Do not mix widths within one layout.
+ */
+enum { WIDTH_EXACT, WIDTH_WIDE, WIDTH_PLAY };
+void solver_width(Solver *s, int width);
+
 u64 solver_nodes(const Solver *s);
 #endif

@@ -1,0 +1,492 @@
+# The lab
+
+Skat players live by rules of thumb. The lab deals the cards many thousand times and counts. It produces
+
+- `src/ai/handEval.ts` + `src/ai/weights.ts`: the chance that the declarer wins with a given hand, used by the
+  computer players for bidding, choosing a game and discarding;
+- `data/lab/*.json`: the tables behind statements like "in our simulation ...". Every file has an `about` block (method,
+  number of deals, date, caveat) and, except for `breakeven.json` and `evaluator.json`, plain sentences under `reading`;
+- `src/content/odds.ts`: card odds that need no simulation, because they can be counted exactly.
+
+The tables in this document are filled in from the JSON files by `lab/report.py`. "62 ± 3" is a win rate in per cent with its
+standard error. A difference of less than two standard errors is called "no measurable difference". That does not prove it is zero.
+
+## How it works
+
+### 1. An open-card solver (`lab/solver.c`)
+
+If everybody could see all cards, a deal would have one exact result. The solver finds it by alpha-beta search on bit
+masks: suit games, Grand and Null, from the first card or from the middle of a trick, either the exact number of card
+points or just "does the declarer reach X?". `lab/test_solver.c` compares it with a deliberately naive minimax that shares
+only the translation of card numbers: 60,000 random endgames of two to five cards, all game types, all positions within a
+trick, exact values, bounds and move lists. No difference.
+
+Where exact answers are not needed, only the first few moves of the move ordering are searched while the hands are still long:
+
+| "61 or not?" from the first card | positions searched, suit | same answer, suit | positions searched, Grand | same answer, Grand |
+|---|---|---|---|---|
+| exact | 9,900 | | 31,900 | |
+| `WIDTH_WIDE` | 3,600 | 98 % | 3,900 | 97 % |
+| `WIDTH_PLAY` | 350 | 94 % | 250 | 92 % |
+
+(500 to 700 suit deals, 300 Grands.) The wrong answers go both ways. An exact answer takes about 2 ms in a suit game.
+
+### 2. Players who cannot see through the cards (`lab/play.c`)
+
+Open-card results are biased. The declarer knows where the missing ten sits, the defenders find every killing lead. So the main
+numbers come from games that are *played*. Whoever has to play a card
+
+1. deals the cards he cannot see 8 times (first trick) or 12 times, respecting every suit somebody has shown to be out of;
+2. as a defender, prefers layouts that make sense: the declarer's twelve cards should be worth this game, and the two cards
+   in the skat should be ones a sensible declarer puts away (both judged by the evaluator);
+3. solves every layout with open cards (`WIDTH_PLAY`) and plays the card that wins in most of them. Ties go to the card that also does
+   well if the target were nine points harder, then to habit (cheap cards first).
+
+He is decent, but not human: he never bluffs, reads no signals from his partner's cards, and believes he will always guess
+right later, because in each imagined layout he can see.
+
+Played results are better for the declarer than open-card results: 76 % against 68 % in the suit games of the table below, 90 % against
+81 % in Grand, 59 % against 43 % in Null. What the defenders do not know is worth more than what the declarer does not know.
+
+### 3. The evaluator (`lab/fit.py`, `lab/refine.py`)
+
+Input: the ten cards after discarding, the game, forehand or not, the points in the skat and, if known, the two cards put
+away. Output: the chance to win. It is a logistic regression on table entries, so evaluating a hand is a dozen lookups (about 0.2 µs in
+Node on the busy machine this was written on):
+
+- **suit games**: number of trumps; which jacks; which cards of the trump suit; for each side suit the pattern (which of A 10
+  K Q and how many duds), separately for 4, 5, 6, 7, 8, 9+ trumps; number of side cards that can be beaten; points in the skat;
+  forehand;
+- **Grand**: which jacks, with and without the lead; the pattern of each suit by number of jacks, plus an extra when on lead;
+  losers; points in the skat;
+- **Null** (closed and open): every suit has a risk that depends on the cards held in it, zero if you can always play under. The
+  chance to win is exp(-sum of the risks): you have to survive every suit.
+
+A card in the skat is out of the game, so what lies below it moves up: ace-king is as good as ace-ten once the ten is put away.
+
+Fitting takes two steps, because played games are expensive and open-card results are cheap. The shape comes from open-card deals: 60,000 suit
+games, 40,000 Grands, 60,000 each for Null and open Null. Then played games set the level: a new scale plus a handful of
+terms (trumps, jacks, aces, points in the skat, the lead), and for Null the risk of each pattern. Open Null is not corrected, because
+there the defenders do see the declarer's cards.
+
+<!-- lab:evaluator -->
+| model | played games | won % | log loss | log loss of a constant | area under the curve |
+|---|---|---|---|---|---|
+| suit games | 5067 | 73 | 0.315 | 0.583 | 0.916 |
+| Grand | 3360 | 90 | 0.198 | 0.315 | 0.912 |
+| Null | 6000 | 59 | 0.451 | 0.678 | 0.861 |
+
+| predicted → observed %, by tenth | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| suit games | 9→7 | 31→34 | 51→54 | 69→69 | 82→79 | 92→90 | 97→97 | 100→100 | 100→100 | 100→100 |
+| Grand | 48→52 | 77→72 | 89→89 | 95→96 | 98→98 | 99→99 | 99→100 | 100→100 | 100→100 | 100→100 |
+| Null | 9→8 | 23→23 | 33→33 | 42→42 | 52→53 | 63→64 | 76→76 | 89→91 | 97→98 | 99→99 |
+
+| auction games (seen by no fit) | games | predicted % | won % |
+|---|---|---|---|
+| all | 1189 | 76.8 | 78.0 ± 1.2 |
+| suit games | 482 | 71.7 | 73.7 ± 2.0 |
+| Grand | 650 | 81.3 | 82.0 ± 1.5 |
+| Null | 28 | 51.6 | 57.1 ± 9.4 |
+| open Null | 29 | 85.5 | 79.3 ± 7.5 |
+<!-- /lab -->
+
+### 4. Comparisons
+
+A maxim says "do A rather than B". The lab takes one deal, forces A, plays it out, goes back, forces B and plays it out
+again. Both results come from the same cards, so the noise is much smaller than in two separate samples. "Open cards" means that
+everybody sees everything *after* the forced card. That is far cheaper and therefore more precise, but it answers a different question: a lead
+whose point is to find out something, or to hide something, is worth nothing there.
+
+## Results
+
+### What a hand is worth (`hands.json`)
+
+Win rate of a suit game by what you hold *before* the skat. The declarer picks up, puts away the best two cards and plays the suit
+he started from, whatever he found.
+
+<!-- lab:hands_suit -->
+| dealt trumps | no side ace | 1 ace | 2 aces | 3 aces | all hands | deals |
+|---|---|---|---|---|---|---|
+| 4 | 21 ± 1.8 | 36 ± 2.1 | 62 ± 2.1 | 79 ± 2.2 | 36 ± 1.2 | 1200 |
+| 5 | 49 ± 2.4 | 66 ± 3.0 | 84 ± 2.7 | 94 ± 1.9 | 62 ± 1.7 | 763 |
+| 6 | 81 ± 3.2 | 90 ± 2.1 | 98 ± 1.3 | 99 ± 0.9 | 86 ± 1.8 | 588 |
+| 7 | 98 ± 0.9 | 99 ± 0.7 | 100 ± 0.7 | 100 ± 0.7 | 99 ± 0.6 | 583 |
+| 8 | 100 ± 0.7 | 100 ± 0.7 | 100 ± 0.7 |  | 100 ± 0.2 | 440 |
+| 9 | 100 ± 0.7 | 100 ± 0.7 |  |  | 100 ± 0.3 | 293 |
+<!-- /lab -->
+
+The same deals, sorted by the ten cards he actually played with:
+
+<!-- lab:hands_after -->
+| trumps after discarding | no side ace | 1 ace | 2 aces | 3 aces |
+|---|---|---|---|---|
+| 5 | 21 ± 3.0 | 50 ± 2.6 | 70 ± 3.4 | 85 ± 5.3 |
+| 6 | 65 ± 3.2 | 82 ± 2.8 | 95 ± 2.5 | 99 ± 0.9 |
+| 7 | 92 ± 3.2 | 100 ± 0.5 | 100 ± 0.6 | 100 ± 0.8 |
+| 8 | 100 ± 0.7 | 100 ± 0.4 | 100 ± 0.5 |  |
+| 9 | 100 ± 0.7 | 100 ± 0.5 |  |  |
+<!-- /lab -->
+
+Jacks, for 5, 6 and 7 dealt trumps:
+
+<!-- lab:hands_jacks -->
+| dealt trumps | ♣J and ♠J | ♣J, not ♠J | ♠J, not ♣J | neither |
+|---|---|---|---|---|
+| 5 | 79 ± 3.4 | 70 ± 3.1 | 56 ± 3.5 | 45 ± 3.6 |
+| 6 | 95 ± 2.5 | 91 ± 3.5 | 80 ± 4.2 | 73 ± 4.7 |
+| 7 | 100 ± 0.5 | 99 ± 0.7 | 97 ± 1.8 | 97 ± 2.2 |
+<!-- /lab -->
+
+Grand by dealt jacks and aces:
+
+<!-- lab:hands_grand -->
+| seat | jacks | no ace | 1 ace | 2 aces | 3 aces | 4 aces |
+|---|---|---|---|---|---|---|
+| forehand | 1 |  |  |  | 69 ± 3.9 | 89 ± 2.6 |
+| forehand | 2 |  |  | 71 ± 3.9 | 88 ± 2.7 | 98 ± 1.2 |
+| forehand | 3 |  | 87 ± 2.9 | 97 ± 1.3 | 100 ± 0.8 | 100 ± 0.8 |
+| forehand | 4 | 73 ± 3.5 | 94 ± 1.9 | 100 ± 0.8 | 100 ± 0.8 | 100 ± 0.8 |
+| not on lead | 1 |  |  |  | 62 ± 3.9 | 80 ± 3.3 |
+| not on lead | 2 |  |  | 66 ± 3.8 | 89 ± 2.5 | 98 ± 1.1 |
+| not on lead | 3 |  | 90 ± 2.6 | 97 ± 1.3 | 99 ± 0.8 | 100 ± 0.8 |
+| not on lead | 4 | 81 ± 3.1 | 98 ± 1.4 | 100 ± 0.8 | 100 ± 0.8 | 100 ± 0.8 |
+<!-- /lab -->
+
+### Does the club count work? (`handcount.json`)
+
+Yes, as a threshold. Hands with exactly 8½ points win a little less than the rule's 70 %, hands above it clearly more. Half points hardly move
+the win rate.
+
+<!-- lab:handcount -->
+| suit count | win % | share of hands % | deals |
+|---|---|---|---|
+| 6 | 15 ± 3.6 | 7.6 | 75 |
+| 6.5 | 21 ± 4.2 | 8.3 | 84 |
+| 7 | 38 ± 3.4 | 11.7 | 154 |
+| 7.5 | 39 ± 4.2 | 10.4 | 123 |
+| 8 | 62 ± 3.7 | 12.1 | 221 |
+| 8.5 | 61 ± 4.3 | 8.9 | 152 |
+| 9 | 81 ± 3.7 | 8.3 | 221 |
+| 9.5 | 84 ± 3.4 | 5.7 | 138 |
+| 10 | 89 ± 3.4 | 4.6 | 223 |
+| 10.5 | 96 ± 3.3 | 2.9 | 148 |
+| 11 | 97 ± 2.8 | 2.1 | 227 |
+| 11.5 | 95 ± 5.4 | 1.2 | 131 |
+| ≥ 12 | 99 ± 1.9 | 1.6 | 1086 |
+
+| from | win % | share of hands % |
+|---|---|---|
+| 7 | 64 ± 1.4 | 69.7 |
+| 7.5 | 70 ± 1.5 | 58.0 |
+| 8 | 76 ± 1.6 | 47.6 |
+| 8.5 | 81 ± 1.6 | 35.4 |
+| 9 | 88 ± 1.6 | 26.5 |
+| 9.5 | 91 ± 1.5 | 18.2 |
+| 10 | 94 ± 1.7 | 12.5 |
+
+| Grand count | win % | share of hands % | deals |
+|---|---|---|---|
+| 5 | 72 ± 2.0 | 12.0 | 648 |
+| 6 | 85 ± 1.7 | 4.5 | 874 |
+| 7 | 96 ± 1.0 | 1.0 | 707 |
+| 8 | 100 ± 0.2 | 0.1 | 499 |
+| ≥ 9 | 100 ± 0.2 | 0.0 | 451 |
+<!-- /lab -->
+
+The Grand row with 5 points contains one group that was not played: hands with only three jacks and aces, which reach five points with ♣J and the
+lead. The evaluator's estimate stands in for them (`partlyEstimated` in the file), with a guessed standard error of 5 points. `lab/run.sh`
+plays them.
+
+### What is a card worth? (`worth.json`)
+
+The items of the club count, each with the weight that fits the simulation best.
+
+<!-- lab:worth -->
+| item | club count | simulation |
+|---|---|---|
+| each trump | 1 | 1.00 |
+| trump ace, on top | 1 | 0.58 ± 0.11 |
+| trump ten, on top | 1 | 0.50 ± 0.11 |
+| each sure jack trick, on top | 1 | 0.52 ± 0.07 |
+| each side ace | 1 | 0.80 ± 0.07 |
+| ten next to the ace, on top | 1 | 0.44 ± 0.12 |
+| king next to ace and ten, on top | 0.5 | -0.13 ± 0.26 |
+| ten with king, no ace | 1 | 0.45 ± 0.14 |
+| ten without ace and king | 0.5 | 0.17 ± 0.08 |
+| king, queen and a small one | 0.5 | -0.27 ± 0.23 |
+| each empty side suit | 0 | 0.13 ± 0.11 |
+| forehand | 0.5 | 0.08 ± 0.10 |
+
+A shorter count that follows from it (1 per trump, 1 per side ace, 1/2 each for the trump ace, the trump ten, a sure jack trick and a ten next to its ace or king): exactly 7 points win 64 ± 3.3 %, 7½ 80 ± 2.9 %, 7 and more 78 ± 1.6 %. It ranks hands about as well as the club count (0.79 against 0.78, measured on the deals it was fitted on). Our own fit, not a club rule.
+
+On the scale of the simulation (every trump one point) a hand has even chances at 6.3 points and wins two times out of three at 6.9; around there one more point is worth roughly 30 percentage points. 3134 deals.
+<!-- /lab -->
+
+### Seats (`seats.json`)
+
+<!-- lab:seats -->
+| seat | win % | share of games % | share of lost games % |
+|---|---|---|---|
+| forehand | 76.3 ± 2.0 | 36.9 ± 1.4 | 39.7 ± 3.0 |
+| middlehand | 78.9 ± 2.1 | 31.1 ± 1.3 | 29.8 ± 2.8 |
+| rearhand | 78.9 ± 2.1 | 32.0 ± 1.4 | 30.5 ± 2.8 |
+
+All games: 78.0 ± 1.2 % won; 0.9 % of the deals were passed in.
+
+| game | win % | share of games % |
+|---|---|---|
+| diamonds | 82.1 ± 4.7 | 5.6 |
+| hearts | 69.6 ± 5.2 | 6.6 |
+| spades | 76.1 ± 4.0 | 9.5 |
+| clubs | 71.3 ± 3.0 | 18.8 |
+| grand | 82.0 ± 1.5 | 54.7 |
+| null | 57.1 ± 9.4 | 2.4 |
+| null open | 79.3 ± 7.5 | 2.4 |
+
+| five or six dealt trumps, same mix of hands | forehand | middlehand | rearhand |
+|---|---|---|---|
+| played, win % | 63.7 ± 2.5 | 65.8 ± 2.3 | 71.7 ± 2.3 |
+
+Lead with open cards: suit game +0.42 ± 0.03 log-odds (60,000 deals), grand +0.56 ± 0.03 log-odds (40,000 deals).
+<!-- /lab -->
+
+Two findings and one open question. The folklore that some 70 % of lost games are played from middlehand does not show: middlehand's share of the
+losses is its share of the games. Forehand plays most often, because the listener gets the game when limits are equal. What the lead is
+worth stays open: with open cards forehand gains about 10 points in a suit game, but played out it did worst with equal hands. The simulated
+declarer picks his first card from only 8 imagined layouts, which probably costs him part of the advantage. Do not teach that the lead is worthless.
+
+### Maxims (`sayings.json`)
+
+<!-- lab:sayings -->
+**suit-length** (defenders win %). Opening lead against a suit game: longest or shortest side suit? (Defender with a side suit of three or more and one of one or two cards; within the suit the simulated player picks the card.)
+
+| method | deals | longest side suit | shortest side suit | difference | n | verdict |
+|---|---|---|---|---|---|---|
+| played | all | 33.6 | 32.6 | +1.1 ± 1.2 | 1600 | no measurable difference |
+| played | declarer plays next (middlehand) | 35.0 | 32.8 | +2.2 ± 1.7 | 800 | no measurable difference |
+| played | partner plays next, declarer last (rearhand) | 32.3 | 32.4 | -0.1 ± 1.7 | 800 | no measurable difference |
+| open cards | all | 61.0 | 58.1 | +2.9 ± 0.3 | 10913 | first better |
+| open cards | declarer plays next (middlehand) | 62.0 | 59.1 | +2.8 ± 0.4 | 5456 | first better |
+| open cards | partner plays next, declarer last (rearhand) | 60.0 | 57.0 | +3.0 ± 0.4 | 5457 | first better |
+| open cards | short suit holds a ten without the ace | 59.2 | 53.4 | +5.8 ± 0.6 | 2112 | first better |
+| open cards | short suit holds no such ten | 61.4 | 59.2 | +2.2 ± 0.3 | 8801 | first better |
+
+Long against short: +2.2 ± 1.7 points when the declarer plays next, -0.1 ± 1.7 points when partner does, played out. The pattern would fit the saying, but it is well within chance: no measurable difference between the seats. With open cards the long suit is better in both seats by about three points, more so when the short suit holds a bare or badly guarded ten.
+
+**trump-lead** (defenders win %). Opening lead against a suit game: trump or a side suit?
+
+| method | deals | trump | side suit | difference | n | verdict |
+|---|---|---|---|---|---|---|
+| played | all | 32.7 | 39.7 | -7.0 ± 2.5 | 300 | second better (weak evidence) |
+| played | declarer plays next (middlehand) | 32.0 | 41.3 | -9.3 ± 3.6 | 150 | second better (weak evidence) |
+| played | partner plays next, declarer last (rearhand) | 33.3 | 38.0 | -4.7 ± 3.5 | 150 | no measurable difference |
+| played | declarer has 4 or 5 trumps | 43.0 | 55.6 | -12.7 ± 3.7 | 142 | second better |
+| played | declarer has 6 trumps | 24.8 | 27.7 | -2.9 ± 3.7 | 137 | no measurable difference |
+| played | leader holds 4 or more trumps | 57.3 | 62.2 | -4.9 ± 4.6 | 82 | no measurable difference |
+| open cards | all | 52.5 | 65.4 | -12.9 ± 0.6 | 3000 | second better |
+| open cards | declarer plays next (middlehand) | 54.9 | 66.5 | -11.7 ± 0.9 | 1500 | second better |
+| open cards | partner plays next, declarer last (rearhand) | 50.1 | 64.3 | -14.1 ± 0.9 | 1500 | second better |
+| open cards | declarer has 4 or 5 trumps | 64.2 | 75.1 | -10.9 ± 0.9 | 1342 | second better |
+| open cards | declarer has 6 trumps | 43.4 | 57.5 | -14.1 ± 1.0 | 1434 | second better |
+| open cards | declarer has 7 or more trumps | 40.6 | 58.0 | -17.4 ± 2.6 | 224 | second better |
+| open cards | leader holds 4 or more trumps | 73.1 | 80.3 | -7.2 ± 1.0 | 725 | second better |
+
+A trump lead costs the defenders: -7.0 ± 2.5 points against the best side suit when played out, -12.9 ± 0.6 points with open cards. Even against a declarer with only four or five trumps it is worse on average (-10.9 ± 0.9 points with open cards).
+
+**card-lead** (defenders win %). Opening lead against a suit game by kind of card. Effect on the defenders' chance to win compared with a dud from a suit of three or more cards, on the same deals.
+
+| lead | played: all | declarer next | declarer last | open cards: all | declarer next | declarer last |
+|---|---|---|---|---|---|---|
+| singleton (not an ace) | +12.2 ± 7.4 | +28.9 ± 10.7 | -4.0 ± 9.3 | +5.7 ± 0.8 | +6.0 ± 1.2 | +5.5 ± 1.2 |
+| ace | +8.0 ± 5.4 | +16.2 ± 7.3 | +0.4 ± 7.8 | +4.9 ± 0.8 | +3.8 ± 1.1 | +5.9 ± 1.0 |
+| king or queen | -0.6 ± 5.5 | +7.8 ± 7.1 | -9.7 ± 8.3 | +2.9 ± 0.6 | +2.5 ± 0.9 | +3.4 ± 0.8 |
+| dud from three or more cards | 0 (reference) | 0 (reference) | 0 (reference) | 0 (reference) | 0 (reference) | 0 (reference) |
+| dud from a doubleton | -9.6 ± 5.8 | +2.6 ± 8.2 | -22.3 ± 7.9 | -1.6 ± 0.8 | -1.3 ± 1.1 | -2.0 ± 1.1 |
+| ten without the ace | +3.1 ± 6.8 | +7.1 ± 9.4 | +0.7 ± 9.7 | -3.2 ± 0.9 | -4.3 ± 1.3 | -2.1 ± 1.2 |
+
+Compared with a dud from a long suit, with open cards: ace +4.9 ± 0.8 points, singleton +5.7 ± 0.8 points, king or queen +2.9 ± 0.6 points, dud from a doubleton -1.6 ± 0.8 points, ten without its ace -3.2 ± 0.9 points. So a singleton or an ace is the best opening and an unprotected ten the worst. The played deals point the same way for ace and singleton, but with standard errors of 5 to 7 points they prove nothing on their own. The test does not tell a nine from a seven or an eight: it backs the saying about the nine only in the sense that small cards are weak openings.
+
+**draw-trumps** (declarer win %). Declarer in forehand with at least one side ace: trump first or a side ace first? (First card only, free play afterwards.)
+
+| method | deals | trump | side ace | difference | n | verdict |
+|---|---|---|---|---|---|---|
+| played | all | 77.0 | 66.7 | +10.3 ± 2.5 | 300 | first better |
+| played | 5 trumps | 64.0 | 55.0 | +9.0 ± 4.7 | 100 | no measurable difference |
+| played | 6 trumps | 75.0 | 69.0 | +6.0 ± 4.5 | 100 | no measurable difference |
+| played | 7 or more trumps | 92.0 | 76.0 | +16.0 ± 3.9 | 100 | first better |
+| played | holds no black jack | 76.3 | 64.5 | +11.8 ± 4.5 | 93 | first better (weak evidence) |
+| played | one side ace | 75.5 | 63.1 | +12.4 ± 3.0 | 233 | first better |
+| played | two or three side aces | 82.1 | 79.1 | +3.0 ± 4.2 | 67 | no measurable difference |
+| open cards | all | 61.0 | 56.9 | +4.1 ± 0.4 | 3000 | first better |
+| open cards | 5 trumps | 37.9 | 36.0 | +1.9 ± 0.7 | 1000 | first better (weak evidence) |
+| open cards | 6 trumps | 69.7 | 64.0 | +5.7 ± 0.8 | 1000 | first better |
+| open cards | 7 or more trumps | 75.3 | 70.6 | +4.7 ± 0.8 | 1000 | first better |
+| open cards | holds the two black jacks | 77.0 | 69.8 | +7.2 ± 1.6 | 265 | first better |
+| open cards | holds no black jack | 47.9 | 43.8 | +4.1 ± 0.9 | 860 | first better |
+| open cards | one side ace | 57.7 | 52.7 | +5.0 ± 0.5 | 2390 | first better |
+| open cards | two or three side aces | 73.6 | 73.1 | +0.5 ± 0.8 | 610 | no measurable difference |
+
+The saying holds. Trump first wins 10.3 ± 2.5 points more when played out and 4.1 ± 0.4 points more with open cards, and it is no worse with only five trumps (+1.9 ± 0.7 points). With two or three side aces the order makes no measurable difference (+0.5 ± 0.8 points).
+
+**grand-aces** (defenders win %). Opening lead against a Grand by a defender who holds an ace: the ace or something else?
+
+| method | deals | ace | another side card | difference | n | verdict |
+|---|---|---|---|---|---|---|
+| played | all | 29.3 | 27.7 | +1.7 ± 2.8 | 300 | no measurable difference |
+| played | declarer plays next (middlehand) | 28.7 | 26.0 | +2.7 ± 3.8 | 150 | no measurable difference |
+| played | partner plays next, declarer last (rearhand) | 30.0 | 29.3 | +0.7 ± 4.2 | 150 | no measurable difference |
+| played | holds one ace | 28.0 | 27.5 | +0.5 ± 3.7 | 189 | no measurable difference |
+| played | holds two or more aces | 31.5 | 27.9 | +3.6 ± 4.2 | 111 | no measurable difference |
+| open cards | all | 56.5 | 64.3 | -7.8 ± 0.4 | 8000 | second better |
+| open cards | declarer plays next (middlehand) | 57.4 | 65.1 | -7.7 ± 0.5 | 4000 | second better |
+| open cards | partner plays next, declarer last (rearhand) | 55.7 | 63.5 | -7.9 ± 0.5 | 4000 | second better |
+| open cards | holds one ace | 49.4 | 60.5 | -11.0 ± 0.5 | 5060 | second better |
+| open cards | holds two or more aces | 68.7 | 71.0 | -2.2 ± 0.5 | 2940 | second better |
+
+Played out, the ace against the best other card: +1.7 ± 2.8 points, no measurable difference. If everybody could see the cards, another lead would be better by 8 points, because the defenders would know where partner's strength lies. At the table they do not, and there the ace costs nothing measurable.
+
+**leave-suit** (defenders win %). Defender on lead during the play, ace and ten of one of his suits are gone, he also has a suit where they are not: go on with the dead suit or switch?
+
+| method | deals | go on | switch | difference | n | verdict |
+|---|---|---|---|---|---|---|
+| played | all | 31.7 | 36.3 | -4.7 ± 2.4 | 300 | no measurable difference |
+| played | declarer known to be out of the suit | 26.1 | 30.4 | -4.3 ± 4.3 | 69 | no measurable difference |
+| played | declarer not known to be out of it | 33.3 | 38.1 | -4.8 ± 2.9 | 231 | no measurable difference |
+| played | trick 2 to 4 | 24.8 | 36.8 | -12.0 ± 4.2 | 117 | second better (weak evidence) |
+| played | trick 5 or later | 36.1 | 36.1 | +0.0 ± 2.9 | 183 | no measurable difference |
+
+Going on with the dead suit against switching: -4.7 ± 2.4 points for the defenders. That leans the way of the saying, but it stays just within two standard errors: no measurable difference. In tricks 2 to 4 the gap is -12.0 ± 4.2 points, later there is none; as one subgroup among four that is a hint, not a finding.
+
+**void** (declarer win %). Discard in a suit game: both cards of a two-card side suit without the ace, or one card each from two suits that then keep at least one card? (The best discard of either kind.)
+
+| method | deals | empty a suit | two single cards | difference | n | verdict |
+|---|---|---|---|---|---|---|
+| played | all | 65.0 | 60.0 | +5.0 ± 3.0 | 300 | no measurable difference |
+| open cards | all | 38.6 | 23.7 | +14.9 ± 0.7 | 3000 | first better |
+
+With open cards emptying a suit is clearly better than putting away two single cards (14.9 ± 0.7 points more wins). Played out the difference is +5.0 ± 3.0 points: no measurable difference at this number of deals.
+
+**ten** (declarer win %). Discard in a suit game with a ten that is bare or has one small companion and no ace: ten into the skat or keep it? (The best discard of either kind.)
+
+| method | deals | ten into the skat | keep the ten | difference | n | verdict |
+|---|---|---|---|---|---|---|
+| played | all | 68.3 | 60.0 | +8.3 ± 3.3 | 300 | first better (weak evidence) |
+| played | bare ten | 69.4 | 62.9 | +6.5 ± 7.9 | 62 | no measurable difference |
+| played | ten with one other card | 68.1 | 59.2 | +8.8 ± 3.6 | 238 | first better (weak evidence) |
+| open cards | all | 38.9 | 20.7 | +18.3 ± 0.8 | 3000 | first better |
+| open cards | bare ten | 52.1 | 18.9 | +33.2 ± 1.8 | 714 | first better |
+| open cards | ten with one other card | 34.8 | 21.2 | +13.6 ± 0.9 | 2286 | first better |
+
+The badly guarded ten belongs in the skat: 8.3 ± 3.3 points more wins than keeping it when played out, 18.3 ± 0.8 points more with open cards (bare ten +33.2 ± 1.8 points, ten with one other card +13.6 ± 0.9 points).
+<!-- /lab -->
+
+### How many tricks may the declarer lose? (`lost-tricks.json`)
+
+6,000 suit games on hands with a club count of 8½ or more, chosen by the count and played to the last card by three players who do not see each
+other's cards.
+
+<!-- lab:losttricks -->
+| tricks lost | games | won % |
+|---|---|---|
+| 1 | 80 | 100 ± 0.0 |
+| 2 | 484 | 100 ± 0.0 |
+| 3 | 1395 | 100 ± 0.1 |
+| 4 | 1757 | 96 ± 0.5 |
+| 5 | 1357 | 79 ± 1.1 |
+| 6 | 611 | 48 ± 2.0 |
+| 7 | 244 | 12 ± 2.1 |
+| 8 | 62 | 0 ± 0.0 |
+<!-- /lab -->
+
+A lost trick is worth 9.9 points on average, a won one 11.9: the declarer picks which tricks he gives away. "Ten points for every loser" is therefore a
+good first estimate, and five losers are the most a plan can carry. The table shows results, not decisions: hands that lose six tricks are also weaker.
+
+### Break-even (`breakeven.json`)
+
+Win chance in per cent from which taking the game beats passing. Exact.
+
+<!-- lab:breakeven -->
+| value | pub | tournament, 3 players | tournament, 4 players | own column only |
+|---|---|---|---|---|
+| 18 | 66.7 | 64.9 | 63.0 | 55.8 |
+| 24 | 66.7 | 65.1 | 63.4 | 57.0 |
+| 36 | 66.7 | 65.3 | 63.9 | 58.7 |
+| 48 | 66.7 | 65.5 | 64.2 | 59.8 |
+| 60 | 66.7 | 65.6 | 64.5 | 60.7 |
+| 72 | 66.7 | 65.7 | 64.7 | 61.4 |
+<!-- /lab -->
+
+### What a bid gives away (`bidding-tells.json`)
+
+<!-- lab:tells -->
+| stops at | hands | % of hands | best suit ♦ | ♥ | ♠ | ♣ | would play Grand | would play Null |
+|---|---|---|---|---|---|---|---|---|
+| passes | 5647 | 47.1 | 24 | 25 | 25 | 26 | - | - |
+| 18 | 424 | 3.5 | 84 | 8 | 6 | 3 | 2 | 7 |
+| 20 | 496 | 4.1 | 12 | 78 | 4 | 5 | 7 | 4 |
+| 22 | 597 | 5.0 | 13 | 13 | 72 | 2 | 13 | 6 |
+| 23 | 614 | 5.1 | 28 | 24 | 24 | 24 | 8 | 74 |
+| 24 | 587 | 4.9 | 9 | 9 | 10 | 72 | 17 | 1 |
+| 27 | 154 | 1.3 | 76 | 8 | 8 | 8 | 7 | 3 |
+| 30 | 215 | 1.8 | 14 | 78 | 3 | 4 | 6 | 2 |
+| 33 | 225 | 1.9 | 9 | 8 | 76 | 8 | 14 | 2 |
+| 36 | 330 | 2.8 | 27 | 7 | 8 | 58 | 16 | 2 |
+| 40 | 50 | 0.4 | 8 | 82 | 8 | 2 | 16 | 8 |
+| 44 | 51 | 0.4 | 8 | 6 | 86 | 0 | 12 | 6 |
+| 46 | 289 | 2.4 | 26 | 27 | 27 | 20 | 22 | 75 |
+| 48 | 1470 | 12.2 | 24 | 26 | 23 | 27 | 95 | 0 |
+| 72 | 530 | 4.4 | 23 | 24 | 26 | 27 | 100 | 0 |
+| 96 | 200 | 1.7 | 28 | 24 | 26 | 23 | 100 | 0 |
+| 120 | 74 | 0.6 | 23 | 24 | 22 | 31 | 100 | 0 |
+<!-- /lab -->
+
+## Checks, and what went wrong once
+
+- **C and TypeScript agree.** `tests/lab-eval.test.ts` compares `handEval.ts` with 420 hands evaluated in C.
+- **The evaluator was wrong about bad discards, and the comparison runs caught it.** The first correction by played games adjusted every
+  table entry. It looked best in cross-validation, but all played hands had the *best* discard. On the discard experiments it promised 75 % for
+  "two single cards" where 60 % were won. The present version changes only a few terms. Fitted without those deals it predicted 63 and 56 % for the two
+  discards, against 65 and 60 % won; they are now part of the fit. The auction table above is the check on games no fit has seen.
+- **That earlier version was in use while the maxims and the auction were run.** It chose the declarers' hands and discards and told the defenders what
+  to expect. The comparisons are within the same deal, so they are fair, and the tested discards gave away no more than 4 points against
+  the best of their kind under the final version. The auction players bid too boldly: they expected 84 % and won 78 %. Compare their seats, not their level.
+  The file is kept as `lab/weights-experiments.txt`. `bidding-tells.json` uses the final version.
+
+## What to keep in mind
+
+- **Levels are softer than differences.** Absolute win rates depend on how well the simulated players declare and defend. How much more thinking on either
+  side would shift them has not been measured; `exp strength` is written for that.
+- The simulated defenders do not signal and draw no conclusions from their partner's choice of cards. Conventions whose whole point is to
+  tell partner something cannot show up here.
+- In the hand tables the declarer never changes the suit after seeing the skat and never plays a hand game. The auction simulation chooses
+  freely, but also without hand games.
+- Schneider is not counted. The tables ask only "61 or not".
+- The played maxim tests are small (300 deals each, 1,600 for long against short). They can show effects of about six points or more.
+
+## Reproduce
+
+```
+lab/run.sh            # everything, roughly ten minutes of CPU time
+lab/run.sh build      # compile and run the self-tests
+lab/run.sh tables     # JSON files and the tables in this document from finished runs in lab/out
+```
+
+Needs gcc, python3 with numpy and scipy, and node. Raw results go to `lab/out` (not in the repository); interrupted runs continue where they
+stopped. Seeds are fixed. The published results come from these steps run one by one; the script has not yet been run from start to end in one go. Expect
+the same results within the standard errors, not digit for digit: the tie-break of the players was still being tuned while the first of
+these runs (Grand, Null, a part of the suit hands) were made.
+
+| File | What it is |
+|---|---|
+| `skat.h`, `common.h` | cards as bits, random numbers, threads |
+| `solver.c`, `test_solver.c` | open-card solver and its test |
+| `eval.h`, `eval.c`, `evaldump.c` | the evaluator in C; `evaldump` writes the fixture that keeps `handEval.ts` in step |
+| `play.c`, `test_play.c`, `bench_play.c` | sampling players; `test_play --show 3` prints games |
+| `gen.c` | random declarer hands with their result, for fitting |
+| `exp.c`, `sim.c` | the experiments; whole deals with an auction |
+| `hand.c`, `pick.c`, `handgame.c`, `equal-suits.c`, `lesson-hands.sh` | the example hands of lesson 3: every discard, every suit, picking up against a hand game |
+| `lost-tricks.c`, `lost_tricks.py` | games on normal hands, counted by the number of tricks the declarer lost |
+| `bootstrap.py`, `fit.py`, `refine.py`, `export_ts.py` | starting weights, fit on open cards, correction by played games, `weights.ts` |
+| `tables.py`, `sayings.py`, `worth.py`, `report.py` | JSON files and the tables in this document |
+| `weights.txt` | the final weights; `weights-open.txt` before the correction, `weights-experiments.txt` as used in the comparison runs |

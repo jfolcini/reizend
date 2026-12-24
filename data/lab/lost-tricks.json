@@ -1,0 +1,19 @@
+{
+ "about": {"method": "Suit games on hands with a club count of 8.5 or more on the ten dealt cards. The player with the highest count of the three takes the skat, declares the suit and puts away the two cards that the evaluator likes best. Played to the last card by three simulated players who do not see each other's cards; once a game is decided, everybody plays for points.", "n": 6000, "date": "2026-12-25", "caveat": "Simulated players, not people. The number of lost tricks is a result, not a decision: weak hands lose more tricks and are thinner in points as well."},
+ "all": {"n": 6000, "won": 5051, "win": 0.842, "se": 0.005},
+ "byLostTricks": [
+  {"lost": 0, "n": 6, "won": 6, "win": 1.0, "se": 0.0},
+  {"lost": 1, "n": 80, "won": 80, "win": 1.0, "se": 0.0},
+  {"lost": 2, "n": 484, "won": 484, "win": 1.0, "se": 0.0},
+  {"lost": 3, "n": 1395, "won": 1393, "win": 0.999, "se": 0.001},
+  {"lost": 4, "n": 1757, "won": 1691, "win": 0.962, "se": 0.005},
+  {"lost": 5, "n": 1357, "won": 1075, "win": 0.792, "se": 0.011},
+  {"lost": 6, "n": 611, "won": 293, "win": 0.48, "se": 0.02},
+  {"lost": 7, "n": 244, "won": 29, "win": 0.119, "se": 0.021},
+  {"lost": 8, "n": 62, "won": 0, "win": 0.0, "se": 0.0},
+  {"lost": 9, "n": 3, "won": 0, "win": 0.0, "se": 0.0},
+  {"lost": 10, "n": 1, "won": 0, "win": 0.0, "se": 0.0}
+ ],
+ "pointsInALostTrick": 9.9,
+ "pointsInAWonTrick": 11.9
+}

@@ -1,0 +1,141 @@
+{
+ "about": {"method": "Random hands bid by the fitted evaluator: a player goes up to the highest number at which the average tournament score over the possible skats beats passing. stopsAt is that number (0 = passes at once), bestSuit how often each suit gives him the best chance as a suit game, game what he would most often declare at his limit.", "n": 12000, "date": "2026-12-24", "caveat": "A model of a sober bidder. People jump, bluff, stop early and love their Grands; and in an auction you often learn only that somebody can bid at least so much."},
+ "stops": [
+  {
+   "stopsAt": 0,
+   "n": 5647,
+   "share": 0.471,
+   "bestSuit": {"D": 0.238, "H": 0.253, "S": 0.253, "C": 0.257},
+   "se": 0.006
+  },
+  {
+   "stopsAt": 18,
+   "n": 424,
+   "share": 0.035,
+   "bestSuit": {"D": 0.835, "H": 0.075, "S": 0.064, "C": 0.026},
+   "se": 0.018,
+   "game": {"D": 0.767, "H": 0.066, "S": 0.054, "C": 0.021, "grand": 0.021, "null": 0.071, "nullOpen": 0.0}
+  },
+  {
+   "stopsAt": 20,
+   "n": 496,
+   "share": 0.041,
+   "bestSuit": {"D": 0.119, "H": 0.784, "S": 0.044, "C": 0.052},
+   "se": 0.018,
+   "game": {"D": 0.008, "H": 0.79, "S": 0.052, "C": 0.04, "grand": 0.073, "null": 0.036, "nullOpen": 0.0}
+  },
+  {
+   "stopsAt": 22,
+   "n": 597,
+   "share": 0.05,
+   "bestSuit": {"D": 0.129, "H": 0.134, "S": 0.717, "C": 0.02},
+   "se": 0.018,
+   "game": {"D": 0.008, "H": 0.013, "S": 0.772, "C": 0.025, "grand": 0.126, "null": 0.055, "nullOpen": 0.0}
+  },
+  {
+   "stopsAt": 23,
+   "n": 614,
+   "share": 0.051,
+   "bestSuit": {"D": 0.277, "H": 0.244, "S": 0.244, "C": 0.235},
+   "se": 0.018,
+   "game": {"D": 0.024, "H": 0.024, "S": 0.026, "C": 0.101, "grand": 0.08, "null": 0.744, "nullOpen": 0.0}
+  },
+  {
+   "stopsAt": 24,
+   "n": 587,
+   "share": 0.049,
+   "bestSuit": {"D": 0.087, "H": 0.094, "S": 0.101, "C": 0.719},
+   "se": 0.019,
+   "game": {"D": 0.009, "H": 0.012, "S": 0.01, "C": 0.789, "grand": 0.169, "null": 0.0, "nullOpen": 0.012}
+  },
+  {
+   "stopsAt": 27,
+   "n": 154,
+   "share": 0.013,
+   "bestSuit": {"D": 0.76, "H": 0.084, "S": 0.078, "C": 0.078},
+   "se": 0.034,
+   "game": {"D": 0.721, "H": 0.065, "S": 0.052, "C": 0.065, "grand": 0.071, "null": 0.0, "nullOpen": 0.026}
+  },
+  {
+   "stopsAt": 30,
+   "n": 215,
+   "share": 0.018,
+   "bestSuit": {"D": 0.144, "H": 0.781, "S": 0.033, "C": 0.042},
+   "se": 0.028,
+   "game": {"D": 0.009, "H": 0.842, "S": 0.023, "C": 0.051, "grand": 0.056, "null": 0.0, "nullOpen": 0.019}
+  },
+  {
+   "stopsAt": 33,
+   "n": 225,
+   "share": 0.019,
+   "bestSuit": {"D": 0.089, "H": 0.08, "S": 0.756, "C": 0.076},
+   "se": 0.029,
+   "game": {"D": 0.0, "H": 0.0, "S": 0.782, "C": 0.058, "grand": 0.142, "null": 0.0, "nullOpen": 0.018}
+  },
+  {
+   "stopsAt": 36,
+   "n": 330,
+   "share": 0.028,
+   "bestSuit": {"D": 0.267, "H": 0.073, "S": 0.085, "C": 0.576},
+   "se": 0.027,
+   "game": {"D": 0.173, "H": 0.003, "S": 0.003, "C": 0.636, "grand": 0.161, "null": 0.0, "nullOpen": 0.024}
+  },
+  {
+   "stopsAt": 40,
+   "n": 50,
+   "share": 0.004,
+   "bestSuit": {"D": 0.08, "H": 0.82, "S": 0.08, "C": 0.02},
+   "se": 0.054,
+   "game": {"D": 0.0, "H": 0.7, "S": 0.06, "C": 0.0, "grand": 0.16, "null": 0.0, "nullOpen": 0.08}
+  },
+  {
+   "stopsAt": 44,
+   "n": 51,
+   "share": 0.004,
+   "bestSuit": {"D": 0.078, "H": 0.059, "S": 0.863, "C": 0.0},
+   "se": 0.048,
+   "game": {"D": 0.0, "H": 0.0, "S": 0.824, "C": 0.0, "grand": 0.118, "null": 0.0, "nullOpen": 0.059}
+  },
+  {
+   "stopsAt": 46,
+   "n": 289,
+   "share": 0.024,
+   "bestSuit": {"D": 0.256, "H": 0.273, "S": 0.266, "C": 0.204},
+   "se": 0.026,
+   "game": {"D": 0.0, "H": 0.007, "S": 0.007, "C": 0.014, "grand": 0.218, "null": 0.0, "nullOpen": 0.754}
+  },
+  {
+   "stopsAt": 48,
+   "n": 1470,
+   "share": 0.122,
+   "bestSuit": {"D": 0.244, "H": 0.256, "S": 0.227, "C": 0.273},
+   "se": 0.012,
+   "game": {"D": 0.001, "H": 0.004, "S": 0.004, "C": 0.041, "grand": 0.95, "null": 0.0, "nullOpen": 0.0}
+  },
+  {
+   "stopsAt": 72,
+   "n": 530,
+   "share": 0.044,
+   "bestSuit": {"D": 0.226, "H": 0.245, "S": 0.255, "C": 0.274},
+   "se": 0.019,
+   "game": {"D": 0.0, "H": 0.0, "S": 0.0, "C": 0.0, "grand": 1.0, "null": 0.0, "nullOpen": 0.0}
+  },
+  {
+   "stopsAt": 96,
+   "n": 200,
+   "share": 0.017,
+   "bestSuit": {"D": 0.275, "H": 0.24, "S": 0.255, "C": 0.23},
+   "se": 0.032,
+   "game": {"D": 0.0, "H": 0.0, "S": 0.0, "C": 0.0, "grand": 1.0, "null": 0.0, "nullOpen": 0.0}
+  },
+  {
+   "stopsAt": 120,
+   "n": 74,
+   "share": 0.006,
+   "bestSuit": {"D": 0.23, "H": 0.243, "S": 0.216, "C": 0.311},
+   "se": 0.054,
+   "game": {"D": 0.0, "H": 0.0, "S": 0.0, "C": 0.0, "grand": 1.0, "null": 0.0, "nullOpen": 0.0}
+  }
+ ],
+ "reading": ["One-step bids mostly mean what they say: whoever stops at 18 has diamonds as his best suit in 84% of the cases, at 20 hearts in 78%, at 22 spades in 72%, at 24 clubs in 72%.", "23 is a Null in 74% of the cases and says nothing about a suit.", "36 is ambiguous: clubs 58%, diamonds 27%. 48 is a Grand in 95% of the cases, with no hint about suits.", "The simulated bidder passes at once with 47% of his hands and is bolder than most people, especially with Grands."]
+}

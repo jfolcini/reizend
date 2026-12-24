@@ -1,6 +1,6 @@
 /*
  * Hand evaluation: log-odds that the declarer wins with ten cards after discarding. The model is a sum of
- * table entries (see docs/lab.md); src/ai/handEval.ts is the same thing in TypeScript and
+ * table entries (in Null: of risks), see docs/lab.md; src/ai/handEval.ts is the same thing in TypeScript and
  * tests/lab-eval.test.ts keeps the two in step.
  *
  * Input sets are in solver order (skat.h), i.e. trumps in bits 21-31 (suit games) or 28-31 (Grand).
@@ -24,8 +24,8 @@
   X(g_sidef, 128)    /* extra when on lead */                                              \
   X(g_lose, 4 * 12)  /* [jack bucket][losers] */                                           \
   X(g_pts, 4)        /* [jack bucket] per ten points in the skat */                        \
-  X(n_suit, 256)     /* Null: cards held in a suit (7 8 9 10 J Q K A) */                   \
-  X(n_misc, 4)       /* constant, forehand, spare, spare */                                \
+  X(n_suit, 256)     /* Null: risk of a suit, cards held in the order 7 8 9 10 J Q K A */  \
+  X(n_misc, 4)       /* base risk, factor for forehand, extra risk for forehand, 0 */      \
   X(o_suit, 256)     /* open Null */                                                       \
   X(o_misc, 4)
 
@@ -84,11 +84,13 @@ static inline float eval_grand(u32 ten, u32 skat, int pts, int fore) {
   v += W.g_lose[b * 12 + (lose > 11 ? 11 : lose)];
   return v + W.g_pts[b] * pts * 0.1f;
 }
+/* Null: each suit with a hole carries its own risk; P(win) = exp(-sum of risks). */
 static inline float eval_null(u32 ten, int fore, int open) {
   const float *t = open ? W.o_suit : W.n_suit, *m = open ? W.o_misc : W.n_misc;
-  float v = m[0] + (fore ? m[1] : 0);
-  for (int s = 0; s < 32; s += 8) v += t[(ten >> s) & 255];
-  return v;
+  float r = 0;
+  for (int s = 0; s < 32; s += 8) r += t[(ten >> s) & 255];
+  r = r * (fore ? m[1] : 1) + m[0] + (fore ? m[2] : 0);
+  return -logf(expm1f(r > 1e-3f ? r : 1e-3f));
 }
 /* Solver-order sets. */
 static inline float eval_bits(u32 ten, u32 skat, int game, int fore) {
@@ -101,6 +103,8 @@ static inline float eval_cards(u32 ten, u32 skat, int game, int fore) {
 }
 static inline double sigmoid(double x) { return 1.0 / (1.0 + exp(-x)); }
 
+/* Cards worth putting away, solver order: never a trump, unless there is nothing else. */
+u32 discard_pool(u32 twelve, int game);
 /* Best discard for a given game out of twelve cards (engine order). Returns the log-odds. */
 float best_discard(u32 twelve, int game, int fore, u32 *skat);
 #endif

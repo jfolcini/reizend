@@ -41,11 +41,17 @@ int weights_load(const char *path) {
   return seen == all ? 0 : -4;
 }
 
+u32 discard_pool(u32 twelve, int game) {
+  if (game == NULLGAME) return twelve;
+  u32 side = twelve & (game == GRAND ? 0x0FFFFFFFu : 0x001FFFFFu);
+  return POP(side) >= 2 ? side : twelve;
+}
+
 float best_discard(u32 twelve, int game, int fore, u32 *skat) {
   u32 all = cards_to_bits(twelve, game);
   float best = -1e9f;
   u32 pick = 0;
-  for (u32 a = all; a; a &= a - 1) {
+  for (u32 a = discard_pool(all, game); a; a &= a - 1) {
     u32 x = a & -a;
     for (u32 b = a & (a - 1); b; b &= b - 1) {
       u32 d = x | (b & -b);

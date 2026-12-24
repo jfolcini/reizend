@@ -1,0 +1,36 @@
+{
+ "about": {"method": "Whole deals with an auction. Every player bids as long as his expected tournament score over all possible skats, according to the fitted evaluator, beats passing; the winner picks up, declares the best game that covers the bid and the deal is played out. No hand games, no bluffs. Played out by three simulated players who do not see each other's cards: each decision deals the unseen cards 8 to 12 times (respecting everything the play has shown; defenders favour layouts in which the declarer's bid and discard make sense), solves every layout with open cards and takes the card that wins most often.", "n": 1200, "date": "2026-12-24", "caveat": "Simulated players, not people. They judge layouts with open cards, so they neither plan a bluff nor read signals; expect real win rates to differ by a few points, and trust differences more than levels. The bidders used an earlier version of the evaluator that was about six points too optimistic, so they bid boldly: compare the seats, not the level. expected is what they believed."},
+ "seats": [
+  {"seat": "forehand", "win": 0.763, "se": 0.02, "n": 439, "shareOfGames": 0.369, "shareOfGamesSe": 0.014, "shareOfLosses": 0.397, "shareOfLossesSe": 0.03, "expected": 0.834},
+  {"seat": "middlehand", "win": 0.789, "se": 0.021, "n": 370, "shareOfGames": 0.311, "shareOfGamesSe": 0.013, "shareOfLosses": 0.298, "shareOfLossesSe": 0.028, "expected": 0.847},
+  {"seat": "rearhand", "win": 0.789, "se": 0.021, "n": 380, "shareOfGames": 0.32, "shareOfGamesSe": 0.014, "shareOfLosses": 0.305, "shareOfLossesSe": 0.028, "expected": 0.843}
+ ],
+ "overall": {"win": 0.78, "se": 0.012, "n": 1189},
+ "passedIn": 0.009,
+ "overbid": 0.0,
+ "games": [
+  {"game": "diamonds", "win": 0.821, "se": 0.047, "n": 67, "shareOfGames": 0.056},
+  {"game": "hearts", "win": 0.696, "se": 0.052, "n": 79, "shareOfGames": 0.066},
+  {"game": "spades", "win": 0.761, "se": 0.04, "n": 113, "shareOfGames": 0.095},
+  {"game": "clubs", "win": 0.713, "se": 0.03, "n": 223, "shareOfGames": 0.188},
+  {"game": "grand", "win": 0.82, "se": 0.015, "n": 650, "shareOfGames": 0.547},
+  {"game": "null", "win": 0.571, "se": 0.094, "n": 28, "shareOfGames": 0.024},
+  {"game": "null open", "win": 0.793, "se": 0.075, "n": 29, "shareOfGames": 0.024}
+ ],
+ "equalHands": {
+  "note": "Suit games with five or six dealt trumps; the same mix of hands in every seat, no auction.",
+  "seats": [
+   {"seat": "forehand", "win": 0.637, "se": 0.025, "n": 451},
+   {"seat": "middlehand", "win": 0.658, "se": 0.023, "n": 449},
+   {"seat": "rearhand", "win": 0.717, "se": 0.023, "n": 451}
+  ]
+ },
+ "leadWithOpenCards": {
+  "note": "What the lead is worth to a declarer in forehand if everybody sees all cards, for equal hands. logOdds divided by four is roughly the gain in win rate when chances are even.",
+  "games": [
+   {"game": "suit game", "logOdds": 0.42, "se": 0.03, "n": 60000},
+   {"game": "grand", "logOdds": 0.56, "se": 0.03, "n": 40000}
+  ]
+ },
+ "reading": ["The folklore that about 70% of lost games are played from middlehand does not show: 30% (± 3) of the lost games came from middlehand, 40% from forehand, 30% from rearhand. Every seat loses about as often as it plays.", "Forehand plays most often (37% of the games against 31% and 32%): with equal limits the listener gets the game.", "What the lead is worth stays open, because the two methods disagree. Played out with equal hands, forehand did worst: 64%, middlehand 66%, rearhand 72% (each ± 2). With open cards the lead is worth about 10 points in a suit game and 14 in a Grand when chances are even. The simulated declarer chooses his first card from only 8 imagined layouts, which probably costs him part of that. Do not teach that the lead is worthless."]
+}
