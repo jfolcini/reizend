@@ -1,0 +1,38 @@
+.ask {
+  display: grid;
+  gap: 12px;
+}
+.ask label {
+  font-weight: 600;
+}
+.ask-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+}
+.ask-row input {
+  flex: 1;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 2px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  font-size: 16px;
+}
+.ask-ideas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ask-ideas button {
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--soft);
+  font-size: 15px;
+  text-align: left;
+}
+.ask p + p {
+  margin-top: 8px;
+}

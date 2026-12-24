@@ -5,4 +5,5 @@ dist/
 .DS_Store
 lab/bin/
 lab/out/
+__pycache__/
 test-results/

@@ -5,8 +5,10 @@
  *   node scripts/build.mjs                          dist/index.html, dist/karo.html, …
  *   node scripts/build.mjs --links=artifacts        absolute links from artifacts.json
  *   node scripts/build.mjs --only=karo,index        just these pages
+ *   node scripts/build.mjs --serve                  development server; every request builds afresh
  */
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import * as esbuild from 'esbuild';
@@ -140,15 +142,37 @@ ${js.replace(/<\/script/g, '<\\/script')}
 </body>
 </html>
 `;
+  return html;
+}
+
+async function writePage(id) {
+  const html = await buildPage(id, PAGES[id]);
   await mkdir(outDir, { recursive: true });
   await writeFile(path.join(outDir, `${id}.html`), html);
-  return html.length;
+  console.log(`${id.padEnd(8)} ${(html.length / 1024).toFixed(0)} KB`);
+}
+
+/** Builds the requested page on every load, so there is nothing to watch and nothing gets stale. */
+function serve(port) {
+  createServer(async (req, res) => {
+    const id = (req.url ?? '/').split(/[?#]/)[0].replace(/^\/|\.html$/g, '') || 'index';
+    if (!Object.hasOwn(PAGES, id)) {
+      res.writeHead(404).end('Not found');
+      return;
+    }
+    try {
+      const html = await buildPage(id, PAGES[id]);
+      res
+        .writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' })
+        .end(html);
+    } catch (e) {
+      console.error(e);
+      res.writeHead(500, { 'content-type': 'text/plain; charset=utf-8' }).end(String(e?.stack ?? e));
+    }
+  }).listen(port, () => console.log(`http://localhost:${port}/`));
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const only = args.only ? args.only.split(',') : Object.keys(PAGES);
-  for (const id of only) {
-    const size = await buildPage(id, PAGES[id]);
-    console.log(`${id.padEnd(8)} ${(size / 1024).toFixed(0)} KB`);
-  }
+  if (args.serve) serve(Number(args.port ?? 5173));
+  else for (const id of args.only ? args.only.split(',') : Object.keys(PAGES)) await writePage(id);
 }
