@@ -5,8 +5,13 @@ export type Strength = 'beginner' | 'club' | 'master';
 
 export interface PlayOption {
   card: Card;
-  /** Estimated chance (0..1) that the acting player's side wins the deal after this card. */
+  /**
+   * Share (0..1) of the plausible layouts in which the acting player's side wins after this card, if everybody saw all
+   * cards from here on. Right for comparing cards. As a forecast it is too kind to the defenders; use `chance` for that.
+   */
   win: number;
+  /** The honest forecast: `win`, corrected by what became of such positions in played games. For display. */
+  chance?: number;
   /** Expected final card points of the acting player's side, 0..120 (declarer: including the skat). 0 in Null. */
   points: number;
   /** Ranking value: win chance first, then points and convention as small tie-breakers. */
@@ -67,5 +72,7 @@ export interface Ai {
   act(view: View, strength?: Strength): Promise<Action>;
   /** Exact values with all cards open for the player to move. */
   openValues(state: GameState): Promise<OpenValue[]>;
+  /** Asks for the answers to everything still running now. They arrive soon, with what has been found so far. */
+  hurry?(): void;
   dispose(): void;
 }
