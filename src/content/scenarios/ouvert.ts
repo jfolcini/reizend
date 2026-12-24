@@ -1,3 +1,472 @@
 import type { Scenario } from '../scenario.ts';
 
-export const OUVERT_SCENARIOS: Scenario[] = [];
+export const OUVERT_SCENARIOS: Scenario[] = [
+  {
+    id: 'five-cards-and-the-lead',
+    level: 'ouvert',
+    title: 'Five cards and the lead',
+    kind: 'play',
+    dealer: 1,
+    hands: [
+      'SJ DJ HK H9 SA S10 S9 D10 D8 D7',
+      'HJ H10 C10 CQ C9 C8 SQ S8 DK D9',
+      'CJ HA HQ H8 H7 CA CK C7 SK DA',
+    ],
+    skat: 'S7 DQ',
+    before:
+      'bid 18; hold; pass; pass; pickup; declare H SK S7; CJ H9 HJ; H8 HK H10; S8 HQ S9; H7 DJ SQ; SJ D9 HA',
+    situation:
+      'Hearts are trumps, the declarer sits on your right. You have just pulled ♥A with ♠J and lead again. The trumps so far: ♣J ♥9 ♥J, ♥8 ♥K ♥10, ♥Q, ♥7 ♦J, ♠J ♥A. Your side has 32 points. You hold ♠A ♠10 and ♦10 ♦8 ♦7.',
+    question: 'What do you lead?',
+    options: [
+      {
+        pick: 'SA',
+        verdict: 'best',
+        why: 'Count the trumps: that was number eleven. Nobody can trump any more, so ♠A and ♠10 are two certain tricks. Your partner adds something to both, and here that already makes 70.',
+      },
+      {
+        pick: 'S10',
+        verdict: 'fine',
+        why: 'Also certain, since the ace is in your own hand. The ace first only makes it easier for your partner to pay in.',
+      },
+      {
+        pick: 'D7',
+        verdict: 'bad',
+        why: 'Now the declarer may win the trick and run a long suit that you do not have. Your ♠A and ♠10 would be thrown on it, one after the other. In this deal the declarer gets to 67.',
+      },
+      {
+        pick: 'D10',
+        verdict: 'bad',
+        why: '♦A has not been seen. If the declarer has it, your ten is gone and the lead with it, and here that is the case.',
+      },
+    ],
+    otherwise: 'That gives the lead away while you still have two certain tricks in your hand.',
+    think: [
+      'I count: three trumps, three, one, two, two. That makes eleven. None is left.',
+      'From now on the highest card of the suit that is led wins, and nobody can interfere.',
+      '♠A and ♠10 are the two highest spades. So I have two tricks, as long as I am the one who leads.',
+      'We have 32. Those two bring 21 and whatever my partner adds. I take them now.',
+    ],
+    say: 'einen-mitnehmen',
+    takeaway: 'When the eleventh trump has fallen, cash your highest cards at once.',
+    after: 'SA DK C7; S10 C10 DQ; D8 C9 DA; CK D7 C8; CA D10 CQ',
+  },
+  {
+    id: 'the-eleventh-trump',
+    level: 'ouvert',
+    title: 'The eleventh trump',
+    kind: 'play',
+    dealer: 1,
+    hands: [
+      'CJ HJ DJ D9 SA S10 S8 HQ H9 H8',
+      'SJ DK C10 C9 C8 SK SQ S7 H10 H7',
+      'DA D10 DQ D8 D7 CA CK C7 HA HK',
+    ],
+    skat: 'CQ S9',
+    before:
+      'bid 18; hold; bid 20; hold; bid 22; hold; pass; pass; pickup; declare D S9 HK; D7 D9 DK; C8 CQ H8; DQ DJ SJ; S7 D10 S8; D8 HJ C10',
+    situation:
+      'Diamonds are trumps, the declarer sits on your right. You have won ♦8 with ♥J, and your partner had no trump left and threw ♣10. Played so far: ♦7 ♦9 ♦K, ♦Q ♦J ♠J, ♦10 on a spade, ♦8 ♥J. You hold ♣J, ♠A ♠10 and ♥Q ♥9. Your side has 23 points.',
+    question: 'What do you lead?',
+    options: [
+      {
+        pick: 'CJ',
+        verdict: 'best',
+        why: 'Nine trumps are gone and you hold the tenth. The one that is missing is ♦A, and it is on your right. ♣J fetches it, and then ♠A and ♠10 are safe. The declarer ends with 42 in this deal.',
+      },
+      {
+        pick: 'SA',
+        verdict: 'bad',
+        why: 'The declarer has already trumped a spade. ♦A takes your ace, and the game goes with it: 67.',
+      },
+      {
+        pick: 'HQ',
+        verdict: 'bad',
+        why: 'You wait, and ♦A stays in play until it meets one of your spades. The declarer gets to 74. ♣J was made for this moment.',
+      },
+    ],
+    otherwise:
+      'As long as ♦A is out, the declarer can trump one of your good cards. You hold the only card that beats it.',
+    think: [
+      'Eleven trumps. Nine have been played, and I have ♣J. That is ten.',
+      'Which one is missing? I go through them: four jacks, ten, king, queen, nine, eight, seven. It is the ace.',
+      'Where is it? My partner had no trump for ♦8, and nobody puts the ace of trumps into the skat. So the declarer has it.',
+      'It is the last card that can hurt my spades. ♣J first, then the spades.',
+    ],
+    say: 'der-alte',
+    takeaway:
+      'Count to eleven. When one trump is missing, you can say which one it is, and usually who has it.',
+    after: 'CJ SQ DA; S10 SK C7; SA H10 CK; H9 H7 HA; CA HQ C9',
+  },
+  {
+    id: 'two-trumps-against-one',
+    level: 'ouvert',
+    title: 'Two trumps against one',
+    kind: 'play',
+    dealer: 2,
+    hands: [
+      'HJ DJ C10 CQ C7 S8 S7 H10 DA DK',
+      'SJ CA CK C9 C8 HK H7 D10 D9 D7',
+      'SA S10 SK SQ S9 HA H9 H8 DQ D8',
+    ],
+    skat: 'CJ HQ',
+    before:
+      'pass; pass; bid 18; pickup; declare C S7 H10; S8 C8 SA; H7 H9 HQ; CJ C9 D8; HJ SJ HA; HK H8 C10; DJ CK DQ',
+    situation:
+      'You play clubs and have the lead. Four cards are left: ♣Q ♣7 and ♦A ♦K. The trumps so far: ♣8, ♣J ♣9, ♥J ♠J, ♣10, ♦J ♣K. On the right somebody has thrown other suits on trumps for a while. You have 38 points with the skat, and ♦10 has not been played.',
+    question: 'What do you lead?',
+    options: [
+      {
+        pick: 'C7',
+        verdict: 'best',
+        why: 'The only trump against you is ♣A. It wins one trick in any case, so give it your cheapest card and keep ♣Q. After that you hold the last trump, and ♦A and ♦K both come home: 73 points.',
+      },
+      {
+        pick: 'CQ',
+        verdict: 'fine',
+        why: 'The same plan for three points more. ♣7 is then the last trump and does the job just as well.',
+      },
+      {
+        pick: 'DA',
+        verdict: 'bad',
+        why: 'It wins this trick, and then the trouble starts. ♣A and ♦10 are still out, both on the left, and they take everything that follows. You end with 55.',
+      },
+      {
+        pick: 'DK',
+        verdict: 'bad',
+        why: 'You give ♦10 a trick, and ♣A still has one to come. That is two tricks where one would have been enough: 55 points.',
+      },
+    ],
+    think: [
+      'Eight trumps have been played, and I hold two. So one is out, and it is ♣A.',
+      'On the right diamonds and hearts were thrown on my trumps. So ♣A is on the left.',
+      'I cannot catch it. But I have two trumps, so I can afford to lose one, and then mine is the last.',
+      'If I start with the diamonds, ♣A chooses the moment. If I start with ♣7, I do.',
+    ],
+    say: 'trumpf-seele',
+    takeaway:
+      'One higher trump is out and you have two: drive it out with the small one and keep the last trump for yourself.',
+    after: 'C7 CA S10; D9 S9 DK; CQ D7 SQ; DA D10 SK',
+  },
+  {
+    id: 'one-trump-against-one',
+    level: 'ouvert',
+    title: 'One trump against one',
+    kind: 'play',
+    dealer: 2,
+    hands: [
+      'DJ HA H10 H9 H8 C10 CQ C9 D10 D8',
+      'CJ HK HQ C8 SA SK S8 DK DQ D7',
+      'SJ HJ CA C7 S10 SQ S9 S7 DA D9',
+    ],
+    skat: 'H7 CK',
+    before:
+      'pass; bid 18; hold; bid 20; hold; bid 22; hold; pass; pickup; declare H D10 D8; H7 HQ HJ; DA H8 D7; CK C8 CA; S7 H9 S8; DJ HK SJ; S9 HA SK',
+    situation:
+      'You play hearts and have the lead. Four cards are left: ♥10, your last trump, and ♣10 ♣Q ♣9. The trumps so far: ♥7 ♥Q ♥J, ♥8, ♥9, ♦J ♥K ♠J, ♥A. In clubs ♣A ♣K ♣8 are gone. You have 36 points with the skat.',
+    question: 'What do you lead?',
+    options: [
+      {
+        pick: 'C9',
+        verdict: 'best',
+        why: 'Only ♣7 is still out, so all three of your clubs are winners. ♣J can trump one of them, and only one. Then ♥10 is the last trump and takes the end of the deal: 70 points.',
+      },
+      {
+        pick: 'C10',
+        verdict: 'fine',
+        why: 'Any club is right. If ♣J comes down at once, it costs ten points instead of none, but you can afford that here.',
+      },
+      {
+        pick: 'H10',
+        verdict: 'bad',
+        why: 'This is the card ♣J has been waiting for. It takes the ten and your last trump, and then they play what you do not have. You stay at 36.',
+      },
+    ],
+    otherwise: 'Any club is right. What counts is that ♥10 stays at home.',
+    think: [
+      'Nine trumps have fallen, and I hold ♥10. The one that is missing is ♣J, and it beats mine.',
+      'Clubs: ♣A ♣K ♣8 are gone, three are mine, so only ♣7 is out. All three of mine win.',
+      'With a single trump I cannot fetch ♣J. So it has to come to me: I play clubs until it trumps one.',
+      'After that ♥10 is the only trump left, and nobody can stop it.',
+    ],
+    takeaway:
+      'One trump each, and theirs is higher: do not touch it. Play your good side cards and let it come out.',
+    after: 'C9 DQ C7; CQ DK D9; C10 CJ S10; SA SQ H10',
+  },
+  {
+    id: 'your-partner-trumps-an-ace',
+    level: 'ouvert',
+    title: 'Your partner trumps an ace',
+    kind: 'play',
+    dealer: 2,
+    hands: [
+      'CJ SA S10 S8 H10 HQ H9 D10 DQ D7',
+      'SJ HJ CA CK C7 SK S9 S7 DA DK',
+      'C10 CQ C9 C8 SQ HA HK H8 H7 D8',
+    ],
+    skat: 'DJ D9',
+    before:
+      'bid 18; hold; bid 20; hold; bid 22; hold; bid 23; pass; pass; pickup; declare C SK S9; SA S7 SQ; HQ C7 H7; SJ C9 CJ; S10 CA D8; HJ C8 S8; DA CQ',
+    situation:
+      'Clubs are trumps. The declarer on your left leads ♦A, your partner trumps it with ♣Q, and you play last. You have to follow and hold ♦10 ♦Q ♦7. Your side had 18 points before this trick.',
+    question: 'Which diamond do you give?',
+    options: [
+      {
+        pick: 'DQ',
+        verdict: 'best',
+        why: 'Three points on a safe trick, and ♦10 stays at home. With the ace gone it is the highest diamond, so it will win a trick of its own. In this deal the declarer ends with 50.',
+      },
+      {
+        pick: 'D7',
+        verdict: 'fine',
+        why: 'The ten stays at home, that is what matters. But the trick is safe, so the queen’s three points may go along.',
+      },
+      {
+        pick: 'D10',
+        verdict: 'bad',
+        why: 'It looks like the moment for a full. But the reason to hurry a ten into safety is its ace, and the ace lies on the table. You give away a winner, and the declarer’s ♦K gets the next round: 64.',
+      },
+    ],
+    think: [
+      'The trick is ours, and I play last. The first idea is the ten.',
+      'But why do I smear tens? Because the ace could catch them later. ♦A has just been trumped.',
+      'So ♦10 is now the highest diamond. My partner has none, and ♦K is probably on the left.',
+      'The next diamond is mine, and it brings the king along. The queen goes, the ten stays.',
+    ],
+    takeaway:
+      'A ten whose ace is out belongs on your partner’s trick. A ten whose ace is gone is a winner: keep it.',
+    after: 'DQ; H8 H9 CK; D9 HA D10; D7 DK C10; HK H10 DJ',
+  },
+  {
+    id: 'king-or-ace',
+    level: 'ouvert',
+    title: 'King or ace',
+    kind: 'play',
+    dealer: 2,
+    hands: [
+      'DJ DA DQ D8 D7 CA CK C9 SQ H10',
+      'SJ D9 SA S10 SK S9 S8 HK H8 H7',
+      'CJ D10 DK C10 CQ C8 C7 S7 HA HQ',
+    ],
+    skat: 'HJ H9',
+    before:
+      'bid 18; hold; bid 20; hold; bid 22; hold; pass; bid 23; hold; bid 24; hold; pass; pickup; declare D SQ H10; D8 D9 D10; C7 C9 H7; H9 HK HA; C8',
+    situation:
+      'You play diamonds. The player on your right leads ♣8, you play second. Clubs were led once before: ♣7 from the right, ♣9 from you, and the player on your left threw ♥7. You hold ♣A and ♣K. ♣10 and ♣Q have not been seen.',
+    question: 'Which one do you play?',
+    options: [
+      {
+        pick: 'CK',
+        verdict: 'best',
+        why: 'Only ♣10 could beat the king in clubs, and it has to be on your right, where a card is already on the table. So the king wins exactly as often as the ace. If it gets trumped, you lose four points and not eleven.',
+      },
+      {
+        pick: 'CA',
+        verdict: 'bad',
+        why: 'It feels safer, but against a trump the ace is no better than the king. Here ♠J takes it, and eleven points are gone. You end with 53 instead of 74.',
+      },
+    ],
+    think: [
+      'The left player had no club last time. So ♣10 and ♣Q are both on my right.',
+      'From there ♣8 has just been played. ♣10 cannot come any more in this trick.',
+      'After me only the player without clubs is left. Whether they trump does not depend on my card.',
+      'If they do, I want to lose as little as possible. So the king.',
+    ],
+    takeaway:
+      'Before you play an ace, ask who could still beat the king. If nobody can, the king does the same job and risks less.',
+    after: 'CK SJ; S9 S7 D7; DJ S8 DK; HJ SA CJ; CQ CA H8; DQ SK HQ; DA S10 C10',
+  },
+  {
+    id: 'the-missing-jack',
+    level: 'ouvert',
+    title: 'The jack nobody has seen',
+    kind: 'choice',
+    dealer: 1,
+    hands: [
+      'SJ H10 H7 S8 C10 CQ C9 DK D9 D7',
+      'CJ H8 CK SA S10 SQ S9 S7 DA DQ',
+      'HJ DJ HA HK HQ H9 CA C7 SK D10',
+    ],
+    skat: 'C8 D8',
+    before: 'pass; bid 18; hold; bid 20; hold; bid 22; hold; pass; pickup; declare H SK D10; HJ',
+    situation:
+      'Hearts are trumps. The declarer on your right opens with ♥J, you play second, and your partner comes last. In the auction your partner went to 22 and gave up when 23 was next. You hold ♠J ♥10 ♥7 and only one spade, ♠8.',
+    question: 'Where is ♣J?',
+    options: [
+      {
+        pick: 'With my partner',
+        verdict: 'best',
+        why: 'Twenty-two is spades with one or without one. “Without one” means that ♣J is missing and ♠J is there, and ♠J is in your hand. So it is “with one”, and that one is ♣J. The trick belongs to your side before your partner has played, and you can put ♥10 on it.',
+      },
+      {
+        pick: 'With the declarer',
+        verdict: 'bad',
+        why: 'Then your partner would have long spades without ♣J and without ♠J. That is worth 33 at least, and nobody with 33 in hand gives up at 22.',
+      },
+      {
+        pick: 'In the skat',
+        verdict: 'bad',
+        why: 'The declarer has picked up the skat and knows what was in it. Nobody puts ♣J back.',
+      },
+      {
+        pick: 'Nobody can know that',
+        verdict: 'bad',
+        why: 'You cannot see it, but you have been told. The bid names a game, and your own cards say which version of it is left.',
+      },
+    ],
+    think: [
+      'Where did my partner stop? At 22. So the plan was spades, with one or without one.',
+      'Without one would mean ♠J but not ♣J. I have ♠J myself, so that is out.',
+      'Without two or more would be worth 33 or more, and the bidding would have gone on.',
+      'So my partner has ♣J and wins this trick. ♥10 would fall to ♥A sooner or later. Here it is safe.',
+    ],
+    takeaway: 'A bid names the game. The jacks in your own hand tell you which jacks go with it.',
+    after:
+      'H10 CJ; DA D8 DK; CK CA C9; DJ H7 H8; H9 SJ SQ; CQ S10 C7; C10 SA C8; S8 S9 HQ; HK D9 S7; HA D7 DQ',
+  },
+  {
+    id: 'the-first-two-tricks',
+    level: 'ouvert',
+    title: 'What the first two tricks said',
+    kind: 'play',
+    dealer: 1,
+    hands: [
+      'CJ H10 H9 CA CQ C8 S8 DK DQ D7',
+      'DJ HK H8 C10 SA S10 DA D10 D9 D8',
+      'SJ HJ H7 CK C9 C7 SK SQ S9 S7',
+    ],
+    skat: 'HA HQ',
+    before:
+      'pass; bid 18; pass; pickup; declare H C10 D8; C7 CA HA; D10 HJ DK; SK S8 SA; DJ SJ H9; SQ H10 S10',
+    situation:
+      'Hearts are trumps, the declarer sits on your left. Trick one: your partner led ♣7, you played ♣A, the declarer trumped with ♥A. Trick two: the declarer led ♦10, and your partner trumped with ♥J. Now you have the lead with ♣J, ♣Q ♣8 and ♦Q ♦7. Your side has 43 points.',
+    question: 'What do you lead?',
+    options: [
+      {
+        pick: 'DQ',
+        verdict: 'best',
+        why: 'The declarer has no clubs, your partner has no diamonds and sits behind the declarer. So a diamond hurts. Only ♦A beats the queen, and if it comes, your partner can trump it.',
+      },
+      {
+        pick: 'D7',
+        verdict: 'bad',
+        why: 'The right suit, but too small. ♦9 is enough to cover it, your partner’s trump wins a trick without points, and ♦A stays where it is. The declarer ends with 71 instead of 57.',
+      },
+      {
+        pick: 'CJ',
+        verdict: 'bad',
+        why: 'You pull trumps for the declarer, and the first to fall is your partner’s last one, ♥7. That was the card you needed against ♦A.',
+      },
+      {
+        pick: 'CQ',
+        verdict: 'bad',
+        why: 'The declarer trumped the first club and will be glad to trump the second. You learned that in trick one.',
+      },
+    ],
+    otherwise: 'The declarer trumped the first club. Do not offer a second one.',
+    think: [
+      'What do I know for certain? The declarer has no clubs, my partner has no diamonds.',
+      'Who sits where? The declarer plays right after me, my partner last.',
+      'So a diamond comes to the declarer first, who must follow, and behind that waits a trump, if my partner still has one.',
+      '♦10 and ♦K are gone. My queen loses only to ♦A. If the ace comes, it gets trumped. If not, the queen wins.',
+    ],
+    takeaway:
+      'Remember who trumped what in the first tricks. The best suit is one the declarer has to follow and your partner can trump.',
+    after: 'DQ D9 C9; D7 DA H7; S9 C8 HQ; H8 CK CJ; CQ HK S7',
+  },
+  {
+    id: 'three-hidden-cards',
+    level: 'ouvert',
+    title: 'Three cards you have never seen',
+    kind: 'play',
+    dealer: 1,
+    hands: [
+      'HJ CA C10 C9 C7 S8 HK H9 D10 DK',
+      'SJ DJ CK CQ SA S10 SK SQ S9 H8',
+      'C8 S7 H10 HQ H7 DA DQ D9 D8 D7',
+    ],
+    skat: 'CJ HA',
+    before:
+      'bid 18; pass; bid 20; hold; bid 22; hold; pass; pickup; declare C D10 DK; DA C7 H8; CJ CQ C8; HA CK H7; SA S7 S8; SQ D7 C10; HJ SJ HQ; SK D8',
+    situation:
+      'You play clubs and have 43 points with the skat. The player on your left leads ♠K, the right one throws ♦8, and you have no spades. You hold ♣A ♣9 and ♥K ♥9. Still out are ♦J, ♠10 ♠9, ♥10 and ♦Q ♦9. On ♥J a moment ago the right player threw ♥Q, and on ♠Q before that ♦7.',
+    question: 'What do you do?',
+    options: [
+      {
+        pick: 'H9',
+        verdict: 'best',
+        why: 'Let the four points go. The three cards on your left are ♦J ♠10 ♠9, there is no other place for them. So ♠10 has to be led to you sooner or later, and ♣A takes it: 21 points in the last trick, 64 altogether.',
+      },
+      {
+        pick: 'HK',
+        verdict: 'fine',
+        why: 'Right as well. It costs four points now, but the king would not win a trick later either.',
+      },
+      {
+        pick: 'CA',
+        verdict: 'bad',
+        why: 'Fifteen points at once, and you stop at 58. Now you have to lead, ♣9 falls to ♦J, and your hearts fall to ♥10. ♠10 goes to the other side.',
+      },
+      {
+        pick: 'C9',
+        verdict: 'bad',
+        why: 'A cheap trick, and the last one you win. Now you have to lead with ♦J still out against ♣A. You end with 47.',
+      },
+    ],
+    think: [
+      'Who has ♦J? The right player threw ♥Q on my ♥J, so there are no trumps on that side. It is on the left.',
+      'Who has ♠10 and ♠9? The right player has no spades either. Left again. That makes three cards, and three are all they have.',
+      'I have 43 and need 18. ♣A and ♠10 in one trick are 21.',
+      'If I trump now, I must lead, and the two never meet. If I throw a heart, the left hand has to lead to me until ♠10 comes.',
+    ],
+    say: 'enten-fett',
+    takeaway: 'With three cards left, name them. Then let the other side lead into what you have kept.',
+    after: 'H9; S9 DQ HK; DJ H10 C9; S10 D9 CA',
+  },
+  {
+    id: 'four-winners-and-a-loser',
+    level: 'ouvert',
+    title: 'Five cards on a safe trick',
+    kind: 'play',
+    dealer: 0,
+    hands: [
+      'CQ C9 SA S8 HK HQ H9 H7 DQ D8',
+      'SJ HJ C8 C7 S10 SK S9 H8 DA D10',
+      'CJ DJ CA CK SQ S7 HA DK D9 D7',
+    ],
+    skat: 'C10 H10',
+    before:
+      'bid 18; hold; pass; pass; pickup; declare C H10 H8; SJ CJ CQ; HA HQ C10; DA D7 D8; HJ DJ C9; C8 CK DQ; CA',
+    situation:
+      'Clubs are trumps, the declarer sits on your left. Your partner leads ♣A, the highest trump now that all jacks are gone. You have no trumps and hold ♠A ♠8 and ♥K ♥9 ♥7. The declarer trumped the first heart. Your side has only 14 points.',
+    question: 'What do you play?',
+    options: [
+      {
+        pick: 'S8',
+        verdict: 'best',
+        why: 'After ♣A there are no trumps left. ♠A wins, and the declarer has no hearts, so your three hearts win too. The only card in your hand that can still lose is ♠8. Throw it, and the declarer never gets another trick: 49.',
+      },
+      {
+        pick: 'HK',
+        verdict: 'fine',
+        why: 'Four points on a safe trick, and here it is enough. But a heart would have won later, and ♠8 will not. That gives the declarer one more trick.',
+      },
+      {
+        pick: 'SA',
+        verdict: 'bad',
+        why: 'A safe trick and a full, so what could be wrong? ♠A is the card that stops the declarer’s spades. Without it ♠10 ♠K ♠9 all win, and 49 points turn into 84.',
+      },
+    ],
+    otherwise:
+      'That heart would have won a trick of its own later. ♠8 is the only card of yours that cannot.',
+    think: [
+      'Trumps: ♣A is number ten. The last one is ♣7, and whoever has it must play it now. After this trick there are none.',
+      'Hearts: the declarer trumped ♥A, so there are no hearts on the left. When I lead mine, nobody on that side can win.',
+      '♠A wins a trick, ♠8 does not.',
+      'We have 14 and need 46 more, almost all that is left. I cannot spare a winner. So the loser goes, even though it brings nothing.',
+    ],
+    takeaway:
+      'Near the end a safe trick is also the place to get rid of a loser. Keep every card that will win.',
+    after: 'S8 C7; S7 SA S9; H9 SK D9; H7 S10 SQ; HK D10 DK',
+  },
+];
