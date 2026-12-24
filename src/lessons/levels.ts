@@ -81,3 +81,7 @@ export const LEVELS: readonly Level[] = [
 ];
 
 export const level = (id: LevelId): Level => LEVELS.find((l) => l.id === id)!;
+
+/** The title inside a sentence or after a colon: lower case unless it starts with the name of a game. */
+export const inlineTitle = (l: Level): string =>
+  l.title.startsWith('Grand') ? l.title : l.title.charAt(0).toLowerCase() + l.title.slice(1);

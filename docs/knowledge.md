@@ -122,12 +122,13 @@ Make the plan for 61 first, then discard to fit it. In this order of thought:
 ## 5. Declarer play
 
 **Before the first card** say four numbers: trumps still out (11 minus mine, the skat included), points already in the skat, losers I must give away,
-points those losers will cost. If what you give away stays under 60, you have a plan.
+points those losers will cost. If what you give away stays under 60, you have a plan. A lost trick costs about ten points in a suit game (9.9 on average in
+the lab): five losers are the most a plan can carry.
 
 - **Draw trumps** ("Trumpf ist die Seele vom Spiel"): one of yours pulls two of theirs. From the top if you hold the top jacks in a row; with a
   cheap trump from below if a higher jack is missing, so that it falls on a trick without points. Do not lead the trump ace or ten into a missing jack.
 - **Splits (exact, two opponents with ten cards each)**: 4 out: 3-1 49.5 %, 2-2 41.8 %, 4-0 8.7 %. 5 out: 3-2 69.7 %, 4-1 27.1 %, 5-0 3.3 %.
-  6 out: 4-2 48.8 %, 3-3 37.1 %, 5-1 13.0 %, 6-0 1.1 %. 3 out: 2-1 78.9 %, 3-0 21.1 %. 2 out: 1-1 52.6 %, 2-0 47.4 %.
+  6 out: 4-2 48.8 %, 3-3 37.2 %, 5-1 13.0 %, 6-0 1.1 %. 3 out: 2-1 78.9 %, 3-0 21.1 %. 2 out: 1-1 52.6 %, 2-0 47.4 %.
 - **Stop drawing** when the defenders are out, or when only a boss trump is left that will make its trick anyway.
 - **Over the villages** ("über die Dörfer"): cash side aces first when your trumps are short (four or five without the tops). Aces are most likely to
   go round early, before defenders have thrown cards away.
@@ -150,8 +151,9 @@ You defend about two deals out of three, so this is where most of your skill sho
 - **Lead by seat** (suit games). *Declarer next to play* ("kurzer Weg", short way): lead your **long** suit. He is probably short in it and must
   decide in the middle; your partner, playing last, can overtake, overtrump or smear. *Partner next, declarer last* ("langer Weg"): lead your **short** suit.
   Partner is likely to have length and high cards there, and you become void quickly. A long suit would let the declarer trump at leisure with a full.
-- **What not to lead**: a small card from ten-small into the declarer (it bares your ten); a queen when the declarer sits in the middle; a nine for no
-  reason; trump without a reason.
+- **What not to lead**: a small card from a suit whose ace you hold (the declarer wins the round cheaply and trumps your ace later; the costliest
+  habit in our deals, see `docs/coach.md`); a small card from ten-small into the declarer (it bares your ten); a queen when the declarer sits in
+  the middle; a nine for no reason; trump without a reason.
 - **Trump leads by defenders** do the declarer's work. Exceptions: the declarer is short of trumps and living off ruffs and side aces, or you
   hold so many trumps that he will run out.
 - **Return your partner's suit** if you have no better idea. Every new suit you open is a gift to somebody; ask who. If the declarer trumped or discarded
@@ -214,6 +216,10 @@ Teach these in this order. Each is a small habit, not a feat of memory.
 - Declarer shows a void: do not feed it with cheap cards; feed it when he must spend good trumps.
 - Last to play and the trick is ours: put points on it. Last to play and it is his: give the smallest card, zero points.
 - A card that surprises the table should have a reason you can say in one sentence.
+
+Some of this is taught at every table and showed no effect in our simulated deals (`docs/coach.md`, `docs/lab.md`): no nine without a plan, no queen into
+the declarer, "B on A, so not C", keeping ♣J for the end, short to the friend and long to the foe. The simulated players judge layouts with open cards and send no
+signals, so this does not refute a convention. Teach these as "this is what your partner expects", never as proven.
 
 ## 11. House rules you will meet
 

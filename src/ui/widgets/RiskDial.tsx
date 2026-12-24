@@ -1,0 +1,102 @@
+/** How often a game has to be won before it pays: pub scoring and tournament scoring side by side. */
+import { useState } from 'preact/hooks';
+import data from '../../../data/lab/breakeven.json';
+
+export type Scoring = 'pub' | 'tournament3' | 'tournament4';
+export const SCORINGS: { id: Scoring; label: string }[] = [
+  { id: 'pub', label: 'Pub' },
+  { id: 'tournament3', label: 'Tournament, 3 players' },
+  { id: 'tournament4', label: '4 players' },
+];
+export const VALUES = [18, 24, 36, 48, 72] as const;
+
+/** What a won and a lost game mean for the declarer, compared with the average of the opponents. */
+export function stakes(value: number, s: Scoring): { win: number; lose: number } {
+  if (s === 'pub') return { win: value, lose: 2 * value };
+  return { win: value + 50, lose: 2 * value + 50 + (s === 'tournament3' ? 40 : 30) };
+}
+const row = (value: number) => data.rows.find((r) => r.value === value)!;
+export const breakEven = (value: number, s: Scoring): number => row(value)[s];
+
+/** The lowest and the highest break-even over all values from 18 to 72, in whole per cent. */
+export function range(s: Scoring | 'listOnly'): [number, number] {
+  const all = data.rows.map((r) => r[s]);
+  return [Math.round(Math.min(...all) * 100), Math.round(Math.max(...all) * 100)];
+}
+
+const n = (x: number): string => Math.abs(x).toLocaleString('en-US');
+const signed = (x: number): string => (x < 0 ? `−${n(x)}` : x > 0 ? `+${n(x)}` : '0');
+
+export function RiskDial() {
+  const [p, setP] = useState(66);
+  const [value, setValue] = useState<number>(24);
+  const [s, setS] = useState<Scoring>('pub');
+  const k = stakes(value, s);
+  const won = p * k.win;
+  const lost = (100 - p) * k.lose;
+  const line = breakEven(value, s) * 100;
+  return (
+    <div class="risk">
+      <div class="seg" role="group" aria-label="Scoring">
+        {SCORINGS.map((x) => (
+          <button type="button" key={x.id} aria-pressed={x.id === s} onClick={() => setS(x.id)}>
+            {x.label}
+          </button>
+        ))}
+      </div>
+      <div class="seg num" role="group" aria-label="Value of the game">
+        {VALUES.map((v) => (
+          <button type="button" key={v} aria-pressed={v === value} onClick={() => setValue(v)}>
+            {v}
+          </button>
+        ))}
+      </div>
+      <label class="risk-l">
+        <span>
+          You win <b class="num">{p}</b> of 100 such games
+        </span>
+        <input
+          type="range"
+          min={40}
+          max={95}
+          value={p}
+          aria-label="Games won out of 100"
+          onInput={(e) => setP(Number(e.currentTarget.value))}
+        />
+      </label>
+      <div class="risk-bar" aria-hidden="true">
+        <span class={`risk-fill${p >= line ? ' ok' : ''}`} style={{ width: `${((p - 40) / 55) * 100}%` }} />
+        <span class="risk-mark" style={{ left: `${((line - 40) / 55) * 100}%` }}>
+          <span class="num">{line.toFixed(1)}%</span>
+        </span>
+      </div>
+      <table class="facts num risk-t" aria-live="polite">
+        <tbody>
+          <tr>
+            <td>
+              {p} won, {k.win} each
+            </td>
+            <td class="r">{signed(won)}</td>
+          </tr>
+          <tr>
+            <td>
+              {100 - p} lost, {k.lose} each
+            </td>
+            <td class="r">{signed(-lost)}</td>
+          </tr>
+          <tr class="sum">
+            <th scope="row">{won >= lost ? 'It pays' : 'It costs you'}</th>
+            <td class="r">
+              <b>{signed(won - lost)}</b>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="cap">
+        {s === 'pub'
+          ? 'A won game brings its value, a lost one costs twice that.'
+          : `Plus or minus 50 for the declarer, and ${s === 'tournament3' ? '40 for each of the two opponents' : '30 for each of the three opponents'} if the game is lost. Compared with the average of the opponents, so their points count as your loss.`}
+      </p>
+    </div>
+  );
+}

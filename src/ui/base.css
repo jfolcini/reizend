@@ -251,6 +251,11 @@ button.card {
 .card.dim svg {
   opacity: 0.38;
 }
+/* in a fan the cards overlap, so there they are darkened instead of made transparent */
+.hand .card.dim svg {
+  opacity: 1;
+  filter: brightness(0.66) saturate(0.6);
+}
 .card.up {
   transform: translateY(-16%);
 }

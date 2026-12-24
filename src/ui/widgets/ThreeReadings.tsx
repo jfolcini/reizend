@@ -1,0 +1,196 @@
+/** One hand, three readings: the same ten cards sorted as a suit game, a Grand and a Null. */
+import { useMemo, useState } from 'preact/hooks';
+import {
+  type Card,
+  contract,
+  type Game,
+  GRAND,
+  gameValue,
+  isTrump,
+  NULL,
+  nullHoles,
+  parseCards,
+  RA,
+  rankOf,
+  SUIT_NAME,
+  type Suit,
+  sortHand,
+  suitOf,
+} from '../../engine/index.ts';
+import { Hand, SuitIcon } from '../cards.tsx';
+import { rich } from '../rich.tsx';
+
+export interface Group {
+  label: string;
+  cards: Card[];
+  good: boolean;
+}
+
+/**
+ * Side cards that win by leading the suit from the top. If the unbroken run from the ace is at least as long as the
+ * number of cards the others can have, everything below it wins as well.
+ */
+export function runners(hand: readonly Card[], suit: Suit): Card[] {
+  const mine = hand.filter((c) => suitOf(c) === suit && rankOf(c) <= RA).sort((a, b) => b - a);
+  let top = 0;
+  while (top < mine.length && rankOf(mine[top]!) === RA - top) top++;
+  return top >= 7 - mine.length ? mine : mine.slice(0, top);
+}
+
+/** Sorts a hand into the groups a player sees at a glance. */
+export function readHand(hand: readonly Card[], game: Game): Group[] {
+  const sorted = sortHand(hand, game);
+  if (game === NULL) {
+    const holes = nullHoles(hand);
+    return [
+      { label: 'You can always go under', cards: sorted.filter((c) => !holes.includes(c)), good: true },
+      { label: 'Can be caught', cards: sorted.filter((c) => holes.includes(c)), good: false },
+    ];
+  }
+  const trumps = sorted.filter((c) => isTrump(c, game));
+  const side = sorted.filter((c) => !isTrump(c, game));
+  const run = side.filter((c) => runners(hand, suitOf(c)).includes(c));
+  return [
+    { label: trumps.length === 1 ? '1 trump' : `${trumps.length} trumps`, cards: trumps, good: true },
+    { label: game === GRAND ? 'Runs from the top' : 'Wins beside the trumps', cards: run, good: true },
+    { label: 'Loses tricks', cards: side.filter((c) => !run.includes(c)), good: false },
+  ];
+}
+
+/** Measured, not estimated: see `READINGS`. */
+export interface Measured {
+  /** Games won out of 100. */
+  win: number;
+  /** Average on a pub score sheet: the value if won, minus twice the value if lost. */
+  average: number;
+}
+
+export interface Reading {
+  cards: string;
+  suit: Suit;
+  /** What a regular says about the hand as a suit game, a Grand and a Null. */
+  says: [string, string, string];
+  results: [Measured, Measured, Measured];
+}
+
+/**
+ * Results: 300 deals per game with these ten cards in forehand. A random skat is picked up, the best two cards for that
+ * game are put away (fitted evaluator), and three sampling players who do not see each other's cards play it out
+ * (lab/play.c, 8 layouts per decision). Standard error 1 to 3 wins out of 100.
+ */
+
+export const READINGS: readonly Reading[] = [
+  {
+    cards: 'CJ HJ SA S10 SK S9 S7 HA H8 D8',
+    suit: 2,
+    says: [
+      'Seven trumps and an ace. It hardly ever fails, and it pays 22.',
+      'Two trumps, but the spades run by themselves: ♠A and ♠10 clear the suit and the small ones win too. A little riskier, and twice the money.',
+      'Five spades with the ace are safe here, because a lower one is always left. ♣J and the hearts are not.',
+    ],
+    results: [
+      { win: 99.8, average: 24 },
+      { win: 95, average: 46 },
+      { win: 23, average: -30 },
+    ],
+  },
+  {
+    cards: 'HJ DJ H10 H9 H8 H7 D8 D7 S7 C9',
+    suit: 1,
+    says: [
+      'Six trumps look like a game, and it is a coin toss. Both black jacks and ♥A are out, and there is no ace beside them.',
+      'Not one card runs from the top. The value is high because so much is missing.',
+      'The same small cards are now the best you can hold. One hole, ♣9, and you may put it into the skat.',
+    ],
+    results: [
+      { win: 51, average: -16 },
+      { win: 14, average: -110 },
+      { win: 91, average: 17 },
+    ],
+  },
+  {
+    cards: 'SJ DJ C10 CQ C9 C8 C7 HA H9 D10',
+    suit: 3,
+    says: [
+      'Length is what counts here: seven trumps wear the others down, although the best ones are missing.',
+      'As a side suit without its ace the clubs are five losers. Two jacks do not repair that.',
+      'Jacks and tens in short suits wherever you look. No.',
+    ],
+    results: [
+      { win: 97, average: 23 },
+      { win: 43, average: -32 },
+      { win: 8, average: -41 },
+    ],
+  },
+];
+
+const signed = (x: number): string => (x < 0 ? `−${Math.round(-x)}` : `+${Math.round(x)}`);
+
+export function ThreeReadings() {
+  const [k, setK] = useState(0);
+  const [tab, setTab] = useState(0);
+  const r = READINGS[k]!;
+  const hand = useMemo(() => parseCards(r.cards), [r]);
+  const games: Game[] = [r.suit, GRAND, NULL];
+  const game = games[tab]!;
+  const o = r.results[tab]!;
+  const value = gameValue(hand, contract(game)).value;
+  return (
+    <div class="table tr">
+      <fieldset class="seg tr-tabs" aria-label="Read the hand as">
+        {games.map((g, i) => (
+          <button type="button" key={g} aria-pressed={i === tab} onClick={() => setTab(i)}>
+            {g === GRAND ? (
+              'Grand'
+            ) : g === NULL ? (
+              'Null'
+            ) : (
+              <>
+                <SuitIcon suit={g as Suit} plain /> {SUIT_NAME[g]}
+              </>
+            )}
+          </button>
+        ))}
+      </fieldset>
+      <div class="tr-groups">
+        {readHand(hand, game).map((x) => (
+          <div key={x.label} class={x.good ? 'tr-group' : 'tr-group bad'}>
+            <p>{x.label}</p>
+            {x.cards.length > 0 ? (
+              <Hand cards={x.cards} size="clamp(46px, 13.5vw, 60px)" align="left" label={x.label} />
+            ) : (
+              <p class="tr-none">none</p>
+            )}
+          </div>
+        ))}
+      </div>
+      <dl class="tr-facts num">
+        <div>
+          <dt>Worth</dt>
+          <dd>{value}</dd>
+        </div>
+        <div>
+          <dt>Wins, of 100</dt>
+          <dd>{o.win > 99 ? '>99' : o.win}</dd>
+        </div>
+        <div>
+          <dt>Per deal</dt>
+          <dd>{signed(o.average)}</dd>
+        </div>
+      </dl>
+      <p class="tr-says" aria-live="polite">
+        {rich(r.says[tab]!)}
+      </p>
+      <button
+        type="button"
+        class="btn"
+        onClick={() => {
+          setK((k + 1) % READINGS.length);
+          setTab(0);
+        }}
+      >
+        Another hand
+      </button>
+    </div>
+  );
+}

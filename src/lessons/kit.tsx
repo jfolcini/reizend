@@ -9,7 +9,7 @@ import { Hand, SUIT_PATH } from '../ui/cards.tsx';
 import { links } from '../ui/links.ts';
 import { rich, T } from '../ui/rich.tsx';
 import { SpeakButton } from '../ui/speak.tsx';
-import { LEVELS, type LevelId, level } from './levels.ts';
+import { inlineTitle, LEVELS, type LevelId, level } from './levels.ts';
 
 const SUIT_OF_LEVEL: Partial<Record<LevelId, Suit>> = { karo: 0, herz: 1, pik: 2, kreuz: 3 };
 
@@ -68,7 +68,7 @@ export function Lesson({ id, lead, hero, toc, children }: LessonProps) {
           <div>
             <h1 lang="de">{l.de}</h1>
             <p class="title">
-              Level {l.n} of 7: {l.title.charAt(0).toLowerCase() + l.title.slice(1)}
+              Level {l.n} of 7: {inlineTitle(l)}
             </p>
             <p class="lead">{lead}</p>
           </div>
@@ -112,7 +112,7 @@ function Onward({ id }: { id: LevelId }) {
           )}
           {next && links[next.id] && (
             <a class="btn" href={links[next.id]}>
-              Next: {next.de}, {next.title.charAt(0).toLowerCase() + next.title.slice(1)}
+              Next: {next.de}, {inlineTitle(next)}
             </a>
           )}
         </div>
@@ -153,7 +153,7 @@ export const Table = ({
 }) => (
   <figure class={wide ? 'wide' : undefined}>
     <div class="table">{children}</div>
-    {caption && <figcaption style={{ marginTop: 10 }}>{caption}</figcaption>}
+    {caption && <figcaption style={{ marginTop: '10px' }}>{caption}</figcaption>}
   </figure>
 );
 

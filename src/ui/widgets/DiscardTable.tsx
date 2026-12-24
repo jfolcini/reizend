@@ -1,0 +1,295 @@
+/** Twelve cards, two have to go. Your choice is ranked against all others with win rates from a simulation. */
+import './widgets.css';
+import '../../lessons/pik.css';
+import { useMemo, useState } from 'preact/hooks';
+import {
+  type Card,
+  cardCode,
+  cardText,
+  isTrump,
+  type Position,
+  parseCards,
+  RA,
+  rankOf,
+  SUIT_LETTER,
+  SUIT_NAME,
+  type Suit,
+  sortHand,
+  suitOf,
+  sumPoints,
+} from '../../engine/index.ts';
+import { Hand, SuitIcon } from '../cards.tsx';
+import { rich } from '../rich.tsx';
+
+export interface DiscardHand {
+  id: string;
+  /** Shown above the cards; must not give the answer away. */
+  title: string;
+  seat: Position;
+  cards: string;
+  /** Trump suits to choose from. With one entry the suit is fixed. */
+  games: readonly Suit[];
+  /**
+   * Games won out of 100 per trump suit: "H10 D10 88, C9 D10 75". Played out by the lab's three players on the same
+   * `deals` layouts for every pair. Every pair without a trump and without a side ace has to be here.
+   */
+  played: Partial<Record<Suit, string>>;
+  deals: number;
+  /** Comments on particular pairs, key = pairKey, with the letter of the trump suit in front if there is a choice. */
+  notes: Record<string, string>;
+  /** What this hand teaches. */
+  point: string;
+}
+
+/** The same key whichever card was tapped first. */
+export const pairKey = (a: Card, b: Card): string =>
+  [a, b]
+    .sort((x, y) => y - x)
+    .map(cardCode)
+    .join(' ');
+
+export interface RatedPair {
+  game: Suit;
+  key: string;
+  /** Games won out of 100. */
+  win: number;
+}
+
+/** The pairs that were played out, best first. */
+export function ratePairs(h: DiscardHand): RatedPair[] {
+  return h.games
+    .flatMap((game) =>
+      h.played[game]!.split(',').map((part) => {
+        const [a, b, win] = part.trim().split(' ');
+        return { game, key: pairKey(parseCards(a!)[0]!, parseCards(b!)[0]!), win: Number(win) };
+      }),
+    )
+    .sort((a, b) => b.win - a.win);
+}
+
+/** Why a pair was not even played out. */
+export function whyNot(pair: readonly Card[], game: Suit): string {
+  const trumps = pair.filter((c) => isTrump(c, game));
+  if (trumps.length)
+    return `${list(trumps)} ${trumps.length > 1 ? 'are trumps' : 'is a trump'}. Each trump pulls two of theirs, and you never have one to spare.`;
+  const aces = pair.filter((c) => rankOf(c) === RA);
+  if (aces.length)
+    return `${list(aces)} would win ${aces.length > 1 ? 'tricks' : 'a trick'} and bring the cards of the others along. In the skat an ace is worth its eleven points and nothing more.`;
+  return 'We did not play this one out.';
+}
+
+/** Cards of a side suit that somebody can still take: everything below the unbroken run from the top. */
+export function losersIn(held: readonly Card[], skat: readonly Card[], suit: Suit): Card[] {
+  const out: Card[] = [];
+  let open = false;
+  for (let r = RA; r >= 0; r--) {
+    const c = suit * 8 + r;
+    if (held.includes(c)) {
+      if (open) out.push(c);
+    } else if (!skat.includes(c)) open = true;
+  }
+  return out;
+}
+
+const list = (cards: readonly Card[]): string => cards.map((c) => cardText(c)).join(' ');
+
+/** What to say about a pair that was played out: its own note, or the mistake that is easy to name. */
+export function comment(h: DiscardHand, all: readonly RatedPair[], mine: RatedPair): string {
+  const own = h.notes[`${SUIT_LETTER[mine.game]} ${mine.key}`] ?? h.notes[mine.key];
+  if (own !== undefined) return own;
+  if (mine.game !== all[0]!.game) {
+    const here = all.find((x) => x.game === mine.game)!;
+    const best = here.key === mine.key ? 'this is the best pair, and it' : 'even the best pair';
+    return `The suit was the mistake. With ${SUIT_NAME[mine.game]} as trumps ${best} won only ${here.win}.`;
+  }
+  const pair = parseCards(mine.key);
+  return pair.some((c) => rankOf(c) === RA) ? whyNot(pair, mine.game) : '';
+}
+
+/** What a pair does to the hand, as plain facts. */
+export function discardFacts(cards12: readonly Card[], pair: readonly Card[], game: Suit): string[] {
+  const rest = cards12.filter((c) => !pair.includes(c));
+  const facts: string[] = [];
+  const points = sumPoints(pair);
+  facts.push(points ? `${points} points in the skat` : 'no points in the skat');
+  const trumps = pair.filter((c) => isTrump(c, game));
+  if (trumps.length) facts.push(`${trumps.length === 1 ? 'one trump' : 'two trumps'} given away`);
+  const gone: string[] = [];
+  const open: string[] = [];
+  for (let s = 3; s >= 0; s--) {
+    if (s === game) continue;
+    const of = (cards: readonly Card[]): Card[] => cards.filter((c) => suitOf(c) === s && !isTrump(c, game));
+    if (of(cards12).length && !of(rest).length) gone.push(SUIT_NAME[s]!);
+    const losers = losersIn(rest, pair, s as Suit);
+    if (losers.length) open.push(list(losers));
+  }
+  if (gone.length) facts.push(`no ${gone.join(' and no ')} left, so you can trump`);
+  facts.push(open.length ? `outside losers: ${open.join(', ')}` : 'no losers outside');
+  return facts;
+}
+
+const verdict = (gap: number): string =>
+  gap === 0
+    ? 'Nothing better.'
+    : gap <= 4
+      ? 'As good as the best.'
+      : gap < 10
+        ? 'Playable, but not the best.'
+        : gap < 25
+          ? 'That costs you.'
+          : 'That is a gift to the others.';
+
+function Bar({ label, pair, best }: { label: string; pair: RatedPair; best?: boolean }) {
+  return (
+    <p class={`dt-bar${best ? ' best' : ''}`}>
+      <span>{rich(label)}</span>
+      <span class="dt-track">
+        <i style={{ width: `${Math.max(1.5, pair.win)}%` }} />
+      </span>
+      <b class="num">{pair.win}</b>
+    </p>
+  );
+}
+
+export function DiscardTable({ hands }: { hands: readonly DiscardHand[] }) {
+  const [i, setI] = useState(0);
+  const h = hands[i]!;
+  const [game, setGame] = useState<Suit | null>(h.games.length === 1 ? h.games[0]! : null);
+  const [picked, setPicked] = useState<readonly Card[]>([]);
+  const [done, setDone] = useState(false);
+  const cards = useMemo(() => parseCards(h.cards), [h]);
+  const all = useMemo(() => ratePairs(h), [h]);
+  const sorted = sortHand(cards, game ?? h.games[0]!);
+  const go = (n: number): void => {
+    setI(n);
+    setGame(hands[n]!.games.length === 1 ? hands[n]!.games[0]! : null);
+    setPicked([]);
+    setDone(false);
+  };
+  const pick = (c: Card): void => {
+    if (done) return;
+    setPicked(picked.includes(c) ? picked.filter((x) => x !== c) : [...picked.slice(-1), c]);
+  };
+  const best = all[0]!;
+  const key = picked.length === 2 ? pairKey(picked[0]!, picked[1]!) : '';
+  const mine = done ? all.find((x) => x.game === game && x.key === key) : undefined;
+  const rank = mine ? all.filter((x) => x.win > mine.win).length + 1 : 0;
+  const isBest = rank === 1;
+  // Several pairs can be level at the top; then light up the one that was chosen.
+  const bestCards = parseCards(mine && isBest ? mine.key : best.key);
+  const note = mine ? comment(h, all, mine) : '';
+  const several = h.games.length > 1;
+  const label = (x: RatedPair): string =>
+    `${list(parseCards(x.key))}${several ? `, ${SUIT_NAME[x.game]}` : ''}`;
+
+  return (
+    <div class="table dt">
+      <p class="judge-head">
+        <strong>{h.title}</strong>
+        <span class="num">
+          Hand {i + 1} of {hands.length}
+        </span>
+      </p>
+      <p class="cap">
+        {h.seat === 'forehand' ? 'You are forehand and lead.' : `You are ${h.seat}.`}{' '}
+        {several ? (
+          'Choose the trump suit and two cards to put away.'
+        ) : (
+          <>
+            <SuitIcon suit={h.games[0]!} plain /> {SUIT_NAME[h.games[0]!]} are trumps. Tap two cards to put
+            away.
+          </>
+        )}
+      </p>
+      <div class="dt-cards">
+        {[sorted.slice(0, 6), sorted.slice(6)].map((row, k) => (
+          <Hand
+            key={k}
+            cards={row}
+            size="clamp(62px, 18vw, 88px)"
+            align="left"
+            picked={picked.filter((c) => row.includes(c))}
+            onPick={pick}
+            win={done ? row.filter((c) => bestCards.includes(c)) : []}
+            label={k === 0 ? 'first six cards' : 'other six cards'}
+          />
+        ))}
+      </div>
+      {several && (
+        <fieldset class="seg" aria-label="Trump suit">
+          {h.games.map((g) => (
+            <button
+              type="button"
+              key={g}
+              aria-pressed={game === g}
+              disabled={done}
+              onClick={() => setGame(g)}
+            >
+              <SuitIcon suit={g} plain /> {SUIT_NAME[g]}
+            </button>
+          ))}
+        </fieldset>
+      )}
+      <div class="dt-out" aria-live="polite">
+        {!done || game === null ? (
+          <>
+            <button
+              type="button"
+              class="btn primary"
+              disabled={picked.length !== 2 || game === null}
+              onClick={() => setDone(true)}
+            >
+              Put them away
+            </button>
+            <p class="cap">
+              {game === null
+                ? 'First the trump suit.'
+                : picked.length === 2
+                  ? `Into the skat: ${picked.map((c) => cardText(c)).join(' and ')}.`
+                  : `${2 - picked.length} more to choose.`}
+            </p>
+          </>
+        ) : (
+          <>
+            <p>
+              <strong>{mine ? verdict(best.win - mine.win) : 'Nobody does that.'}</strong>{' '}
+              {rich(mine ? note : whyNot(picked, game))}
+            </p>
+            <div class="dt-bars">
+              {mine && <Bar label={`Yours: ${label(mine)}`} pair={mine} best={isBest} />}
+              {!isBest && <Bar label={`Best: ${label(best)}`} pair={best} best />}
+            </div>
+            <ul class="dt-facts">
+              <li>
+                <b>Yours</b>
+                {mine && `, number ${rank} of ${all.length} we played out`}:{' '}
+                {rich(discardFacts(cards, picked, game).join('; '))}.
+              </li>
+              {!isBest && (
+                <li>
+                  <b>Best</b>: {rich(discardFacts(cards, bestCards, best.game).join('; '))}.
+                </li>
+              )}
+            </ul>
+            <p>{rich(h.point)}</p>
+            <div class="judge-say">
+              <button type="button" class="btn primary" onClick={() => go((i + 1) % hands.length)}>
+                {i + 1 < hands.length ? 'Next hand' : 'From the start'}
+              </button>
+              <button
+                type="button"
+                class="btn"
+                onClick={() => {
+                  setPicked([]);
+                  setDone(false);
+                }}
+              >
+                Try another pair
+              </button>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}

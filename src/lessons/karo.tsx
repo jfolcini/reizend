@@ -144,7 +144,7 @@ function DeckNames() {
             align="left"
           />
         </GermanLetters.Provider>
-        <div class="seg" style={{ marginTop: 18 }}>
+        <div class="seg" style={{ marginTop: '18px' }}>
           <button type="button" aria-pressed={!german} onClick={() => setGerman(false)}>
             J Q K A
           </button>
@@ -153,7 +153,7 @@ function DeckNames() {
           </button>
         </div>
       </div>
-      <figcaption style={{ marginTop: 10 }}>
+      <figcaption style={{ marginTop: '10px' }}>
         A German deck prints B for <i lang="de">Bube</i> (jack), D for <i lang="de">Dame</i> (queen), K for{' '}
         <i lang="de">König</i> and A for <i lang="de">Ass</i>.
       </figcaption>
@@ -443,7 +443,7 @@ export default function Karo() {
               <b>Who plays after me?</b> Somebody who can still change it, or nobody?
             </li>
           </ol>
-          <p style={{ marginTop: 12 }}>
+          <p style={{ marginTop: '12px' }}>
             My side is winning and nobody plays after me: I put points on it. The other side is winning: I
             give the smallest card I have. I play last and can win a fat trick: I take it.
           </p>
@@ -486,7 +486,7 @@ export default function Karo() {
                   <b>{de}</b>
                 </td>
                 <td>{en}</td>
-                <td class="r" style={{ paddingBlock: 0, width: 44 }}>
+                <td class="r" style={{ paddingBlock: 0, width: '44px' }}>
                   <SpeakButton text={de} />
                 </td>
               </tr>

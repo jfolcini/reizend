@@ -1,0 +1,576 @@
+/* level 4: playing alone. The widgets of this level and the positions shared with level 5 are styled here too. */
+
+.plan fieldset,
+.splits fieldset,
+.aceodds fieldset,
+.first fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.splits legend,
+.first legend {
+  padding: 0;
+  margin-bottom: 8px;
+}
+
+/* suit symbols in running text on the brown table take the color of the text; chips and cards keep theirs */
+.plan p .suit,
+.plan p .cardref,
+.first p .suit,
+.first p .cardref,
+.first-bars .suit,
+.first-bars .cardref,
+.first .seg .suit,
+.both p .suit,
+.both p .cardref,
+.both .seg .suit,
+.both .seg .cardref,
+.seats p .suit,
+.seats p .cardref,
+.count p .suit,
+.count p .cardref {
+  color: inherit;
+}
+.plan p .chip .suit,
+.both p .chip .suit,
+.seats p .chip .suit,
+.count p .chip .suit {
+  color: #17130f;
+}
+.table p .chip .s0 {
+  color: #dc7a00;
+}
+.table p .chip .s1 {
+  color: #c8102e;
+}
+.table p .chip .s2 {
+  color: #00713a;
+}
+
+/* on this level the color field is black, like the thinking boxes; so the memory boxes get a frame instead */
+.lv-kreuz .keep {
+  background: var(--soft);
+  color: var(--ink);
+  border-left: 12px solid var(--field);
+}
+
+/* hero: four numbers before the first card */
+.plan {
+  display: grid;
+  gap: 14px;
+}
+.plan-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+.plan-body {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 16px;
+}
+.plan-skat > span {
+  display: flex;
+  gap: 4px;
+  margin-top: 4px;
+}
+.plan-rows {
+  margin: 0;
+}
+.plan-rows > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 5px 0;
+  border-bottom: 1px solid #ffffff40;
+  line-height: 1.3;
+}
+.plan-rows dd {
+  margin: 0;
+  font-weight: 700;
+  text-align: right;
+}
+.plan-rows .now {
+  font-weight: 600;
+}
+.plan-rows .now dd,
+.plan-rows .done dd {
+  color: var(--accent);
+}
+.plan-rows > div:not(.now, .done) dt {
+  opacity: 0.75;
+}
+.plan-ask .seg,
+.count-ask .seg {
+  margin-top: 8px;
+}
+.plan .seg button,
+.count-ask .seg button {
+  min-width: 52px;
+  justify-content: center;
+}
+.plan-foot {
+  display: grid;
+  justify-items: start;
+  align-content: start;
+  gap: 10px;
+  min-height: 78px;
+}
+.plan-bar {
+  position: relative;
+  display: flex;
+  height: 40px;
+  margin-bottom: 22px;
+  border-radius: 6px;
+  background: #ffffff33;
+  font-weight: 700;
+}
+.plan-fill {
+  display: flex;
+  align-items: center;
+  padding-inline: 12px;
+  border-radius: 6px 0 0 6px;
+  background: #fff;
+  color: #17130f;
+}
+.plan-rest {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: flex-end;
+  padding-inline: 12px;
+}
+.plan-61 {
+  position: absolute;
+  top: -4px;
+  bottom: -20px;
+  padding: 44px 0 0 6px;
+  border-left: 3px solid var(--accent);
+  font-size: 15px;
+  line-height: 20px;
+}
+
+/* tricks given away against games won */
+.lostbars {
+  display: grid;
+  gap: 7px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.col .lostbars {
+  padding: 0;
+}
+.col .lostbars li {
+  display: grid;
+  grid-template-columns: 4.4rem minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+}
+.lostbars .track {
+  display: flex;
+  align-items: center;
+  height: 30px;
+  border-radius: 5px;
+  background: var(--soft);
+}
+.lostbars .track > span {
+  height: 100%;
+  border-radius: 5px;
+  background: var(--field);
+}
+.lostbars .track > b {
+  padding-inline: 10px;
+}
+.lostbars .track > b.in {
+  margin-left: -4rem;
+  width: 4rem;
+  text-align: right;
+  color: var(--on-field);
+}
+
+/* two ways to play the same deals */
+.pairs {
+  display: grid;
+  gap: 14px;
+  margin-block: 24px;
+}
+.pairs-t {
+  font-weight: 600;
+}
+.pairs dl {
+  display: grid;
+  gap: 4px;
+  margin: 4px 0 0;
+}
+.pair {
+  display: grid;
+  grid-template-columns: 6.4rem minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+}
+.pair dd {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+.pair dd span {
+  height: 20px;
+  border-radius: 0 4px 4px 0;
+  background: color-mix(in srgb, var(--accent) 38%, var(--bg));
+}
+.pair.better {
+  color: var(--ink);
+}
+.pair.better dd span {
+  background: var(--accent);
+}
+
+/* splits of the missing trumps */
+.splits {
+  display: grid;
+  gap: 14px;
+  margin-block: 24px;
+}
+.splits-t {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+.splits-t caption {
+  padding-bottom: 4px;
+  text-align: left;
+}
+.splits-t th,
+.splits-t td {
+  padding: 7px 0;
+  border-bottom: 1px solid var(--line);
+  vertical-align: middle;
+  line-height: 1.25;
+}
+.splits-t th {
+  width: 5.6rem;
+  font-weight: 600;
+}
+.splits-pips {
+  display: block;
+  font-size: 13px;
+  letter-spacing: 1px;
+  color: var(--muted);
+}
+.splits-pips i {
+  display: inline-block;
+  width: 7px;
+}
+.splits-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+}
+.splits-bar span {
+  flex: 0 1 auto;
+  height: 28px;
+  border-radius: 4px;
+  background: var(--field);
+}
+.splits-bar b {
+  flex: none;
+}
+.splits-left {
+  width: 5.6rem;
+  font-size: 15px;
+  text-align: right;
+  color: var(--muted);
+}
+.splits figcaption p + p {
+  margin-top: 6px;
+}
+
+/* will my ace go round? */
+.aceodds {
+  display: grid;
+  gap: 16px;
+}
+.ao-suit {
+  --cw: clamp(38px, 10.6vw, 52px);
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 18px;
+}
+.ao-suit > span {
+  display: flex;
+}
+.ao-suit > span .card + .card {
+  margin-left: calc(var(--cw) * -0.3);
+}
+.ao-suit small {
+  font-size: 14px;
+  opacity: 0.85;
+}
+.ao-body {
+  display: grid;
+  grid-template-columns: minmax(116px, 150px) minmax(0, 1fr);
+  align-items: center;
+  gap: 14px 18px;
+}
+.ao-note {
+  grid-column: 1 / -1;
+  min-height: 3.1em;
+}
+.ao-body circle.yes {
+  fill: #fff;
+}
+.ao-body circle.no {
+  fill: none;
+  stroke: #ffffff8c;
+  stroke-width: 1.2;
+}
+.ao-num {
+  display: block;
+  font-size: 30px;
+  line-height: 1.1;
+}
+
+/* first trump by jacks */
+.first {
+  display: grid;
+  gap: 14px;
+}
+.first .seg button {
+  min-width: 56px;
+  justify-content: center;
+}
+.first-bars {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.col .first-bars {
+  padding: 0;
+}
+.col .first-bars li {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+}
+.first-bars .track {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+}
+.first-bars .track > span {
+  height: 24px;
+  min-width: 3px;
+  border-radius: 4px;
+  background: #ffffff80;
+}
+.first-bars .best .track > span {
+  background: #fff;
+}
+
+/* a position with the question under it */
+.spot .quiz .q {
+  font-size: 17px;
+  font-weight: 400;
+}
+.spot-table {
+  padding: 14px 14px 16px;
+}
+.spot-table .gs-info {
+  align-items: center;
+  font-weight: 400;
+}
+.spot-table .gs-info span:first-child {
+  font-weight: 400;
+}
+.spot-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+}
+.spot-table .tt {
+  margin-top: 14px;
+}
+.spot-q {
+  display: grid;
+  gap: 8px;
+  margin-top: 14px;
+}
+.spot-q > p:last-child {
+  font-weight: 600;
+}
+.chip + .chip {
+  margin-left: 6px;
+}
+
+/* both ways: the same open cards along two lines */
+.both {
+  display: grid;
+  gap: 14px;
+}
+.both .gs-info {
+  align-items: center;
+}
+.both .gs-info span:first-child {
+  font-weight: 400;
+}
+.both-title {
+  font-weight: 600;
+}
+.both-hands {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.both-hands .cap {
+  margin-bottom: 4px;
+}
+.both-h0 {
+  grid-column: 1 / -1;
+}
+.both-out {
+  display: grid;
+  gap: 12px;
+  min-height: 48px;
+}
+.both-tricks,
+.col .both-tricks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15.5rem, 1fr));
+  gap: 12px 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.both-tricks li,
+.col .both-tricks li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+.both-card {
+  --cw: 48px;
+  display: grid;
+  gap: 2px;
+  justify-items: center;
+  font-size: 13px;
+  line-height: 1.2;
+}
+.both-card small {
+  font-size: inherit;
+}
+.both-pts {
+  margin-left: 4px;
+  line-height: 1.2;
+}
+.both-pts b {
+  font-size: 20px;
+}
+.both-pts.ours {
+  color: var(--accent);
+}
+
+/* counting drill */
+.count {
+  display: grid;
+  gap: 14px;
+}
+.count .gs-info {
+  align-items: center;
+}
+.count .gs-info span:first-child {
+  font-weight: 400;
+}
+.count-own {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 16px;
+}
+.count-skat > span {
+  --cw: 40px;
+  display: flex;
+  margin-top: 0;
+}
+.count-skat .card + .card {
+  margin-left: -14px;
+}
+.count-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.count-ask {
+  display: grid;
+  gap: 6px;
+}
+.count-ask > p:not(:first-child) {
+  margin-top: 12px;
+}
+.count-ask > div:last-child {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  margin-top: 14px;
+}
+.count-fulls {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  max-width: 22rem;
+  margin-top: 8px;
+}
+.count-fulls button {
+  min-height: 44px;
+  padding: 0;
+  border: 2px solid #ffffff80;
+  border-radius: 10px;
+  background: transparent;
+  color: #fff;
+  font-weight: 600;
+}
+.count-fulls .suit,
+.count-fulls .cardref {
+  color: inherit;
+}
+.count-fulls button[aria-pressed="true"] {
+  background: #fff;
+  color: #17130f;
+  border-color: #fff;
+}
+.count button:disabled {
+  cursor: default;
+}
+.count .seg button.is,
+.count-fulls button.is {
+  box-shadow: 0 0 0 3px var(--accent);
+}
+
+/* the same decision from two seats */
+.seats {
+  display: grid;
+  gap: 14px;
+}
+.seats .gs-info {
+  align-items: center;
+}
+.seats .gs-info span:first-child {
+  font-weight: 400;
+}
+.seats-foot {
+  min-height: 104px;
+}

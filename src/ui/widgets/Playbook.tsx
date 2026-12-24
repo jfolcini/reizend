@@ -1,0 +1,542 @@
+/** What the table expects: every branch by role and place in the trick, each with one hand. Look it up or test yourself. */
+import { useState } from 'preact/hooks';
+import handcount from '../../../data/lab/handcount.json';
+import lab from '../../../data/lab/sayings.json';
+import { saying } from '../../content/sayings.ts';
+import {
+  type Card,
+  type Game,
+  GRAND,
+  NULL,
+  parseCards,
+  SUIT_NAME,
+  type Suit,
+  sortHand,
+} from '../../engine/index.ts';
+import { Hand, SuitIcon } from '../cards.tsx';
+import { rich } from '../rich.tsx';
+import { SpeakButton } from '../speak.tsx';
+import { Tags } from './TrickSheet.tsx';
+
+export type Role = 'alone' | 'defend';
+export type Moment = 'before' | 'lead' | 'middle' | 'last' | 'first' | 'later' | 'second' | 'fourth';
+
+export const MOMENTS: Record<Role, { id: Moment; label: string }[]> = {
+  alone: [
+    { id: 'before', label: 'Before the game' },
+    { id: 'lead', label: 'I lead' },
+    { id: 'middle', label: 'I play second' },
+    { id: 'last', label: 'I play last' },
+  ],
+  defend: [
+    { id: 'first', label: 'The first lead' },
+    { id: 'later', label: 'I lead later' },
+    { id: 'second', label: 'I play second' },
+    { id: 'fourth', label: 'I play last' },
+  ],
+};
+
+export interface Entry {
+  id: string;
+  role: Role;
+  at: Moment;
+  /** The situation. */
+  when: string;
+  game: Game;
+  hand: string;
+  /** The card or cards the table expects. */
+  pick?: string;
+  /** Cards on the table, in the order played. */
+  table?: string;
+  /** The advice in a few words. */
+  play: string;
+  why: string;
+  /** Regulars do not agree on this one. */
+  differ?: boolean;
+  /** What our simulation says. */
+  note?: string;
+  say?: string;
+}
+
+const test = (id: string) => lab.tests.find((t) => t.id === id)!.played as { diff: number; n: number };
+/** Games out of 100, without the sign. */
+const games = (x: number): number => Math.abs(Math.round(x * 100));
+const count = (points: number): number => games(handcount.suit.find((r) => r.count === points)!.win);
+
+export const BOOK: readonly Entry[] = [
+  // ------------------------------------------------------------------ alone, before the first card
+  {
+    id: 'bid',
+    role: 'alone',
+    at: 'before',
+    when: 'Eight and a half or more in the club count',
+    game: 3,
+    hand: 'CJ HJ CA C10 C9 C7 SA S9 H9 D8',
+    play: 'Bid up to the value of your game, not one step further.',
+    why: 'This hand counts ten. Clubs with one are worth 24, so 24 is the last number you say *ja* to.',
+    note: `Hands with exactly 8½ won ${count(8.5)} of 100, with 9 it was ${count(9)}.`,
+  },
+  {
+    id: 'two-bidders',
+    role: 'alone',
+    at: 'before',
+    when: 'Both others are bidding too',
+    game: 0,
+    hand: 'SJ DA DK D9 D8 D7 CA C9 S10 H8',
+    play: 'Give up a step sooner than you planned.',
+    why: 'It counts eight and a half and is still weaker than it looks. Trumps will split badly, and somebody will trump your ace.',
+    say: 'keine-drei-spiele',
+  },
+  {
+    id: 'discard',
+    role: 'alone',
+    at: 'before',
+    when: 'Two of twelve cards have to go',
+    game: 1,
+    hand: 'CJ HJ HA H10 H9 H7 SA S8 C9 C7 D10 D8',
+    pick: 'D10 D8',
+    play: 'A badly guarded ten, or a short suit without its ace.',
+    why: 'Here it is both: ♦10 is safe, and you have no diamonds any more. Never a trump, hardly ever an ace.',
+    note: `The ten in the skat won ${games(test('ten').diff)} games in 100 more than the ten kept in the hand.`,
+    say: 'soldat',
+  },
+  // ------------------------------------------------------------------ alone, on lead
+  {
+    id: 'top',
+    role: 'alone',
+    at: 'lead',
+    when: 'You hold ♣J and ♠J',
+    game: 1,
+    hand: 'CJ SJ HA HK H9 H8 H7 SA C9 D8',
+    pick: 'CJ',
+    play: 'Trumps, from the top.',
+    why: 'Each of yours pulls two of theirs. When they have none left, nobody can trump ♠A.',
+    note: `Trump first won ${games(test('draw-trumps').diff)} games in 100 more than an ace first.`,
+    say: 'trumpf-seele',
+  },
+  {
+    id: 'below',
+    role: 'alone',
+    at: 'lead',
+    when: 'The jacks are with the others',
+    game: 3,
+    hand: 'CA C10 CK C9 C8 C7 HA H8 SA S8',
+    pick: 'C7',
+    play: 'A small trump.',
+    why: 'The jacks have to come out, and they should fall on nothing. ♣A and ♣10 wait until they are gone.',
+  },
+  {
+    id: 'villages',
+    role: 'alone',
+    at: 'lead',
+    when: 'Weak trumps, two or three aces',
+    game: 2,
+    hand: 'DJ SA SQ S8 S7 HA H10 CA C9 D8',
+    pick: 'HA',
+    play: 'Aces first.',
+    why: 'You cannot win the fight for the trumps, and ♥A goes round most easily while everybody still has hearts.',
+    differ: true,
+    note: 'With two or three aces the order made no measurable difference. With fewer, trumps first was better.',
+    say: 'doerfer',
+  },
+  {
+    id: 'enough',
+    role: 'alone',
+    at: 'lead',
+    when: 'You have 47, and ♥J is the last trump out',
+    game: 1,
+    hand: 'CJ SA D9',
+    pick: 'CJ',
+    play: 'First the last trump, then the ace.',
+    why: '♣J catches ♥J, and nobody can trump ♠A any more: 51, then 62. After that, stop being clever.',
+    say: 'gewonnen-verloren',
+  },
+  // ------------------------------------------------------------------ alone, second to play
+  {
+    id: 'high-enough',
+    role: 'alone',
+    at: 'middle',
+    when: 'A fat card is led, and you have none of the suit',
+    game: 2,
+    hand: 'CJ HJ S10 SK SQ S8 HA H9 C8 C7',
+    pick: 'S10 SK',
+    table: 'DA',
+    play: 'Trump it, and high enough.',
+    why: 'Somebody still plays after you and may go over a small one. Only ♠J, ♦J and ♠A beat ♠10 or ♠K.',
+  },
+  {
+    id: 'middle-king',
+    role: 'alone',
+    at: 'middle',
+    when: 'You hold ace and king, the ten is out',
+    game: 1,
+    hand: 'CJ SJ HA H10 H9 H8 SA SK C10 C8',
+    pick: 'SA SK',
+    table: 'S9',
+    play: '♠A is safe, ♠K is a gamble for the ten.',
+    why: 'In last seat the king would be free. Here ♠10 may sit behind you. Ask yourself whether you need it.',
+    differ: true,
+    note: 'Our computer player cannot tell the two apart.',
+  },
+  // ------------------------------------------------------------------ alone, last to play
+  {
+    id: 'fulls-home',
+    role: 'alone',
+    at: 'last',
+    when: 'You have none of the suit, and the trick is fat',
+    game: 1,
+    hand: 'CJ DJ HA H10 H9 H8 SA SQ C9 C8',
+    pick: 'HA H10',
+    table: 'DA DK',
+    play: 'Trump with the ace or the ten.',
+    why: 'Nobody plays after you. Fifteen points on the table, and your own full comes home with them.',
+    say: 'einen-mitnehmen',
+  },
+  {
+    id: 'thin',
+    role: 'alone',
+    at: 'last',
+    when: 'You have none of the suit, and the trick is empty',
+    game: 1,
+    hand: 'CJ SJ HA H10 H9 H8 SA SK S8 C8',
+    pick: 'C8',
+    table: 'D8 D9',
+    play: 'Throw a loser on it.',
+    why: 'The trick is worth nothing, and ♣8 would have cost you a fat one later.',
+  },
+  {
+    id: 'finesse',
+    role: 'alone',
+    at: 'last',
+    when: 'You hold ace and king, the ten is out',
+    game: 1,
+    hand: 'CJ SJ HA H10 H9 H8 SA SK C10 C8',
+    pick: 'SK',
+    table: 'S9 S7',
+    play: 'Take it with the king.',
+    why: 'It is enough, nobody plays after you, and ♠A waits for the ten.',
+  },
+  // ------------------------------------------------------------------ defending, first lead
+  {
+    id: 'long',
+    role: 'defend',
+    at: 'first',
+    when: 'The declarer plays next',
+    game: 1,
+    hand: 'DJ H8 SK SQ S9 S8 C10 C7 DA D9',
+    pick: 'SK',
+    play: 'Your long suit.',
+    why: 'The declarer is probably short in it and has to decide before your partner plays.',
+    note: `Long or short made no measurable difference in ${test('suit-length').n.toLocaleString('en-US')} deals. Your partner counts on it all the same.`,
+    say: 'freunde-kurz',
+  },
+  {
+    id: 'short',
+    role: 'defend',
+    at: 'first',
+    when: 'Your partner plays next',
+    game: 1,
+    hand: 'H9 H7 SQ S9 S8 C8 DA DK D9 D7',
+    pick: 'C8',
+    play: 'Your short suit, best a single card.',
+    why: 'Your partner may have ♣A and brings clubs back. Then you trump.',
+    note: 'A single card and an ace were the two best openings.',
+    say: 'kurzer-weg',
+  },
+  {
+    id: 'grand',
+    role: 'defend',
+    at: 'first',
+    when: 'The declarer plays a Grand',
+    game: GRAND,
+    hand: 'SA S10 S8 HK HQ C9 C7 D10 D9 D8',
+    pick: 'SA',
+    play: 'An ace, best one with its ten.',
+    why: 'Later the declarer runs a long suit, and you do not get in any more.',
+    note: 'On average the ace was neither better nor worse than the best other card.',
+    say: 'grand-aesse',
+  },
+  {
+    id: 'null',
+    role: 'defend',
+    at: 'first',
+    when: 'The declarer plays Null',
+    game: NULL,
+    hand: 'CK CQ C9 SA SJ S9 HK H10 H8 D8',
+    pick: 'D8',
+    play: 'A single card, otherwise the smallest of your shortest suit.',
+    why: 'Once you are out of diamonds, your partner can attack there and you cannot get in the way.',
+  },
+  // ------------------------------------------------------------------ defending, on lead later
+  {
+    id: 'back',
+    role: 'defend',
+    at: 'later',
+    when: 'Your partner opened clubs, you won, and you have no better idea',
+    game: 1,
+    hand: 'H9 H8 CQ C7 SK S9 S8 DQ D9',
+    pick: 'CQ',
+    play: 'Bring your partner’s suit back.',
+    why: 'There was a reason for the first club. A new suit helps somebody, and you do not know whom.',
+  },
+  {
+    id: 'third-suit',
+    role: 'defend',
+    at: 'later',
+    when: 'On a diamond the declarer threw a club',
+    game: 1,
+    hand: 'H8 CQ SQ S9 S7 D10 D9 D7',
+    pick: 'CQ',
+    play: 'Not the third suit. Here that is spades.',
+    why: 'No diamonds, clubs to spare: what the declarer wants to keep is in spades. Do not open them.',
+  },
+  {
+    id: 'dead',
+    role: 'defend',
+    at: 'later',
+    when: '♠A and ♠10 are gone, ♠K is the highest spade',
+    game: 1,
+    hand: 'H9 H8 CA C10 C7 SK D7',
+    pick: 'CA',
+    play: 'Leave the suit.',
+    why: 'There are no points left in spades, and the declarer trumps ♠K or throws a loser on it. Lead something that is alive.',
+    note: `Going on with such a suit did ${games(test('leave-suit').diff)} games in 100 worse. That is a hint, not a proof.`,
+    say: 'ass-und-zehn',
+  },
+  {
+    id: 'only-trumps',
+    role: 'defend',
+    at: 'later',
+    when: 'The declarer has nothing but trumps left',
+    game: 2,
+    hand: 'CJ S10 S7 CK CQ HK',
+    pick: 'HK',
+    play: 'Any side suit, no trump.',
+    why: 'It has to be trumped, and the next lead comes from over there, into your ♣J and ♠10.',
+  },
+  {
+    id: 'best-trump',
+    role: 'defend',
+    at: 'later',
+    when: 'You hold the best trump, and only the declarer has others',
+    game: 0,
+    hand: 'DA CK HQ',
+    pick: 'DA',
+    play: 'Lead it.',
+    why: 'The exception to the rule that defenders do not lead trumps. The declarer has to follow, and your partner puts a full on it.',
+  },
+  // ------------------------------------------------------------------ defending, second to play
+  {
+    id: 'second-high',
+    role: 'defend',
+    at: 'second',
+    when: 'The declarer leads something small',
+    game: 1,
+    hand: 'DJ H8 SK S8 C10 CQ C7 DQ D9 D8',
+    pick: 'SK',
+    table: 'S9',
+    play: 'Go high, if you can take it.',
+    why: 'The declarer has played already. The trick is yours, and your partner can put a full on it.',
+    say: 'zweiter-mann',
+  },
+  {
+    id: 'not-yet',
+    role: 'defend',
+    at: 'second',
+    when: 'Your partner leads, the declarer still has to play',
+    game: 1,
+    hand: 'SA S10 SQ S8 S7 D10 DQ D9 D8 D7',
+    pick: 'S7 D7',
+    table: 'CQ',
+    play: 'No full yet.',
+    why: '♣Q can be beaten or trumped, and your ten would go with it. Give a card that costs nothing.',
+  },
+  {
+    id: 'lift',
+    role: 'defend',
+    at: 'second',
+    when: 'Your partner’s card can be beaten, yours only by a trump',
+    game: 1,
+    hand: 'H8 H7 SA S9 CK CQ C7 DK D9 D8',
+    pick: 'SA',
+    table: 'SK',
+    play: 'Go over your partner.',
+    why: 'Behind you ♠10 would take the king. With ♠A on top it takes a trump.',
+  },
+  // ------------------------------------------------------------------ defending, last to play
+  {
+    id: 'smear',
+    role: 'defend',
+    at: 'fourth',
+    when: 'Your partner is winning the trick',
+    game: 1,
+    hand: 'S10 CA CK C9 C8 DK DQ D9 D8 D7',
+    pick: 'S10',
+    table: 'DJ SJ',
+    play: 'Put a full on it, the bare ten first.',
+    why: '♠10 on its own falls to the first ♠A. ♣A may still win a trick by itself.',
+    say: 'gut-schmiert',
+  },
+  {
+    id: 'take',
+    role: 'defend',
+    at: 'fourth',
+    when: 'The declarer is winning, and you can take it',
+    game: 1,
+    hand: 'DJ H8 CA CK C8 S9 S7 DK D10 D7',
+    pick: 'CA',
+    table: 'CQ C7',
+    play: 'Take it, with the full.',
+    why: 'Eleven points are home before anybody can trump them. ♣K stays behind.',
+  },
+  {
+    id: 'lost',
+    role: 'defend',
+    at: 'fourth',
+    when: 'The declarer is winning, and you cannot beat it',
+    game: 1,
+    hand: 'DJ H8 SK SQ S8 CA C9 C7 D10 D7',
+    pick: 'S8',
+    table: 'SA S7',
+    play: 'The smallest card, no points.',
+    why: '♠K would cost four points. It would also tell the whole table that it was your last spade.',
+  },
+  {
+    id: 'throw',
+    role: 'defend',
+    at: 'fourth',
+    when: 'You cannot follow, and the trick is lost',
+    game: 1,
+    hand: 'S7 CA C10 CQ C9 C8 DK DQ D9 D8',
+    pick: 'S7',
+    table: 'CJ H7',
+    play: 'Throw the last card of a suit.',
+    why: 'Without ♠7 you are free the next time spades are led, and can put a full on your partner’s trick.',
+  },
+];
+
+const NAMES: Record<Role, string> = { alone: 'I play alone', defend: 'I defend' };
+
+export function Playbook() {
+  const [role, setRole] = useState<Role | 'all'>('defend');
+  const [at, setAt] = useState<Moment>('first');
+  const [hide, setHide] = useState(false);
+  const choose = (r: Role | 'all'): void => {
+    setRole(r);
+    if (r !== 'all') setAt(MOMENTS[r][r === 'alone' ? 1 : 0]!.id);
+  };
+  const groups = (role === 'all' ? (['alone', 'defend'] as const) : [role]).flatMap((r) =>
+    MOMENTS[r].filter((m) => role === 'all' || m.id === at).map((m) => ({ role: r, ...m })),
+  );
+  return (
+    <div class="pb">
+      <div class="pb-bar">
+        <div class="seg" role="group" aria-label="Your role">
+          {(['alone', 'defend'] as const).map((r) => (
+            <button type="button" key={r} aria-pressed={role === r} onClick={() => choose(r)}>
+              {NAMES[r]}
+            </button>
+          ))}
+          <button type="button" aria-pressed={role === 'all'} onClick={() => choose('all')}>
+            All {BOOK.length}
+          </button>
+        </div>
+        {role !== 'all' && (
+          <div class="seg" role="group" aria-label="Your place in the trick">
+            {MOMENTS[role].map((m) => (
+              <button type="button" key={m.id} aria-pressed={at === m.id} onClick={() => setAt(m.id)}>
+                {m.label}
+              </button>
+            ))}
+          </div>
+        )}
+        <label class="gs-toggle">
+          <input type="checkbox" checked={hide} onChange={(e) => setHide(e.currentTarget.checked)} /> hide the
+          answers, I want to choose myself
+        </label>
+      </div>
+      {groups.map((g) => (
+        <section key={`${g.role}-${g.id}`} class="pb-group" aria-label={`${NAMES[g.role]}: ${g.label}`}>
+          {role === 'all' && (
+            <h3>
+              {NAMES[g.role]}. {g.label}
+            </h3>
+          )}
+          <ul>
+            {BOOK.filter((e) => e.role === g.role && e.at === g.id).map((e) => (
+              <Row key={`${e.id}${hide}`} e={e} hide={hide} />
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
+  );
+}
+
+const Trump = ({ game }: { game: Game }) =>
+  game === GRAND ? (
+    <>Grand</>
+  ) : game === NULL ? (
+    <>Null</>
+  ) : (
+    <>
+      <SuitIcon suit={game as Suit} /> {SUIT_NAME[game]}
+    </>
+  );
+
+function Row({ e, hide }: { e: Entry; hide: boolean }) {
+  const [chosen, setChosen] = useState<Card | null>(null);
+  const picks = e.pick ? parseCards(e.pick) : [];
+  const asking = hide && picks.length > 0;
+  const open = !asking || chosen !== null;
+  const right = chosen !== null && picks.includes(chosen);
+  const s = e.say ? saying(e.say) : null;
+  return (
+    <li class="pb-row">
+      <p class="pb-when">{rich(e.when)}</p>
+      <p class="pb-trump">
+        <Trump game={e.game} />
+        {e.table && (
+          <span>
+            on the table <Tags cards={parseCards(e.table)} label="On the table" />
+          </span>
+        )}
+      </p>
+      <Hand
+        cards={sortHand(parseCards(e.hand), e.game)}
+        size="clamp(50px, 14.5vw, 58px)"
+        align="left"
+        picked={open ? picks : []}
+        dim={asking && chosen !== null && !right ? [chosen] : []}
+        onPick={asking && chosen === null ? setChosen : undefined}
+      />
+      <div aria-live="polite">
+        {open ? (
+          <>
+            <p class="pb-play">
+              {asking && <b class={right ? 'yes' : 'no'}>{right ? 'Yes.' : 'Not this one.'} </b>}
+              {rich(e.play)}
+            </p>
+            <p class="pb-why">{rich(e.why)}</p>
+            {(e.differ || e.note) && (
+              <p class="pb-note">
+                {e.differ && <b>Tables differ. </b>}
+                {e.note && <>Simulation: {e.note}</>}
+              </p>
+            )}
+            {s && (
+              <p class="pb-say">
+                <SpeakButton text={s.de} />
+                <span>
+                  <q lang="de">{s.de}</q> <small>{s.en}</small>
+                </span>
+              </p>
+            )}
+          </>
+        ) : (
+          <p class="cap">Tap the card you would play.</p>
+        )}
+      </div>
+    </li>
+  );
+}

@@ -1,0 +1,409 @@
+/**
+ * The vocabulary of the table (docs/knowledge.md, section 12), the numbers of the auction and the sentences for a
+ * first evening. German nouns come with their article, because that is how you will need them.
+ */
+export type TermGroup = 'people' | 'cards' | 'play' | 'auction' | 'result' | 'house' | 'everyday';
+
+export interface Term {
+  de: string;
+  /** Other words for the same thing, as heard in other regions or on other decks. */
+  also?: string;
+  en: string;
+  /** One or two short sentences; tiny markup allowed. */
+  note?: string;
+  /** Word-for-word meaning, where it helps to remember or is fun. */
+  lit?: string;
+  group: TermGroup;
+}
+
+export const TERM_GROUPS: readonly { id: TermGroup; title: string }[] = [
+  { id: 'people', title: 'People and seats' },
+  { id: 'cards', title: 'Cards' },
+  { id: 'auction', title: 'Auction and announcement' },
+  { id: 'play', title: 'Playing' },
+  { id: 'result', title: 'The result' },
+  { id: 'house', title: 'House rules' },
+  { id: 'everyday', title: 'Everyday German that comes from the card table' },
+];
+
+export const TERMS: readonly Term[] = [
+  // People and seats
+  {
+    de: 'der Alleinspieler',
+    en: 'declarer',
+    note: 'Won the auction, owns the skat, plays against the other two.',
+    lit: 'the one who plays alone',
+    group: 'people',
+  },
+  {
+    de: 'die Gegenspieler',
+    en: 'defenders',
+    note: 'The two others. They count their points together.',
+    lit: 'the players against',
+    group: 'people',
+  },
+  {
+    de: 'der Geber',
+    en: 'dealer',
+    note: 'With four at the table the dealer sits out.',
+    lit: 'the giver',
+    group: 'people',
+  },
+  {
+    de: 'die Vorhand',
+    en: 'forehand',
+    note: 'Left of the dealer. Listens first in the auction and leads to the first trick.',
+    group: 'people',
+  },
+  {
+    de: 'die Mittelhand',
+    en: 'middlehand',
+    note: 'Sits next to forehand and has to name the first number.',
+    group: 'people',
+  },
+  {
+    de: 'die Hinterhand',
+    en: 'rearhand',
+    note: 'Plays last to the first trick. With three players this is the dealer.',
+    lit: 'the hand at the back',
+    group: 'people',
+  },
+  {
+    de: 'der Kiebitz',
+    en: 'onlooker',
+    note: 'May look, may not talk.',
+    lit: 'lapwing, a bird. English made “kibitzer” out of it',
+    group: 'people',
+  },
+
+  // Cards
+  {
+    de: 'das Blatt',
+    en: 'your hand of cards',
+    note: '*Ein gutes Blatt* is a good hand.',
+    lit: 'the leaf, the sheet',
+    group: 'cards',
+  },
+  { de: 'die Farbe', en: 'suit', lit: 'the color', group: 'cards' },
+  {
+    de: 'der Trumpf',
+    en: 'trump',
+    note: 'In a suit game there are eleven, in a Grand only the four jacks.',
+    group: 'cards',
+  },
+  {
+    de: 'die Augen',
+    en: 'card points',
+    note: 'The deck has 120. The declarer needs **61**.',
+    lit: 'the eyes',
+    group: 'cards',
+  },
+  {
+    de: 'die Vollen',
+    en: 'fulls: aces and tens',
+    note: 'One of them is *eine Volle*. Eight cards that hold 84 of the 120 points.',
+    lit: 'the full ones',
+    group: 'cards',
+  },
+  { de: 'die Bilder', en: 'pictures: king, queen, jack', group: 'cards' },
+  {
+    de: 'die Luschen',
+    en: 'duds: seven, eight, nine',
+    note: 'Worth nothing, and useful when the others win the trick.',
+    group: 'cards',
+  },
+  {
+    de: 'der Bube',
+    also: 'Bauer, Unter, Wenzel',
+    en: 'jack',
+    note: 'Printed as B. The four of them are the highest trumps.',
+    lit: 'the lad. *Bauer* is a farmer',
+    group: 'cards',
+  },
+  {
+    de: 'der Alte',
+    en: '♣J, the highest trump',
+    lit: 'the old man',
+    group: 'cards',
+  },
+  { de: 'die Dame', also: 'Ober', en: 'queen', note: 'Printed as D.', lit: 'the lady', group: 'cards' },
+  { de: 'der König', en: 'king', group: 'cards' },
+  { de: 'das Ass', also: 'Daus', en: 'ace', group: 'cards' },
+  { de: 'Kreuz', also: 'Eichel', en: 'clubs ♣', lit: 'cross; *Eichel* is an acorn', group: 'cards' },
+  { de: 'Pik', also: 'Grün', en: 'spades ♠', lit: '*Grün* is green, for the leaves', group: 'cards' },
+  { de: 'Herz', also: 'Rot', en: 'hearts ♥', lit: 'heart; *Rot* is red', group: 'cards' },
+  { de: 'Karo', also: 'Schellen', en: 'diamonds ♦', lit: '*Schellen* are bells', group: 'cards' },
+  {
+    de: 'blank',
+    en: 'bare: the only card of its suit',
+    note: '*Die Zehn ist blank*: the ten stands alone. But *blank in Herz* means no hearts at all.',
+    group: 'cards',
+  },
+  {
+    de: 'die Flöte',
+    en: 'a long suit from the top',
+    note: 'In a Grand it wins games by itself.',
+    lit: 'the flute',
+    group: 'cards',
+  },
+  {
+    de: 'die Spitzen',
+    en: 'matadors',
+    note: 'The unbroken run of top trumps from ♣J down that you hold (*mit*) or miss (*ohne*).',
+    lit: 'the tips',
+    group: 'cards',
+  },
+
+  // Auction and announcement
+  { de: 'reizen', en: 'to bid', lit: 'to provoke, to tempt', group: 'auction' },
+  {
+    de: 'hören',
+    en: 'to listen: answer the numbers',
+    note: 'The listener says *ja* or passes.',
+    group: 'auction',
+  },
+  { de: 'sagen', en: 'to speak: call the numbers', group: 'auction' },
+  { de: 'passen', also: 'weg', en: 'to pass', lit: '*weg* is “gone”', group: 'auction' },
+  {
+    de: 'einpassen',
+    en: 'everybody passes',
+    note: 'The cards are thrown in, or your table plays Ramsch.',
+    group: 'auction',
+  },
+  {
+    de: 'der Skat',
+    en: 'the two cards face down in the middle',
+    note: 'They belong to the declarer and count at the end.',
+    group: 'auction',
+  },
+  {
+    de: 'drücken',
+    en: 'to put two cards into the skat',
+    lit: 'to press',
+    group: 'auction',
+  },
+  {
+    de: 'mit, ohne',
+    en: 'with, without',
+    note: '*Mit zwei* means you hold ♣J and ♠J, *ohne zwei* that both are missing.',
+    group: 'auction',
+  },
+  {
+    de: 'Hand',
+    en: 'a game played without looking at the skat',
+    note: 'Worth one step more.',
+    group: 'auction',
+  },
+  {
+    de: 'ansagen',
+    en: 'to announce Schneider or Schwarz',
+    note: 'Only in a hand game, before the first card.',
+    group: 'auction',
+  },
+  {
+    de: 'ouvert',
+    en: 'open: the declarer’s cards lie on the table',
+    lit: 'French for “open”',
+    group: 'auction',
+  },
+  {
+    de: 'überreizt',
+    en: 'overbid',
+    note: 'The game is worth less than the number you said. Lost, whatever the points say.',
+    group: 'auction',
+  },
+
+  // Playing
+  { de: 'der Stich', en: 'trick', lit: 'the stab, the sting', group: 'play' },
+  { de: 'stechen', en: 'to trump', lit: 'to stab', group: 'play' },
+  {
+    de: 'bedienen',
+    en: 'to follow suit',
+    note: 'Whoever could follow and does not has lost the game for their side.',
+    lit: 'to serve',
+    group: 'play',
+  },
+  {
+    de: 'abwerfen',
+    en: 'to discard',
+    note: 'You cannot follow and do not want to trump.',
+    lit: 'to throw off',
+    group: 'play',
+  },
+  {
+    de: 'rauskommen',
+    en: 'to lead to the first trick',
+    lit: 'to come out',
+    group: 'play',
+  },
+  {
+    de: 'schmieren',
+    also: 'buttern, wimmeln',
+    en: 'to smear: put points on your partner’s trick',
+    lit: 'to grease, to butter, to teem',
+    group: 'play',
+  },
+  {
+    de: 'schneiden',
+    en: 'to finesse',
+    note: 'Take the trick with the king although the ten is still out, and keep the ace to catch it.',
+    lit: 'to cut',
+    group: 'play',
+  },
+  {
+    de: 'die Gegenfarbe',
+    en: 'the other suit of the same color',
+    note: '♣ and ♠, ♥ and ♦. In a Grand your first discard asks for it, at tables that play this way.',
+    lit: 'the counter-suit',
+    group: 'play',
+  },
+
+  // The result
+  {
+    de: 'Schneider',
+    en: '30 points or fewer',
+    note: 'With 31 you are out of it. Each side can end up there.',
+    lit: 'tailor',
+    group: 'result',
+  },
+  { de: 'schwarz', en: 'without a single trick', lit: 'black', group: 'result' },
+
+  // House rules
+  {
+    de: 'Kontra, Re',
+    en: 'double, redouble',
+    note: 'A defender does not believe the declarer; the declarer may answer.',
+    group: 'house',
+  },
+  {
+    de: 'der Ramsch',
+    en: 'everybody for himself when all have passed',
+    note: 'Only jacks are trumps, and whoever takes the most points loses.',
+    lit: 'junk',
+    group: 'house',
+  },
+  {
+    de: 'der Schieberamsch',
+    en: 'Ramsch in which the skat is passed round first',
+    lit: 'pushing Ramsch',
+    group: 'house',
+  },
+  { de: 'die Jungfrau', en: 'no trick at all in Ramsch', lit: 'the virgin', group: 'house' },
+  { de: 'der Durchmarsch', en: 'every trick in Ramsch', lit: 'the march through', group: 'house' },
+  {
+    de: 'die Bockrunde',
+    en: 'a round that counts double',
+    note: 'Played after certain events, for example 60 to 60. Ask which ones.',
+    group: 'house',
+  },
+
+  // Everyday German
+  { de: 'reizend', en: 'charming', lit: 'bidding', group: 'everyday' },
+  {
+    de: 'ausgereizt',
+    en: 'maxed out',
+    note: 'Nothing more can be got out of it.',
+    lit: 'bid to the limit',
+    group: 'everyday',
+  },
+  {
+    de: 'aus dem Schneider sein',
+    en: 'to be out of the woods',
+    lit: 'to be out of the tailor',
+    group: 'everyday',
+  },
+  {
+    de: 'mauern',
+    en: 'to stonewall',
+    note: 'At the table: to pass with a good hand. Not a compliment.',
+    lit: 'to build a wall',
+    group: 'everyday',
+  },
+  { de: 'einen Trumpf ausspielen', en: 'to play your trump card', group: 'everyday' },
+  {
+    de: 'Da muss ich passen.',
+    en: 'I don’t know that one.',
+    note: 'Said when a question is too hard.',
+    lit: 'there I have to pass',
+    group: 'everyday',
+  },
+];
+
+/** What usually stands behind a number (docs/knowledge.md, section 2). */
+export const BID_MEANS: Readonly<Record<number, string>> = {
+  18: '♦, one step',
+  20: '♥, one step',
+  22: '♠, one step',
+  23: 'Null',
+  24: '♣, one step',
+  27: '♦, two steps',
+  30: '♥, two steps',
+  33: '♠, two steps',
+  35: 'Null Hand',
+  36: '♣ two steps, or ♦ three',
+  40: '♥, three steps',
+  44: '♠, three steps',
+  46: 'Null ouvert',
+  48: 'Grand, one step, or ♣ three',
+  59: 'Null ouvert Hand',
+};
+
+export interface Sentence {
+  de: string;
+  en: string;
+  /** When you need it, if that is not obvious. */
+  when?: string;
+}
+
+/** Enough German for an evening at the table, in the order the evening goes. */
+export const SENTENCES: readonly { title: string; list: readonly Sentence[] }[] = [
+  {
+    title: 'Before the first deal',
+    list: [
+      { de: 'Ich lerne noch.', en: 'I am still learning.', when: 'Say it early. It buys patience.' },
+      {
+        de: 'Spielt ihr mit Kontra, Ramsch und Bock?',
+        en: 'Do you play with Kontra, Ramsch and Bock?',
+        when: 'The one question about house rules that matters.',
+      },
+      { de: 'Wer gibt?', en: 'Who deals?' },
+      { de: 'Du gibst.', en: 'You deal.' },
+    ],
+  },
+  {
+    title: 'In the auction',
+    list: [
+      { de: 'Ich höre.', en: 'I am listening.', when: 'In forehand, to get middlehand going.' },
+      { de: 'Ich passe.', en: 'I pass.', when: 'A plain *weg* does it too.' },
+      { de: 'Ich spiele Kreuz.', en: 'I am playing clubs.', when: 'After putting two cards away.' },
+    ],
+  },
+  {
+    title: 'While you play',
+    list: [
+      { de: 'Wer kommt raus?', en: 'Who leads?' },
+      { de: 'Du kommst raus.', en: 'You lead.' },
+      { de: 'Was ist Trumpf?', en: 'What is trump?' },
+      { de: 'Wer ist dran?', en: 'Whose turn is it?' },
+      { de: 'Moment, ich überlege noch.', en: 'One moment, I am still thinking.' },
+      {
+        de: 'Zeig noch mal den letzten Stich, bitte.',
+        en: 'Show me the last trick again, please.',
+        when: 'At most tables allowed until the next card is played.',
+      },
+    ],
+  },
+  {
+    title: 'Afterwards',
+    list: [
+      { de: 'Wie viele Augen hast du?', en: 'How many points do you have?' },
+      { de: 'Gut gespielt.', en: 'Well played.' },
+      {
+        de: 'Das war mein Fehler.',
+        en: 'That was my mistake.',
+        when: 'Your partner will remember it kindly.',
+      },
+      { de: 'Noch eine Runde?', en: 'One more round?', when: 'Works for cards and for beer.' },
+    ],
+  },
+];

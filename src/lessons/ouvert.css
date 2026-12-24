@@ -1,0 +1,659 @@
+/* level 7: reading the table. Prefixes: ov trick sheet and card tags, xray the picture at the top, rb rebuild a hand,
+   tells what bids say, as assume, pb decision chart, risk break-even */
+
+/* the level has the color of the table, so marks on the page need a tone of their own in the dark */
+.lv-ouvert {
+  --bar: light-dark(#7a4a24, #a86d3c);
+  --bar-low: light-dark(#c9ac93, #6b4a30);
+}
+.lv-ouvert .mat {
+  box-shadow:
+    inset 0 0 0 9px #17130f,
+    0 5px 0 #0000002e,
+    0 16px 30px #00000038;
+}
+
+/* cards as tags */
+.ov-tag {
+  --t: var(--tw, 32px);
+  display: inline-flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  width: var(--t);
+  height: calc(var(--t) * 1.26);
+  border-radius: 6px;
+  background: #fff;
+  box-shadow: 0 0 0 1px #17130f40;
+  font-size: 15px;
+  line-height: 1;
+  vertical-align: middle;
+}
+.ov-tag b {
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+.ov-tag svg {
+  width: 12px;
+  height: 12px;
+  fill: currentColor;
+}
+.ov-tag.on {
+  box-shadow: 0 0 0 2.5px #ffce3a;
+}
+.ov-tag.off {
+  opacity: 0.45;
+}
+.ov-tags {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+/* tricks so far */
+.ov-sheet {
+  --tw: clamp(28px, 8.1vw, 36px);
+  display: grid;
+  gap: 8px;
+}
+.ov-sheet table {
+  width: max-content;
+  border-collapse: separate;
+  border-spacing: 2px 5px;
+  margin-left: -2px;
+}
+.ov-sheet thead th {
+  padding: 0;
+  font-size: 14px;
+  font-weight: 400;
+  opacity: 0.8;
+}
+.ov-sheet tbody th {
+  padding: 0 7px 0 0;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.15;
+  text-align: left;
+}
+.ov-sheet small {
+  display: block;
+  font-size: 13px;
+  font-weight: 400;
+  opacity: 0.85;
+}
+.ov-sheet td {
+  padding: 0;
+  text-align: center;
+  vertical-align: top;
+}
+.ov-sheet td.led::after,
+.ov-key i {
+  content: "";
+  display: block;
+  width: 60%;
+  height: 3px;
+  margin: 4px auto 0;
+  border-radius: 2px;
+  background: #ffce3a;
+}
+.ov-key {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  opacity: 0.85;
+}
+.ov-key i {
+  width: 20px;
+  margin: 0;
+}
+
+/* the picture at the top: a dark plate, so that it stands out from the brown of the level */
+.xray {
+  display: grid;
+  gap: 13px;
+  padding: clamp(16px, 3vw, 26px);
+  border-radius: 14px;
+  background: #17130f;
+  color: #f7f2ea;
+  --accent: #ffce3a;
+}
+.xray .suit,
+.xray .cardref {
+  color: inherit;
+}
+.xray-q {
+  line-height: 1.4;
+}
+.xray-slots {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+  width: 100%;
+  max-width: 25rem;
+  --cw: 100%;
+}
+.xray-notes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  --tw: 30px;
+}
+.xray-no {
+  padding: 5px 12px 6px;
+  border-radius: 999px;
+  background: #f7f2ea;
+  color: #17130f;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.xray-miss {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+}
+.xray-mine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  font-size: 15px;
+  --tw: 30px;
+}
+.xray-say {
+  min-height: 6em;
+  line-height: 1.45;
+}
+.xray-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+}
+.xray-nav > span {
+  font-size: 15px;
+  opacity: 0.85;
+}
+.xray .btn {
+  border-color: #f7f2ea;
+}
+.xray .btn.primary {
+  background: #f7f2ea;
+  color: #17130f;
+}
+@media (hover: hover) {
+  .xray .btn:not(:disabled):hover {
+    background: #f7f2ea;
+    color: #17130f;
+  }
+}
+
+/* five places */
+.col .hints {
+  display: grid;
+  gap: 16px;
+  padding: 0;
+  list-style: none;
+  counter-reset: hint;
+}
+.hints > li {
+  counter-increment: hint;
+  position: relative;
+  margin: 0;
+  padding-left: 2.6rem;
+}
+.hints > li::before {
+  content: counter(hint);
+  position: absolute;
+  left: 0;
+  top: -3px;
+  font: 700 34px / 1 var(--gothic);
+  color: var(--accent);
+}
+.col .hints h3 {
+  margin: 0 0 4px;
+  font-size: 18px;
+}
+.hints p + p {
+  margin-top: 6px;
+}
+.hints i {
+  font-style: normal;
+  font-size: 14px;
+  color: var(--muted);
+}
+.hints i::before {
+  content: "· ";
+}
+.hints i.certain {
+  color: var(--good);
+  font-weight: 600;
+}
+
+/* what a stop says */
+.col .tells {
+  display: grid;
+  gap: 9px;
+  padding: 0;
+  list-style: none;
+}
+.col .tells li {
+  display: grid;
+  grid-template-columns: 2.1rem minmax(0, 8.6rem) minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  line-height: 1.25;
+}
+.tells-what {
+  font-size: 15px;
+}
+.tells-bar {
+  display: grid;
+  gap: 4px;
+}
+.tells-bar > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.tells-fill {
+  flex: none;
+  height: 20px;
+  border-radius: 0 4px 4px 0;
+  background: var(--bar);
+}
+.second .tells-fill {
+  background: var(--bar-low);
+}
+.tells-val {
+  font-size: 15px;
+  white-space: nowrap;
+}
+
+/* six habits */
+.keep .stack {
+  padding-left: 1.4em;
+}
+.keep .stack li + li {
+  margin-top: 5px;
+}
+.keep p,
+.keep ol + p {
+  margin-top: 10px;
+}
+.keep h3 + p {
+  margin-top: 0;
+}
+
+/* rebuild a hand */
+.rb,
+.rb-in {
+  display: grid;
+  gap: 18px;
+}
+.rb-table {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  line-height: 1.4;
+}
+.rb-table .suit,
+.rb-table .cardref {
+  color: inherit;
+}
+.rb-work {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+}
+.rb-grid {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+.rb-grid th,
+.rb-grid td {
+  height: 42px;
+  padding: 4px 6px;
+  border-bottom: 1px solid var(--line);
+  text-align: center;
+}
+.rb-grid thead th {
+  height: auto;
+  padding-bottom: 7px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--muted);
+  vertical-align: bottom;
+}
+.rb-grid thead small {
+  font-size: 13px;
+  font-weight: 400;
+}
+.rb-grid tbody th,
+.rb-grid tfoot th {
+  padding-left: 0;
+  text-align: left;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.rb-grid tr > :first-child {
+  width: 31%;
+}
+.rb-grid td {
+  font-size: 20px;
+  font-weight: 600;
+}
+.rb-grid td.open {
+  background: var(--accent);
+  color: var(--bg);
+  border-radius: 6px;
+}
+.rb-grid td.rest,
+.rb-grid tfoot td {
+  font-weight: 400;
+  color: var(--muted);
+}
+.rb-grid tfoot th,
+.rb-grid tfoot td {
+  border-bottom: 0;
+  color: var(--muted);
+  font-weight: 400;
+}
+.rb-talk {
+  display: grid;
+  gap: 10px;
+  min-height: 7.5em;
+  align-content: start;
+}
+.rb-talk .fb {
+  margin: 0;
+}
+.rb-talk .q {
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.rb-keys {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+.rb-keys button {
+  min-height: 48px;
+  border: 2px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  font-size: 19px;
+  font-weight: 600;
+}
+.rb-keys button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+@media (hover: hover) {
+  .rb-keys button:not(:disabled):hover {
+    border-color: var(--ink);
+  }
+}
+.rb-ask .quiz {
+  margin-block: 0;
+}
+.rb-long {
+  display: none;
+}
+@media (min-width: 560px) {
+  .rb-long {
+    display: inline;
+    margin-left: -6px;
+  }
+  .rb-keys {
+    grid-template-columns: repeat(8, 1fr);
+  }
+}
+@media (min-width: 900px) {
+  .rb-in {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    gap: 26px 32px;
+  }
+  .rb-ask {
+    grid-column: 1 / -1;
+  }
+}
+
+/* assume */
+.as ul {
+  margin: 8px 0 14px;
+}
+.as-t {
+  margin-top: 16px;
+}
+.as-t th[scope="row"] {
+  font-size: 17px;
+  color: var(--ink);
+}
+.as-t td {
+  font-size: 18px;
+}
+.as-t td small {
+  font-size: 14px;
+}
+.as-t td.won {
+  color: var(--good);
+  font-weight: 700;
+}
+.as-t tr.here th,
+.as-t tr.here td {
+  background: var(--bg);
+}
+.facts.as-t tr > :first-child {
+  padding-left: 8px;
+}
+.facts.as-t tr > :last-child {
+  padding-right: 8px;
+}
+
+/* the decision chart */
+.pb,
+.pb-bar {
+  display: grid;
+  gap: 12px;
+}
+.pb-group ul {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pb-group h3 {
+  margin: 18px 0 10px;
+}
+.col .pb-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 9px;
+  margin: 0;
+  padding: 16px 18px 18px;
+  border-radius: 14px;
+  background: var(--soft);
+}
+.pb-when {
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.pb-trump {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 14px;
+  min-height: 38px;
+  font-size: 15px;
+  color: var(--muted);
+}
+.pb-trump > span {
+  --tw: 28px;
+}
+.pb-row .hand {
+  margin-top: 8px;
+}
+.pb-play {
+  margin-top: 6px;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.pb-play .yes {
+  color: var(--good);
+}
+.pb-play .no {
+  color: var(--bad);
+}
+.pb-why {
+  margin-top: 5px;
+  line-height: 1.45;
+}
+.pb-note {
+  margin-top: 8px;
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+.pb-note b {
+  color: var(--ink);
+}
+.pb-say {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin: 6px 0 0 -10px;
+}
+.pb-say .iconbtn {
+  flex: none;
+  color: var(--accent);
+}
+.pb-say q {
+  quotes: none;
+  font: 600 20px / 1.12 var(--gothic);
+}
+.pb-say small {
+  display: block;
+  font-size: 14px;
+  line-height: 1.3;
+  color: var(--muted);
+}
+@media (min-width: 760px) {
+  .pb-group ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* break-even */
+.risk {
+  display: grid;
+  gap: 12px;
+  margin-block: 24px;
+  padding: 18px 20px 20px;
+  border-radius: 14px;
+  background: var(--soft);
+}
+.risk-l {
+  display: grid;
+  font-size: 18px;
+}
+.risk-l b {
+  font-size: 26px;
+  line-height: 1;
+}
+.risk-l input {
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+.risk-bar {
+  position: relative;
+  height: 16px;
+  margin: 0 9px 30px;
+  border-radius: 4px;
+  background: light-dark(#17130f1f, #f3eee626);
+}
+.risk-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  max-width: 100%;
+  border-radius: 4px;
+  background: var(--bad);
+}
+.risk-fill.ok {
+  background: var(--good);
+}
+.risk-mark {
+  position: absolute;
+  top: -5px;
+  bottom: -5px;
+  border-left: 2.5px solid var(--ink);
+}
+.risk-mark span {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  font-size: 15px;
+  font-weight: 600;
+  transform: translateX(-50%);
+}
+.risk-t .sum th,
+.risk-t .sum td {
+  border-bottom: 0;
+  font-size: 18px;
+  color: var(--ink);
+}
+
+/* six weeks */
+.col .weeks {
+  display: grid;
+  gap: 18px;
+  padding: 0;
+  list-style: none;
+  counter-reset: week;
+}
+.weeks > li {
+  counter-increment: week;
+  position: relative;
+  margin: 0;
+  padding-left: 2.8rem;
+}
+.weeks > li::before {
+  content: counter(week);
+  position: absolute;
+  left: 0;
+  top: -4px;
+  font: 700 40px / 1 var(--gothic);
+  color: var(--accent);
+}
+.col .weeks h3 {
+  margin: 0 0 3px;
+  font-size: 18px;
+}
+.weeks-go {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 18px;
+}
+.weeks-go a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 600;
+  color: var(--accent);
+  text-underline-offset: 3px;
+}

@@ -1,0 +1,101 @@
+/** Pick up the skat or play a hand game? Decide, then compare what both are worth on average. */
+import './widgets.css';
+import '../../lessons/pik.css';
+import { useState } from 'preact/hooks';
+import { contract, gameValue, parseCards, SUIT_NAME, type Suit, sortHand } from '../../engine/index.ts';
+import { Hand } from '../cards.tsx';
+import { rich } from '../rich.tsx';
+
+export interface LookHand {
+  cards: string;
+  game: Suit;
+  /** Share of games won after picking up, and as a hand game (played out by the lab's three players). */
+  pickup: number;
+  hand: number;
+  why: string;
+}
+
+/** Average score per game: a win brings the value, a loss costs it twice. */
+export const average = (value: number, win: number): number => value * (3 * win - 2);
+
+const signed = (n: number): string => `${n < 0 ? '−' : '+'}${Math.abs(n).toFixed(0)}`;
+
+export function LookOrLeave({ hands }: { hands: readonly LookHand[] }) {
+  const [i, setI] = useState(0);
+  const [said, setSaid] = useState<'pickup' | 'hand' | null>(null);
+  const h = hands[i]!;
+  const cards = parseCards(h.cards);
+  const rows = (['pickup', 'hand'] as const).map((id) => {
+    const value = gameValue(cards, contract(h.game, { hand: id === 'hand' })).value;
+    return { id, value, win: h[id], average: average(value, h[id]) };
+  });
+  const best = rows[0]!.average >= rows[1]!.average ? 'pickup' : 'hand';
+  return (
+    <div class="quiz look">
+      <p class="count num">
+        Hand {i + 1} of {hands.length}
+      </p>
+      <p class="q">You play {SUIT_NAME[h.game]}. Do you look at the skat?</p>
+      <div class="cards">
+        <Hand cards={sortHand(cards, h.game)} size={66} align="left" />
+      </div>
+      <div class="judge-say look-say">
+        <button
+          type="button"
+          class={`btn${said === 'pickup' ? ' primary' : ''}`}
+          aria-pressed={said === 'pickup'}
+          onClick={() => setSaid('pickup')}
+        >
+          Pick it up
+        </button>
+        <button
+          type="button"
+          class={`btn${said === 'hand' ? ' primary' : ''}`}
+          aria-pressed={said === 'hand'}
+          onClick={() => setSaid('hand')}
+        >
+          Leave it, <span lang="de">Hand</span>
+        </button>
+      </div>
+      <div aria-live="polite">
+        {said !== null && (
+          <>
+            <p class="fb">
+              <b class={said === best ? '' : 'no'}>{said === best ? 'Yes.' : 'Think again.'}</b> {rich(h.why)}
+            </p>
+            <table class="facts num">
+              <thead>
+                <tr>
+                  <th aria-label="Way to play" />
+                  <th class="r">Worth</th>
+                  <th class="r">Wins of 100</th>
+                  <th class="r">Average</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((r) => (
+                  <tr key={r.id} class={r.id === best ? 'pick' : ''}>
+                    <td>{r.id === 'pickup' ? 'Pick up' : 'Hand'}</td>
+                    <td class="r">{r.value}</td>
+                    <td class="r">{Math.round(100 * r.win)}</td>
+                    <td class="r">{signed(r.average)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <button
+              type="button"
+              class="btn next"
+              onClick={() => {
+                setI((i + 1) % hands.length);
+                setSaid(null);
+              }}
+            >
+              {i + 1 < hands.length ? 'Next hand' : 'From the start'}
+            </button>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}

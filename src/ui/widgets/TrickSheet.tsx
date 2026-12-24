@@ -1,0 +1,99 @@
+/** Finished tricks at a glance: one row per player, one column per trick. Used to reason about what is gone. */
+import { type Card, cardName, RANK_LABEL, rankOf, type Seat, suitOf } from '../../engine/index.ts';
+import { SUIT_PATH } from '../cards.tsx';
+
+export interface PlayedTrick {
+  leader: Seat;
+  /** In the order played. */
+  cards: readonly Card[];
+}
+
+const PLAYER = ['You', 'Left', 'Right'] as const;
+
+/** A card as a small white tag: rank and suit, nothing else. */
+export const Tag = ({ c, on, off }: { c: Card; on?: boolean; off?: boolean }) => (
+  <span
+    class={`ov-tag on-card s${suitOf(c)}${on ? ' on' : ''}${off ? ' off' : ''}`}
+    role="img"
+    aria-label={cardName(c)}
+  >
+    <b aria-hidden="true">{RANK_LABEL[rankOf(c)]}</b>
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d={SUIT_PATH[suitOf(c)]} />
+    </svg>
+  </span>
+);
+
+export const Tags = ({
+  cards,
+  mark = [],
+  label,
+}: {
+  cards: readonly Card[];
+  mark?: readonly Card[];
+  label: string;
+}) => (
+  <span class="ov-tags" role="group" aria-label={label}>
+    {cards.map((c) => (
+      <Tag key={c} c={c} on={mark.includes(c)} off={mark.length > 0 && !mark.includes(c)} />
+    ))}
+  </span>
+);
+
+/** Cards in `mark` stay bright, the others step back. */
+export function TrickSheet({
+  tricks,
+  declarer,
+  mark = [],
+}: {
+  tricks: readonly PlayedTrick[];
+  declarer: Seat;
+  mark?: readonly Card[];
+}) {
+  return (
+    <div class="ov-sheet">
+      <table class="num">
+        <caption class="vh">The tricks so far</caption>
+        <thead>
+          <tr>
+            <th scope="col">
+              <span class="vh">Player</span>
+            </th>
+            {tricks.map((t, i) => (
+              <th scope="col" key={t.cards[0]}>
+                <span class="vh">Trick </span>
+                {i + 1}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {([1, 2, 0] as Seat[]).map((s) => (
+            <tr key={s}>
+              <th scope="row">
+                {PLAYER[s]}
+                {s === declarer ? (
+                  <small>declarer</small>
+                ) : (
+                  s !== 0 && declarer !== 0 && <small>partner</small>
+                )}
+              </th>
+              {tricks.map((t) => {
+                const c = t.cards[(s - t.leader + 3) % 3]!;
+                return (
+                  <td key={c} class={t.leader === s ? 'led' : undefined}>
+                    <Tag c={c} on={mark.includes(c)} off={mark.length > 0 && !mark.includes(c)} />
+                    {t.leader === s && <span class="vh">, led</span>}
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p class="ov-key">
+        <i aria-hidden="true" /> led to the trick
+      </p>
+    </div>
+  );
+}

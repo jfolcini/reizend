@@ -10,7 +10,9 @@ import {
   knowledge,
   NULL,
   pointsBySide,
+  rng,
   type Seat,
+  shuffled,
   sortHand,
   spokenBid,
   sumPoints,
@@ -22,6 +24,16 @@ import { SpeakButton } from './speak.tsx';
 import { TrickTable } from './TrickTable.tsx';
 
 const SEATS: readonly Seat[] = [0, 1, 2];
+
+/** The answers in an order that is mixed but always the same for the same step. */
+function mixed(id: string, step: number, n: number): number[] {
+  let h = step + 1;
+  for (const ch of id) h = (Math.imul(h, 31) + ch.charCodeAt(0)) >>> 0;
+  return shuffled(
+    Array.from({ length: n }, (_, k) => k),
+    rng(h),
+  );
+}
 const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 
 function bidNotes(g: GameState): [string, string, string] {
@@ -89,10 +101,10 @@ export function GameStepper({ game: w, onDone }: { game: Walkthrough; onDone?: (
           {declared && contractGame !== NULL && (
             <>
               <span>
-                You <b>{mine}</b>
+                {mineIsDeclarer ? 'You' : 'You two'} <b>{mine}</b>
               </span>
               <span>
-                They <b>{theirs}</b>
+                {mineIsDeclarer ? 'They' : 'Declarer'} <b>{theirs}</b>
               </span>
               <span>
                 Trumps out <b>{k!.trumpsOut.length}</b>
@@ -134,17 +146,20 @@ export function GameStepper({ game: w, onDone }: { game: Walkthrough; onDone?: (
           <div class="gs-ask">
             <p class="q">{rich(step.ask.q)}</p>
             <div class="opts">
-              {step.ask.options.map((o, n) => (
-                <button
-                  key={`${i}-${n}`}
-                  type="button"
-                  class={`opt${answer !== null && o.right ? ' right' : ''}${answer === n && !o.right ? ' wrong' : ''}`}
-                  disabled={answer !== null}
-                  onClick={() => setAnswer(n)}
-                >
-                  <span>{rich(o.text)}</span>
-                </button>
-              ))}
+              {mixed(w.id, i, step.ask.options.length).map((n) => {
+                const o = step.ask!.options[n]!;
+                return (
+                  <button
+                    key={`${i}-${n}`}
+                    type="button"
+                    class={`opt${answer !== null && o.right ? ' right' : ''}${answer === n && !o.right ? ' wrong' : ''}`}
+                    disabled={answer !== null}
+                    onClick={() => setAnswer(n)}
+                  >
+                    <span>{rich(o.text)}</span>
+                  </button>
+                );
+              })}
             </div>
             {answer !== null && <p class="fb">{rich(step.ask.options[answer]!.why)}</p>}
           </div>

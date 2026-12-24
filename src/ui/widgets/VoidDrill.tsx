@@ -1,0 +1,233 @@
+/** One bit per player and suit: watch a few tricks from a defender's chair, then tick who is out of what. */
+import '../../lessons/kontra.css';
+import '../table.css';
+import { useMemo, useState } from 'preact/hooks';
+import { parseActions, startOf } from '../../content/walkthrough.ts';
+import {
+  apply,
+  type Card,
+  type GameState,
+  isVoid,
+  knowledge,
+  type Lead,
+  leadOf,
+  type Seat,
+  SUIT_NAME,
+  type Suit,
+  sortHand,
+  TRUMP,
+  type Trick,
+  viewOf,
+} from '../../engine/index.ts';
+import { CardRef, Hand, SuitIcon } from '../cards.tsx';
+import { rich } from '../rich.tsx';
+import { TrickTable } from '../TrickTable.tsx';
+import { SEAT_NAME, TrumpChip } from './Spot.tsx';
+
+export interface VoidRound {
+  dealer: Seat;
+  hands: [string, string, string];
+  skat: string;
+  /** Auction, announcement and the first tricks, in the action format of annotated games. */
+  play: string;
+  /** What the picture tells you, said after the check. */
+  text: string;
+}
+
+export function voidState(r: VoidRound): GameState {
+  let g = startOf(r);
+  for (const a of parseActions(r.play)) g = apply(g, a);
+  return g;
+}
+
+export interface Proof {
+  seat: Seat;
+  lead: Lead;
+  /** The trick in which it showed (counting from 1) and the card played instead. */
+  trick: number;
+  card: Card;
+}
+
+/** Every "did not follow" of the other two players. */
+export function proofs(g: GameState): Proof[] {
+  const game = g.contract!.game;
+  const out: Proof[] = [];
+  g.tricks.forEach((t: Trick, n) => {
+    const lead = leadOf(t.cards[0]!, game);
+    t.cards.forEach((card, i) => {
+      const seat = ((t.leader + i) % 3) as Seat;
+      if (seat !== 0 && leadOf(card, game) !== lead && !out.some((p) => p.seat === seat && p.lead === lead))
+        out.push({ seat, lead, trick: n + 1, card });
+    });
+  });
+  return out;
+}
+
+/** Rows of the grid: the three side suits and trump. */
+export const rowsOf = (g: GameState): Lead[] =>
+  ([3, 2, 1, 0] as Lead[]).filter((s) => s !== g.contract!.game).concat(TRUMP);
+
+const key = (seat: Seat, lead: Lead): string => `${seat}-${lead}`;
+
+export function VoidDrill({ rounds }: { rounds: readonly VoidRound[] }) {
+  const [k, setK] = useState(0);
+  const [i, setI] = useState(0);
+  const [ticked, setTicked] = useState<string[]>([]);
+  const [done, setDone] = useState(false);
+  const round = rounds[k]!;
+  const g = useMemo(() => voidState(round), [round]);
+  const game = g.contract!.game;
+  const n = g.tricks.length;
+  const asking = i >= n;
+  const trick = asking ? null : g.tricks[i]!;
+  const known = knowledge(viewOf(g, 0));
+  const found = proofs(g);
+  const cards: [Card | null, Card | null, Card | null] = [null, null, null];
+  trick?.cards.forEach((c, j) => {
+    cards[(trick.leader + j) % 3] = c;
+  });
+  const gone = g.tricks.slice(0, i + 1).flatMap((t) => t.cards);
+  const start = [...g.hands[0], ...g.tricks.map((t) => t.cards[(3 - t.leader) % 3]!)];
+  const role = (s: Seat): string => (s === g.declarer ? 'declarer' : 'partner');
+  const rows = rowsOf(g);
+  const cells = rows.flatMap((lead) => ([1, 2] as Seat[]).map((seat) => ({ seat, lead })));
+  const right = cells.every((c) => ticked.includes(key(c.seat, c.lead)) === isVoid(known, c.seat, c.lead));
+  const next = (): void => {
+    setK((k + 1) % rounds.length);
+    setI(0);
+    setTicked([]);
+    setDone(false);
+  };
+  return (
+    <div class="table void">
+      <p class="gs-info num">
+        <span>
+          Trump: <TrumpChip game={game} />
+        </span>
+        <span>
+          Round {k + 1} of {rounds.length}
+        </span>
+      </p>
+      <div>
+        <p class="cap">Your hand</p>
+        <Hand
+          cards={sortHand(
+            start.filter((c) => !gone.includes(c)),
+            game,
+          )}
+          size={52}
+          align="left"
+        />
+      </div>
+      {trick ? (
+        <>
+          <TrickTable
+            cards={cards}
+            names={['You', named('Left', role(1)), named('Right', role(2))]}
+            leader={trick.leader}
+            winner={trick.winner}
+            size="clamp(60px, 17vw, 78px)"
+          />
+          <div class="count-nav" aria-live="polite">
+            <p class="num">
+              Trick {i + 1} of {n}
+            </p>
+            <button type="button" class="btn primary" onClick={() => setI(i + 1)}>
+              {i + 1 < n ? 'Next trick' : 'Turn it over'}
+            </button>
+          </div>
+        </>
+      ) : (
+        <div class="void-ask">
+          <p>
+            <strong>Who has nothing left of what? Tick the boxes.</strong>
+          </p>
+          <table class="void-grid">
+            <thead>
+              <tr>
+                <td />
+                {([1, 2] as Seat[]).map((s) => (
+                  <th key={s} scope="col">
+                    {SEAT_NAME[s]}
+                    <small>{role(s)}</small>
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((lead) => (
+                <tr key={lead}>
+                  <th scope="row">
+                    {lead === TRUMP ? (
+                      'trump'
+                    ) : (
+                      <>
+                        <SuitIcon suit={lead as Suit} plain /> {SUIT_NAME[lead]}
+                      </>
+                    )}
+                  </th>
+                  {([1, 2] as Seat[]).map((seat) => {
+                    const id = key(seat, lead);
+                    const on = ticked.includes(id);
+                    const out = isVoid(known, seat, lead);
+                    return (
+                      <td key={seat}>
+                        <button
+                          type="button"
+                          aria-pressed={on}
+                          aria-label={`${SEAT_NAME[seat]} has no ${lead === TRUMP ? 'trumps' : SUIT_NAME[lead]}`}
+                          disabled={done}
+                          class={done ? (out ? 'is' : on ? 'no' : '') : ''}
+                          onClick={() => setTicked(on ? ticked.filter((x) => x !== id) : [...ticked, id])}
+                        >
+                          {on || (done && out) ? 'none' : ''}
+                        </button>
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <div aria-live="polite">
+            {done ? (
+              <>
+                <p>
+                  <strong>{right ? 'Exactly.' : 'Compare:'}</strong>
+                </p>
+                <ul>
+                  {found.map((p) => (
+                    <li key={key(p.seat, p.lead)}>
+                      {SEAT_NAME[p.seat]} has no {p.lead === TRUMP ? 'trumps' : SUIT_NAME[p.lead]}: he played{' '}
+                      <CardRef c={p.card} /> in trick {p.trick}.
+                    </li>
+                  ))}
+                </ul>
+                <p>{rich(round.text)}</p>
+                <button type="button" class="btn primary" onClick={next}>
+                  {k + 1 < rounds.length ? 'Next round' : 'From the start'}
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                class="btn primary"
+                disabled={ticked.length === 0}
+                onClick={() => setDone(true)}
+              >
+                Check
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+const named = (name: string, role: string) => (
+  <>
+    {name}
+    <span class="tt-decl">{role}</span>
+  </>
+);

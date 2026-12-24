@@ -1,0 +1,628 @@
+/* level 2: bidding. Used by the widgets of this level too. */
+
+/* what is it worth? */
+.calc {
+  display: grid;
+  gap: 14px;
+}
+.calc fieldset,
+.trap fieldset,
+.auction fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.calc legend,
+.trap legend {
+  padding: 0;
+  margin-bottom: 8px;
+}
+.calc-jacks {
+  --cw: clamp(56px, 17vw, 78px);
+}
+.calc-jacks > span {
+  display: inline-grid;
+  justify-items: center;
+  gap: 5px;
+}
+.calc-jacks > span + span {
+  margin-left: clamp(8px, 2.4vw, 14px);
+}
+.calc-tick {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #17130f;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1;
+}
+.calc-tick.off {
+  background: transparent;
+}
+.calc .calc-games {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 1.3fr);
+}
+.calc-games button {
+  flex-direction: column;
+  justify-content: center;
+  gap: 1px;
+  min-height: 54px;
+  padding: 6px 2px;
+  border-radius: 12px;
+  line-height: 1.15;
+}
+.calc-games .suit {
+  width: 1.15em;
+  height: 1.15em;
+}
+
+/* the count, written on a beer mat */
+.bill {
+  padding: 12px 16px 10px;
+  border-radius: 18px;
+  background: #fffdf8;
+  color: #17130f;
+  box-shadow: inset 0 0 0 5px var(--field);
+}
+.bill ol,
+.col .bill ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.bill li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  column-gap: 12px;
+  margin: 0;
+  padding: 6px 0;
+  border-bottom: 1.5px solid #17130f1f;
+}
+.bill-de {
+  font: 600 22px / 1.1 var(--gothic);
+}
+.bill-en {
+  grid-column: 1;
+  font-size: 14px;
+  line-height: 1.3;
+  color: #5c544a;
+}
+.bill-n {
+  grid-row: 1;
+  grid-column: 2;
+  font-size: 19px;
+  font-weight: 700;
+}
+.bill-sum {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  padding-top: 6px;
+}
+.bill-sum > span {
+  font: 700 23px / 1.05 var(--gothic);
+}
+.bill-sum > b {
+  margin-left: auto;
+  font-size: 34px;
+  line-height: 1;
+}
+
+/* the run at the top of the trumps */
+.run {
+  --cw: 46px;
+  display: flex;
+  gap: 5px;
+}
+.run > span {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+}
+.run .calc-tick,
+.matdrill .calc-tick {
+  background: var(--accent);
+}
+.matdrill .calc-tick {
+  color: light-dark(#ffffff, #17130f);
+}
+.run .calc-tick.off {
+  background: transparent;
+}
+.runs {
+  display: grid;
+  gap: 22px 40px;
+}
+@media (min-width: 720px) {
+  .runs {
+    grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
+  }
+}
+.run-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+.runs h4 {
+  margin: 18px 0 0;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.runs p {
+  margin-top: 6px;
+  font-size: 15px;
+  line-height: 1.4;
+}
+.runs .cardref {
+  color: inherit;
+}
+.runs .cardref .suit {
+  color: inherit;
+}
+
+/* with or without how many? */
+.mat-opts {
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+}
+.mat-row {
+  display: grid;
+  grid-template-columns: 4.1rem repeat(5, minmax(0, 1fr));
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.mat-word {
+  font-weight: 600;
+}
+.mat-row button {
+  min-height: 48px;
+  padding: 0;
+  border: 2px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  font-size: 18px;
+  font-weight: 600;
+}
+.mat-row button:disabled {
+  cursor: default;
+}
+@media (hover: hover) {
+  .mat-row button:not(:disabled):hover {
+    border-color: var(--ink);
+  }
+}
+.mat-row .right {
+  border-color: var(--good);
+  box-shadow: inset 0 0 0 1px var(--good);
+}
+.mat-row .wrong {
+  border-color: var(--bad);
+  box-shadow: inset 0 0 0 1px var(--bad);
+}
+.mat-fb {
+  margin-top: 16px;
+}
+
+/* the ladder and the times tables behind it */
+.ladder {
+  display: grid;
+  gap: 12px;
+}
+.rungs {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+.rung {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  min-height: 46px;
+  padding: 4px 1px;
+  border: 2px solid #ffffff52;
+  border-radius: 9px;
+  background: transparent;
+  color: #fff;
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+.rungs .rung {
+  min-height: 56px;
+}
+.rung small {
+  font: 500 15px / 1.15 var(--gothic);
+}
+.times .rung small {
+  font: 400 13px / 1.2 var(--sans);
+}
+.rung.under {
+  border-color: #ffffff00;
+  background: #ffffff2e;
+}
+.rung.hit {
+  border-color: #fff;
+  background: #fff;
+  color: #17130f;
+}
+.times {
+  display: grid;
+  grid-template-columns: 3.3rem repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  align-items: center;
+}
+.times-head {
+  text-align: center;
+  font-size: 15px;
+}
+.times-game {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.times-game .suit {
+  width: 19px;
+  height: 19px;
+}
+.times-game small {
+  font-size: 15px;
+  font-weight: 400;
+  opacity: 0.85;
+}
+.times-game.word-name {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+  line-height: 1.2;
+}
+.ladder-text {
+  min-height: 7.6rem;
+}
+@media (min-width: 860px) {
+  .ladder {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 40px;
+  }
+  .ladder-games {
+    grid-row: 1 / span 2;
+    grid-column: 2;
+  }
+}
+.ladder > div {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+}
+.ladder .ladder-text {
+  gap: 4px;
+}
+.ladder-text p:first-child {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+}
+.ladder-text strong.num {
+  font-size: 30px;
+  line-height: 1;
+}
+.ladder-word {
+  font: 600 24px / 1.1 var(--gothic);
+}
+
+/* an auction as a script in three lanes */
+.auction {
+  display: grid;
+  gap: 14px;
+}
+.auction-head {
+  display: grid;
+  gap: 8px;
+}
+.auction .seg {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  max-width: 30rem;
+}
+.auction .seg button {
+  justify-content: center;
+  padding-inline: 4px;
+  font-size: 15px;
+}
+.auction .cardref,
+.auction .suit {
+  color: inherit;
+}
+.lanes,
+.lanes li {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.lanes {
+  margin: 0;
+}
+.lane-name {
+  display: grid;
+  justify-items: center;
+  padding-bottom: 6px;
+  border-bottom: 3px solid #ffffff40;
+  line-height: 1.2;
+}
+.lane-name span {
+  font: 500 17px / 1.15 var(--gothic);
+}
+.lane-name.active {
+  border-bottom-color: var(--accent);
+}
+.auction .script {
+  grid-template-columns: minmax(0, 1fr);
+  padding: 0;
+  list-style: none;
+}
+.auction .script li {
+  margin: 0;
+}
+.word {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  min-height: 46px;
+  padding: 3px 2px 4px;
+  border-radius: 12px;
+  background: #ffffff24;
+  font: 600 21px / 1.05 var(--gothic);
+}
+.word small {
+  font: 400 14px / 1.15 var(--sans);
+}
+.word.bid {
+  background: #fff;
+  color: #17130f;
+}
+.word.pass {
+  background: transparent;
+  box-shadow: inset 0 0 0 2px #ffffff52;
+}
+.seat1 {
+  grid-column: 1;
+}
+.seat0 {
+  grid-column: 2;
+}
+.seat2 {
+  grid-column: 3;
+}
+.word {
+  grid-row: 1;
+}
+.auction-turn {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  min-height: 7.4rem;
+}
+@media (min-width: 860px) {
+  .auction {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: 14px 40px;
+    align-items: start;
+  }
+  .auction-you {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .auction-turn {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .auction-script {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+}
+.auction-you,
+.auction-script {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+}
+.auction-script {
+  gap: 8px;
+}
+.auction-say {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.auction-say .btn {
+  min-width: 8.2rem;
+  min-height: 54px;
+}
+.auction-say .btn span {
+  font: 600 22px / 1 var(--gothic);
+}
+.auction-say .btn small {
+  font-size: 15px;
+  font-weight: 400;
+}
+.hear {
+  display: inline-flex;
+  align-items: center;
+}
+
+/* a jack in the skat */
+.trap {
+  display: grid;
+  gap: 16px;
+}
+.trap .seg .suit,
+.trap .seg .cardref {
+  color: inherit;
+}
+.trap-scale {
+  position: relative;
+  height: 74px;
+  margin-top: 4px;
+}
+.trap-scale::before {
+  content: "";
+  position: absolute;
+  inset: 30px 0 0;
+  border-radius: 7px;
+  background: #ffffff24;
+}
+.trap-value {
+  position: absolute;
+  left: 0;
+  top: 30px;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-right: 12px;
+  border-radius: 7px;
+  background: #fff;
+  color: #17130f;
+  font-size: 26px;
+  font-weight: 700;
+  transition: width 0.25s ease-out;
+}
+.trap-value.short {
+  background: #17130f;
+  color: #fff;
+}
+.trap-bid {
+  position: absolute;
+  top: 0;
+  bottom: -6px;
+  padding-right: 8px;
+  border-right: 3px solid var(--accent);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+  white-space: nowrap;
+  transform: translateX(-100%);
+}
+.trap-text {
+  min-height: 6.4em;
+}
+@media (min-width: 720px) {
+  .trap-text {
+    min-height: 5em;
+  }
+}
+
+/* two wins pay for one loss */
+.balance {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-block: 26px;
+  font-size: 21px;
+  font-weight: 700;
+}
+.balance > div {
+  display: flex;
+  width: 84px;
+  height: 122px;
+  padding-top: 40px;
+}
+.balance span {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  border-radius: 7px;
+}
+.balance .up {
+  align-items: flex-start;
+}
+.balance .up span {
+  background: var(--good);
+  color: var(--bg);
+  transform: translateY(-100%);
+  margin-top: 0;
+}
+.balance .down span {
+  background: var(--bad);
+  color: var(--bg);
+}
+.balance p {
+  align-self: flex-start;
+  margin-top: 22px;
+  font-size: 26px;
+  line-height: 36px;
+}
+
+/* words of the auction */
+.words td {
+  vertical-align: middle;
+}
+.words td:first-child {
+  width: 30%;
+  font: 600 21px / 1.1 var(--gothic);
+}
+.words small {
+  display: block;
+  font-size: 14px;
+  color: var(--muted);
+}
+.words td:last-child {
+  width: 44px;
+  padding-block: 0;
+}
+.words td:last-child:empty {
+  display: none;
+}
+
+/* what they say when a suit is named */
+.col ul.naming {
+  display: grid;
+  gap: 14px;
+  padding: 0;
+  list-style: none;
+}
+.col .naming li {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 4px 12px;
+  margin: 0;
+}
+.naming li > .suit {
+  width: 24px;
+  height: 24px;
+}
+.naming q {
+  quotes: none;
+  font: 600 22px / 1.1 var(--gothic);
+}
+.naming p {
+  margin-top: 2px;
+  color: var(--muted);
+  line-height: 1.4;
+}
+
+/* a count written out under a hand */
+.aloud {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 14px;
+  font: 600 22px / 1.2 var(--gothic);
+}

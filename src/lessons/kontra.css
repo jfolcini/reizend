@@ -1,0 +1,234 @@
+/* level 5: defending together. Positions (.spot, .both, .pairs, .count-nav) are styled in kreuz.css. */
+
+/* hero: one lead, two seats */
+.lbs {
+  display: grid;
+  gap: 14px;
+}
+.lbs h2 {
+  font-size: 17px;
+  font-weight: 600;
+}
+.lbs-panels {
+  display: grid;
+  gap: 18px;
+}
+.lbs-panel {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  padding-top: 14px;
+  border-top: 1px solid #ffffff40;
+}
+.lbs-trick {
+  --cw: 62px;
+  justify-content: start;
+}
+.lbs-trick .foe {
+  color: var(--accent);
+}
+.lbs-empty {
+  display: grid;
+  place-items: center;
+  width: var(--cw);
+  aspect-ratio: 5 / 7.2;
+  border-radius: 7px;
+  box-shadow: inset 0 0 0 1.5px #ffffff4d;
+  font-size: 15px;
+  color: #ffffffb3;
+}
+.lbs-end {
+  font-weight: 600;
+}
+.lbs-end.won {
+  color: var(--accent);
+}
+.lbs-end b {
+  font-size: 22px;
+  line-height: 1;
+}
+.lbs p .suit,
+.lbs p .cardref {
+  color: inherit;
+}
+@media (min-width: 560px) {
+  .lbs-panels {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* opening leads: better or worse than a small card from length */
+.leads {
+  display: grid;
+  gap: 6px;
+  margin-block: 24px;
+}
+.leads ul,
+.col .leads ul {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.col .leads li {
+  display: grid;
+  grid-template-columns: minmax(0, 10.5rem) minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  min-height: 38px;
+  margin: 0;
+  line-height: 1.2;
+}
+.leads-track {
+  position: relative;
+  height: 38px;
+}
+/* the zero line */
+.leads-track::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 28%;
+  border-left: 1.5px solid var(--muted);
+}
+.leads-track span {
+  position: absolute;
+  top: 9px;
+  height: 20px;
+  background: var(--accent);
+}
+.leads-track span.up {
+  left: 28%;
+  border-radius: 0 4px 4px 0;
+}
+.leads-track span.down {
+  right: 72%;
+  border-radius: 4px 0 0 4px;
+  background: color-mix(in srgb, var(--accent) 38%, var(--bg));
+}
+.leads-track b {
+  position: absolute;
+  top: 9px;
+  line-height: 20px;
+  white-space: nowrap;
+}
+
+/* who has the longer trumps */
+.force {
+  display: grid;
+  gap: 10px;
+}
+.force table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.force th,
+.force td {
+  padding: 8px 10px 8px 0;
+  border-bottom: 1px solid #ffffff40;
+  text-align: left;
+  font-weight: 400;
+  line-height: 1.25;
+}
+.force thead th {
+  font-size: 15px;
+  opacity: 0.85;
+}
+.force .pips {
+  display: inline-flex;
+  gap: 4px;
+  vertical-align: middle;
+}
+.force .pips i {
+  width: 13px;
+  height: 19px;
+  border-radius: 2.5px;
+  background: #fff;
+}
+.force .pips i.spent {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px #ffffff66;
+}
+.force td.longer {
+  font-weight: 700;
+}
+.force td.longer .pips i {
+  background: var(--accent);
+}
+
+/* one bit per player and suit */
+.void {
+  display: grid;
+  gap: 14px;
+}
+.void .gs-info {
+  align-items: center;
+}
+.void .gs-info span:first-child {
+  font-weight: 400;
+}
+.void-ask {
+  display: grid;
+  gap: 12px;
+}
+.void-ask > div {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+}
+.void-ask ul,
+.col .void-ask ul {
+  margin: 0;
+  padding-left: 1.15em;
+}
+.void-ask .suit,
+.void-ask .cardref {
+  color: inherit;
+}
+.void-grid {
+  width: 100%;
+  max-width: 24rem;
+  border-collapse: separate;
+  border-spacing: 6px;
+}
+.void-grid th {
+  font-weight: 600;
+  text-align: left;
+  line-height: 1.15;
+}
+.void-grid thead th {
+  text-align: center;
+}
+.void-grid small {
+  display: block;
+  font-size: 13px;
+  font-weight: 400;
+  opacity: 0.85;
+}
+.void-grid td {
+  vertical-align: middle;
+}
+.void-grid button {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  border: 2px solid #ffffff80;
+  border-radius: 10px;
+  background: transparent;
+  color: #fff;
+  font-weight: 600;
+}
+.void-grid button[aria-pressed="true"] {
+  background: #fff;
+  color: #17130f;
+}
+.void-grid button:disabled {
+  cursor: default;
+}
+.void-grid button.is {
+  box-shadow: 0 0 0 3px var(--accent);
+}
+.void-grid button.no {
+  text-decoration: line-through;
+  opacity: 0.6;
+}
