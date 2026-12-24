@@ -495,9 +495,12 @@ function Row({ e, hide }: { e: Entry; hide: boolean }) {
     <li class="pb-row">
       <p class="pb-when">{rich(e.when)}</p>
       <p class="pb-trump">
-        <Trump game={e.game} />
+        <span>
+          {e.game < 4 && 'Trump: '}
+          <Trump game={e.game} />
+        </span>
         {e.table && (
-          <span>
+          <span class="pb-on">
             on the table <Tags cards={parseCards(e.table)} label="On the table" />
           </span>
         )}

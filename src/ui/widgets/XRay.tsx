@@ -83,7 +83,9 @@ export function XRay() {
         ))}
       </div>
       <p class="xray-say" aria-live="polite">
-        {clue ? rich(clue.text) : 'Everything you need is on the table already: what was led, and who could not follow.'}
+        {clue
+          ? rich(clue.text)
+          : 'Everything you need is on the table already: what was led, and who could not follow.'}
       </p>
       <div class="xray-nav">
         <button type="button" class="btn primary" onClick={() => setN(done ? 0 : n + 1)}>

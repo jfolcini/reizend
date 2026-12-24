@@ -235,12 +235,12 @@ export const EXAM: Question[] = [
   },
 ];
 
-interface Week {
+export interface Week {
   title: string;
   text: string;
   drills: [string, string][];
 }
-const WEEKS: readonly Week[] = [
+export const WEEKS: readonly Week[] = [
   {
     title: 'Trumps out',
     text: 'Say the number after every trump trick. Nothing else. Leave the memory aid at the table on “Shown” and check yourself.',
@@ -296,14 +296,14 @@ export default function Ouvert() {
       toc={[
         ['hints', 'Five hints'],
         ['bids', 'Bids'],
-        ['places', 'Counting places'],
+        ['places', 'Places'],
         ['rebuild', 'Rebuild a hand'],
         ['assume', 'Assume'],
         ['chart', 'What to play'],
-        ['partner', 'Your partner'],
+        ['partner', 'Partner'],
         ['risk', 'Risk'],
-        ['game', 'A whole game'],
-        ['evening', 'The evening'],
+        ['game', 'A game'],
+        ['evening', 'Evening'],
         ['mat', 'Beer mat'],
         ['exam', 'Final exam'],
         ['plan', 'Six weeks'],
@@ -383,9 +383,9 @@ export default function Ouvert() {
           the second there is a rule of thumb: nobody puts trumps into the skat, and hardly anybody an ace.
         </p>
         <p>
-          So the moment your partner cannot follow trumps, every trump you miss is with the declarer. And if
-          your partner has no clubs, that is where ♣A is. Four cards left over there, three trumps and an ace
-          missing: you are done.
+          {rich(
+            'So the moment your partner cannot follow trumps, every trump you miss is with the declarer. And if your partner has no clubs, ♣A is there too. Four cards left over there, three trumps and an ace missing: you are done.',
+          )}
         </p>
         <p>
           When you play alone it is easier still. You know the skat, so whatever is not on your left is on
@@ -497,8 +497,9 @@ export default function Ouvert() {
         </ul>
         <h3>Pauses talk too</h3>
         <p>
-          Whoever plays ♠7 without a thought usually had one spade. Whoever stops to think had a choice. You
-          may use that. You may not act it: a pause for show is as bad as a word.
+          {rich(
+            'Whoever plays ♠7 without a thought usually had one spade. Whoever stops to think had a choice. You may use that. You may not act it: a pause for show is as bad as a word.',
+          )}
         </p>
         <Say id="langsam-lang">
           For your own cards the advice is the opposite. Decide while the others play, and keep the same

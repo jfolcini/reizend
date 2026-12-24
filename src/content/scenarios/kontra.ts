@@ -172,7 +172,7 @@ export const KONTRA_SCENARIOS: Scenario[] = [
       {
         pick: 'D9',
         verdict: 'bad',
-        why: 'Now your partner has to do it, with a big trump or not at all. And ♦10 stays in your hand until the declarer trumps it. In this deal that turns 53 points for the declarer into 72.',
+        why: 'Now your partner has to do it, with a big trump or not at all. And ♦10 stays in your hand until the declarer trumps it. In this deal that turns 55 points for the declarer into 72.',
       },
     ],
     otherwise: 'A small diamond wins nothing and saves nothing. The ten will not find a better trick.',
@@ -183,7 +183,7 @@ export const KONTRA_SCENARIOS: Scenario[] = [
     ],
     say: 'zweiter-mann',
     takeaway: 'The declarer leads a card you can beat: beat it, and let your partner pay in.',
-    after: 'D10 HA; D8 H8 C7; HJ SJ CA; H9 S9 C8; DJ D9 CK',
+    after: 'D10 HA; H9 H8 C8; C7 SJ CA; D9 S9 HJ; DJ D8 CK',
   },
   {
     id: 'your-first-trick',
@@ -270,7 +270,7 @@ export const KONTRA_SCENARIOS: Scenario[] = [
       {
         pick: 'DJ',
         verdict: 'bad',
-        why: 'You can win a trick with this jack at any time, and that is why you need not do it now. It takes an empty trick, your partner’s ♠10 stays behind, and the declarer ends with 79 points instead of 53.',
+        why: 'You can win a trick with this jack at any time, and that is why you need not do it now. Your partner would have won this one without help. You pay a top trump for it, and the declarer ends with 79 points instead of 53.',
       },
     ],
     otherwise:
@@ -348,7 +348,7 @@ export const KONTRA_SCENARIOS: Scenario[] = [
       {
         pick: 'C9',
         verdict: 'best',
-        why: 'Clubs are the only suit nobody has touched, with ♣A and ♣10 still to come. The declarer has to answer it. Here there is no club, so one of the last three trumps goes.',
+        why: 'Clubs are the only suit nobody has touched. If the declarer has one, it is probably a loser. If not, a trump or a heart has to go, and ♣J and ♥J are still waiting. In this deal that ends with 59.',
       },
       {
         pick: 'CJ',
@@ -358,20 +358,20 @@ export const KONTRA_SCENARIOS: Scenario[] = [
       {
         pick: 'DQ',
         verdict: 'bad',
-        why: 'The declarer trumped the last diamond and has none. On your queen a small heart goes away for nothing. In this deal that makes 63 points for the declarer instead of 56.',
+        why: 'The declarer trumped the last diamond and will trump this one, and your partner has to add ♦K to it. That brings the trump ace home with seven points on top. The declarer gets to 63.',
       },
     ],
     otherwise:
       'That gives the declarer the lead without asking for anything. Clubs have not been played yet.',
     think: [
-      'Diamonds: ♦A and ♦10 are gone, and the declarer has no more of them. If I lead ♦Q, a loser disappears on it.',
+      'Diamonds: ♦A and ♦10 are gone, and the declarer has no more of them. If I lead ♦Q, it gets trumped, with ♦K from my partner on top.',
       'Hearts are dead as well, and I have none.',
-      'Clubs: nobody has played one. If the declarer has a club, it is probably a loser. If not, a trump has to go.',
+      'Clubs: nobody has played one. If the declarer has a club, it is probably a loser. If not, something useful has to go.',
       'My jacks do not run away. So ♣9.',
     ],
     say: 'ass-und-zehn',
     takeaway: 'Leave a suit once ace and ten are gone, above all when the declarer is out of it.',
-    after: 'C9 SA C7; HQ DK S8; CJ S9 CA; HJ SK CK; DQ H7 C8',
+    after: 'C9 H7 C8; CJ S9 CK; HJ SK DK; DQ SA C7; HQ CA S8',
   },
   {
     id: 'your-partner-leads-a-queen',

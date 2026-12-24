@@ -185,6 +185,11 @@
   background: #f7f2ea;
   color: #17130f;
 }
+@media (min-width: 860px) {
+  .xray-say {
+    min-height: 4.4em;
+  }
+}
 @media (hover: hover) {
   .xray .btn:not(:disabled):hover {
     background: #f7f2ea;
@@ -465,7 +470,7 @@
   display: grid;
   gap: 12px;
 }
-.pb-group ul {
+.col .pb-group ul {
   display: grid;
   gap: 14px;
   margin: 0;
@@ -496,15 +501,14 @@
   align-items: center;
   justify-content: space-between;
   gap: 4px 14px;
-  min-height: 38px;
   font-size: 15px;
   color: var(--muted);
 }
-.pb-trump > span {
+.pb-on {
   --tw: 28px;
 }
 .pb-row .hand {
-  margin-top: 8px;
+  margin-top: 6px;
 }
 .pb-play {
   margin-top: 6px;
@@ -535,10 +539,11 @@
   display: flex;
   align-items: center;
   gap: 2px;
-  margin: 6px 0 0 -10px;
+  margin-top: 8px;
 }
 .pb-say .iconbtn {
   flex: none;
+  margin-left: -10px;
   color: var(--accent);
 }
 .pb-say q {
@@ -552,7 +557,7 @@
   color: var(--muted);
 }
 @media (min-width: 760px) {
-  .pb-group ul {
+  .col .pb-group ul {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

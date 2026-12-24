@@ -32,7 +32,7 @@ export const OUVERT_SCENARIOS: Scenario[] = [
       {
         pick: 'D7',
         verdict: 'bad',
-        why: 'Now the declarer may win the trick and run a long suit that you do not have. Your ♠A and ♠10 would be thrown on it, one after the other. In this deal the declarer gets to 67.',
+        why: 'Now the declarer may win the trick and play clubs, which you do not have. ♠A and ♠10 would have to go on them, one after the other. In this deal the declarer gets to 67.',
       },
       {
         pick: 'D10',
@@ -424,7 +424,7 @@ export const OUVERT_SCENARIOS: Scenario[] = [
     after: 'H9; S9 DQ HK; DJ H10 C9; S10 D9 CA',
   },
   {
-    id: 'four-winners-and-a-loser',
+    id: 'five-cards-on-a-safe-trick',
     level: 'ouvert',
     title: 'Five cards on a safe trick',
     kind: 'play',

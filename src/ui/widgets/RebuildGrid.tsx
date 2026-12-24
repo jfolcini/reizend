@@ -271,7 +271,7 @@ export const PUZZLES: readonly RebuildPuzzle[] = [
     answers: {
       S7: {
         best: true,
-        text: 'It looks like help and gives nothing away. The declarer wins an empty trick and now has to play hearts from the wrong side. Sooner or later ♥7 comes, you take it, and your partner puts ♦A on it: 49 and 11 are 60. Enough.',
+        text: 'It looks like help and gives nothing away. The declarer wins an empty trick and has to lead again. Sooner or later ♥7 comes, you take it, and your partner puts ♦A on it: 49 and 11 are 60. Enough.',
       },
       C8: {
         text: 'The declarer has no clubs and throws ♥7 on it, the only loser in the hand. Your partner’s ♣10 wins the trick: 59 points. One short.',
@@ -357,7 +357,11 @@ function Rebuild({ p }: { p: RebuildPuzzle }) {
     <div class="rb-in">
       <div class="table rb-table">
         <p>
-          <b>{p.title}{p.title.endsWith('?') ? '' : '.'}</b> {rich(p.intro)}
+          <b>
+            {p.title}
+            {p.title.endsWith('?') ? '' : '.'}
+          </b>{' '}
+          {rich(p.intro)}
         </p>
         <TrickSheet
           tricks={puzzleTricks(p)}

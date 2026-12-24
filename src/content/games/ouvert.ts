@@ -148,13 +148,13 @@ export const SIX_TRICKS: Walkthrough = {
     },
     {
       do: 'H9 HA CK',
-      text: 'The rest is for the record. The declarer trumps ♥A and has 36 points. That is more than 30, so at least it is not Schneider.',
+      text: 'The rest is for the record. The declarer trumps ♥A: 22 points in tricks, and whatever lies in the skat on top.',
     },
     {
       do: 'SA S8 H7; SK SQ HK',
-      text: 'Two more tricks for ♠A and ♠K: 62 to 58. The game was without two, three times twelve, 36. It costs the declarer 72.',
+      text: '♠A and ♠K make it 44 in tricks. In the skat are ♥10 and ♦K, fourteen more: 62 to 58. The game was without two, three times twelve, 36. It costs the declarer 72.',
       think:
-        'Now the ten cards, from memory: ♥J ♦J ♣A ♣K ♣9 ♣7, ♠A ♠K ♠9, ♦Q. And in the skat ♥10 and ♦K, the two my partner never showed.',
+        'Now the ten cards, from memory: ♥J ♦J ♣A ♣K ♣9 ♣7, ♠A ♠K ♠9, ♦Q. And the skat I could have named before it was turned over: the two cards my partner never showed.',
       say: 'gutes-pferd',
     },
   ],
