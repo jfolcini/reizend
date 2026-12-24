@@ -142,7 +142,7 @@ the lab): five losers are the most a plan can carry.
 - **Bring the fulls home**: playing last, trump with the ace or ten; nobody can overtrump.
 - **Finesse** (Schneiden): holding A-K with the ten out, take a trick with the king when the ten has not appeared; the ace catches it later. Playing last there is no risk; in the
   middle you gamble that the ten is not behind you.
-- **Low from ace-king-small** (Unterdurch): give the first round away to catch the ten later; needs trump strength.
+- **Low from ace-king-small** (*unter dem Ass weg*): give the first round away to catch the ten later; needs trump strength.
 - **Stay out of the middle.** The worst seat is between the defenders: you must commit before the last one plays. Give up a trick to the player who makes you last next time.
 - **Keep ♣J, the helmsman**, for the end unless you hold several top jacks: it is the one card that always gets you back on lead.
 - **Then count to 61 and stop being clever**: "Mache nie aus einem gewonnenen Spiel ein verlorenes."
@@ -156,13 +156,13 @@ You defend about two deals out of three, so this is where most of your skill sho
   decide in the middle; your partner, playing last, can overtake, overtrump or smear. *Partner next, declarer last* ("langer Weg"): lead your **short** suit.
   Partner is likely to have length and high cards there, and you become void quickly. A long suit would let the declarer trump at leisure with a full.
 - **What not to lead**: a small card from a suit whose ace you hold (the declarer wins the round cheaply and trumps your ace later; the costliest
-  habit in our deals, see `docs/coach.md`); a small card from ten-small into the declarer (it bares your ten); a queen when the declarer sits in
+  habit in our deals, see `docs/coach.md`; the exception is a suit of five or more, in which he often has nothing and trumps the ace at once); a small card from ten-small into the declarer (it bares your ten); a queen when the declarer sits in
   the middle; a nine for no reason; trump without a reason.
 - **Trump leads by defenders** do the declarer's work. Exceptions: the declarer is short of trumps and living off ruffs and side aces, or you
   hold so many trumps that he will run out.
 - **Return your partner's suit** if you have no better idea. Every new suit you open is a gift to somebody; ask who. If the declarer trumped or discarded
   on it, think again: switching is often better.
-- **Leave a suit once ace and ten are gone.** What is left has no points, so the declarer throws a loser on it for nothing.
+- **Leave a suit once ace and ten are gone.** What is left is seven points at most, so the declarer throws a loser on it for next to nothing.
 - **If the declarer throws suit B on suit A, he is strong in suit C.** Do not open C for him.
 - **Second hand high** when the declarer leads something beatable: take it so that your partner can smear, or make the last player pay.
 - **Smear** (schmieren, buttern, wimmeln): put fulls on a trick your partner is sure to win. Sure means: the declarer has already played, or cannot beat it.
@@ -191,8 +191,9 @@ You defend about two deals out of three, so this is where most of your skill sho
 - Order A K Q J 10 9 8 7. A suit is watertight if you can always play under: lowest card a 7, second lowest at most a 9, third at most a jack, fourth at most a king; a
   fifth card may be anything. "Sieben, Neun und Bauer steh'n wie eine Mauer."
 - A lone 8 dies only if the 7 is led and the other defender has no card of the suit left. From forehand, lead it to the first trick and it is gone.
-- Fixed value: Null cannot cover a bid above 23 (hand 35, open 46, open hand 59).
-- **Defending**: find the hole. Lead a singleton at once; otherwise the smallest card of your shortest suit, unless you hold its seven. Your partner wants to run out of the suit you attack, so
+- Fixed values: a plain Null covers a bid of 23 and no more, a Null hand 35, an open one 46, an open hand 59.
+- **Defending**: find the hole. Lead a singleton at once, otherwise the smallest card of your shortest suit. In both cases not the seven: it gets under everything and
+  waits until partner is out of the suit. Your partner wants to run out of the suit you attack, so
   throw cards of the declarer's weak suit first, highest first. Return what partner started.
 - Null open: pants down ("Hosen runter"). The defenders see everything and may still not talk.
 

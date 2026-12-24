@@ -228,7 +228,7 @@ favors / cards it warns against / any legal card, and in brackets the number of 
 | `null-dump-high` | Against Null, once the declarer is safe in a trick, get rid of your high cards. | grand |  | 0.3 / 5.1 / 1.8 (123) |
 | `null-open-hole` | Against an open Null, lead under the lowest card the declarer shows in a suit. | grand | `hosen-runter` | 1.0 / - / 14.4 (5) |
 | `null-partner-is-out` | Against Null, lead the suit your partner is out of: they cannot rescue the declarer there. | grand |  | 0.3 / - / 10.3 (21) |
-| `null-singleton` | Against Null, lead a singleton at once. | grand |  | 4.6 / - / 5.8 (123) |
+| `null-singleton` | Against Null, lead a singleton at once, unless it is the seven. | grand |  | 4.6 / - / 5.8 (123) |
 | `null-attack-low` | Against Null, lead the smallest card of your shortest suit, unless you hold its seven. | grand |  | 4.1 / 6.0 / 5.5 (198) |
 | `null-return` | Against Null, return the suit your partner attacked. | grand |  | 5.8 / - / 6.2 (72) |
 | `null-discard` | Against Null, throw high cards of the suit you are attacking, so that you run out of it. | grand |  | 1.4 / - / 1.8 (107) |

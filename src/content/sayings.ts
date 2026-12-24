@@ -169,7 +169,7 @@ export const SAYINGS: readonly Saying[] = [
     id: 'goldene-ohren',
     de: 'Oha, zwei goldene Ohren.',
     en: 'Oh my, two golden ears.',
-    means: 'What a spectator says after peeking at the skat, because it gives nothing away.',
+    means: 'Said on looking into the skat, because it sounds like something and gives nothing away.',
     cues: ['take-skat'],
     advice: false,
   },
@@ -292,8 +292,9 @@ export const SAYINGS: readonly Saying[] = [
   {
     id: 'einen-mitnehmen',
     de: 'Wenn man einen kann, soll man einen mitnehmen.',
-    en: 'If you can take one, take one with you.',
-    means: 'Take the trick while you can. Good advice for fat tricks, bad advice for empty ones.',
+    en: 'If you can [get] one, you should take one along.',
+    means:
+      'Take the trick while you can. The verb is missing in the first half, and nobody misses it. Good advice for fat tricks, bad advice for empty ones.',
     cues: ['big-trick'],
     advice: true,
   },

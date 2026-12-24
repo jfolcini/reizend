@@ -58,7 +58,7 @@ export const TERMS: readonly Term[] = [
   {
     de: 'die Mittelhand',
     en: 'middlehand',
-    note: 'Sits next to forehand and has to name the first number.',
+    note: 'Sits next to forehand and speaks first: a number, or *weg*.',
     group: 'people',
   },
   {
@@ -185,7 +185,7 @@ export const TERMS: readonly Term[] = [
   {
     de: 'mit, ohne',
     en: 'with, without',
-    note: '*Mit zwei* means you hold ♣J and ♠J, *ohne zwei* that both are missing.',
+    note: '*Mit zwei*: you hold ♣J and ♠J, but not ♥J. *Ohne zwei*: those two are missing, and ♥J is yours.',
     group: 'auction',
   },
   {
@@ -196,8 +196,8 @@ export const TERMS: readonly Term[] = [
   },
   {
     de: 'ansagen',
-    en: 'to announce Schneider or Schwarz',
-    note: 'Only in a hand game, before the first card.',
+    en: 'to announce: the game, or Schneider and Schwarz',
+    note: 'Schneider and Schwarz only in a hand game, before the first card.',
     group: 'auction',
   },
   {
@@ -209,7 +209,7 @@ export const TERMS: readonly Term[] = [
   {
     de: 'überreizt',
     en: 'overbid',
-    note: 'The game is worth less than the number you said. Lost, whatever the points say.',
+    note: 'In the end the game is worth less than the number you said. Then 61 points do not help. Only Schneider, 90 points, can still lift it by one step.',
     group: 'auction',
   },
 

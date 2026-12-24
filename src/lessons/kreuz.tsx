@@ -479,8 +479,8 @@ export default function Kreuz() {
           <p>Which card first?</p>
         </SpotPick>
         <p>
-          {rich('This is called *unterdurch*, going under. ')}It needs trumps in reserve, because you hand
-          over the lead.
+          {rich('Germans call it playing *unter dem Ass weg*, out from under the ace. ')}It needs trumps in
+          reserve, because you hand over the lead.
         </p>
       </Section>
 

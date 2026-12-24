@@ -213,7 +213,7 @@ export const PUZZLES: readonly RebuildPuzzle[] = [
     ],
     skat: 'D10 DQ',
     tricks: [
-      [1, 'D8 SQ D7'],
+      [1, 'DK SQ D7'],
       [2, 'DJ SJ SK'],
       [0, 'CA C7 C9'],
       [0, 'CK CQ S10'],
@@ -236,8 +236,8 @@ export const PUZZLES: readonly RebuildPuzzle[] = [
         q: 'How many diamonds does the declarer have?',
         answer: 0,
         hint: 'Look at trick 1. What was led, and what did Right play?',
-        why: 'None. ♦8 was led, and ♠Q came down.',
-        mark: 'D8 SQ',
+        why: 'None. ♦K was led, and ♠Q came down.',
+        mark: 'DK SQ',
       },
       {
         row: 3,

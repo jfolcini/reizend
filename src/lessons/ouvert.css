@@ -230,6 +230,7 @@
   font-style: normal;
   font-size: 14px;
   color: var(--muted);
+  white-space: nowrap;
 }
 .hints i::before {
   content: "· ";

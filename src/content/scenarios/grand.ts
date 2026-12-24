@@ -21,7 +21,7 @@ export const GRAND_SCENARIOS: Scenario[] = [
       {
         pick: 'HA',
         verdict: 'best',
-        why: 'Take it while everybody still has hearts. Later the declarer throws them away on a long suit, and then your ace gets trumped. ♥10 comes right behind it. In this deal ♥A brings 18 points at once.',
+        why: 'Take it while everybody still has hearts. As soon as your side leads a suit the declarer does not have, hearts are thrown away on it, and then your ace gets trumped. ♥10 comes right behind it. In this deal ♥A brings 18 points at once.',
       },
       {
         pick: 'H10',
@@ -45,7 +45,7 @@ export const GRAND_SCENARIOS: Scenario[] = [
       },
     ],
     otherwise:
-      'Without an ace you would look for your partner’s strong suit. You have two aces, so cash one of them first.',
+      'Without an ace you would lead your strongest suit and hope for your partner’s ace. You have two aces, so cash one of them first.',
     think: [
       'There are only four trumps in a Grand. The side suits decide, and whoever leads first cashes first.',
       'I have two aces. In spades only three cards are out, ♠10 ♠K ♠Q. In hearts it is four. The more there are, the likelier everybody has to follow.',
@@ -134,12 +134,21 @@ export const GRAND_SCENARIOS: Scenario[] = [
         why: 'This forces ♥10 out too, four points more expensive. You can afford it here.',
       },
       {
+        pick: 'S7',
+        verdict: 'fine',
+        why: 'It works, because the jack stays at home. But ♥9 does more: it drives out ♥10, and ♥K is a winner afterwards.',
+      },
+      {
+        pick: 'SQ',
+        verdict: 'fine',
+        why: 'It works, because the jack stays at home. It only gives them three points where a nine would have done.',
+      },
+      {
         pick: 'SJ',
         verdict: 'bad',
         why: 'The jack wins two points: its own. That makes 58. Now you have no trump left and no card that wins, and they take everything else.',
       },
     ],
-    otherwise: 'That works too. What counts is that ♠J stays in your hand until there are points to trump.',
     think: [
       'I have 56 and need five more.',
       'Nobody has a trump except me. So ♠J wins one trick for certain, and I can choose which one.',
@@ -228,7 +237,7 @@ export const GRAND_SCENARIOS: Scenario[] = [
       {
         pick: 'CA',
         verdict: 'fine',
-        why: 'The same plan in the other suit. But the left player has just thrown a club away and may have no more of them. Hearts are a little safer.',
+        why: 'The same plan in the other suit, and here it works too. But in clubs only the ace is sure, because ♣10 is still out and beats your king. In hearts you hold ace and ten. Bring those home first.',
       },
       {
         pick: 'DJ',
@@ -251,7 +260,7 @@ export const GRAND_SCENARIOS: Scenario[] = [
     ],
     say: 'doerfer',
     takeaway: 'Do not chase a jack that is higher than yours. Cash your fulls and let it trump once.',
-    after: 'HA D9 H8; CA C10 C7; CK D8 CQ; C9 S7 DQ; H10 S8 H9; DJ S9 HJ; SA H7 SK; HK HQ DA; D10 D7 SQ',
+    after: 'HA D9 H8; CA C10 C7; CK D8 CQ; C9 S7 DQ; H10 S8 H9; D7 DA D10; S9 SA DJ; H7 SQ HK; HJ HQ SK',
   },
   {
     id: 'twelve-cards-two-jacks',
@@ -273,7 +282,7 @@ export const GRAND_SCENARIOS: Scenario[] = [
       {
         pick: 'C10 DK G',
         verdict: 'best',
-        why: 'Five hearts from the top, a second ace and the first lead: that is a Grand. ♣7 and ♦8 lose a trick each, but with ♣10 and ♦K they would do that too. In the skat those two bring 14 points.',
+        why: 'Five hearts from the top, a second ace and the first lead: that is a Grand. ♣7 and ♦8 lose a trick each, but ♣10 and ♦K in their place would lose one each as well. In the skat those two bring 14 points.',
       },
       {
         pick: 'C10 C7 G',
@@ -292,7 +301,7 @@ export const GRAND_SCENARIOS: Scenario[] = [
       },
     ],
     otherwise:
-      'You will lose one club and one diamond trick in any case. Keep the small cards for that, and choose the game that pays.',
+      'You lose two tricks in clubs and diamonds in any case. Lose them with small cards, and choose the game that pays.',
     think: [
       'The Grand count: two jacks, ♣J once more, two aces, and I lead. That is six, and five are enough to think about it.',
       'Do I have something to play after the jacks? Five hearts with ace, ten and king. Only ♥Q and ♥9 are out.',
@@ -393,7 +402,7 @@ export const GRAND_SCENARIOS: Scenario[] = [
     ],
     takeaway:
       'Against a Grand keep the ten that guards the declarer’s suit. Smear from the suit in which you have two fulls.',
-    after: 'HA; C8 CA S7; SA S8 H7; SQ S10 C10; HK C7 DJ; SK H9 C9; SJ H10 CQ',
+    after: 'HA; C8 CA H9; SA S7 H7; DJ HK C7; SQ S8 C9; SJ H10 CQ; SK S10 C10',
   },
   {
     id: 'three-spades-and-a-king',

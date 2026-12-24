@@ -14,10 +14,10 @@ import {
 
 export const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 
-/** "Kreuz", "Kreuz Hand", "Grand Hand, Schneider angesagt", "Null ouvert" – what is said at the table. */
+/** "Kreuz", "Kreuz Hand", "Grand Hand, Schneider angesagt", "Null ouvert Hand": what is said at the table. */
 export function gameDe(c: Contract): string {
   const name = GAME_NAME_DE[c.game]!;
-  if (c.game === NULL) return `${name}${c.hand ? ' Hand' : ''}${c.ouvert ? ' ouvert' : ''}`;
+  if (c.game === NULL) return `${name}${c.ouvert ? ' ouvert' : ''}${c.hand ? ' Hand' : ''}`;
   if (c.ouvert) return `${name} ouvert`;
   const said = c.schwarzAnnounced ? ', Schwarz angesagt' : c.schneiderAnnounced ? ', Schneider angesagt' : '';
   return `${name}${c.hand ? ' Hand' : ''}${said}`;

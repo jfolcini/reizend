@@ -64,7 +64,7 @@ export const SIX_TRICKS: Walkthrough = {
       do: 'D7 DJ S7',
       text: 'Your partner brings diamonds back, and the declarer trumps with ♦J. You could go over it with ♠J. For two points? You throw ♠7 and keep the jack for something fat.',
       think:
-        'No diamonds: the first box is ticked. So ♦K is with my partner or in the skat. Five trumps are out.',
+        'No diamonds: the first box is ticked. So ♦A is with my partner, who saw ♦Q fall and was right to keep it. It would have been trumped. Five trumps are out.',
     },
     {
       do: 'C7 CQ CJ',
@@ -131,7 +131,7 @@ export const SIX_TRICKS: Walkthrough = {
           {
             text: '♠10',
             right: true,
-            why: 'Three fulls are missing: ♥A, ♥10 and ♦A. The skat can hide two of them, not three. So your partner has one and will put it on your trick. Ten and at least ten more: 41 becomes 61 or 62.',
+            why: 'Three fulls are missing: ♥A, ♥10 and ♦A. Even a declarer who puts aces away can hide only two of them. So your partner has one and will put it on your trick. Ten and at least ten more: 41 becomes 61 or 62.',
           },
           {
             text: '♠Q, and the ten stays guarded',

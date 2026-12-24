@@ -7,7 +7,6 @@ import {
   type Card,
   cardText,
   DECK,
-  GAME_NAME_DE,
   type Game,
   type GameState,
   GRAND,
@@ -24,6 +23,7 @@ import {
   type Trick,
   viewOf,
 } from '../engine/index.ts';
+import { gameDe } from './play/words.ts';
 import type { Verdict } from './train-select.ts';
 
 export type Answer =
@@ -207,9 +207,7 @@ export function framesAfter(s: Scenario, from: GameState): Frame[] {
     else if (a.type === 'declare') {
       const away =
         a.discard && seat === 0 ? `put ${a.discard.map((c) => cardText(c)).join(' ')} away and ` : '';
-      const c = a.contract;
-      const name = `${GAME_NAME_DE[c.game]}${c.hand ? ' Hand' : ''}${c.ouvert ? ' ouvert' : ''}`;
-      talk.push(`${who} ${away}${v('announce', 'announces')} *${name}*.`);
+      talk.push(`${who} ${away}${v('announce', 'announces')} *${gameDe(a.contract)}*.`);
     }
   };
   const flush = (): void => {

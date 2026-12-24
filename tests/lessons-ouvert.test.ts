@@ -47,7 +47,7 @@ import {
   viewOf,
   winningIndex,
 } from '../src/engine/index.ts';
-import { EXAM, JACK_QUESTIONS, ONE_TRICK, page, WEEKS } from '../src/lessons/ouvert.tsx';
+import { EXAM, HINTS, JACK_QUESTIONS, ONE_TRICK, page, WEEKS } from '../src/lessons/ouvert.tsx';
 import { ASSUME, ASSUME_LINES } from '../src/ui/widgets/AssumeTable.tsx';
 import { PASS_SHARE, TELLS } from '../src/ui/widgets/BidTells.tsx';
 import { BOOK, MOMENTS } from '../src/ui/widgets/Playbook.tsx';
@@ -436,9 +436,16 @@ describe('the decision chart', () => {
       finesse: { dealer: 0, declarer: 0, play: 'S9 S7', skat: 'D10 D7' },
       long: { dealer: 2, declarer: 1 },
       short: { dealer: 2, declarer: 2 },
+      'under-ace': { dealer: 2, declarer: 1 },
       grand: { dealer: 2, declarer: 1 },
       null: { dealer: 2, declarer: 1 },
       back: { dealer: 1, declarer: 1, play: 'C8 CA C9', ten: 'H9 H8 CA CQ C7 SK S9 S8 DQ D9' },
+      'partner-void': {
+        dealer: 1,
+        declarer: 1,
+        play: 'C9 CA C7 CK C10 H7 D9 DA D7',
+        ten: 'H8 CA CK CQ C8 SK S9 DA DQ D8',
+      },
       'third-suit': {
         dealer: 1,
         declarer: 1,
@@ -452,6 +459,7 @@ describe('the decision chart', () => {
         ten: 'H9 H8 CA C10 C7 SK SQ S8 DA D7',
       },
       'second-high': { dealer: 1, declarer: 2, play: 'S9' },
+      'partner-takes': { dealer: 1, declarer: 2, play: 'S8' },
       'not-yet': { dealer: 1, declarer: 1, play: 'CQ' },
       lift: { dealer: 1, declarer: 1, play: 'SK' },
       smear: { dealer: 0, declarer: 1, play: 'DJ SJ' },
@@ -470,6 +478,31 @@ describe('the decision chart', () => {
     const pick = Math.max(...H(e.pick!).map((c) => v.get(cardCode(c))!));
     // 90 layouts have a standard error of about 5 in 100.
     expect([id, pick >= top - 0.1]).toEqual([id, true]);
+  });
+
+  it('finds the expected card best in the late positions, over every split of the hidden cards', () => {
+    const splits = (cards: Card[], n: number): Card[][] =>
+      n === 0
+        ? [[]]
+        : cards.length < n
+          ? []
+          : [...splits(cards.slice(1), n - 1).map((x) => [cards[0]!, ...x]), ...splits(cards.slice(1), n)];
+    for (const [id, have, theirs] of [
+      ['king-ten', 40, 'SA SQ S9 CA CK C9 DA DK D9 D8'],
+      ['develop', 30, 'SA SK SQ S9 CA CK C9 DA D9 D8'],
+    ] as const) {
+      const e = BOOK.find((x) => x.id === id)!;
+      expect(e.when).toContain(String(have));
+      const mine = H(e.hand);
+      const won = new Map<string, number>();
+      for (const left of splits(H(theirs), 5)) {
+        const right = H(theirs).filter((c) => !left.includes(c));
+        for (const [c, v] of defendersGet(e.game, 0, [mine, left, right], 0, [], have))
+          if (120 - v >= 61) won.set(c, (won.get(c) ?? 0) + 1);
+      }
+      const others = mine.map(cardCode).filter((c) => c !== e.pick);
+      for (const c of others) expect([id, c, won.get(e.pick!)! > (won.get(c) ?? 0)]).toEqual([id, c, true]);
+    }
   });
 
   it('is right about the finer points', () => {
@@ -539,6 +572,13 @@ describe('risk', () => {
     expect(72 / (72 + 12)).toBeCloseTo(6 / 7, 10);
     // win v, lose 2 × 2v
     expect(4 / (1 + 4)).toBe(0.8);
+  });
+});
+
+describe('shared wording', () => {
+  it('never calls a value with or without one "one step"', () => {
+    const texts = JSON.stringify([BOOK, PUZZLES, SIX_TRICKS, EXAM, ONE_TRICK, JACK_QUESTIONS, TELLS, HINTS]);
+    expect(texts).not.toMatch(/one step|two steps|120 points/);
   });
 });
 

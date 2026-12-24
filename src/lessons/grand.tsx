@@ -212,8 +212,8 @@ export default function Grand() {
             deals, and if it catches only one, the second round takes the other.
           </li>
           <li>
-            <b>A jack that beats your last one is out.</b> Leave it alone. It takes one trick whatever you do,
-            and you can choose which one.
+            <b>A jack that beats your last one is out.</b> Leave it alone. It takes one trick whatever you do.
+            What matters is how many fulls you have home by then.
           </li>
           <li>
             <b>You have a single jack.</b> Play your suits and keep it.
@@ -298,7 +298,7 @@ export default function Grand() {
               text: 'You would be pulling jacks for the declarer. ♦J can still catch a fat trick if it is left alone.',
             },
             HQ: {
-              text: 'Your partner could use a trick, but you do not know who wins this one. ♥A is certain.',
+              text: 'Your partner could use a trick, but you do not know who wins this one. ♥A is much safer.',
             },
           }}
           otherwise="That gives the lead away before you have cashed anything. You hold ♥A and ♥10: 21 points that may never come again."
@@ -332,10 +332,12 @@ export default function Grand() {
               text: 'Close. But ♣7 is the card you give away when clubs are led and you do not want to spend ♣Q. ♠8 has no job at all.',
             },
             H8: {
-              text: 'Now ♥10 stands alone and falls to ♥A. Over 250 layouts of the hidden cards you beat the Grand 18 times out of 100 this way, and 31 times with ♠8.',
+              text: 'Now ♥10 stands alone and falls to ♥A. Over many layouts of the hidden cards you beat the Grand only about six times this way for every ten times with ♠8.',
             },
             CQ: { text: 'Three points for the declarer, when a card without points was at hand.' },
-            SJ: { text: '♠J is still a trump, and only ♣J, which is gone, beats it. It will take a trick.' },
+            SJ: {
+              text: 'It would win this trick, but there are only six points in it. ♣J is gone, so nothing beats ♠J any more, and it takes a trick whenever you like. Wait for a fatter one.',
+            },
             CA: { text: 'Eleven points for the declarer.' },
             H10: { text: 'Ten points for the declarer. Tens go on your partner’s tricks.' },
           }}
@@ -384,7 +386,8 @@ export default function Grand() {
           </tbody>
         </table>
         <p>
-          The values are fixed. Nothing multiplies them, so a Null covers a bid of 23 and never one of 24.
+          The values are fixed, and nothing multiplies them. A plain Null covers a bid of 23 and no more, a
+          Null from the hand 35, an open one 46, an open one from the hand 59.
         </p>
         <p>
           That makes Null a way out. You have bid 20 on something small, the skat brings two more sevens
@@ -440,8 +443,9 @@ export default function Grand() {
         </p>
         <ul>
           <li>
-            <b>Lead a singleton</b> at once. Then you have none left when your partner attacks the suit. No
-            singleton: the smallest card of your shortest suit, unless you hold its seven.
+            <b>Lead a singleton</b> at once: you have none left when your partner attacks the suit. No
+            singleton: the smallest card of your shortest suit. The exception in both cases is the seven. It
+            gets under everything, so it waits until your partner has run out of the suit.
           </li>
           <li>
             <b>Win with high cards</b> and keep the low ones. They are the weapon.
@@ -510,8 +514,8 @@ export default function Grand() {
           </p>
           <p>
             <T>
-              I hold neither of them, so they are with my partner, or in the skat. The declarer has ♣9 and
-              lower, or nothing more. Clubs are not the hole. Next suit.
+              ♣A and ♣K are mine. ♣J and ♣10 are not, so those two are with my partner, or in the skat.
+              Whatever clubs the declarer has left are lower than ♣9. Clubs are not the hole. Next suit.
             </T>
           </p>
         </Think>
@@ -589,7 +593,7 @@ export default function Grand() {
           'Counter-suit: ♦ asks for ♥, ♥ for ♦, ♠ for ♣, ♣ for ♠',
           'Null, **23**: A K Q J 10 9 8 7. Seven, nine, jack is a wall',
           'Into the skat: high cards of short suits. A lone 9 is worse than a long ace',
-          'Against a Null: singleton first, win high, keep the low card',
+          'Against a Null: singleton first, but not a seven. Win high, keep the low card',
         ]}
       />
 

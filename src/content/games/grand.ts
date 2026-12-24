@@ -71,7 +71,7 @@ export const LAST_JACK: Walkthrough = {
           {
             text: '♠A, then spades from the top',
             right: true,
-            why: 'Right. ♠J takes one trick whatever you do. ♦J stays at home, because it is your only way back in.',
+            why: 'Right. ♠J takes one trick whatever you do. ♦J stays at home, because apart from ♥A it is your only way back in.',
           },
           {
             text: '♥7, to get rid of a loser',
@@ -173,7 +173,7 @@ export const SEVEN_OF_SPADES: Walkthrough = {
   level: 'grand',
   title: 'One round too early',
   intro:
-    'You defend a Null with your partner on your left. Points do not count. Seven tricks are enough to know every card in the declarer’s hand, and one of yours is worth waiting for.',
+    'You defend a Null with your partner on your left. Points do not count. Six tricks are enough to know every card in the declarer’s hand, and one of yours is worth waiting for.',
   dealer: 2,
   hands: [
     'CJ CK C8 S7 HJ HA H10 DQ D10 D9',
@@ -207,7 +207,7 @@ export const SEVEN_OF_SPADES: Walkthrough = {
           {
             text: '♦9',
             right: true,
-            why: 'Right. The other suits are equally long, so take a low card that asks a question. To stay under ♦9 the declarer needs ♦8 or ♦7.',
+            why: 'Right. The other suits are equally long, so take a low card that asks a question. To stay under ♦9 the declarer needs ♦8 or ♦7. ♣8 would do as well.',
           },
           {
             text: '♥A',

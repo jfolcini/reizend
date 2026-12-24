@@ -21,10 +21,10 @@ export const page = {
 };
 
 /** Where a hand shows through. The last word says how far to trust it. */
-const HINTS: readonly { title: string; lines: readonly [string, string, string][] }[] = [
+export const HINTS: readonly { title: string; lines: readonly [string, string, string][] }[] = [
   {
     title: 'The bidding',
-    lines: [['Right goes along to 20 and drops out at 22.', 'Hearts, one step.', 'likely']],
+    lines: [['Right goes along to 20 and drops out at 22.', 'Hearts, with one or without one.', 'likely']],
   },
   {
     title: 'The first lead',
@@ -42,7 +42,7 @@ const HINTS: readonly { title: string; lines: readonly [string, string, string][
   },
   {
     title: 'What is thrown away',
-    lines: [['On your diamond the declarer throws a club.', 'Strong in the third suit.', 'likely']],
+    lines: [['On your diamond the declarer throws a club.', 'Strong in the third suit.', 'players say']],
   },
   {
     title: 'Where the points fall',
@@ -168,7 +168,7 @@ export const EXAM: Question[] = [
       'Spades are worth only 22 now, and 33 is not covered',
     ],
     answer: 2,
-    why: 'With ♠J in your twelve cards you play without one: two times eleven. You need Schneider or another game. That is the trap in every “without”.',
+    why: 'With ♠J in your twelve cards you play without one: two times eleven. 61 points are no longer enough, you need Schneider or another game. That is the trap in every “without”.',
   },
   {
     q: 'You are in middlehand and speak first. What do you do with this hand?',
@@ -323,16 +323,18 @@ export default function Ouvert() {
               <h3>{h.title}</h3>
               {h.lines.map(([see, says, sure]) => (
                 <p key={see}>
-                  <span>{rich(see)}</span> <b>{rich(says)}</b> <i class={sure}>{sure}</i>
+                  <span>{rich(see)}</span> <b>{rich(says)}</b>{' '}
+                  <i class={sure === 'certain' ? sure : undefined}>{sure}</i>
                 </p>
               ))}
             </li>
           ))}
         </ol>
         <p>
-          Only one kind of hint is certain: whoever does not follow a suit has none of it. The others rest on
-          a simple idea. Nobody gives points away for fun, so a card that looks odd is usually the only one
-          that was left.
+          Only one kind of hint is certain: whoever does not follow a suit has none of it. Most of the others
+          rest on a simple idea. Nobody gives points away for fun, so a card that looks odd is usually the
+          only one that was left. The one about the third suit is table wisdom. You will hear it everywhere,
+          and it had no measurable effect in our simulation.
         </p>
         <Quiz questions={ONE_TRICK} title="Trick" />
       </Section>

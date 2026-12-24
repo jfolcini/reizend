@@ -20,7 +20,7 @@ export const NULL_HANDS: readonly NullHand[] = [
   {
     cards: 'CJ C10 C8 C7 SA S9 S8 S7 HK H9 H7 D8',
     best: ['SA', 'HK'],
-    why: '♥K is one step too high for a third card. ♠A is the fourth in its suit, so it needs four rounds to go wrong, and still that is a little more likely than the seven of diamonds finding your lone ♦8.',
+    why: '♥K is two steps too high for a third card. ♠A is the fourth in its suit, so it needs four rounds to go wrong, and still that is a little more likely than the seven of diamonds finding your lone ♦8.',
   },
   {
     cards: 'CQ C10 C7 S10 S8 S7 H9 H8 H7 DK D8 D7',

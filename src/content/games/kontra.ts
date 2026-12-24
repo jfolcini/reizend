@@ -175,7 +175,7 @@ export const LEAD_CHOICES: readonly LeadChoice[] = [
     last: {
       cards: 'C9 CA CQ',
       ours: 63,
-      text: 'The same idea works from here: ace, clubs again, and you trump. It is the only lead that beats him.',
+      text: 'The same idea works from here: ace, clubs again, and you trump. Of these four leads it is the only one that beats him.',
     },
   },
   {
@@ -253,7 +253,7 @@ export const SIXTY_GAME: Walkthrough = {
           },
           {
             text: '♣7, away from the ten',
-            why: 'From ten, queen and small you never lead the small one into the declarer. It takes the cover off your ten.',
+            why: 'From ten, queen and small you do not lead the small one into the declarer. With ♣A and ♣K out, your ten needs both cards beside it.',
           },
           { text: '♥8, a trump', why: 'Drawing trumps is his job. Do not do it for him.' },
         ],
@@ -289,7 +289,7 @@ export const SIXTY_GAME: Walkthrough = {
         ],
       },
       do: 'SQ DJ C9',
-      text: 'He trumps with ♦J. A small trump would not do, because your partner still plays after him. Your partner cannot use the trick and throws ♣9, from his shortest suit.',
+      text: 'He trumps with ♦J. A small trump would be risky, because your partner still plays after him. Your partner could beat the jack with ♥J, but five points are not worth it. He throws ♣9, from his shortest suit.',
       think: 'A jack for three points. One trump less in his hand.',
     },
     {

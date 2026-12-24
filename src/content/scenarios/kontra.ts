@@ -123,6 +123,16 @@ export const KONTRA_SCENARIOS: Scenario[] = [
         why: 'The same suit and nearly the same result. It costs four points when the declarer has ♥A and your partner has to follow.',
       },
       {
+        pick: 'HQ',
+        verdict: 'fine',
+        why: 'Also right, and one point cheaper than the king. But the small one asks the declarer the same question for nothing.',
+      },
+      {
+        pick: 'HQ',
+        verdict: 'fine',
+        why: 'The right suit, and here the same result. But it costs three points when ♥A or ♥10 takes it, and most players do not lead a queen into the declarer. A small card asks the same question for nothing.',
+      },
+      {
         pick: 'S7',
         verdict: 'bad',
         why: 'Now ♠10 is alone, and the declarer plays right after you. The next spade can catch it. In this deal the declarer comes to 76.',
@@ -213,6 +223,21 @@ export const KONTRA_SCENARIOS: Scenario[] = [
         why: 'Right to pay in, and the clubs have no future either. But that is four points, and you could have given ten.',
       },
       {
+        pick: 'SK',
+        verdict: 'fine',
+        why: 'The right suit, the wrong card. The ten beside it is worth six points more, and it is the one in danger.',
+      },
+      {
+        pick: 'CQ',
+        verdict: 'fine',
+        why: 'Three points are better than none. But this trick can carry your ten home, and the next one perhaps not.',
+      },
+      {
+        pick: 'SQ',
+        verdict: 'fine',
+        why: 'Three points, and ♠10 stays in your hand, where the declarer will probably trump it later.',
+      },
+      {
         pick: 'DA',
         verdict: 'bad',
         why: 'One point more than the ten, and one trick less. Nobody has played a diamond yet, so your ace will win a trick by itself. Without it the declarer gets to 66 in this deal, with it only to 52.',
@@ -263,9 +288,19 @@ export const KONTRA_SCENARIOS: Scenario[] = [
         why: 'The same idea. From ace and ten the ace goes first: one point more, and the ten is then the highest heart.',
       },
       {
+        pick: 'D10',
+        verdict: 'fine',
+        why: 'Just as good. The declarer trumped the first diamond, so this ten would hardly have won a trick later. ♥A is one point more, and ♥10 takes its place.',
+      },
+      {
         pick: 'DK',
         verdict: 'fine',
         why: 'You leave the trick to your partner, that is the main thing. But there was room for a full.',
+      },
+      {
+        pick: 'D10',
+        verdict: 'fine',
+        why: 'A full for your partner is right. In hearts it costs you less, because there you have ace and ten.',
       },
       {
         pick: 'DJ',
@@ -273,8 +308,6 @@ export const KONTRA_SCENARIOS: Scenario[] = [
         why: 'You can win a trick with this jack at any time, and that is why you need not do it now. Your partner would have won this one without help. You pay a top trump for it, and the declarer ends with 79 points instead of 53.',
       },
     ],
-    otherwise:
-      'A full for your partner is right. In hearts it costs you less, because there you have ace and ten.',
     think: [
       'What is in this trick? Nothing so far. Do I want to pay a jack for that?',
       '♣J is gone. ♠J ♥J ♦J are the three highest trumps now, three tricks whenever I want them.',

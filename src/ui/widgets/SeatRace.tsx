@@ -25,7 +25,7 @@ export const RACE_LINES: readonly PlayedLine[] = [
       'Nobody can follow any more. From here on they have to throw something away on every note.',
       'They still have duds to give.',
       'The eight wins a trick as if it were an ace.',
-      'So does the seven. The duds have run out, and both of them part with a king.',
+      'So does the seven. Right has no dud left, and Left wants to keep ♥9 beside ♥K. Both of them part with a king.',
       '♥A makes 62. The game is won after seven tricks.',
       'Now they get one.',
       '♥J, saved until now, brings in 23 more.',

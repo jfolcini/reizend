@@ -31,7 +31,7 @@ export const HOLDINGS: readonly [string, string, string][] = [
   [
     'A small one while you hold the ace',
     'no',
-    'The declarer wins the round cheaply, and the next time he trumps your ace.',
+    'The declarer wins the round cheaply, and the next time he trumps your ace. The exception is at the top of this page: five of the suit. There he often has none, and the ace would be trumped at once.',
   ],
   ['The small one from ten-small', 'no', 'Your ten is bare afterwards, and the next round catches it.'],
   ['The ten without its ace', 'no', 'Somebody has the ace, and it may well be the declarer.'],
@@ -129,7 +129,7 @@ export const QUESTIONS: Question[] = [
     cards: 'CK S9 DQ H8',
     options: ['♠9, back to my partner', '♣K, it is the highest club', '♦Q, something new', '♥8'],
     answer: 0,
-    why: 'When you know nothing better, bring your partner’s suit back. Clubs are dead, diamonds help you do not know whom, trumps help the declarer.',
+    why: 'When you know nothing better, bring your partner’s suit back. Clubs are dead, a new suit helps somebody and you do not know whom, and a trump helps the declarer.',
   },
   {
     q: 'You two have 39 points. All the declarer holds are high trumps and one diamond. You lead and hold ♦10 ♦8. Which one?',
@@ -151,7 +151,7 @@ export const QUESTIONS: Question[] = [
       'A new suit to find my partner’s ace',
     ],
     answer: 0,
-    why: 'Each spade costs him a trump or a trick. After two of them you have the longer trumps.',
+    why: 'Each spade costs him a trump or a trick. If he has five trumps, you have the longer ones after two rounds.',
   },
 ];
 
@@ -231,8 +231,8 @@ export default function Kontra() {
         </p>
         <p>
           The deal at the top shows it. With him in the middle, any of your suits beats him, the long one most
-          clearly. With him in last seat the same diamond gives him the game, and only the single club still
-          works.
+          clearly. With him in last seat the same diamond gives him the game, and of the four leads only the
+          single club still works.
         </p>
         <Say id="freunde-kurz" />
         <p>
@@ -319,7 +319,7 @@ export default function Kontra() {
               text: 'The bare ten first. Nobody has seen ♦A. If the declarer holds it, your ten dies in the next diamond trick, and here he does.',
             },
             CA: {
-              text: 'One point more today. But ♣A will win a trick of its own, and ♦10 stays behind in danger.',
+              text: 'One point more today. But ♣A may still win a trick of its own, and ♦10 stays behind in danger.',
             },
             SK: { text: 'Four points where ten would fit.' },
           }}

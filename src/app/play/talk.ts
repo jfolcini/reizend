@@ -64,14 +64,8 @@ export function occasions(before: GameState, seat: Seat, a: Action, after: GameS
     );
     const silent = !before.bidding.history.some((e) => e.seat === seat && e.kind !== 'pass');
     if (said.size === 2) add('others-bid', regulars(seat), 0.5);
-    if (silent) {
-      const hand = before.hands[seat].filter((c) => !isJack(c));
-      const lengths = SUITS.map((s) => hand.filter((c) => suitOf(c) === s).length);
-      const only = ['fahrradklingel'];
-      if (lengths.every((n) => n >= 1)) only.push('von-jedem-dorf');
-      if (lengths.every((n) => n >= 2)) only.push('bunter-hund');
-      add('pass', regulars(seat), 0.22, only);
-    }
+    // Nothing about the hand itself: that would be help for the partner.
+    if (silent) add('pass', regulars(seat), 0.12, ['fahrradklingel']);
   }
   if (a.type === 'pickup')
     add('take-skat', seat === 0 ? regulars(1, 2) : regulars(seat), 0.14, [
@@ -113,14 +107,16 @@ function play(before: GameState, seat: Seat, c: Card, after: GameState, add: Add
   const leads = before.trick.length === 0;
   const trumpsAgainst = defenders.some((s) => before.hands[s].some((x) => isTrump(x, game)));
   if (leads && seat === declarer) {
-    if (trump && number <= 3 && game < 4) add('draw-trump', [...me, ...regulars(...defenders)], 0.12);
+    if (trump && number <= 3 && game < 4)
+      add('draw-trump', [...me, ...regulars(...defenders)], 0.12, isJack(c) ? undefined : ['trumpf-seele']);
     if (!trump && rankOf(c) === RA && number <= 3 && game < 4 && trumpsAgainst)
       add('side-ace', regulars(...defenders), 0.3);
   }
-  if (leads && seat !== declarer && number === 0 && game < 4 && !trump) {
+  // A comment on the learner's lead. About their own leads they keep quiet: it would tell how long the suit is.
+  if (leads && seat === 0 && seat !== declarer && number === 0 && game < 4 && !trump) {
     const length = before.hands[seat].filter((x) => leadOf(x, game) === leadOf(c, game)).length;
-    if (nextSeat(seat) === declarer && length >= 4) add('lead-long', me, 0.22);
-    if (nextSeat(seat) !== declarer && length <= 2) add('lead-short', me, 0.22);
+    if (nextSeat(seat) === declarer && length >= 4) add('lead-long', regulars(1, 2), 0.22);
+    if (nextSeat(seat) !== declarer && length <= 2) add('lead-short', regulars(1, 2), 0.22);
   }
   if (leads && seat !== declarer && number > 0 && !trump) {
     // The suit of the previous trick has lost both its fulls, and the defender goes elsewhere.
@@ -179,6 +175,20 @@ export function verdicts(g: GameState): Occasion[] {
     if (!r.won && !r.overbid && r.defenderPoints - late < 60)
       out.push({ cue: 'lost', by: [2, 1], chance: 0.6 });
   }
+  // Now the cards may be talked about: the excuse of a beaten defender with a bit of every suit.
+  if (r.won && g.tricks.length === 10)
+    for (const s of both) {
+      if (s === g.declarer) continue;
+      const hand = g.tricks.map((t) => t.cards[(s - t.leader + 3) % 3]!).filter((c) => !isJack(c));
+      const least = Math.min(...SUITS.map((x) => hand.filter((c) => suitOf(c) === x).length));
+      if (least >= 1)
+        out.push({
+          cue: 'weak-hand',
+          by: [s],
+          chance: 0.2,
+          only: least >= 2 ? ['von-jedem-dorf', 'bunter-hund'] : ['von-jedem-dorf'],
+        });
+    }
   out.push({ cue: 'score', by: [1], chance: 0.1 });
   return out;
 }

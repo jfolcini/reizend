@@ -373,13 +373,15 @@ const partnerVoid: Maxim = {
 
 const singleton: Maxim = {
   id: 'null-singleton',
-  rule: 'Against Null, lead a singleton at once.',
+  rule: 'Against Null, lead a singleton at once, unless it is the seven.',
   level: 'grand',
   look(p) {
     if (!against(p) || p.turn !== 0) return null;
     const pro = held(p)
       .filter((s) => s.mine.length === 1 && s.out.length >= 3 && !isVoid(p.k, p.decl, s.suit))
-      .map((s) => s.mine[0]!);
+      .map((s) => s.mine[0]!)
+      // The seven gets under everything. It waits until the partner has run out of the suit.
+      .filter((c) => nullRank(c) > 0);
     if (!pro.length || pro.length === p.legal.length) return null;
     return {
       pro,

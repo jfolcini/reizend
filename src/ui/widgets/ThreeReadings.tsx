@@ -86,7 +86,7 @@ export const READINGS: readonly Reading[] = [
     says: [
       'Seven trumps and an ace. It hardly ever fails, and it pays 22.',
       'Two trumps, but the spades run by themselves: ♠A and ♠10 clear the suit and the small ones win too. A little riskier, and twice the money.',
-      'Five spades with the ace are safe here, because a lower one is always left. ♣J and the hearts are not.',
+      'Five spades with the ace are safe here, because a lower one is always left. ♣J, the hearts and ♦8 are not.',
     ],
     results: [
       { win: 99.8, average: 24 },
