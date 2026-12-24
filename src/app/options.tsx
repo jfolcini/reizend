@@ -1,6 +1,6 @@
 /** Settings in plain words, a clean slate, and where all this comes from. */
-import type { ComponentChildren } from 'preact';
-import { useState } from 'preact/hooks';
+import { type ComponentChildren, h } from 'preact';
+import { useEffect, useState } from 'preact/hooks';
 import { parseCards } from '../engine/cards.ts';
 import { GermanLetters, Hand } from '../ui/cards.tsx';
 import { PEOPLE } from './play/people.ts';
@@ -68,6 +68,25 @@ function Switch({
       />
       <p id={`about-${name}`}>{children}</p>
     </div>
+  );
+}
+
+/** Inside claude.ai the page draws the buttons for sharing and comments itself, away from the cards. */
+function HostButtons() {
+  const [host, setHost] = useState(false);
+  useEffect(() => setHost(!!(globalThis as { claude?: { use?: unknown } }).claude?.use), []);
+  if (!host) return null;
+  return (
+    <section>
+      <h2>Share</h2>
+      <div class="opt-row">
+        <p>Whoever can open this page gets beer mats of their own. Your progress stays yours.</p>
+        <p class="a-row">
+          {h('claude-share', {})}
+          {h('claude-comment', {})}
+        </p>
+      </div>
+    </section>
   );
 }
 
@@ -222,11 +241,13 @@ export function OptionsScreen() {
           </div>
         </section>
 
+        <HostButtons />
+
         <section class="a-about">
           <h2>About Reizend</h2>
           <p>
-            <i lang="de">Reizend</i> means charming. It also means bidding, which is how every deal of Skat
-            begins.
+            <i lang="de">Reizend</i> means charming, and <i lang="de">reizen</i> also means to bid, which is
+            how every deal of Skat begins.
           </p>
           <p>
             <b>Rules.</b> The International Skat Order (<i lang="de">Internationale Skatordnung</i>, edition

@@ -2,8 +2,8 @@
 
 **Learn Skat in English, the way your German friends actually play it.**
 
-*Reizend* means charming. It also means bidding, which is where Skat starts and where most people who learn it in English give up. This
-is a course in seven levels and a trainer with puzzles, drills, annotated games and two computer opponents, for people who want to
+*Reizend* means charming, and *reizen* also means to bid, which is where Skat starts and where most people who learn it in English give
+up. This is a course in seven levels and a trainer with puzzles, drills, annotated games and two computer opponents, for people who want to
 sit down at a German table and know what they are supposed to play, what everybody is muttering, and why.
 
 <p>
