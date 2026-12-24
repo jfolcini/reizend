@@ -44,7 +44,11 @@ function prepare(): Promise<boolean> {
 }
 const listeners = new Set<() => void>();
 
-export async function speakGerman(text: string, rate = 0.92): Promise<void> {
+/** "Weg" alone means "gone, I pass", with a short e. Voices take the capital for the noun, the way, with a long one. */
+export const forVoice = (text: string): string => text.replace(/(^|[.!?,] )Weg(?=[.!?,]|$)/g, '$1weg');
+
+export async function speakGerman(words: string, rate = 0.92): Promise<void> {
+  const text = forVoice(words);
   if (hostVoice) {
     try {
       await hostVoice.speak(text, { language: 'de', rate });

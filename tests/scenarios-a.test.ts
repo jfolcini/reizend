@@ -130,9 +130,9 @@ describe('numbers quoted in the texts', () => {
   it('exact odds', () => {
     const choose = (n: number, k: number): number =>
       Array.from({ length: k }, (_, i) => (n - i) / (i + 1)).reduce((a, b) => a * b, 1);
-    // One particular card of 22 in the skat; at least one of two.
+    // One particular card of 22 in the skat; exactly one of two.
     expect(1 - choose(21, 2) / choose(22, 2)).toBeCloseTo(1 / 11, 10);
-    expect(100 * (1 - choose(20, 2) / choose(22, 2))).toBeCloseTo(17.7, 0);
+    expect((100 * 2 * 20) / choose(22, 2)).toBeCloseTo(17.3, 1);
     // Four clubs among nineteen unseen cards, ten of them on the left: none there.
     expect(100 * (choose(15, 10) / choose(19, 10))).toBeCloseTo(3.25, 1);
   });

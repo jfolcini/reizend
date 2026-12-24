@@ -121,7 +121,7 @@ export const GRAND_SCENARIOS: Scenario[] = [
       {
         pick: 'H9',
         verdict: 'best',
-        why: 'You cannot win this trick, so lose it cheaply. ♥10 comes out, and ♥K becomes the highest heart. Whatever they lead now, ♠J gets you back in, and it takes something with it: here ♦K and ♦10.',
+        why: 'You cannot win this trick, so lose it cheaply. ♥10 comes out, and ♥K becomes the highest heart. As soon as they lead a club or a diamond, ♠J gets you back in, and it takes something with it: here ♦K and ♦10.',
       },
       {
         pick: 'SK',
@@ -196,7 +196,7 @@ export const GRAND_SCENARIOS: Scenario[] = [
       'Hearts: nine and queen, no seven. One of them alone would still be a hole. So both go.',
     ],
     say: 'mauer',
-    takeaway: 'In Null put away the open suit, not simply the highest cards.',
+    takeaway: 'In Null the open suit goes into the skat, even if there are higher cards in the others.',
   },
   {
     id: 'one-jack-is-out',

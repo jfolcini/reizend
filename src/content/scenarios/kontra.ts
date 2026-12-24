@@ -255,7 +255,7 @@ export const KONTRA_SCENARIOS: Scenario[] = [
       {
         pick: 'HA',
         verdict: 'best',
-        why: 'Your partner can win this trick, so put your points on it. Whoever plays the seven after the ace does not have ♠10. Your jacks are the three highest trumps now, and they win their tricks later, when there is more in them.',
+        why: 'Your partner can probably win this trick, so put your points on it. Whoever plays the seven after the ace will hardly have ♠10. Your jacks are the three highest trumps now, and they win their tricks later, when there is more in them.',
       },
       {
         pick: 'H10',
@@ -364,7 +364,7 @@ export const KONTRA_SCENARIOS: Scenario[] = [
     otherwise:
       'That gives the declarer the lead without asking for anything. Clubs have not been played yet.',
     think: [
-      'Diamonds: ♦A and ♦10 are gone, and the declarer has no more of them. If I lead ♦Q, it gets trumped, with ♦K from my partner on top.',
+      'Diamonds: ♦A and ♦10 are gone, and the declarer has no more of them. If I lead ♦Q, it gets trumped, probably with ♦K from my partner on top.',
       'Hearts are dead as well, and I have none.',
       'Clubs: nobody has played one. If the declarer has a club, it is probably a loser. If not, something useful has to go.',
       'My jacks do not run away. So ♣9.',
@@ -495,7 +495,7 @@ export const KONTRA_SCENARIOS: Scenario[] = [
       {
         pick: 'HA',
         verdict: 'fine',
-        why: 'It may well hold. But the declarer has put two cards away, and here they were hearts: ♥A is trumped, and your side wins nothing more. The diamond trick is certain, so take it first.',
+        why: 'It may well hold. But the declarer has put two cards away, and here they were hearts: ♥A is trumped, and your side wins nothing more. The diamond is the better bet, so play it first.',
       },
       {
         pick: 'CA',

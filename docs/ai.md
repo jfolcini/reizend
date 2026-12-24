@@ -1,0 +1,152 @@
+# The computer players
+
+Three strengths behind one interface (`src/ai/types.ts`), created with `createAi()`:
+
+| | bids and discards | plays cards by | thinks per card |
+|---|---|---|---|
+| **beginner** (`simple.ts`) | club hand count | rules of thumb, no search | nothing noticeable |
+| **club** | the evaluator, in a changing mood (±12 %) | up to 10 sampled layouts, and in 15 % of the cases a second-best card | a few hundredths of a second |
+| **master** | the evaluator, best options checked with the solver | up to 90 sampled layouts | up to 0.9 s |
+
+## What a player may know
+
+Only the `View` of their own seat: own cards, the auction, the cards played, the skat if they put it away, open cards in an open
+game. Who is out of which suit comes from `knowledge(view)`, the same function that feeds the tracker and the coach. The one method that
+sees all cards is `openValues(state)`, for the review after the deal.
+
+## How it works
+
+### 1. Open-card solver (`solver.ts`)
+
+Finds the exact result if everybody saw everything. It answers "can the declarer still get X points?", from the first card or from the
+middle of a trick, for suit games, Grand and Null. The file header lists what makes it fast; the biggest single gain (3.4 times fewer
+positions) is that positions are remembered by *shape*: who holds the first, second, third … card of each suit. Two positions of one shape
+allow the same play, and their values differ by no more than the points of their cards.
+
+`order.ts` says which card to try first. It is fitted on 200,000 decisions from real searches (a logistic model: which of these cards settles the question?). The fitting script is not in the repository. A bad table would make
+the solver slower, never wrong.
+
+**Checked** against a separate brute-force player that shares no code with it: values, bounds and every single legal card, in 7,600
+random endings of one to six cards during development and about 3,100 in `tests/ai-solver.test.ts`. No difference.
+
+### 2. Where are the cards? (`layouts.ts`)
+
+Deals the unseen cards at random so that known voids and hand sizes fit (if there are few possibilities, it lists all of them), then weighs each layout
+by how well it explains what has happened:
+
+- the declarer holds a hand worth declaring, and worth what was bid;
+- the two cards in the skat are ones the evaluator would put away; a trump there is next to impossible;
+- somebody who passed does not have a hand to bid on, somebody who bid has one;
+- people do not give points to the other side when they had a cheaper card, and do not let a fat trick go when they could have taken it as the last player.
+
+The sizes of these factors were fitted by maximum likelihood: which weights make the cards people *really* held most likely among all
+layouts? 1,607 positions from 228 deals of self-play, a quarter of the deals held back. The fit was then rounded and softened, because people err more than our players. Held-out
+gain over blind dealing: 2.06 nats per position, against 1.65 for the first weights set by hand.
+
+### 3. Which card? (`play.ts`, `conventions.ts`)
+
+Every layout is solved for every legal card. Cards are ranked by the share of layouts in which they reach the goal, then by Schneider and points, then by
+habit. The goal is normally 61, but 90 after an announced Schneider or a bid that only Schneider can still cover, and every trick for Schwarz. In Null it is "no trick".
+
+*Habit* is a small bonus in points of win chance for the card the table expects: short to the friend and long to the foe, no trump into the declarer, fulls on
+the partner's trick, an ace against a Grand, the singleton against a Null. It counts more when few layouts were solved. With numbers this close the
+normal card is the better teacher.
+
+What we learned about habits by playing the same contracts with and without them (standard errors after ±):
+
+- For **defenders** they cost nothing: 0.3 ± 0.8 card points, 137 contracts.
+- For the **declarer** our first, stronger set cost 1.6 ± 0.5 points per game. The present, weaker set shows no loss (+0.8 ± 0.8, 79 contracts).
+- Asking for three goals at once (52, 61, 70 points) instead of one brought nothing measurable (0.4 ± 0.6) and was dropped.
+
+### 4. Bidding, skat, discard (`bidding.ts`)
+
+Everything rests on the lab's evaluator (docs/lab.md): the chance to win a game with ten given cards.
+
+- **Bid**: for each of the 231 possible skats the best game and discard. The limit is the highest number at which the average score is still above zero. An overbid
+  hand is charged with what it would cost, so "without" bids that collapse when a jack turns up are priced in. Each opponent who has bid costs a quarter of a point in log-odds.
+- **Skat**: the same average against playing without looking.
+- **Discard and game**: all 66 pairs times seven kinds of game; the best six are checked against 30 sampled layouts with the solver.
+
+Scores are pub scores (a lost game counts double), so a game pays from 2 in 3 upwards.
+
+### 5. Worker (`worker.ts`, `client.ts`)
+
+In the browser the player runs in a worker started from a blob. If that cannot start, does not answer within eight seconds or dies, the same code continues in the page in slices of 14 ms, beginning with the requests
+still open. A player's move goes before waiting hints and cuts a running hint short. `hurry()` does the same on request.
+
+## Measured
+
+All on the development machine (a shared cloud server, two cores at 2.3 GHz, other jobs running). ± is one standard error.
+
+### Speed
+
+| solver, first card, 100 deals each | mean | median | 95 % |
+|---|---|---|---|
+| suit game, exact value | 16.7 ms | 10.9 ms | 55 ms |
+| suit game, "61 or not?" | 2.0 ms | 0.8 ms | 10 ms |
+| suit game, "61 or not?" for every card | 5.7 ms | 1.2 ms | 27 ms |
+| Grand, exact value | 9.7 ms | 5.4 ms | 38 ms |
+| Grand, "61 or not?" | 1.0 ms | 0.2 ms | 5 ms |
+| Null | 0.1 ms | 0.02 ms | 1 ms |
+
+| decision | club, mean / slowest | master, mean / slowest | master on a device five times slower (simulated) |
+|---|---|---|---|
+| one bid | 4 / 6 ms | 3 / 7 ms | 16 / 39 ms |
+| game and discard | 0.3 / 0.6 ms | 190 / 430 ms | 0.58 / 0.78 s |
+| a card in tricks 1 to 3 | 17 / 140 ms | 110 / 940 ms | 0.32 / 0.95 s |
+| a card later | 1 / 11 ms | 4 / 95 ms | 0.02 / 0.48 s |
+
+### Results in self-play
+
+260 deals, three masters with 30 layouts per card: 6.5 % passed in, declarers won **81.1 ± 2.5 %**.
+
+| game | share | won | expected before the first card |
+|---|---|---|---|
+| suit games | 53 % | 72 ± 4 % | 77 % (without hand games) |
+| Grand | 42 % | 93 ± 3 % | 88 % (without hand games) |
+| Null | 5 % | 77 ± 12 % | 71 % (without hand games) |
+
+Expected and actual results agree within the noise in every band (70 to 80 %: said 76, won 67 ± 10; 80 to 90 %: said 86, won 80 ± 6; over 90 %: said 96, won 97 ± 2). Suit games come out
+a little below, Grands a little above. No suit is special: spades, which looked weak in one early sample, won 81 of 108 games over four runs, 75 %.
+
+### Strength
+
+<!-- duel -->
+
+## Why so many Grands?
+
+Club players declare a Grand in perhaps a quarter to a third of their games. Our players do it in about 42 %. We checked whether they overrate it. They do not:
+
+- Grands win *more* often than expected: 93.7 ± 2.0 % against 91 % (143 games), 95.5 ± 2.2 % against 90 % (89 games).
+- The same twelve cards played as Grand and as the best suit game: Grand scored 28 ± 9 points more per deal in pub scoring, 25 ± 16 more in tournament scoring (48 deals). The defenders have been improved
+  since; that took another 1.1 ± 0.7 card points off a Grand (110 contracts) and changes nothing in the picture.
+- Tournament scoring, which rewards safe games, changes the share only from 49 to 45 % (500 deals, estimates only).
+- There is a hand with five or more points by the rule of five, which the course itself teaches, in about every second deal (0.52 per deal, 500 deals). Seven in ten Grands come from such hands, most of the
+  rest from hands with four points that found something in the skat.
+
+So with these cards, against these defenders, it is an edge and not a mistake. The caveat is "these defenders": ours do not signal to each other, and good human partners do, above all against a Grand.
+Expect the edge to be smaller at a real table.
+
+## What it cannot do
+
+- **It believes it will always see the cards.** Each layout is solved with open cards. So the player thinks it will guess every finesse right later, never plays a card just to find something out, never
+  bluffs, and does not value hiding its own strength.
+- **As a forecast, `win` is too kind to the defenders**, because with open cards they find every killing lead. Early in a suit game a defender's count of 50 % for the declarer meant that he won 76 % of the
+  time, in a Grand 90 %. `chance` corrects this with one measured shift per case (log-odds at the first trick, fading out towards the last): defenders +1.3 in suit games and +2.8 in Grand, declarers 0 and +1.4.
+  Cross-validated over 224 deals it improves the forecast in the three corrected cases (gain per deal 0.065 ± 0.024, 0.141 ± 0.025, 0.030 ± 0.011 nats). Show `chance`; compare cards with `win`.
+- **It sends no signals and reads none**, except for the few inferences listed above. Conventions such as the counter-suit discard in Grand mean nothing to it.
+- **Defenders still misplace some cards.** Compared with the real hands in recorded deals, they underrate how often the declarer is void when a suit is led for the first time in a Grand (they say 63 %, true is 81 %, but only 43
+  cases), and overrate how often he can overtrump a defender's trump on a side suit (37 % against 19 %, 98 cases). The fitted weights halved the first error and hardly touched the second.
+- **Its idea of a sensible opponent is itself.** The weights come from self-play. Against somebody who bids or discards very differently its picture of the hidden cards is worse than it thinks.
+- **Rare announcements are missing.** It understands announced Schneider and Schwarz and open suit games as a goal, but never announces them itself.
+
+## Reproducing the numbers
+
+```
+node scripts/bench-solver.ts 100               speed of the solver
+node scripts/bench-ai.ts time 14               time per decision (add 5 for "five times slower")
+node scripts/bench-ai.ts self 260 master 30    self-play: win rates, calibration
+node scripts/bench-ai.ts duel master club 90   duplicate match
+```
+
+The habit, Grand and inference experiments were run with throw-away scripts on the same code; their sample sizes are given above.

@@ -23,7 +23,7 @@ export const TERM_GROUPS: readonly { id: TermGroup; title: string }[] = [
   { id: 'play', title: 'Playing' },
   { id: 'result', title: 'The result' },
   { id: 'house', title: 'House rules' },
-  { id: 'everyday', title: 'Everyday German that comes from the card table' },
+  { id: 'everyday', title: 'Everyday German with cards in it' },
 ];
 
 export const TERMS: readonly Term[] = [
@@ -298,7 +298,12 @@ export const TERMS: readonly Term[] = [
   },
 
   // Everyday German
-  { de: 'reizend', en: 'charming', lit: 'bidding', group: 'everyday' },
+  {
+    de: 'reizend',
+    en: 'charming',
+    note: 'The pun in our title: *reizen* also means to bid. The everyday word is older than the game.',
+    group: 'everyday',
+  },
   {
     de: 'ausgereizt',
     en: 'maxed out',
@@ -329,22 +334,22 @@ export const TERMS: readonly Term[] = [
   },
 ];
 
-/** What usually stands behind a number (docs/knowledge.md, section 2). */
+/** What usually stands behind a number at which somebody stops (docs/knowledge.md, section 2). */
 export const BID_MEANS: Readonly<Record<number, string>> = {
-  18: '♦, one step',
-  20: '♥, one step',
-  22: '♠, one step',
+  18: '♦ with/without 1',
+  20: '♥ with/without 1',
+  22: '♠ with/without 1',
   23: 'Null',
-  24: '♣, one step',
-  27: '♦, two steps',
-  30: '♥, two steps',
-  33: '♠, two steps',
+  24: '♣ with/without 1',
+  27: '♦ with/without 2',
+  30: '♥ with/without 2',
+  33: '♠ with/without 2',
   35: 'Null Hand',
-  36: '♣ two steps, or ♦ three',
-  40: '♥, three steps',
-  44: '♠, three steps',
+  36: '♣ with/without 2, or ♦ with/without 3',
+  40: '♥ with/without 3',
+  44: '♠ with/without 3',
   46: 'Null ouvert',
-  48: 'Grand, one step, or ♣ three',
+  48: 'Grand with/without 1, or ♣ with/without 3',
   59: 'Null ouvert Hand',
 };
 

@@ -143,7 +143,7 @@ export const HERZ_SCENARIOS: Scenario[] = [
       {
         pick: '22',
         verdict: 'bad',
-        why: 'Now hearts with one no longer cover the bid. You would need ♠J from the skat, and it lies there once in eleven deals. Without it you lose even if you take 120 points: *überreizt*.',
+        why: 'Now hearts with one no longer cover the bid. You would need ♠J from the skat, and it lies there once in eleven deals. Without it 61 points are not enough: *überreizt*. Only 90 points, Schneider, would lift the game to 30 and save you.',
       },
     ],
     think: [
@@ -181,15 +181,16 @@ export const HERZ_SCENARIOS: Scenario[] = [
       {
         pick: '24',
         verdict: 'bad',
-        why: 'A Null does not cover 24. Only an open Null, worth 46, would, and there the defenders see your cards. ♥8 ♥10 without the seven, ♠Q and ♣K are weak spots you do not want to show anybody.',
+        why: 'A simple Null does not cover 24. A Null from the hand, 35, or an open Null, 46, would. But ♥8 ♥10 without the seven, ♠Q and ♣K are weak spots: from the hand you keep all of them, and in an open game the defenders see what is left.',
       },
     ],
     think: [
       'I want to lose every trick. That is a Null, and a Null has a fixed price: 23.',
       'Forehand has said yes to 23. The next step is 24.',
-      'Could I play it open for 46? Two bad cards can go into the skat, but more than two are shaky. So the auction ends here for me.',
+      'Could I play it from the hand for 35, or open for 46? From the hand I keep every bad card. Open, two can go into the skat, but more than two are shaky. So the auction ends here for me.',
     ],
-    takeaway: 'Null has one price, 23. Above that only an open Null helps, and it needs a watertight hand.',
+    takeaway:
+      'A simple Null has one price, 23. Above that you need a Null from the hand, 35, or an open one, 46, and both ask for a nearly watertight hand.',
     after: 'pass; pass',
   },
   {
@@ -212,12 +213,12 @@ export const HERZ_SCENARIOS: Scenario[] = [
       {
         pick: 'Long spades',
         verdict: 'best',
-        why: '22 is spades with or without one jack, and no other common game ends there. You hold only ♠8 yourself, which fits.',
+        why: '22 is spades with one or without one, and no other common game ends there. You hold only ♠8 yourself, which fits.',
       },
       {
         pick: 'Long hearts',
         verdict: 'bad',
-        why: 'Hearts end at 20 with one step and at 30 with two. Somebody with hearts had no reason to say 22.',
+        why: 'Hearts end at 20 with or without one and at 30 with or without two. Somebody with hearts had no reason to say 22.',
       },
       {
         pick: 'A Null',
@@ -273,7 +274,7 @@ export const HERZ_SCENARIOS: Scenario[] = [
     think: [
       'I count again, over all twelve cards. ♣J: missing. ♠J: here. The run of missing jacks ends after one.',
       'Without one, game two: 20. My bid was 24. A heart game is lost before the first card unless the defenders stay Schneider.',
-      'With both black jacks missing, one of them turns up in the skat in 17.7 percent of all deals. That is the price of bidding without two.',
+      'With both black jacks missing, exactly one of them lies in the skat in 17.3 percent of deals. That is the price of bidding without two.',
       'So I need another game. Three jacks, five hearts from the ace down and ♠A look a lot like a Grand.',
     ],
     takeaway: 'Bids "without" can shrink: a black jack in the skat counts, whether you like it or not.',

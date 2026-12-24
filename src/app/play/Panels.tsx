@@ -1,5 +1,6 @@
 /** The smaller sheets: menu, score sheet, what is known about a player, the last trick, a saying explained. */
 import { useState } from 'preact/hooks';
+import { BID_MEANS } from '../../content/glossary.ts';
 import { saying } from '../../content/sayings.ts';
 import {
   apply,
@@ -270,23 +271,10 @@ export function ScoreSheet({ rows, onClear }: { rows: readonly SheetRow[]; onCle
   );
 }
 
-/** What it usually means when somebody stops at a number (docs/knowledge.md, section 2). */
-const STOPS: Record<number, string> = {
-  18: '♦, one step',
-  20: '♥, one step',
-  22: '♠, one step',
-  23: 'Null',
-  24: '♣, one step',
-  27: '♦, two steps',
-  30: '♥, two steps',
-  33: '♠, two steps',
-  35: 'a Null hand game',
-  36: '♣, two steps, or ♦, three',
-  40: '♥, three steps',
-  44: '♠, three steps',
-  46: 'Null with open cards',
-  48: 'a Grand, or ♣, three steps',
-  59: 'Null, hand and open',
+/** What it usually means when somebody stops at a number, in a sentence. */
+const stopsAt = (n: number): string => {
+  const means = BID_MEANS[n];
+  return means ? ` That usually means ${means.replaceAll('with/without', 'with or without')}.` : '';
 };
 
 /** Everything the learner may know about one of the regulars. */
@@ -321,7 +309,7 @@ export function PlayerBody({ g, seat, voids }: { g: GameState; seat: Regular; vo
               : 'Has not said a number yet.'
             : passed
               ? rich(
-                  `Went up to **${top}** and stopped.${STOPS[top] ? ` That usually means ${STOPS[top]}.` : ''}${seat === 2 ? ' With Jupp, take it with a grain of salt.' : ''}`,
+                  `Went up to **${top}** and stopped.${stopsAt(top)}${seat === 2 ? ' With Jupp, take it with a grain of salt.' : ''}`,
                 )
               : rich(`Said **${top}** and is still in, so the real limit may be higher.`)}
         </li>
@@ -335,10 +323,7 @@ export function PlayerBody({ g, seat, voids }: { g: GameState; seat: Regular; vo
         )}
       </ul>
       {top > 0 && passed && (
-        <p class="pl-small">
-          One step means with one or without one. What a bid suggests is a habit, not a rule: 22 can hide a
-          long club suit.
-        </p>
+        <p class="pl-small">What a bid suggests is a habit, not a rule: 22 can hide a long club suit.</p>
       )}
     </div>
   );

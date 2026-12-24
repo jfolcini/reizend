@@ -57,7 +57,7 @@ export const LISTENING: Walkthrough = {
           },
           {
             text: '*Zwo*, that will scare him off',
-            why: 'If it does, you owe a game worth 22, and your hearts are worth 20. Lost before the first card. You say 20 instead.',
+            why: 'If it does, you owe a game worth 22, and your hearts are worth 20. Then 61 points no longer win it. You say 20 instead.',
           },
         ],
       },
@@ -83,7 +83,7 @@ export const LISTENING: Walkthrough = {
           },
         ],
       },
-      text: 'Two facts, free of charge: diamonds are his suit, and the only card that beats your ♥J is in his hand. Without two would have been worth 27, and he would not have stopped so soon.',
+      text: 'Two strong hints, free of charge: diamonds are his suit, and the only card that beats your ♥J is in his hand. Without two would have been worth 27, and he would not have stopped so soon.',
     },
     {
       do: 'pickup',
@@ -105,7 +105,7 @@ export const LISTENING: Walkthrough = {
           },
           {
             text: '♣8 and ♠8, one from each',
-            why: 'Then all three side suits stay open, and each of them costs you a trick. Better one suit gone completely, and Right has told you which: diamonds.',
+            why: 'You still have three losers, one spade and two diamonds, because ♣A wins on its own. But now you have to follow when Right leads his suit, and there is no suit you can trump from the start. Better one suit gone completely, and Right has told you which: diamonds.',
           },
         ],
       },

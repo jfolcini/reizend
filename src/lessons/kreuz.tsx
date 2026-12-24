@@ -115,7 +115,7 @@ export const QUESTIONS: Question[] = [
     why: 'Twenty-one points are worth a trump, and nobody can beat your ace any more. Later a jack might.',
   },
   {
-    q: 'You have to give up a trick. The player on your left is out of spades, the one on your right is out of hearts. Which loser do you lead?',
+    q: 'Trumps are gone, and you have to give up a trick. The player on your left is out of spades, the one on your right is out of hearts. Which loser do you lead?',
     options: ['The spade', 'It makes no difference', 'The heart'],
     answer: 2,
     why: 'The heart goes to the left. He leads next, his partner plays second, and you play last.',
@@ -279,8 +279,9 @@ export default function Kreuz() {
           )}
         </p>
         <p>
-          The pattern: two jacks in a row go to work from the top. With one low jack or none you lead small
-          trumps and let the big ones fall on nothing. And the trump ace never goes looking for a jack.
+          The pattern: with two or more jacks a jack goes first, the highest you have. With one low jack or
+          none you lead small trumps and let the big ones fall on nothing. And the trump ace never goes
+          looking for a jack.
         </p>
         <h3>When to stop</h3>
         <p>
@@ -320,7 +321,7 @@ export default function Kreuz() {
         </p>
       </Section>
 
-      <Section id="villages" title="Trumps before aces, even with only five">
+      <Section id="villages" title="Trumps before aces, as a rule even with five">
         <p>
           There is another way to begin: leave the main road and cash the side aces first. Many players do it
           when their trumps are short, four or five without the top jacks. The argument sounds good, because
@@ -330,8 +331,8 @@ export default function Kreuz() {
         <p>So the lab played the same deals twice, once with a trump first and once with an ace first:</p>
         <Villages />
         <p>
-          The main road wins, even with five trumps. The gap closes only for hands with two or three side
-          aces, where the order made no measurable difference. In four deals out of five the first card
+          The main road comes out ahead. With five trumps the gap is small enough to be chance, and with two
+          or three side aces the order made no measurable difference. In four deals out of five the first card
           changed nothing at all, so do not lose sleep over it. If the regulars at your table send you through
           the villages with a weak hand and two aces, go.
         </p>
@@ -425,10 +426,10 @@ export default function Kreuz() {
           answers={{
             C10: {
               best: true,
-              text: 'Twenty-five points in one trick, and the ten is out of danger. This wins in 97 of 100 layouts.',
+              text: 'Twenty-five points in one trick, and the ten is out of danger. This wins in 96 of 100 layouts.',
             },
             C8: {
-              text: 'It wins the same trick. But ♣10 stays behind, with two jacks and ♣A waiting for it. Only 43 of 100 layouts are won this way.',
+              text: 'It wins the same trick. But ♣10 stays behind, with two jacks and ♣A waiting for it. Only 45 of 100 layouts are won this way.',
             },
             CJ: {
               text: 'The best card of the game for a job any trump can do. You lose the one card that always gets you back on lead, and with it nearly every layout.',
@@ -567,8 +568,8 @@ export default function Kreuz() {
         <Keep title="Add up one side only: yours">
           <p>
             Since level 1 you count the trumps that are out. When that runs by itself, add one more number:
-            your own points. Start with the skat and add trick by trick. Never count theirs; it is 120 minus
-            yours, and nobody can keep two sums apart.
+            your own points. Start with the skat and add trick by trick. Do not count theirs as well. You need
+            61, their number changes nothing about that, and nobody can keep two sums apart.
           </p>
           <p>Add blocks, not cards:</p>
           <ul>
@@ -611,7 +612,7 @@ export default function Kreuz() {
         title="Kreuz, allein"
         lines={[
           'Before the first card: trumps out, points in the skat, losers, **ten points each**',
-          'One of yours pulls two of theirs. Two jacks in a row go from the top, otherwise from below',
+          'One of yours pulls two of theirs. Two jacks or more: lead a jack. One low jack or none: lead small',
           'The trump ace never goes looking for a jack',
           'Four missing trumps lie **3-1** more often than 2-2',
           'Thin trick, no card of the suit: throw a loser. Fat trick: take it',

@@ -425,7 +425,7 @@ function Rebuild({ p }: { p: RebuildPuzzle }) {
         <div aria-live="polite" class="rb-talk">
           {last && (
             <p class="fb">
-              <b>Right.</b> {rich(last.why)}
+              <b>Yes.</b> {rich(last.why)}
             </p>
           )}
           {step ? (

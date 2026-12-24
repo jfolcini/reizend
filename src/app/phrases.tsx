@@ -307,7 +307,8 @@ function Numbers() {
           The caller says a number, the listener says <i lang="de">ja</i> or <i lang="de">weg</i>. The tens
           are mostly dropped, because everybody knows where the auction stands: after <i lang="de">zwanzig</i>{' '}
           come <i lang="de">zwo</i>, <i lang="de">null</i> and <i lang="de">vier</i>. Twenty-two is{' '}
-          <i lang="de">zwo</i>, never <i lang="de">zwei</i>, which sounds too much like <i lang="de">drei</i>.
+          <i lang="de">zwo</i>, rarely <i lang="de">zwei</i>, which sounds too much like <i lang="de">drei</i>
+          .
         </p>
         {drill && (
           <p class="phr-go">
@@ -320,8 +321,8 @@ function Numbers() {
       <section>
         <h2 class="a-h">The ladder up to 72</h2>
         <p class="a-p">
-          On the right: what usually stands behind a number when somebody stops there. “One step” means with
-          one or without one matador.
+          On the right: what usually stands behind a number when somebody stops there, with the matadors. “♦
+          with/without 1” is diamonds with one or without one.
         </p>
         <ol class="ph-bids">
           {HEARD.map((n) => (

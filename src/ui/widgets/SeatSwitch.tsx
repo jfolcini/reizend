@@ -27,7 +27,7 @@ const TEXT: Record<Where, Record<'SK' | 'SA', string>> = {
     SA: 'It wins, but the king could have done that. Now ♠10 is the highest spade and your king will fall to it.',
   },
   middle: {
-    SK: 'A gamble. If ♠10 sits behind you, the king is gone, and with it more than fourteen points. If not, you are as well off as in last seat.',
+    SK: 'A gamble. If ♠10 sits behind you, the king is gone, and fourteen points with it. If not, you are as well off as in last seat.',
     SA: 'Safe for this trick, and your king is left behind with ♠10 still out. It costs about as much as it saves.',
   },
 };

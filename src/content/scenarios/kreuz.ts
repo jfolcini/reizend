@@ -286,7 +286,8 @@ export const KREUZ_SCENARIOS: Scenario[] = [
       'When do aces go round? Early, before anybody has thrown the suit away. So now, not after two rounds of trumps.',
     ],
     say: 'doerfer',
-    takeaway: 'With few and weak trumps cash your aces first. They do not get better by waiting.',
+    takeaway:
+      'If your aces and tens bring you to 61, cash them before you touch trumps. Weak trumps cannot protect them later.',
     after: 'SA S7 S9; S10 SQ SK; D7 DQ D10; DK D9 DA; D8 HJ S8; C8 HQ C7; H7 HK H10; H8 H9 SJ; C9 CJ DJ',
   },
   {
@@ -348,7 +349,7 @@ export const KREUZ_SCENARIOS: Scenario[] = [
       {
         pick: 'S7',
         verdict: 'best',
-        why: 'No club that is left is worth a point, so this trick stays empty. You get rid of ♠7, which would have cost you a ten or a king later, and you keep ♥9 to get in again.',
+        why: 'No club that is left is worth a point, so this trick will most likely stay empty. You get rid of ♠7, which would have cost you a ten or a king later, and you keep ♥9 to get in again.',
       },
       {
         pick: 'S9',
@@ -363,7 +364,7 @@ export const KREUZ_SCENARIOS: Scenario[] = [
     ],
     otherwise: '♠A wins a trick of its own later. It is far too good for a trick without points.',
     think: [
-      'What is this trick worth? ♣7 now, ♣8 or ♣9 to come, and one card from me. Nothing.',
+      'What is this trick worth? ♣7 now, most likely ♣8 or ♣9 to come, and one card from me. As good as nothing.',
       'Which cards hurt me? ♠9 and ♠7. If they lose a trick with ♠10 and ♠K in it, I am finished.',
       'The defenders have 49 and need eleven more. As long as I give them only empty tricks, they do not get there.',
     ],

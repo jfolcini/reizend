@@ -113,7 +113,7 @@ export const OUVERT_SCENARIOS: Scenario[] = [
     before:
       'pass; pass; bid 18; pickup; declare C S7 H10; S8 C8 SA; H7 H9 HQ; CJ C9 D8; HJ SJ HA; HK H8 C10; DJ CK DQ',
     situation:
-      'You play clubs and have the lead. Four cards are left: ♣Q ♣7 and ♦A ♦K. The trumps so far: ♣8, ♣J ♣9, ♥J ♠J, ♣10, ♦J ♣K. On the right somebody has thrown other suits on trumps for a while. You have 38 points with the skat, and ♦10 has not been played.',
+      'You play clubs and have the lead. Four cards are left: ♣Q ♣7 and ♦A ♦K. The trumps so far: ♣8, ♣J ♣9, ♥J ♠J, ♣10, ♦J ♣K. The player on your right has been throwing other suits on trumps for a while. You have 38 points with the skat, and ♦10 has not been played.',
     question: 'What do you lead?',
     options: [
       {

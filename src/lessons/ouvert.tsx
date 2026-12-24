@@ -57,21 +57,21 @@ export const ONE_TRICK: Question[] = [
   {
     q: 'Spades are trumps. You lead ♥A, and the declarer puts ♥K on it. What do you know?',
     options: [
-      'The declarer has no smaller heart',
       'The declarer has ♥10 as well',
+      'The declarer has no smaller heart',
       'Nothing, hearts have to be followed',
     ],
-    answer: 0,
+    answer: 1,
     why: 'The king costs four points. With a seven, eight, nine or queen in the hand it would have stayed there. ♥10 is still possible, because that would have cost even more.',
   },
   {
     q: 'Late in the game. Your partner’s ♣A holds the trick, with your ♣10 on it. The declarer plays last and throws ♦8. What do you conclude?',
     options: [
-      'No clubs and no trumps left over there',
       'The declarer is saving a trump for later',
       'Diamonds are the declarer’s strong suit',
+      'No clubs and no trumps left over there',
     ],
-    answer: 0,
+    answer: 2,
     why: 'Nobody who still has a trump watches 21 points go by. If any trumps are missing now, they are with your partner.',
   },
   {
@@ -164,10 +164,10 @@ export const EXAM: Question[] = [
     q: 'You have bid 33 for spades without two. In the skat you find ♠J. What does that mean?',
     options: [
       'Good news, a jack is a jack',
-      'Spades are worth only 22 now, and 33 is not covered',
       'Nothing, the skat does not count for the matadors',
+      'Spades are worth only 22 now, and 33 is not covered',
     ],
-    answer: 1,
+    answer: 2,
     why: 'With ♠J in your twelve cards you play without one: two times eleven. You need Schneider or another game. That is the trap in every “without”.',
   },
   {
@@ -180,42 +180,42 @@ export const EXAM: Question[] = [
   {
     q: 'You play clubs and hold these twelve cards. Which two go into the skat?',
     cards: 'CJ SJ CA CK C9 C8 SA S10 S7 H10 DK D8',
-    options: ['♥10 and ♦K', '♦K and ♦8', '♠7 and ♦8', '♠A and ♥10'],
-    answer: 0,
+    options: ['♦K and ♦8', '♠7 and ♦8', '♥10 and ♦K', '♠A and ♥10'],
+    answer: 2,
     why: 'Fourteen points are safe. ♥10 alone would fall to the first ♥A, and you have no hearts afterwards. ♦8 on its own costs one trick.',
   },
   {
     q: 'You play alone and play last. You have no clubs, ♠9 is your last loser, and on the table lie ♣8 and ♣9. What now?',
-    options: ['Trump it, a trick is a trick', 'Throw ♠9 on it', 'Trump it with the ace'],
-    answer: 1,
+    options: ['Throw ♠9 on it', 'Trump it, a trick is a trick', 'Trump it with the ace'],
+    answer: 0,
     why: 'An empty trick is the cheapest place to lose a loser. Trumps are for fat ones.',
   },
   {
     q: 'Clubs are trumps. You lead to the first trick, and your partner plays next. Which card?',
     cards: 'CQ C7 HK H10 H9 H8 S8 DA DQ D9',
-    options: ['♥8, from the long suit', '♠8', '♣7', '♥10'],
-    answer: 1,
+    options: ['♥8, from the long suit', '♣7', '♥10', '♠8'],
+    answer: 3,
     why: 'Short to the friend, and a single card is the best short suit. If your partner has ♠A, spades come back and you trump.',
   },
   {
     q: 'Hearts are trumps. The declarer leads ♦9, and you play second with ♦K and ♦7. Which one?',
-    options: ['♦7, my partner will take care of it', '♦K'],
-    answer: 1,
+    options: ['♦K', '♦7, my partner will take care of it'],
+    answer: 0,
     why: 'Second hand high. The declarer has played already. If ♦K wins, your partner can put a full on it. With ♦7 your partner has to spend a high card on beating ♦9.',
   },
   {
     q: 'You are in forehand. Is this a Grand?',
     cards: 'CJ SJ CA C10 SA S7 HA H8 D9 D7',
-    options: ['No, only two jacks', 'Yes, it counts seven', 'It counts five, a coin toss'],
-    answer: 1,
+    options: ['No, only two jacks', 'It counts five, a coin toss', 'Yes, it counts seven'],
+    answer: 2,
     why: 'Two jacks, three aces, one more for ♣J and one for the lead: seven. From six on you play it.',
   },
   {
     q: 'The declarer plays Null and you lead. What goes first?',
     cards: 'CK C10 C8 SA SQ S9 HJ H9 DK D8',
-    options: ['♠A, to get the lead', '♦8, from the shortest suit', '♣8'],
-    answer: 1,
-    why: 'Smallest card of the shortest suit. After ♦K you have no diamonds and cannot get in your partner’s way.',
+    options: ['♦8, from the shortest suit', '♠A, to get the lead', '♣8'],
+    answer: 0,
+    why: 'The smallest card of the shortest suit. Then only ♦K is left, and once that is gone you cannot get in your partner’s way.',
   },
   {
     q: 'Clubs have been led twice, and everybody followed both times. You have none left. How many are still out?',
@@ -226,11 +226,11 @@ export const EXAM: Question[] = [
   {
     q: 'You defend. In the last round of trumps your partner could not follow. Three trumps are still out, and the declarer has four cards. What do you know?',
     options: [
-      'Three of the four are trumps',
       'At most one of them is a trump',
+      'Three of the four are trumps',
       'Nothing before the skat is turned over',
     ],
-    answer: 0,
+    answer: 1,
     why: 'Your partner has none, and nobody puts trumps away. Three places are filled. One card is left to find, and the empty suits will tell you which it is.',
   },
 ];
@@ -350,8 +350,9 @@ export default function Ouvert() {
         </p>
         <h3>Your own jacks finish the sentence</h3>
         <p>
-          A value is steps times suit, and the steps depend on the highest jacks. Some of them you can see,
-          because you hold them.
+          Take the last number apart. 27 is three times nine, so diamonds. One of the three steps is the game
+          itself, which leaves with two or without two. Which of them it is you can often see in your own
+          hand.
         </p>
         <Quiz questions={JACK_QUESTIONS} title="Auction" />
         <Think title="Thinking when the auction is over">
@@ -381,6 +382,7 @@ export default function Ouvert() {
           A card you cannot see is in one of three places: with the declarer, with your partner or in the
           skat. Two of them can be closed. Your partner shows out of a suit, and the first door is shut. For
           the second there is a rule of thumb: nobody puts trumps into the skat, and hardly anybody an ace.
+          Tens and small cards do end up there, so with those a doubt remains.
         </p>
         <p>
           {rich(
@@ -420,6 +422,11 @@ export default function Ouvert() {
         <p>
           Should a defender lead trumps? The first position says no, the second yes, with the highest one, the
           third yes, with the smallest. No rule can give you all three answers. The declarer’s cards can.
+        </p>
+        <p>
+          Once every card has its place, do not go by feeling. Take your cards one after the other: my lead,
+          their best answer, who leads next, how many points. With three or four cards left these are short
+          stories, and only one of them has a good ending.
         </p>
       </Section>
 
@@ -522,9 +529,9 @@ export default function Ouvert() {
         </p>
         <h3>The same sum inside a game</h3>
         <p>
-          You have 61 and could try for Schneider, but it might cost you the game. Clubs with one: Schneider
-          brings 12 more. If it goes wrong, 24 won points become 48 lost ones. That is 12 against 72, so it
-          has to work six times out of seven.
+          You can bring home 61 for certain. Or you go for Schneider and put the game at risk. In clubs with
+          one, Schneider brings 12 more. If it goes wrong, the 24 points you had become 48 lost ones. That is
+          12 against 72, so it has to work six times out of seven.
         </p>
         <Say id="schneider-leute">
           Said to the side that ended with 30 or fewer. Leaving them at 40 is no shame either.

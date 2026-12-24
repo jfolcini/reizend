@@ -23,7 +23,7 @@ import {
 } from '../../engine/index.ts';
 import type { GameRecord, Settings } from '../progress.ts';
 import { memoryQuestion, quizTricks } from './memory.ts';
-import { limitFor, NAMES, nextWord, type Regular, verb } from './people.ts';
+import { limitFor, NAMES, nameOf, nextWord, type Regular, verb } from './people.ts';
 import { reviewBid, reviewSkat, tally } from './review.ts';
 import {
   type Advice,
@@ -713,7 +713,7 @@ export class Table {
         deal: { ...d, closed: true, scored: d.scored || counts },
         ...(counts ? { sheet: [...sheet, sheetRow(g, d.takenBack)], dealer: nextSeat(g.dealer) } : {}),
         event: g.result
-          ? `${verb(g.declarer!, 'play', 'plays')} alone and ${g.result.won ? 'wins' : 'loses'}. ${g.result.reason}`
+          ? `${nameOf(g.declarer!)} played alone and ${g.result.won ? 'won' : 'lost'}. ${g.result.reason}`
           : 'Everybody passed.',
       });
       this.talk(verdicts(g), true);

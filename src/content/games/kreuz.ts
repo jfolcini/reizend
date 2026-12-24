@@ -93,7 +93,7 @@ export const HELMSMAN_LINES = [
   {
     label: '♥9 first',
     cards: 'H9 H7 H10 DA CJ D10 H8 HA D7 S7 SA S8',
-    text: 'You give up a trick first. Now right has to lead, and all he has left is fat: ♣J catches ace and ten, 23 points with one card.',
+    text: 'You give up a trick first. Now right has to lead from ♠A ♦A ♦7, and nothing helps him. He tries ♦A, left must put ♦10 on it, and ♣J catches both: 23 points with one card.',
   },
 ] as const;
 

@@ -153,7 +153,7 @@ export function verdict(b: BidState, set: AuctionSet, chair: Chair): string {
   if (b.winner === null) return 'Nobody wanted it. The cards go back and the next player deals.';
   if (b.winner === 0) {
     if (b.value > set.limit)
-      return `You play for ${b.value}, and your game is worth ${set.limit}. *Überreizt*, overbid: lost before the first card.`;
+      return `You play for ${b.value}, and your game is worth ${set.limit}. *Überreizt*, overbid: 61 points no longer win it. Only a lucky jack in the skat or Schneider, 90 points, can save you now.`;
     return `You play alone for ${b.value}. Your game is worth ${set.limit}, so the promise holds. ${set.lesson[chair]}`;
   }
   const who = NAME[b.winner];

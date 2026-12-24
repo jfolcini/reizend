@@ -27,7 +27,7 @@ const EXAMPLE_CHANT = chant(parseCards(EXAMPLE), contract(1));
 /** Runs of matadors shown side by side: trumps held (hearts), and what to notice. */
 export const RUNS: [string, string][] = [
   ['CJ HJ DJ', 'Three jacks, but ♠J is missing. The run ends at the gap.'],
-  ['SJ HJ DJ', 'Only ♣J is missing: three jacks again, and again just one step.'],
+  ['SJ HJ DJ', 'Only ♣J is missing: three jacks again, and again just one matador.'],
   ['DJ HA', 'Three missing until your first one. Worth as much as with three.'],
 ];
 
@@ -58,7 +58,7 @@ export const LIMITS: Question[] = [
     cards: 'SJ CK CQ S10 S8 HK H9 DA D8 D7',
     options: ['*Achtzehn*, it is the cheapest game', '*Weg*', '*Achtzehn*, and higher if I am asked'],
     answer: 1,
-    why: 'Every hand is worth at least 18 on paper: you are always with one or without one. That says nothing about winning. Four trumps and one ace do not make 61. A limit is the value of a game you can win. If there is none, there is no limit either.',
+    why: 'Every hand is worth at least 18 on paper: you are always with one or without one. That says nothing about winning. Four trumps and no ace outside do not make 61. A limit is the value of a game you can win. If you have no such game, your limit is zero.',
   },
 ];
 
@@ -169,13 +169,13 @@ const BIDS_AND_SUITS: [string, Game | null, string][] = [
   ['24', 3, 'clubs, two steps'],
 ];
 
-/** Word, meaning, and a rough respelling for English mouths ("kh" as in Scottish loch). */
+/** Word, meaning, and a rough respelling for English mouths ("kh" as in Scottish loch, "ch" as in huge). */
 const WORDS: [string, string, string][] = [
-  ['Ich höre.', 'I am listening. Forehand is ready', 'ikh HER-uh'],
-  ['Achtzehn', '18, where every auction starts', 'AHKH-tsain'],
-  ['Zwanzig', '20', 'TSVAHN-tsikh'],
-  ['Zwo', '22. Never “zwei”, it sounds like “drei”', 'tsvoh'],
-  ['Null', '23, the value of a Null', 'nooll'],
+  ['Ich höre.', 'I am listening. Forehand is ready', 'ich HER-uh'],
+  ['Achtzehn', '18, where every auction starts', 'AHKH-tsayn'],
+  ['Zwanzig', '20', 'TSVAHN-tsich'],
+  ['Zwo', '22. Rarely “zwei”, because it sounds like “drei”', 'tsvoh'],
+  ['Null', '23, the value of a Null', 'nool, short as in “full”'],
   ['Vier, sieben', '24, 27. The twenty is left out', 'feer, ZEE-ben'],
   ['Weg', 'gone, I pass. Some say *passe*', 'vek'],
 ];
@@ -268,7 +268,7 @@ export default function Herz() {
         </table>
         <p>
           A bid is a promise. If the game turns out to be worth less than the number you said, it is lost,
-          even with all 120 points in your tricks.
+          even if you took 61 points or more.
         </p>
       </Section>
 
@@ -415,7 +415,7 @@ export default function Herz() {
           </li>
           <li>
             <b>Whoever is left plays alone</b>, for the last number that was said. If nobody has said one,
-            forehand may play for 18 or have the cards dealt again.
+            forehand may play for 18 or pass too. Then the next player deals.
           </li>
         </ol>
         <p>
@@ -483,9 +483,9 @@ export default function Herz() {
           <SkatTrap />
         </div>
         <p>
-          The game is then <i lang="de">überreizt</i>, overbid. Exactly one of the two black jacks lies in the
-          skat in 17.3% of all deals (exact), about one in six. People bid such hands anyway. But they know
-          where the exit is before they go above 22:
+          The game is then <i lang="de">überreizt</i>, overbid. If you hold neither black jack, exactly one of
+          them lies in the skat in 17.3% of deals (exact), about one in six. People bid such hands anyway. But
+          they know where the exit is before they go above 22:
         </p>
         <ul>
           <li>another game that still covers the bid, usually a Grand: without one it is worth 48;</li>
@@ -524,7 +524,7 @@ export default function Herz() {
             <tr>
               <td>You lose</td>
               <td class="r">−44</td>
-              <td class="r">−94, and +40 for each opponent</td>
+              <td class="r">−94, and +40 for each opponent (+30 each at a table of four)</td>
             </tr>
           </tbody>
         </table>
@@ -572,17 +572,19 @@ export default function Herz() {
             steps. I hold <T>♣J</T> myself, so he must be without one, and <T>♠J</T> is with him.
           </p>
           <p>
-            His first lead will be a heart. If I can get rid of my hearts in the skat, I trump it. And I will
-            not offer an ace to his jack.
+            He is forehand and leads first, and it will be a heart. If I can get rid of my hearts in the skat,
+            I trump it. And I will not offer an ace to his jack.
           </p>
         </Think>
       </Section>
 
       <Section id="talk" title="How it sounds at the table">
         <p>
-          Nobody says <i lang="de">zweiundzwanzig</i>. After the first round the tens disappear, and only the
-          last digit is left. The spelling on the right is a crutch for English mouths; <i>kh</i> is the end
-          of the Scottish <i>loch</i>.
+          Nobody says <i lang="de">zweiundzwanzig</i>. After <i lang="de">zwanzig</i> the tens are dropped and
+          only the last digit is left. The round numbers, <i lang="de">dreißig</i> and{' '}
+          <i lang="de">vierzig</i>, stay whole. The spelling on the right is a crutch for English mouths:{' '}
+          <i>kh</i> is the end of the Scottish <i>loch</i>; <i>ch</i> is softer, like the first sound in{' '}
+          <i>huge</i>.
         </p>
         <table class="facts words">
           <tbody>

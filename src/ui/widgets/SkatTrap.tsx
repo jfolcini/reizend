@@ -67,7 +67,7 @@ export function SkatTrap() {
           {cap(v.text)}, game {steps}: spades are worth {v.plain}.
         </strong>{' '}
         {short
-          ? `You promised ${bid}. Played as plain spades this is lost, even with all 120 points. ${
+          ? `You promised ${bid}. Played as plain spades this is lost, with 61 points and even with 89. ${
               v.schneider >= bid
                 ? `Leave the defenders with 30 points or fewer and Schneider lifts it to ${v.schneider}, just enough.`
                 : ''

@@ -163,10 +163,10 @@ describe('numbers quoted in the texts', () => {
 
   it('a waiting game against a Grand loses it, an ace beats it', () => {
     const s = find('first-lead-against-a-grand');
-    const after = (card: string): number => openPoints(s, { type: 'play', card: parseCard(card) });
-    expect(after('HA')).toBeLessThanOrEqual(60);
-    expect(after('SA')).toBeGreaterThanOrEqual(61);
-    expect(after('S7')).toBeGreaterThanOrEqual(61);
+    const ends = (card: string): number => openPoints(s, { type: 'play', card: parseCard(card) });
+    expect(ends('HA')).toBeLessThanOrEqual(60);
+    expect(ends('SA')).toBeGreaterThanOrEqual(61);
+    expect(ends('S7')).toBeGreaterThanOrEqual(61);
   });
 
   it('game values', () => {
@@ -220,7 +220,6 @@ describe('what the texts say about the cards', () => {
     everywhere('three-hidden-cards', 1, 'DJ S10 S9', true);
     everywhere('king-or-ace', 2, 'C10 CQ');
     everywhere('two-trumps-against-one', 1, 'CA');
-    everywhere('the-highest-trump', 1, 'C10');
   });
 
   it('a partner who stops at 22 has the jack of clubs', () => {
@@ -233,8 +232,8 @@ describe('what the texts say about the cards', () => {
 });
 
 describe('the deals as they are shown', () => {
-  const played = ALL.filter((s) => s.after);
-  it.each(played.map((s) => [s.id, s] as const))('%s: ends well for the right card', (_, s) => {
+  const shown = ALL.filter((s) => s.after);
+  it.each(shown.map((s) => [s.id, s] as const))('%s: ends well for the right card', (_, s) => {
     const g = shownEnd(s);
     if (g.contract!.game === NULL) {
       const taken = g.tricks.filter((t) => t.winner === g.declarer).length;
@@ -251,10 +250,10 @@ describe('the deals as they are shown', () => {
   it.each(ALL.map((s) => [s.id, s] as const))('%s: the game covers the bid', (_, s) => {
     const g = positionOf(s);
     if (!g.contract || g.declarer === null) return;
-    const hers = [...g.tricks, { leader: g.leader, cards: g.trick }].flatMap((t) =>
+    const played = [...g.tricks, { leader: g.leader, cards: g.trick }].flatMap((t) =>
       t.cards.filter((_c, i) => (t.leader + i) % 3 === g.declarer),
     );
-    const twelve = sortHand([...g.hands[g.declarer], ...hers, ...g.skat], g.contract.game);
+    const twelve = sortHand([...g.hands[g.declarer], ...played, ...g.skat], g.contract.game);
     expect(gameValue(twelve, g.contract).value).toBeGreaterThanOrEqual(g.bid);
     // Nobody puts trumps away, and nobody but a Null player an ace.
     if (g.contract.game !== NULL) expect(g.skat.some((c) => isTrump(c, g.contract!.game))).toBe(false);

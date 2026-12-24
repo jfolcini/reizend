@@ -342,7 +342,7 @@ describe('the auction simulator', () => {
     expect(verdict(early, AUCTIONS[1]!, 'middlehand')).toMatch(/You stopped although/);
     const late = play(1, 'middlehand', 40);
     expect(late.winner).toBe(0);
-    expect(verdict(late, AUCTIONS[1]!, 'middlehand')).toMatch(/lost before the first card/);
+    expect(verdict(late, AUCTIONS[1]!, 'middlehand')).toMatch(/no longer win it/);
     const quick = play(0, 'middlehand', 0);
     expect(gaveUpEarly(quick.history, 22)).toBe(true);
     for (const row of exchanges(early.history)) expect(row.length).toBeLessThanOrEqual(2);

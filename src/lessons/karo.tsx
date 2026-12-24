@@ -200,8 +200,8 @@ export default function Karo() {
           opens the auction.
         </Say>
         <p>
-          Everybody gets ten cards. The last two lie face down in the middle. They are the <b>skat</b>, they
-          give the game its name, and they belong to the declarer.
+          Everybody gets ten cards. The remaining two lie face down in the middle. They are the <b>skat</b>,
+          they give the game its name, and they belong to the declarer.
         </p>
         <p>
           Then you play ten tricks, and the points in the cards decide who won. That is the whole skeleton.
@@ -245,7 +245,7 @@ export default function Karo() {
 
       <Section id="points" title="The ten is a heavyweight">
         <p>
-          Every card is worth points. Germans call them <i lang="de">Augen</i>, eyes. You win with points, not
+          Cards are worth points. Germans call them <i lang="de">Augen</i>, eyes. You win with points, not
           with the number of tricks, so this short list matters more than anything else on the page.
         </p>
         <ul class="values">
@@ -296,7 +296,7 @@ export default function Karo() {
         </Table>
         <p>
           {rich(
-            'So ♥J is not a heart. If hearts are led, it does not have to follow. If trumps are led, it does. ',
+            'So ♥J is not a heart. If hearts are led as a side suit, it does not count as one: while you hold a real heart, you may not play ♥J. If trumps are led, it has to follow like any other trump. ',
           )}
           Read that twice; it is the second classic mistake.
         </p>
@@ -444,8 +444,9 @@ export default function Karo() {
             </li>
           </ol>
           <p style={{ marginTop: '12px' }}>
-            My side is winning and nobody plays after me: I put points on it. The other side is winning: I
-            give the smallest card I have. I play last and can win a fat trick: I take it.
+            My side is winning and nobody plays after me: I put points on it. The other side is winning and I
+            cannot beat it: I give the card with the fewest points. I play last and can win a fat trick: I
+            take it.
           </p>
         </Think>
         <Keep title="Keep one number in your head: trumps out">
@@ -497,7 +498,7 @@ export default function Karo() {
       </Section>
 
       <Mat
-        title="Karo, einfach"
+        title="Karo einfach"
         lines={[
           'Trumps: ♣J ♠J ♥J ♦J, then A 10 K Q 9 8 7 of the trump suit. **Eleven** in all',
           'Points: ace **11**, ten **10**, king **4**, queen **3**, jack **2**. The deck has 120',

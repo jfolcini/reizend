@@ -55,9 +55,10 @@ and forum collections of sayings. Numbers marked "exact" are combinatorics; numb
 - **Value** = (matadors + 1 for the game + 1 each for hand, Schneider, Schneider announced, Schwarz, Schwarz announced,
   open) × base. Spoken as a running count: "Mit zwei, Spiel drei, Hand vier, mal Kreuz zwölf: achtundvierzig."
 - Extremes: ♣ with 11, open and everything = 216; Grand open with 4 = 264.
-- The bid must not exceed the final value. **Overbid** (überreizt): the game is lost even with 120 points; the loss is
-  the smallest multiple of the base value that covers the bid, doubled. Schneider achieved can rescue a game that
-  is one step short.
+- The bid must not exceed the final value. **Overbid** (überreizt): the game is lost even with 61 points or more; the loss is
+  the smallest multiple of the base value that covers the bid, doubled. The value at the end counts, so Schneider (90 points) or
+  a jack in the skat can still rescue a game that is one step short. Never write "lost even with 120 points": 120 points are
+  Schneider.
 - **The "without" trap**: a hand "without 2" bid to the limit collapses if a black jack lies in the skat, because the
   skat counts for the matadors. "With" hands can only grow.
 - **Losing costs double.** Pub scoring: +value or −2 × value. Tournament (extended Seeger-Fabian): extra +50 or −50 for
@@ -65,23 +66,24 @@ and forum collections of sayings. Numbers marked "exact" are combinatorics; numb
   (four at the table).
 - **Break-even**: in pub scoring you need to win 2 of 3 games (66.7 %, exact). In tournaments, compared with the average
   of the two opponents, about 65 % (exact for each value: (2v + 90) / (3v + 140)).
-- **Spoken numbers**: achtzehn, zwanzig, **zwo** (22, never "zwei", which sounds like "drei"), **null** (23), vier (24),
+- **Spoken numbers**: achtzehn, zwanzig, **zwo** (22, rarely "zwei", which sounds like "drei"), **null** (23), vier (24),
   sieben (27), dreißig, drei (33), fünf (35), sechs (36), vierzig … Pass: "passe" or simply "weg".
 
 ### What a bid suggests
 
 | Bid | Usually | Bid | Usually |
 |---|---|---|---|
-| 18 | ♦, one step | 35 | Null hand |
-| 20 | ♥, one step | 36 | ♣ two steps, or ♦ three |
-| 22 | ♠, one step | 40 | ♥ three steps |
-| 23 | Null | 44 | ♠ three steps |
-| 24 | ♣, one step | 46 | Null open |
-| 27 | ♦, two steps | 48 | Grand with/without 1, or ♣ three steps |
-| 30 | ♥, two steps | 59 | Null open hand |
-| 33 | ♠, two steps | | |
+| 18 | ♦ with/without 1 | 35 | Null hand |
+| 20 | ♥ with/without 1 | 36 | ♣ with/without 2, or ♦ with/without 3 |
+| 22 | ♠ with/without 1 | 40 | ♥ with/without 3 |
+| 23 | Null | 44 | ♠ with/without 3 |
+| 24 | ♣ with/without 1 | 46 | Null open |
+| 27 | ♦ with/without 2 | 48 | Grand with/without 1, or ♣ with/without 3 |
+| 30 | ♥ with/without 2 | 59 | Null open hand |
+| 33 | ♠ with/without 2 | | |
 
-"One step" = with 1 or without 1. What matters most is where somebody **stops**. Bids are often ambiguous: 22 can hide a
+"Steps" are the number the base value is multiplied by: 20 is hearts in two steps, with or without one plus one for the game. Never call 20 "one step".
+What matters most is where somebody **stops**. Bids are often ambiguous: 22 can hide a
 long club suit. Do not throw away a sound plan because of a guess, and trust a cautious player's bid more than a
 wild one's.
 
@@ -91,16 +93,16 @@ wild one's.
 - **Club count (Kinback, 8½ points)**, on the ten dealt cards: 1 per trump; trump ace and trump ten count double; 1 more for
   each sure jack trick; per side suit: ace 1, ace-ten 2, ace-ten-king 2½, ten-king ½ more than a bare ten (= 1), bare
   ten ½, king-queen-small ½; forehand ½. From 8½ on you win about 70 % according to the rule; 7½ to 8 is a
-  gamble on the skat; from 9 consider a hand game. Implemented in `src/ai/handcount.ts`; the lab checks it.
+  gamble on the skat; from 9 the rule considers a hand game (in our lab picking up brought more up to 10, the hand game only from 11 on). Implemented in `src/ai/handcount.ts`; the lab checks it.
 - **Sure jack tricks**: ♣J = 1, ♣♠ = 2, ♠♥ = 1 (one is spent forcing out ♣J), ♥♦ = 0, ♣♥♦ = 2.
 - **Grand, rule of five**: every jack, every ace and the lead (forehand) count 1, ♣J one more. 5: consider it. 6 or more: play it.
-- **Which suit**: normally the longest. With equal length prefer the suit with jacks' support and *low* cards as trump, because an
+- **Which suit**: normally the longest. With equal length prefer the suit with the *low* cards as trump (the jacks help every suit equally), because an
   ace-ten outside wins tricks by itself while it is nothing special inside the trump suit.
 - **Skat odds (exact)**: the skat holds at least one of n useful cards with probability n=2: 17.7 %, 3: 26.0 %, 4: 33.8 %, 5: 41.1 %,
   6: 48.1 %, 7: 54.5 %, 8: 60.6 %, 9: 66.2 %, 10: 71.4 %. Rule for thought: if you need one good card, look at the table; if you need two, pass.
 - "You don't bid on the skat" is what everybody says; everybody still counts on it for a little improvement.
 - **Seats**: forehand leads and can listen; rearhand hears the bidding; middlehand must speak first and later plays between two
-  opponents. Club teachers say about 70 % of lost solo games are played from middlehand (folklore; see lab `seats.json`).
+  opponents. Club teachers say about 70 % of lost solo games are played from middlehand. Folklore: in the lab it was 30 %, no more than its share of the games.
 - When both others bid, your hand is weaker than it looks: "Es gibt keine drei Spiele."
 
 ## 4. Discarding (Drücken)
@@ -125,13 +127,15 @@ Make the plan for 61 first, then discard to fit it. In this order of thought:
 points those losers will cost. If what you give away stays under 60, you have a plan. A lost trick costs about ten points in a suit game (9.9 on average in
 the lab): five losers are the most a plan can carry.
 
-- **Draw trumps** ("Trumpf ist die Seele vom Spiel"): one of yours pulls two of theirs. From the top if you hold the top jacks in a row; with a
-  cheap trump from below if a higher jack is missing, so that it falls on a trick without points. Do not lead the trump ace or ten into a missing jack.
+- **Draw trumps** ("Trumpf ist die Seele vom Spiel"): one of yours pulls two of theirs. With two or more jacks lead the highest one: it pulls two, and at
+  worst it forces out a higher jack. With one low jack or none lead a cheap trump from below, so that the big ones fall on a trick without points. Do not
+  lead the trump ace or ten into a missing jack.
 - **Splits (exact, two opponents with ten cards each)**: 4 out: 3-1 49.5 %, 2-2 41.8 %, 4-0 8.7 %. 5 out: 3-2 69.7 %, 4-1 27.1 %, 5-0 3.3 %.
   6 out: 4-2 48.8 %, 3-3 37.2 %, 5-1 13.0 %, 6-0 1.1 %. 3 out: 2-1 78.9 %, 3-0 21.1 %. 2 out: 1-1 52.6 %, 2-0 47.4 %.
 - **Stop drawing** when the defenders are out, or when only a boss trump is left that will make its trick anyway.
-- **Over the villages** ("über die Dörfer"): cash side aces first when your trumps are short (four or five without the tops). Aces are most likely to
-  go round early, before defenders have thrown cards away.
+- **Over the villages** ("über die Dörfer"): side aces before trumps. Many players do it with four or five trumps without the tops, because aces go round
+  most easily early. In our lab trumps first did at least as well even then; with two or three side aces the order made no difference. Cash first when your
+  aces and tens bring you to 61.
 - **Will my ace go round once? (exact, before anybody discards, skat known)** ace alone 98.9 %, ace + 1 96.7 %, ace + 2 91.3 %, ace + 3
   78.9 %, ace + 4 52.6 %. **Will ace and ten both go round** when I hold just those two: 69.7 %; with a third card 41.8 %.
 - **Do not trump everything.** A cheap trick in a suit you do not have is the moment to throw a loser away (Abwerfen). Trump fat tricks, let thin ones go.
@@ -209,7 +213,7 @@ Teach these in this order. Each is a small habit, not a feat of memory.
 
 ## 10. "How you are supposed to play": what the table expects
 
-- Declarer in forehand with strong trumps: trump. With weak trumps and aces: aces.
+- Declarer in forehand: trump. With weak trumps and two or three side aces, or with 61 in sight: aces.
 - Defender, declarer next: long suit. Partner next: short suit. Against a Grand: ace.
 - Partner takes the trick for sure: fulls. Partner leads a suit and wins it: you bring it back later.
 - You throw away: the short suit, so you get void.
@@ -254,8 +258,8 @@ signals, so this does not refute a convention. Teach these as "this is what your
 | Einpassen | everybody passes | |
 | Gegenfarbe | the other suit of the same colour | |
 
-Everyday German that comes from the card table: *reizend* (charming; literally "bidding"), *ausgereizt* (maxed out), *aus dem Schneider sein* (to be out of the woods), *mauern* (to stonewall:
-to pass with a good hand), *Trumpf ausspielen*, *passen*.
+Everyday German that comes from the card table: *ausgereizt* (maxed out), *aus dem Schneider sein* (to be out of the woods), *mauern* (to stonewall:
+to pass with a good hand), *Trumpf ausspielen*, *passen*. The pun in our title: *reizend* means charming, and *reizen* also means to bid. The everyday word is older than the game.
 
 ## 13. Sayings
 

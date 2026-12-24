@@ -39,7 +39,7 @@ export const ACE_HOLDINGS: readonly AceHolding[] = [
     label: 'A 10 + 1',
     cards: 'SA S10 S8',
     rounds: 2,
-    note: 'With a third card in your hand the ten is trumped more often than not, unless you draw trumps first.',
+    note: 'With a third card in your hand the ten can be trumped more often than not, unless you draw trumps first.',
   },
 ];
 

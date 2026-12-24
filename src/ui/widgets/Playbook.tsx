@@ -148,7 +148,7 @@ export const BOOK: readonly Entry[] = [
     hand: 'CJ SA D9',
     pick: 'CJ',
     play: 'First the last trump, then the ace.',
-    why: '♣J catches ♥J, and nobody can trump ♠A any more: 51, then 62. After that, stop being clever.',
+    why: '♣J catches ♥J, and nobody can trump ♠A any more: 51, then 62. No need to be clever.',
     say: 'gewonnen-verloren',
   },
   // ------------------------------------------------------------------ alone, second to play

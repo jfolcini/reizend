@@ -41,7 +41,7 @@ export const FIRST_GAME: Walkthrough = {
     {
       do: 'HJ SJ D10',
       text: '♥J goes next, to force out the one jack that beats it. It costs a trick with 14 points, but only one trump is left against you.',
-      think: 'Three out, two fell, one left: ♦Q. From now on my diamonds are the highest trumps.',
+      think: 'Three out, two fell, one left: ♦Q. Nothing beats my ♦A and ♦K any more.',
     },
     {
       do: 'CA CK DA',
@@ -76,12 +76,12 @@ export const FIRST_GAME: Walkthrough = {
     },
     {
       do: 'D9 SQ HQ',
-      text: 'The last trump takes the last trick. Final count: 78 for you, 42 for them. You write down 18: with one jack, game two, times nine for diamonds.',
+      text: 'The last trump takes the last trick. Final count: 78 for you, 42 for them. You write down 18: with one, game two, times nine for diamonds. Level 2 explains why your two jacks count as one.',
       say: 'wer-schreibt',
     },
   ],
   takeaways: [
-    'Trumps first: two rounds and a bit cleared the way for your aces.',
+    'Trumps first: three rounds cleared the way for your aces.',
     'Two cards in the skat were worth 13 points and gave you a suit to trump in.',
     'Playing last, you can win with an expensive card and nobody can take it from you.',
   ],
