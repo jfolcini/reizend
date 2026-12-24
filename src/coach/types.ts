@@ -1,0 +1,39 @@
+import type { Card } from '../engine/index.ts';
+
+/** One reason a club player would give for a card, a bid or a discard. */
+export interface Reason {
+  /** Stable id of the maxim, e.g. "lead-long-to-foe". */
+  id: string;
+  /** One sentence in plain English, tiny markup allowed (♣J, *Vorhand*, **61**). */
+  text: string;
+  /** Id in content/sayings.ts if players have a saying for it. */
+  saying?: string;
+  /** How much this reason matters here, 0..1. */
+  weight: number;
+}
+
+export interface CoachNote {
+  /** The advice in a few words: "♥7, your short suit". */
+  headline: string;
+  /** Strongest first, at most four. */
+  reasons: Reason[];
+  /** The thoughts that lead there, first person, two to five short steps. */
+  thinking: string[];
+  /** The one saying that fits best, if any. */
+  saying?: string;
+}
+
+export type Verdict = 'best' | 'good' | 'slip' | 'mistake' | 'blunder';
+
+export interface MoveReview {
+  verdict: Verdict;
+  /** Win chance given away compared with the best option, 0..1. */
+  lost: number;
+  /** Expected card points given away. */
+  lostPoints: number;
+  /** One or two sentences: what was played, what was better and why. */
+  text: string;
+  better?: Card;
+  reasons: Reason[];
+  saying?: string;
+}

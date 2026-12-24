@@ -1,0 +1,262 @@
+# Knowledge base
+
+The single source of truth for rules, strategy, words and sayings. Lessons, scenarios, coach and phrasebook
+must agree with this file. If something is not here and you are not certain of it, leave it out or compute it
+with the engine.
+
+Sources: Internationale Skatordnung and Skatwettspielordnung (DSkV/ISPA, Nov. 2018; paragraph 4.4.5 changed in
+2022), pagat.com, DSkV youth teaching slides (P. Philipp, 2019), "Mein Skat-Kompendium" (Skatclub Alter Peter),
+skat-spiel.de tactics glossary, skat1x1.de and skatschule-kiepenkerle.de on bidding and defense, several club
+and forum collections of sayings. Numbers marked "exact" are combinatorics; numbers marked "lab" come from
+`data/lab/`.
+
+## 1. Rules in one page
+
+- 32 cards, three active players, ten cards each, two face down: the **skat**. With four at the table the dealer
+  sits out. One player, the **declarer** (Alleinspieler), plays alone against the two **defenders**
+  (Gegenspieler). The sides change every deal.
+- **Card points** (Augen, "eyes"): ace 11, ten 10, king 4, queen 3, jack 2, nine, eight, seven 0. Each suit holds
+  30, the deck 120. An average trick is worth 12 if you spread the skat over the ten tricks.
+- **Order**: A 10 K Q 9 8 7. The ten sits second, above the king. The four **jacks** leave their suits and are the
+  highest trumps: ♣J > ♠J > ♥J > ♦J. The jack order never changes, whatever is trump.
+- **Suit game**: the four jacks plus the seven cards of the trump suit = 11 trumps. **Grand**: only the four jacks
+  are trumps. **Null**: no trumps, order A K Q J 10 9 8 7 (ten between jack and nine), the declarer must not take a
+  single trick.
+- **Deal** clockwise: 3 cards each, 2 to the skat, 4 each, 3 each. The player to the dealer's right cuts, leaving at
+  least four cards.
+- **Seats**: forehand (Vorhand, left of the dealer) leads to the first trick, middlehand (Mittelhand) next, rearhand
+  (Hinterhand, the dealer when three play). Within any later trick the same words describe who plays first,
+  second and third.
+- **Tricks**: follow the suit led if you can. A jack belongs to the trump suit, not to its printed suit. If you cannot
+  follow you may play anything: trump it (stechen) or throw something away (abwerfen). There is no duty to trump and
+  none to beat. The winner leads next.
+- **Winning**: the declarer needs **61**, the defenders **60**. The skat counts for the declarer. Schneider: a side
+  with 30 or fewer is Schneider, 31 gets you out; so making the other side Schneider takes 90. Schwarz: a side
+  without a single trick.
+- **Revoking** (nicht bedienen) loses the game on the spot for the side that did it.
+- **After the auction** the declarer picks up the skat, puts any two cards away (drücken) and names the game; or
+  leaves the skat closed and plays a **hand game**. Only hand games may announce Schneider or Schwarz. Open play
+  (ouvert) in suit games and Grand includes hand and both announcements; Null can be played open with or without
+  picking up.
+
+## 2. Bidding
+
+- **Who speaks**: "Geben, Hören, Sagen": dealer deals, forehand listens, middlehand speaks. Middlehand calls numbers
+  to forehand, who answers "ja" or passes. Whoever survives then listens to rearhand. The last one left is
+  declarer. If the other two pass without a number, forehand may play for 18 or throw the deal in.
+- The listener only has to say yes to the same number; the caller has to go higher. So with equal hands the
+  listener wins: forehand has the edge over middlehand.
+- **Ladder**: 18 20 22 23 24 27 30 33 35 36 40 44 45 46 48 50 54 55 59 60 63 66 70 72 … 264. These are simply all
+  possible game values.
+- **Base values**: ♦ 9, ♥ 10, ♠ 11, ♣ 12, Grand 24. Null has fixed values: 23, Null hand 35, Null open 46, Null open
+  hand 59.
+- **Matadors** (Spitzen): count the unbroken run of top trumps from ♣J down. Holding ♣J: "with n". Missing it:
+  "without n" (how many tops are missing before your first one). In a suit game the run can continue into A, 10 …
+- **Value** = (matadors + 1 for the game + 1 each for hand, Schneider, Schneider announced, Schwarz, Schwarz announced,
+  open) × base. Spoken as a running count: "Mit zwei, Spiel drei, Hand vier, mal Kreuz zwölf: achtundvierzig."
+- Extremes: ♣ with 11, open and everything = 216; Grand open with 4 = 264.
+- The bid must not exceed the final value. **Overbid** (überreizt): the game is lost even with 120 points; the loss is
+  the smallest multiple of the base value that covers the bid, doubled. Schneider achieved can rescue a game that
+  is one step short.
+- **The "without" trap**: a hand "without 2" bid to the limit collapses if a black jack lies in the skat, because the
+  skat counts for the matadors. "With" hands can only grow.
+- **Losing costs double.** Pub scoring: +value or −2 × value. Tournament (extended Seeger-Fabian): extra +50 or −50 for
+  the declarer; when a declarer loses, each defender gets +40 (three at the table), or each of the other three +30
+  (four at the table).
+- **Break-even**: in pub scoring you need to win 2 of 3 games (66.7 %, exact). In tournaments, compared with the average
+  of the two opponents, about 65 % (exact for each value: (2v + 90) / (3v + 140)).
+- **Spoken numbers**: achtzehn, zwanzig, **zwo** (22, never "zwei", which sounds like "drei"), **null** (23), vier (24),
+  sieben (27), dreißig, drei (33), fünf (35), sechs (36), vierzig … Pass: "passe" or simply "weg".
+
+### What a bid suggests
+
+| Bid | Usually | Bid | Usually |
+|---|---|---|---|
+| 18 | ♦, one step | 35 | Null hand |
+| 20 | ♥, one step | 36 | ♣ two steps, or ♦ three |
+| 22 | ♠, one step | 40 | ♥ three steps |
+| 23 | Null | 44 | ♠ three steps |
+| 24 | ♣, one step | 46 | Null open |
+| 27 | ♦, two steps | 48 | Grand with/without 1, or ♣ three steps |
+| 30 | ♥, two steps | 59 | Null open hand |
+| 33 | ♠, two steps | | |
+
+"One step" = with 1 or without 1. What matters most is where somebody **stops**. Bids are often ambiguous: 22 can hide a
+long club suit. Do not throw away a sound plan because of a guess, and trust a cautious player's bid more than a
+wild one's.
+
+## 3. Judging a hand
+
+- Three things win suit games: **length in trumps, jacks, aces outside**.
+- **Club count (Kinback, 8½ points)**, on the ten dealt cards: 1 per trump; trump ace and trump ten count double; 1 more for
+  each sure jack trick; per side suit: ace 1, ace-ten 2, ace-ten-king 2½, ten-king ½ more than a bare ten (= 1), bare
+  ten ½, king-queen-small ½; forehand ½. From 8½ on you win about 70 % according to the rule; 7½ to 8 is a
+  gamble on the skat; from 9 consider a hand game. Implemented in `src/ai/handcount.ts`; the lab checks it.
+- **Sure jack tricks**: ♣J = 1, ♣♠ = 2, ♠♥ = 1 (one is spent forcing out ♣J), ♥♦ = 0, ♣♥♦ = 2.
+- **Grand, rule of five**: every jack, every ace and the lead (forehand) count 1, ♣J one more. 5: consider it. 6 or more: play it.
+- **Which suit**: normally the longest. With equal length prefer the suit with jacks' support and *low* cards as trump, because an
+  ace-ten outside wins tricks by itself while it is nothing special inside the trump suit.
+- **Skat odds (exact)**: the skat holds at least one of n useful cards with probability n=2: 17.7 %, 3: 26.0 %, 4: 33.8 %, 5: 41.1 %,
+  6: 48.1 %, 7: 54.5 %, 8: 60.6 %, 9: 66.2 %, 10: 71.4 %. Rule for thought: if you need one good card, look at the table; if you need two, pass.
+- "You don't bid on the skat" is what everybody says; everybody still counts on it for a little improvement.
+- **Seats**: forehand leads and can listen; rearhand hears the bidding; middlehand must speak first and later plays between two
+  opponents. Club teachers say about 70 % of lost solo games are played from middlehand (folklore; see lab `seats.json`).
+- When both others bid, your hand is weaker than it looks: "Es gibt keine drei Spiele."
+
+## 4. Discarding (Drücken)
+
+Make the plan for 61 first, then discard to fit it. In this order of thought:
+
+1. **Save points that would be caught**: a bare ten, ten-small. Ten points in the skat are safe for good.
+2. **Empty a suit**: both cards of a short suit without the ace. A void lets you trump or throw losers later.
+3. **Keep aces and what they protect**: A, A-10, A-10-K, A-K. Keep ten-king-queen together if you must keep the suit.
+4. **Never put trumps away** in normal suit games.
+5. **Do not leave two single losers in two suits** if you can have one void and one doubleton instead: each open suit costs a
+   trick, usually a fat one, because the defenders pile their fulls on it.
+- Two weak doubletons (for example 10-x and K-x) have no automatic answer. The two candidates are the ten with its small card (one suit empty, ten
+  points safe) and both high cards (more points safe, but two open suits). Let the plan for 61 decide; check concrete hands with the engine.
+- In Grand: keep long suits from the top (A-10-K-…) and stoppers; throw short suits and bare points.
+- In Null: throw the dangerous high cards of short suits; keep the sevens.
+- Stop at 61: do not choose a discard for Schneider if it risks the game.
+
+## 5. Declarer play
+
+**Before the first card** say four numbers: trumps still out (11 minus mine, the skat included), points already in the skat, losers I must give away,
+points those losers will cost. If what you give away stays under 60, you have a plan.
+
+- **Draw trumps** ("Trumpf ist die Seele vom Spiel"): one of yours pulls two of theirs. From the top if you hold the top jacks in a row; with a
+  cheap trump from below if a higher jack is missing, so that it falls on a trick without points. Do not lead the trump ace or ten into a missing jack.
+- **Splits (exact, two opponents with ten cards each)**: 4 out: 3-1 49.5 %, 2-2 41.8 %, 4-0 8.7 %. 5 out: 3-2 69.7 %, 4-1 27.1 %, 5-0 3.3 %.
+  6 out: 4-2 48.8 %, 3-3 37.1 %, 5-1 13.0 %, 6-0 1.1 %. 3 out: 2-1 78.9 %, 3-0 21.1 %. 2 out: 1-1 52.6 %, 2-0 47.4 %.
+- **Stop drawing** when the defenders are out, or when only a boss trump is left that will make its trick anyway.
+- **Over the villages** ("über die Dörfer"): cash side aces first when your trumps are short (four or five without the tops). Aces are most likely to
+  go round early, before defenders have thrown cards away.
+- **Will my ace go round once? (exact, before anybody discards, skat known)** ace alone 98.9 %, ace + 1 96.7 %, ace + 2 91.3 %, ace + 3
+  78.9 %, ace + 4 52.6 %. **Will ace and ten both go round** when I hold just those two: 69.7 %; with a third card 41.8 %.
+- **Do not trump everything.** A cheap trick in a suit you do not have is the moment to throw a loser away (Abwerfen). Trump fat tricks, let thin ones go.
+- **Bring the fulls home**: playing last, trump with the ace or ten; nobody can overtrump.
+- **Finesse** (Schneiden): holding A-K with the ten out, take a trick with the king when the ten has not appeared; the ace catches it later. Playing last there is no risk; in the
+  middle you gamble that the ten is not behind you.
+- **Low from ace-king-small** (Unterdurch): give the first round away to catch the ten later; needs trump strength.
+- **Stay out of the middle.** The worst seat is between the defenders: you must commit before the last one plays. Give up a trick to the player who makes you last next time.
+- **Keep ♣J, the helmsman**, for the end unless you hold several top jacks: it is the one card that always gets you back on lead.
+- **Then count to 61 and stop being clever**: "Mache nie aus einem gewonnenen Spiel ein verlorenes."
+
+## 6. Defense
+
+You defend about two deals out of three, so this is where most of your skill shows. Two hands with one purpose: 60 points, or
+31 if the game is gone.
+
+- **Lead by seat** (suit games). *Declarer next to play* ("kurzer Weg", short way): lead your **long** suit. He is probably short in it and must
+  decide in the middle; your partner, playing last, can overtake, overtrump or smear. *Partner next, declarer last* ("langer Weg"): lead your **short** suit.
+  Partner is likely to have length and high cards there, and you become void quickly. A long suit would let the declarer trump at leisure with a full.
+- **What not to lead**: a small card from ten-small into the declarer (it bares your ten); a queen when the declarer sits in the middle; a nine for no
+  reason; trump without a reason.
+- **Trump leads by defenders** do the declarer's work. Exceptions: the declarer is short of trumps and living off ruffs and side aces, or you
+  hold so many trumps that he will run out.
+- **Return your partner's suit** if you have no better idea. Every new suit you open is a gift to somebody; ask who. If the declarer trumped or discarded
+  on it, think again: switching is often better.
+- **Leave a suit once ace and ten are gone.** What is left has no points, so the declarer throws a loser on it for nothing.
+- **If the declarer throws suit B on suit A, he is strong in suit C.** Do not open C for him.
+- **Second hand high** when the declarer leads something beatable: take it so that your partner can smear, or make the last player pay.
+- **Smear** (schmieren, buttern, wimmeln): put fulls on a trick your partner is sure to win. Sure means: the declarer has already played, or cannot beat it.
+  Holding ace *and* ten of a suit, smear the ace: one point more, and the ten is now the boss. A bare ten whose ace is still out is the
+  first to go. Keep aces that will win a trick themselves.
+- **Do not trump or overtake a trick your partner already owns**, unless you need the lead or can lift it over the declarer.
+- **Force the declarer to trump** with your long suit: each ruff shortens him until one of you has the longer trumps.
+- **Clear your short suits** when you cannot follow, so that you can trump or smear later. Order of duds: when partner leads, high to low (nine, then eight); when the declarer
+  leads, low to high. That is a club convention, not a rule.
+- **Count to 60 together.** "Sharp ten" (scharfe Zehn): when only two fulls in one trick can still win, lead the ten and hope partner has the ace.
+- **Play for what beats him.** If the game can only be beaten when a certain card lies well, play as if it does.
+- **Allowed talk**: none. No signals except the cards themselves.
+
+## 7. Grand
+
+- Four trumps, no more. Side suits run: a long suit from the top (A-10-K-…) is worth more than anything (a "flute", Flöte). Tempo decides: whoever leads first cashes first.
+- Declarer: pull jacks only if it helps; keep one jack to get back in; count losers as "tricks times about 14".
+- **Defenders lead aces**: "Beim Grand spielt man Ässe oder hält die Fresse." Later the declarer runs his suit and you never get in. No ace: lead your strongest suit to find
+  partner's ace.
+- **Gegenfarbe** (counter-suit) in Grand: when you cannot follow, the suit you throw first asks for the *other suit of the same colour*: throw ♦, you want ♥; throw ♥, you want ♦;
+  ♠ asks for ♣, ♣ asks for ♠. A widespread convention; ask whether your table plays it.
+- Keep guards in the suit the declarer will run; do not bare a ten.
+
+## 8. Null
+
+- Order A K Q J 10 9 8 7. A suit is watertight if you can always play under: lowest card a 7, second lowest at most a 9, third at most a jack, fourth at most a king; a
+  fifth card may be anything. "Sieben, Neun und Bauer steh'n wie eine Mauer."
+- A lone 8 dies only if the 7 is led and the other defender has no card of the suit left. From forehand, lead it to the first trick and it is gone.
+- Fixed value: Null cannot cover a bid above 23 (hand 35, open 46, open hand 59).
+- **Defending**: find the hole. Lead a singleton at once; otherwise the smallest card of your shortest suit, unless you hold its seven. Your partner wants to run out of the suit you attack, so
+  throw cards of the declarer's weak suit first, highest first. Return what partner started.
+- Null open: pants down ("Hosen runter"). The defenders see everything and may still not talk.
+
+## 9. Keeping the game in your head
+
+Teach these in this order. Each is a small habit, not a feat of memory.
+
+1. **One number: trumps out.** 11 minus my trumps (declarer: with the skat). Say it silently at every trump trick: "four … two … gone."
+2. **One sum: one side only.** Defender: our points. Declarer: mine, starting with the skat. Add trick by trick; blocks help: A+10 = 21, A+10+K = 25, 10+10 = 20, A+A = 22,
+   A+K+Q = 18, 10+K+Q = 17.
+3. **Eight cards: the fulls.** Which of the four aces and four tens are gone? If you know nothing else, know this.
+4. **Side suits by sevens**: each side suit has seven cards. One round where all follow leaves four. Two rounds leave one. So a third round is always trumped or
+   discarded on by somebody.
+5. **Who is out of what.** One bit per player and suit; it is the most valuable information in the game and it is free.
+6. **Rebuild the hand.** Ten cards: trumps + suits. When you know trumps and one void, two or three questions finish the picture.
+- Sort your hand the same way every time. Look at the first trick a second longer than needed. After the deal, name the declarer's ten cards; that is the best training there is.
+- At most tables you may look at the last trick until the next card is played. Counting aloud is not allowed.
+
+## 10. "How you are supposed to play": what the table expects
+
+- Declarer in forehand with strong trumps: trump. With weak trumps and aces: aces.
+- Defender, declarer next: long suit. Partner next: short suit. Against a Grand: ace.
+- Partner takes the trick for sure: fulls. Partner leads a suit and wins it: you bring it back later.
+- You throw away: the short suit, so you get void.
+- Declarer shows a void: do not feed it with cheap cards; feed it when he must spend good trumps.
+- Last to play and the trick is ours: put points on it. Last to play and it is his: give the smallest card, zero points.
+- A card that surprises the table should have a reason you can say in one sentence.
+
+## 11. House rules you will meet
+
+- **Kontra / Re**: a defender who does not believe the declarer doubles; the declarer may double back. Not in the official rules.
+- **Ramsch**: if everybody passes, everybody plays for himself, only jacks are trump, and whoever takes most points loses. Variants for the skat; "Jungfrau" (virgin) = no trick
+  taken, "Durchmarsch" = all tricks taken.
+- **Schieberamsch**: before a Ramsch the skat is pushed round.
+- **Bock rounds**: double-value rounds after certain events (for example 60:60, a won or lost Kontra).
+- Always ask first: "Spielt ihr mit Kontra, Ramsch und Bock?" Official tournaments play none of them.
+
+## 12. Words
+
+| German | English | Note |
+|---|---|---|
+| Alleinspieler / Gegenspieler | declarer / defenders | |
+| Augen | card points | "eyes" |
+| Volle | fulls | aces and tens |
+| Bilder | pictures | K, Q, J |
+| Luschen | duds | 7, 8, 9 |
+| Bube, Bauer, Unter, Wenzel | jack | "der Alte" (the old man) = ♣J |
+| Dame/Ober, König, Ass/Daus | queen, king, ace | the printed letters are B D K A |
+| Kreuz/Eichel, Pik/Grün, Herz/Rot, Karo/Schellen | clubs/acorns, spades/leaves, hearts, diamonds/bells | |
+| Stich, stechen | trick, to trump | |
+| bedienen, abwerfen | to follow suit, to discard | |
+| blank | bare, singleton; also "void" in "blank in Herz" | |
+| Reizen, passen, weg | to bid, to pass, "gone" | |
+| drücken | to put two cards into the skat | "to press" |
+| Spitzen | matadors | "tips" |
+| schmieren, buttern, wimmeln | to smear | to grease, to butter, to teem |
+| Schneider, Schwarz | under 31 points, no trick | "tailor", "black" |
+| Flöte | a long suit | "flute" |
+| Einpassen | everybody passes | |
+| Gegenfarbe | the other suit of the same colour | |
+
+Everyday German that comes from the card table: *reizend* (charming; literally "bidding"), *ausgereizt* (maxed out), *aus dem Schneider sein* (to be out of the woods), *mauern* (to stonewall:
+to pass with a good hand), *Trumpf ausspielen*, *passen*.
+
+## 13. Sayings
+
+The approved list with literal translation, meaning and situation lives in `src/content/sayings.ts`. Use sayings by id. Do not invent others. Three are coarse and marked so; they are real and common, and the reader is an adult.
+
+## 14. Voice
+
+Second person, plain and exact, dry humour allowed. Short sentences. Say the reason, not only the rule. No exclamation marks, no hype, no "simply", no "let's dive in". Sentence-case headings that state the
+point. Numbers with a source word ("exact", "in our simulation of N deals", "players say"). Card names as symbols (♣J). First mention of a term: English with the German in brackets or italics; later
+whichever reads better, but consistently. American spelling (color, defense, favor). "Dud", "full", "smear", "bare", "the skat" are our fixed English terms.

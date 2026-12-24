@@ -1,0 +1,175 @@
+.whohead {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 11px 3px 9px;
+  border-radius: 999px;
+  background: #fff;
+  color: #17130f;
+}
+.whofoot {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 12px;
+  min-height: 124px;
+  margin-top: 14px;
+}
+.whohint {
+  display: block;
+  margin-top: 4px;
+  font-size: 15px;
+  opacity: 0.85;
+}
+.whofoot .suit,
+.whofoot .cardref {
+  color: inherit;
+}
+
+/* choosing one of a few */
+.seg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.seg button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 2px solid var(--line);
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--ink);
+  font-weight: 600;
+}
+.seg button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--bg);
+  border-color: var(--ink);
+}
+.seg button[aria-pressed="true"] .suit {
+  color: inherit;
+}
+.table .seg button {
+  background: transparent;
+  border-color: #ffffff80;
+  color: #fff;
+}
+.table .seg button .suit {
+  color: inherit;
+}
+.table .seg button[aria-pressed="true"] {
+  background: #fff;
+  color: #17130f;
+  border-color: #fff;
+}
+fieldset.seg {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.sides {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+  gap: 14px;
+}
+
+/* the 120-point bar */
+.scorebar {
+  margin-block: 24px;
+}
+.sb-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 18px;
+}
+.sb-head b {
+  font-size: 34px;
+  line-height: 1;
+}
+.sb-bar {
+  position: relative;
+  height: 40px;
+  margin-top: 8px;
+  border-radius: 6px;
+  background: var(--soft);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.sb-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 6px 0 0 6px;
+  background: var(--field);
+}
+.sb-mark {
+  position: absolute;
+  top: 0;
+  bottom: -20px;
+  border-left: 2px solid var(--ink);
+  padding: 40px 0 0 5px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 20px;
+}
+.scorebar input {
+  width: 100%;
+  height: 44px;
+  margin: 26px 0 4px;
+  accent-color: var(--accent);
+}
+
+/* card values as bars */
+.values {
+  display: grid;
+  gap: 7px;
+  margin-block: 22px;
+  padding: 0;
+  list-style: none;
+}
+.col .values li {
+  display: grid;
+  grid-template-columns: 4.6rem minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+}
+.values .bar2 {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 2.2rem;
+  height: 32px;
+  padding-inline: 10px;
+  border-radius: 5px;
+  background: var(--field);
+  color: var(--on-field);
+  font-weight: 700;
+}
+.values .zero {
+  background: transparent;
+  color: var(--muted);
+  box-shadow: inset 0 0 0 1.5px var(--line);
+}
+
+/* who sits where */
+.seatmap {
+  display: block;
+  width: 100%;
+  max-width: 27rem;
+  margin: 22px auto;
+}
+.seatmap text {
+  font-family: var(--sans);
+  fill: var(--ink);
+}
+.seatmap .on {
+  fill: #fff;
+}

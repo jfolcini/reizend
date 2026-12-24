@@ -1,0 +1,96 @@
+/**
+ * Says German phrases aloud. Inside a claude.ai artifact it uses the platform's voice if the page may;
+ * elsewhere the browser's own German voice. If there is neither, the button does not appear.
+ */
+import { useEffect, useState } from 'preact/hooks';
+
+interface ClaudeTts {
+  speak(text: string, opts?: { language?: string; rate?: number }): Promise<void>;
+  stop(): void;
+}
+interface ClaudeHost {
+  use?(name: string): Promise<unknown>;
+}
+
+let hostVoice: ClaudeTts | null = null;
+let ready: Promise<boolean> | null = null;
+
+const germanVoice = (): SpeechSynthesisVoice | undefined =>
+  typeof speechSynthesis === 'undefined'
+    ? undefined
+    : speechSynthesis.getVoices().find((v) => v.lang.toLowerCase().startsWith('de'));
+
+function prepare(): Promise<boolean> {
+  ready ??= (async () => {
+    const claude = (globalThis as { claude?: ClaudeHost }).claude;
+    if (claude?.use) {
+      claude
+        .use('tts')
+        .then((t) => {
+          hostVoice = t as ClaudeTts | null;
+          if (t) for (const f of listeners) f();
+        })
+        .catch(() => {});
+    }
+    if (typeof speechSynthesis === 'undefined') return false;
+    if (germanVoice()) return true;
+    return await new Promise<boolean>((resolve) => {
+      const done = (): void => resolve(!!germanVoice());
+      speechSynthesis.addEventListener?.('voiceschanged', done, { once: true });
+      setTimeout(done, 1500);
+    });
+  })();
+  return ready;
+}
+const listeners = new Set<() => void>();
+
+export async function speakGerman(text: string, rate = 0.92): Promise<void> {
+  if (hostVoice) {
+    try {
+      await hostVoice.speak(text, { language: 'de', rate });
+      return;
+    } catch {
+      /* fall through to the browser voice */
+    }
+  }
+  const voice = germanVoice();
+  if (!voice) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.voice = voice;
+  u.lang = voice.lang;
+  u.rate = rate;
+  speechSynthesis.speak(u);
+}
+
+export function useSpeech(): boolean {
+  const [can, setCan] = useState(false);
+  useEffect(() => {
+    const on = (): void => setCan(true);
+    listeners.add(on);
+    prepare().then((ok) => ok && setCan(true));
+    if (hostVoice) setCan(true);
+    return () => {
+      listeners.delete(on);
+    };
+  }, []);
+  return can;
+}
+
+/** Round loudspeaker button; renders nothing where no German voice is available. */
+export function SpeakButton({ text, label }: { text: string; label?: string }) {
+  const can = useSpeech();
+  if (!can) return null;
+  return (
+    <button
+      type="button"
+      class="iconbtn"
+      onClick={() => void speakGerman(text)}
+      aria-label={label ?? `Say "${text}"`}
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M3 9v6h4l5.500 4.500v-15L7 9zM15.500 8.200a5 5 0 0 1 0 7.600l1.300 1.500a7 7 0 0 0 0-10.600zM18.400 5a9.200 9.200 0 0 1 0 14l1.300 1.500a11.200 11.200 0 0 0 0-17z" />
+      </svg>
+    </button>
+  );
+}

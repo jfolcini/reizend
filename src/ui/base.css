@@ -1,0 +1,304 @@
+/*
+ * Design plan
+ * Colors come from the German tournament deck: clubs black, spades green, hearts red, diamonds orange,
+ * plus the blue of a card back and the brown of a pub table. One of them fills each level.
+ * German is set in Grenze Gotisch, English in Fira Sans: you always see which language is speaking.
+ * Summaries sit on beer mats, because that is where Skat players write things down.
+ */
+@font-face {
+  font-family: "Fira Sans";
+  src: url("@fontsource/fira-sans/files/fira-sans-latin-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Fira Sans";
+  src: url("@fontsource/fira-sans/files/fira-sans-latin-400-italic.woff2") format("woff2");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Fira Sans";
+  src: url("@fontsource/fira-sans/files/fira-sans-latin-600-normal.woff2") format("woff2");
+  font-weight: 500 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Grenze Gotisch";
+  src: url("@fontsource-variable/grenze-gotisch/files/grenze-gotisch-latin-wght-normal.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#ffffff, #171411);
+  --ink: light-dark(#17130f, #f3eee6);
+  --muted: light-dark(#5c544a, #b3a99b);
+  --line: light-dark(#17130f24, #f3eee62b);
+  --soft: light-dark(#f4f1ec, #24201b);
+  --raised: light-dark(#ffffff, #2b2620);
+
+  /* suit colors as text or icons on the page ground */
+  --club: light-dark(#17130f, #f3eee6);
+  --spade: light-dark(#00713a, #4fc78a);
+  --heart: light-dark(#c8102e, #ff7482);
+  --diamond: light-dark(#b45f00, #ffae35);
+
+  /* flat fields */
+  --f-diamond: #f39a00;
+  --f-heart: #c8102e;
+  --f-spade: #00713a;
+  --f-club: light-dark(#17130f, #f3eee6);
+  --f-back: #1c4f9c;
+  --f-table: #7a4a24;
+
+  --good: light-dark(#00713a, #4fc78a);
+  --bad: light-dark(#c8102e, #ff7482);
+
+  --sans: "Fira Sans", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --gothic: "Grenze Gotisch", "Pirata One", Georgia, serif;
+
+  /* the color field of the current page; levels override these */
+  --field: var(--f-table);
+  --on-field: #ffffff;
+  --accent: light-dark(#7a4a24, #d9a273);
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+html {
+  -webkit-text-size-adjust: 100%;
+  scroll-padding-top: 64px;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 400 17px / 1.55 var(--sans);
+  overflow-x: clip;
+  -webkit-tap-highlight-color: transparent;
+}
+h1,
+h2,
+h3,
+p,
+ul,
+ol,
+figure,
+blockquote {
+  margin: 0;
+}
+h2,
+h3 {
+  line-height: 1.15;
+  text-wrap: balance;
+}
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+button {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+a {
+  color: inherit;
+}
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+[lang="de"] {
+  font-style: normal;
+}
+.vh {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.num {
+  font-variant-numeric: tabular-nums;
+}
+.scroll {
+  overflow-x: auto;
+}
+
+/* suits inline */
+.suit {
+  display: inline-block;
+  width: 0.82em;
+  height: 0.82em;
+  vertical-align: -0.06em;
+  fill: currentColor;
+}
+.s0 {
+  color: var(--diamond);
+}
+.s1 {
+  color: var(--heart);
+}
+.s2 {
+  color: var(--spade);
+}
+.s3 {
+  color: var(--club);
+}
+.on-card .s0,
+.on-card.s0 {
+  color: #dc7a00;
+}
+.on-card .s1,
+.on-card.s1 {
+  color: #c8102e;
+}
+.on-card .s2,
+.on-card.s2 {
+  color: #00713a;
+}
+.on-card .s3,
+.on-card.s3 {
+  color: #17130f;
+}
+.cardref {
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+/* buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 9px 18px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: transparent;
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+}
+.btn.primary {
+  background: var(--ink);
+  color: var(--bg);
+}
+.btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+@media (hover: hover) {
+  .btn:not(:disabled):hover {
+    background: var(--ink);
+    color: var(--bg);
+  }
+  .btn.primary:not(:disabled):hover {
+    background: var(--muted);
+    border-color: var(--muted);
+  }
+}
+.iconbtn {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+}
+.iconbtn svg {
+  width: 22px;
+  height: 22px;
+  fill: currentColor;
+}
+
+/* cards */
+.card {
+  display: block;
+  width: var(--cw, 72px);
+  aspect-ratio: 5 / 7.2;
+  flex: none;
+}
+.card svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 1px 1px #00000040);
+}
+button.card {
+  padding: 0;
+  border: 0;
+  background: none;
+  transition: transform 0.14s ease-out;
+}
+.card.dim svg {
+  opacity: 0.38;
+}
+.card.up {
+  transform: translateY(-16%);
+}
+.card.win svg {
+  filter: drop-shadow(0 0 0 #fff) drop-shadow(0 0 7px #ffce3a) drop-shadow(0 0 2px #ffce3a);
+}
+
+/* a fanned hand: columns shrink until the cards overlap, the index stays readable */
+.hand {
+  --n: 10;
+  display: grid;
+  grid-template-columns: repeat(calc(var(--n) - 1), minmax(0, calc(var(--cw, 72px) + 4px))) var(--cw, 72px);
+  justify-content: center;
+  padding-top: calc(var(--cw, 72px) * 0.24);
+}
+.hand.flat {
+  padding-top: 0;
+}
+.hand.left {
+  justify-content: start;
+}
+
+/* three cards of a trick with who played them */
+.trick {
+  display: flex;
+  justify-content: center;
+  gap: clamp(8px, 3vw, 20px);
+  text-align: center;
+}
+.trick figure {
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+  align-content: start;
+  font-size: 14px;
+  line-height: 1.25;
+}
+.trick figcaption small {
+  display: block;
+  font-size: 13px;
+  opacity: 0.8;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

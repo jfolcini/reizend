@@ -1,0 +1,91 @@
+/* Threads, timing and small statistics shared by the programs of the lab. */
+#ifndef COMMON_H
+#define COMMON_H
+#include <pthread.h>
+#include <stdatomic.h>
+#include <time.h>
+#include "eval.h"
+#include "solver.h"
+
+typedef void (*ItemFn)(void *ctx, int thread, long item);
+
+static inline double now(void) {
+  struct timespec t;
+  clock_gettime(CLOCK_MONOTONIC, &t);
+  return t.tv_sec + t.tv_nsec * 1e-9;
+}
+
+static inline double cpu(void) {
+  struct timespec t;
+  clock_gettime(CLOCK_PROCESS_CPUTIME_ID, &t);
+  return t.tv_sec + t.tv_nsec * 1e-9;
+}
+
+typedef struct {
+  atomic_long next;
+  long n;
+  int chunk;
+  ItemFn fn;
+  void *ctx;
+} Pool;
+typedef struct {
+  Pool *pool;
+  int id;
+} Worker;
+static void *pool_run(void *arg) {
+  Worker *w = arg;
+  Pool *p = w->pool;
+  for (;;) {
+    long a = atomic_fetch_add(&p->next, p->chunk);
+    if (a >= p->n) return NULL;
+    long b = a + p->chunk < p->n ? a + p->chunk : p->n;
+    for (long i = a; i < b; i++) p->fn(p->ctx, w->id, i);
+  }
+}
+static inline void parallel(long n, int threads, int chunk, ItemFn fn, void *ctx) {
+  Pool p = {0, n, chunk, fn, ctx};
+  Worker w[16];
+  pthread_t t[16];
+  for (int i = 0; i < threads; i++) {
+    w[i].pool = &p;
+    w[i].id = i;
+    if (i) pthread_create(&t[i], NULL, pool_run, &w[i]);
+  }
+  pool_run(&w[0]);
+  for (int i = 1; i < threads; i++) pthread_join(t[i], NULL);
+}
+
+/* "--name value" style arguments. */
+static inline const char *arg_str(int argc, char **argv, const char *name, const char *dflt) {
+  for (int i = 1; i + 1 < argc; i++)
+    if (!strcmp(argv[i], name)) return argv[i + 1];
+  return dflt;
+}
+static inline long arg_int(int argc, char **argv, const char *name, long dflt) {
+  const char *s = arg_str(argc, argv, name, NULL);
+  return s ? atol(s) : dflt;
+}
+static inline double arg_num(int argc, char **argv, const char *name, double dflt) {
+  const char *s = arg_str(argc, argv, name, NULL);
+  return s ? atof(s) : dflt;
+}
+
+/* One declarer's game before the first card. Cards in engine order. */
+typedef struct {
+  u32 ten, skat;
+  u8 game;   /* 0..3 suit, 4 Grand, 5 Null, 6 open Null */
+  u8 leader; /* 0: the declarer is forehand, 1: he is rearhand, 2: he is middlehand */
+  u8 win;
+  u8 extra;
+} Sample;
+#define OPEN_NULL 6
+static inline int rule_game(int g) { return g == OPEN_NULL ? NULLGAME : g; }
+
+/* Deals the cards the declarer does not have. */
+static inline void deal_rest(Rng *r, u32 mine12, u32 h[3], int game) {
+  u32 rest = ~mine12;
+  u32 a = rng_subset(r, rest, 10);
+  h[1] = cards_to_bits(a, game);
+  h[2] = cards_to_bits(rest & ~a, game);
+}
+#endif

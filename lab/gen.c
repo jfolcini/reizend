@@ -1,0 +1,116 @@
+/*
+ * Random declarer hands with an open-card result, for fitting the evaluator.
+ *
+ *   gen --kind suit|grand|null|open --n 100000 --seed 1 --weights lab/weights.txt --out file.bin
+ *
+ * A hand is drawn at random, twelve cards at a time. The current evaluator picks the game and the discard, with
+ * some noise so that second-best choices are seen as well, and hopeless hands are mostly skipped.
+ */
+#include "common.h"
+
+typedef struct {
+  int kind;
+  u64 seed;
+  double temp, accept;
+  Sample *out;
+  Solver *solver[16];
+  u64 nodes[16];
+} Gen;
+
+static float pick_discard(Rng *r, u32 twelve, int game, int fore, double temp, u32 *skat, float *best) {
+  int g = rule_game(game);
+  u32 all = cards_to_bits(twelve, g);
+  float v[66];
+  u32 d[66];
+  int n = 0;
+  *best = -1e9f;
+  for (u32 a = all; a; a &= a - 1)
+    for (u32 b = a & (a - 1); b; b &= b - 1) {
+      d[n] = (a & -a) | (b & -b);
+      v[n] = game == OPEN_NULL ? eval_null(all & ~d[n], fore, 1) : eval_bits(all & ~d[n], d[n], g, fore);
+      if (v[n] > *best) *best = v[n];
+      n++;
+    }
+  double sum = 0, w[66];
+  for (int i = 0; i < n; i++) sum += w[i] = exp((v[i] - *best) / temp);
+  double x = rng_unit(r) * sum;
+  int k = 0;
+  while (k < n - 1 && (x -= w[k]) > 0) k++;
+  *skat = bits_to_cards(d[k], g);
+  return v[k];
+}
+
+static void gen_item(void *ctx, int t, long i) {
+  Gen *g = ctx;
+  Rng r = rng_for(g->seed, i);
+  Sample s;
+  for (;;) {
+    u32 twelve = rng_subset(&r, 0xFFFFFFFFu, 12);
+    int leader = rng_below(&r, 3), fore = leader == 0;
+    int game = g->kind;
+    float logit, best = -1e9f;
+    u32 skat = 0;
+    if (g->kind == 0) {
+      float bv = -1e9f;
+      for (int k = 0; k < 4; k++) {
+        float b;
+        u32 sk;
+        float v = pick_discard(&r, twelve, k, fore, g->temp, &sk, &b);
+        float noisy = b + 0.5f * (float)rng_unit(&r);
+        if (noisy > bv) bv = noisy, best = b, game = k, skat = sk, logit = v;
+      }
+    } else
+      logit = pick_discard(&r, twelve, game, fore, g->temp, &skat, &best);
+    (void)logit;
+    double keep = sigmoid(1.3 * (best + g->accept));
+    if (rng_unit(&r) > keep) continue;
+    s.ten = twelve & ~skat;
+    s.skat = skat;
+    s.game = game;
+    s.leader = leader;
+    s.extra = 0;
+    break;
+  }
+  int rg = rule_game(s.game);
+  Pos p = {{cards_to_bits(s.ten, rg), 0, 0}, s.leader, 0, {0, 0}};
+  deal_rest(&r, s.ten | s.skat, p.h, rg);
+  Solver *sv = g->solver[t];
+  solver_layout(sv, rg, &p);
+  if (rg == NULLGAME)
+    s.win = solve_null(sv, &p);
+  else {
+    int need = 61 - card_points(s.skat);
+    s.win = solve_bound(sv, &p, need) >= need;
+  }
+  g->out[i] = s;
+}
+
+int main(int argc, char **argv) {
+  const char *kind = arg_str(argc, argv, "--kind", "suit");
+  Gen g = {0};
+  g.kind = !strcmp(kind, "suit") ? 0 : !strcmp(kind, "grand") ? 4 : !strcmp(kind, "null") ? 5 : 6;
+  long n = arg_int(argc, argv, "--n", 20000);
+  int threads = (int)arg_int(argc, argv, "--threads", 2);
+  g.seed = arg_int(argc, argv, "--seed", 1);
+  g.temp = arg_num(argc, argv, "--temp", 0.7);
+  g.accept = arg_num(argc, argv, "--accept", 1.0);
+  if (weights_load(arg_str(argc, argv, "--weights", "lab/weights.txt"))) return fprintf(stderr, "no weights\n"), 1;
+  g.out = calloc(n, sizeof(Sample));
+  for (int i = 0; i < threads; i++) g.solver[i] = solver_new((int)arg_int(argc, argv, "--tt", 17));
+  double t0 = now(), c0 = cpu();
+  parallel(n, threads, 64, gen_item, &g);
+  double dt = now() - t0, dc = cpu() - c0;
+  u64 nodes = 0;
+  long win = 0;
+  for (int i = 0; i < threads; i++) nodes += solver_nodes(g.solver[i]);
+  for (long i = 0; i < n; i++) win += g.out[i].win;
+  fprintf(stderr, "%s: %ld deals, declarer wins %.3f, %.1f s, %.3f ms CPU per deal, %.0f nodes per deal\n", kind, n,
+          (double)win / n, dt, dc / n * 1e3, (double)nodes / n);
+  const char *out = arg_str(argc, argv, "--out", NULL);
+  if (out) {
+    FILE *f = fopen(out, "wb");
+    fwrite(g.out, sizeof(Sample), n, f);
+    fclose(f);
+  }
+  return 0;
+}
