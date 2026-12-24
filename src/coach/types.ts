@@ -1,8 +1,11 @@
 import type { Card } from '../engine/index.ts';
 
+/** What the players are called, by seat, e.g. ['you', 'Renate', 'Jupp']. A seat called "you" is never named. */
+export type Names = readonly [string, string, string];
+
 /** One reason a club player would give for a card, a bid or a discard. */
 export interface Reason {
-  /** Stable id of the maxim, e.g. "lead-long-to-foe". */
+  /** Stable id of the maxim, e.g. "long-to-foe". */
   id: string;
   /** One sentence in plain English, tiny markup allowed (♣J, *Vorhand*, **61**). */
   text: string;
@@ -34,6 +37,9 @@ export interface MoveReview {
   /** One or two sentences: what was played, what was better and why. */
   text: string;
   better?: Card;
+  /** Why the better card is better; for a good card, why it is good. */
   reasons: Reason[];
   saying?: string;
+  /** Ids of the maxims this card went against, most important first. Input for `summarize`. */
+  broke?: string[];
 }

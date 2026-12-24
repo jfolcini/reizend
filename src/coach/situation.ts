@@ -1,0 +1,195 @@
+/** "What should I know right now?" Three to six short facts, in the order a good player keeps them. */
+import {
+  type Card,
+  gameValue,
+  highestBidOf,
+  isVoid,
+  leadOf,
+  NULL,
+  nullRank,
+  positionOf,
+  type Seat,
+  SUIT_NAME,
+  type Suit,
+  sumPoints,
+  TRUMP,
+  type View,
+} from '../engine/index.ts';
+import { decided } from './points.ts';
+import { isNull, type Pos, read, sideSuits } from './read.ts';
+import type { Names } from './types.ts';
+import { cap, cards, count, gameName, leadName, list, pts, seated, suitName, t, whoAt } from './words.ts';
+
+const bold = (x: string | number): string => `**${x}**`;
+const others = (p: Pos): Seat[] => ([0, 1, 2] as Seat[]).filter((s) => s !== p.me);
+
+export function situation(v: View, names?: Names): string[] {
+  if (v.phase === 'bidding') return auction(v, names);
+  if (v.phase === 'skat' || v.phase === 'declare') return beforeNaming(v);
+  const p = read(v, names);
+  const facts = isNull(p) ? nullFacts(p) : trumpFacts(p);
+  return facts.slice(0, 6);
+}
+
+function trumpFacts(p: Pos): string[] {
+  const out: string[] = [];
+  // 1. Trumps out.
+  const n = p.trumpsOut.length;
+  const known = others(p).filter((s) => isVoid(p.k, s, TRUMP) && p.k.cardsLeft[s] > 0);
+  const holder = known.length === 1 && n > 0 ? others(p).find((s) => !known.includes(s)) : undefined;
+  if (n === 0) out.push(`Trumps out: ${bold('none')}.`);
+  else {
+    const names = n <= 4 ? `: ${cards(p.trumpsOut)}` : `, the highest is ${t(p.trumpsOut[0]!)}`;
+    const where = holder !== undefined ? ` ${cap(whoAt(p, known[0]!))} has none.` : '';
+    out.push(`Trumps out: ${bold(n)}${names}.${where}`);
+  }
+  // 2. Points.
+  const state = decided(p);
+  if (state === 'won')
+    out.push(
+      p.solo
+        ? `You have ${bold(p.have)}. The game is won${p.have >= 90 ? ', and they are Schneider' : '; from 90 on they are Schneider'}.`
+        : `Your side has ${bold(p.have)}. The declarer is beaten.`,
+    );
+  else if (state === 'lost')
+    out.push(
+      p.solo
+        ? `They have ${bold(p.theirs)}. The game is lost${p.have >= 31 ? ', but you are out of Schneider' : `; you need 31 to stay out of Schneider and have ${p.have}`}.`
+        : `The declarer has ${bold(p.theirs)} without the skat. What is left to play for: 31 points${p.have >= 31 ? ', and you have them' : `, you have ${p.have}`}.`,
+    );
+  else if (p.solo)
+    out.push(
+      `You have ${bold(p.have)}${p.k.skatPoints ? ` (${p.k.skatPoints} in the skat)` : ''}, ${bold(p.need)} missing to ${p.target}. They have ${p.theirs}.`,
+    );
+  else
+    out.push(
+      `Your side has ${bold(p.have)}, ${bold(p.need)} missing to ${p.target}. The declarer has ${p.theirs} plus the skat.`,
+    );
+  // 3. Fulls still out.
+  const fulls = [...p.k.fullsOut].sort((a, b) => (a % 8 < b % 8 ? 1 : a % 8 > b % 8 ? -1 : b - a));
+  if (fulls.length === 0) out.push('Fulls still out: none.');
+  else out.push(`Fulls still out: ${cards(fulls)}.`);
+  // 4. Who is out of what.
+  for (const s of others(p)) {
+    const suits = sideSuits(p)
+      .filter((x) => isVoid(p.k, s, x.suit) && x.out.length > 0)
+      .map((x) => suitName(x.suit));
+    if (suits.length) out.push(`${cap(whoAt(p, s))} has no ${list(suits, 'and no')}.`);
+  }
+  // 5. This trick.
+  const trick = trickFact(p);
+  if (trick) out.splice(2, 0, trick);
+  return out;
+}
+
+function trickFact(p: Pos): string | null {
+  const next = p.k.playersAfter;
+  if (p.turn === 0) {
+    const [a, b] = next as [Seat, Seat];
+    return p.solo
+      ? 'You lead, both defenders answer.'
+      : `You lead. ${cap(whoAt(p, a))} plays next, ${whoAt(p, b)} last.`;
+  }
+  const owner = p.topSeat === null ? '' : cap(whoAt(p, p.topSeat));
+  const pot = `${pts(p.pot)} on the table`;
+  return `${owner} ${owner === 'You' ? 'are' : 'is'} winning with ${t(p.top!)}, ${pot}. ${
+    next.length ? `${cap(whoAt(p, next[0]!))} still plays after you.` : 'You play last.'
+  }`;
+}
+
+function nullFacts(p: Pos): string[] {
+  const out: string[] = [];
+  out.push(
+    p.solo
+      ? `Null: one trick and you have lost. ${cap(count(p.left, 'trick'))} to go.`
+      : `Null: one trick for the declarer and you have won. ${cap(count(p.left, 'trick'))} left.`,
+  );
+  const trick = trickFact(p);
+  if (trick) out.push(trick.replace(/, (?:no|\d+) points? on the table/, ''));
+  if (p.solo) {
+    for (const s of sideSuits(p)) {
+      if (!s.mine.length || out.length >= 5) continue;
+      const low = s.mine.at(-1)!;
+      const under = s.out.filter((c) => nullRank(c) < nullRank(low));
+      if (under.length) out.push(`${cap(suitName(s.suit))}: ${cards(under)} below your ${t(low)} still out.`);
+    }
+    if (out.length < 3) out.push('No low card is out that could catch your lowest in any suit.');
+  } else {
+    if (p.v.open?.length) out.push(`The declarer holds ${cards(p.v.open)}.`);
+    for (const s of others(p)) {
+      const suits = sideSuits(p)
+        .filter((x) => isVoid(p.k, s, x.suit) && x.out.length > 0)
+        .map((x) => suitName(x.suit));
+      if (suits.length) out.push(`${cap(whoAt(p, s))} has no ${list(suits, 'and no')}.`);
+    }
+    const led = p.v.tricks.length
+      ? [...new Set(p.v.tricks.filter((x) => x.leader !== p.decl).map((x) => leadOf(x.cards[0]!, NULL)))]
+      : [];
+    if (led.length) out.push(`Attacked so far: ${list(led.map((l) => leadName(l)))}.`);
+  }
+  return out;
+}
+
+const WAY = { forehand: 'forehand: you lead', middlehand: 'middlehand', rearhand: 'rearhand' } as const;
+
+function auction(v: View, names?: Names): string[] {
+  const b = v.bidding;
+  const out: string[] = [`You sit in ${WAY[positionOf(v.seat, v.dealer)]}.`];
+  if (b.value) out.push(`The bidding stands at ${bold(b.value)}.`);
+  else out.push('Nobody has said a number yet.');
+  for (const s of [1, 2].map((d) => ((v.seat + d) % 3) as Seat)) {
+    const high = highestBidOf(b, s);
+    const gone = b.history.some((e) => e.seat === s && e.kind === 'pass');
+    const name = cap(seated(names, v.seat, s));
+    if (high && gone) out.push(`${name} stopped after ${high}.`);
+    else if (high) out.push(`${name} has gone to ${high}.`);
+    else if (gone) out.push(`${name} has passed.`);
+  }
+  const jacks = v.hand.filter((c) => c % 8 === 7);
+  const aces = v.hand.filter((c) => c % 8 === 6);
+  out.push(`${cap(count(jacks.length, 'jack'))} and ${count(aces.length, 'ace')} in your hand.`);
+  return out;
+}
+
+function beforeNaming(v: View): string[] {
+  const out: string[] = [];
+  out.push(`You play alone at ${bold(v.bid)}. The game has to be worth at least that.`);
+  if (v.phase === 'skat') {
+    out.push('The skat is still closed. Leave it closed and every game is worth one step more.');
+  } else {
+    out.push(
+      v.hand.length > 10
+        ? 'Two cards go away. They count for you.'
+        : 'The skat stays closed: a hand game, worth one step more.',
+    );
+  }
+  const best = ([0, 1, 2, 3, 4] as const)
+    .map((g) => ({
+      g,
+      v: gameValue(v.hand, {
+        game: g,
+        hand: v.phase === 'skat',
+        schneiderAnnounced: false,
+        schwarzAnnounced: false,
+        ouvert: false,
+      }).value,
+    }))
+    .filter((x) => x.v < v.bid);
+  if (best.length)
+    out.push(`Too cheap for ${v.bid} on these cards: ${list(best.map((x) => `${gameName(x.g)} (${x.v})`))}.`);
+  const lengths = ([3, 2, 1, 0] as Suit[]).map((s) => ({
+    s,
+    n: v.hand.filter((c) => c % 8 !== 7 && c >> 3 === s).length,
+  }));
+  const longest = Math.max(...lengths.map((x) => x.n));
+  out.push(
+    `Your longest suit: ${list(
+      lengths.filter((x) => x.n === longest).map((x) => SUIT_NAME[x.s]!),
+      'or',
+    )} with ${longest}, plus ${count(v.hand.filter((c) => c % 8 === 7).length, 'jack')}.`,
+  );
+  const fulls = v.hand.filter((c: Card) => c % 8 === 5);
+  if (v.phase === 'declare' && fulls.length)
+    out.push(`Tens to think about: ${cards(fulls)} (${sumPoints(fulls)} points).`);
+  return out;
+}

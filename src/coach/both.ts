@@ -1,0 +1,371 @@
+/** Rules that hold on either side of the table. */
+import {
+  type Card,
+  isFull,
+  isJack,
+  isVoid,
+  pointsOf,
+  R10,
+  RK,
+  rankOf,
+  type Suit,
+  suitOf,
+  TRUMP,
+} from '../engine/index.ts';
+import {
+  aceOf,
+  cost,
+  danger,
+  foesMayTrump,
+  hasOut,
+  held,
+  isGuard,
+  lineOf,
+  sidesOf,
+  tenOf,
+  underBoss,
+  winnersOf,
+} from './judge.ts';
+import type { Maxim } from './maxim.ts';
+import { after, foeTakes, higherOut, isBoss, isNull, isTrumpCard, type Pos } from './read.ts';
+import { cap, cards, leadOne, pts, suitName, suitOne, t, vary, who } from './words.ts';
+
+const plays = (p: Pos): boolean => !isNull(p) && p.legal.length > 1;
+const leads = (p: Pos): boolean => plays(p) && p.turn === 0;
+const follows = (p: Pos): boolean => plays(p) && p.turn > 0;
+
+/** Why nobody can answer my card any more. */
+export function noAnswer(p: Pos, first = false): string {
+  if (p.last) return first ? 'I play last' : 'You play last';
+  if (!p.solo && !p.foesAfter.length) return 'The declarer has already played';
+  return first ? 'Nobody behind me can beat it' : 'Nobody behind you can beat it';
+}
+
+export const cashWinners: Maxim = {
+  id: 'cash-winners',
+  rule: 'When nobody can trump any more, cash the highest cards that are left.',
+  level: 'kreuz',
+  look(p) {
+    if (!leads(p)) return null;
+    const pro = sidesOf(p).filter((c) => pointsOf(c) >= 3 && after(p, c).sure);
+    if (!pro.length) return null;
+    const foe = p.solo ? 'the defenders' : 'the declarer';
+    const dry = !foesMayTrump(p);
+    return {
+      pro,
+      weight: 0.85,
+      why: (c) =>
+        dry
+          ? vary(p, 'cw', [
+              `${cap(foe)} ${p.solo ? 'have' : 'has'} no trumps left and nothing out there beats ${t(c)}: take the ${pointsOf(c)} points.`,
+              `No trump can stop ${t(c)} any more, and no ${suitOne(suitOf(c))} that is out beats it.`,
+              `${t(c)} is the highest ${suitOne(suitOf(c))} left and nobody can trump it. Cash it.`,
+            ])
+          : `${p.solo ? 'Both defenders' : cap(foe)} must still hold ${suitName(suitOf(c))} and cannot beat ${t(c)}: a sure trick.`,
+      but: () => `${cards(pro)} could not be beaten any more.`,
+      head: () => 'nothing can stop it',
+      think: (c) => [
+        dry
+          ? `Who can still trump? ${p.solo ? 'Nobody.' : 'Not the declarer.'}`
+          : `Can anybody trump ${suitName(suitOf(c))} yet? No, they still have to follow.`,
+        `So the highest ${suitOne(suitOf(c))} wins, and that is mine: ${t(c)}.`,
+      ],
+    };
+  },
+};
+
+export const forceOutAce: Maxim = {
+  id: 'force-out-the-ace',
+  rule: 'With king and ten, lead the king: it drives out the ace and makes the ten the highest.',
+  level: 'ouvert',
+  look(p) {
+    if (!leads(p)) return null;
+    const pro = held(p)
+      .filter(
+        (s) => hasOut(s, 6) && s.mine.some((c) => rankOf(c) === R10) && s.mine.some((c) => rankOf(c) === RK),
+      )
+      .map((s) => s.mine.find((c) => rankOf(c) === RK)!);
+    if (!pro.length) return null;
+    return {
+      pro,
+      weight: 0.45,
+      why: (c) =>
+        vary(p, 'foa', [
+          `${t(c)} drives out ${t(aceOf(c))}. After that ${t(tenOf(c))} is the highest ${suitOne(suitOf(c))}.`,
+          `Lead ${t(c)}, not ${t(tenOf(c))}: whoever beats it has to spend ${t(aceOf(c))} or a trump, and your ten moves up.`,
+        ]),
+      head: () => `drive out ${t(aceOf(pro[0]!))}`,
+      think: (c) => [
+        `${t(tenOf(c))} is worth nothing to me while ${t(aceOf(c))} is out.`,
+        `So the ace has to go. ${t(c)} costs 4 points and makes them spend it.`,
+      ],
+    };
+  },
+};
+
+/** Low from a suit whose highest card is mine: the trick is gone, and the ace may be trumped next time. */
+export const underTheAce: Maxim = {
+  id: 'under-the-ace',
+  rule: 'Do not lead low from a suit whose highest card is yours.',
+  level: 'kreuz',
+  look(p) {
+    if (!leads(p)) return null;
+    const con = p.legal.filter((c) => {
+      if (!underBoss(p, c) || !lineOf(p, c).out.length) return false;
+      if (!p.solo) return !isVoid(p.k, p.decl, suitOf(c));
+      // Ace, king and a small one with long trumps is the known exception: one round away, then the ace catches the ten.
+      const king = lineOf(p, c).mine.some((x) => rankOf(x) === RK);
+      return !(king && (p.trumps.length >= 5 || !foesMayTrump(p)));
+    });
+    if (!con.length || con.length === p.legal.length) return null;
+    return {
+      pro: [],
+      con,
+      weight: p.solo ? 0.6 : 0.45,
+      why: () => '',
+      but(c) {
+        const s = lineOf(p, c);
+        const top = t(s.mine[0]!);
+        if (!p.solo)
+          return `${t(c)} leaves ${top} at home: the declarer may win this ${suitOne(s.suit)} cheaply and be out of them before you get to play it.`;
+        return foesMayTrump(p)
+          ? `${t(c)} gives the trick away while you hold ${top}. The next time ${suitName(s.suit)} are led, somebody may trump it.`
+          : `${t(c)} gives the trick away, and you held ${top}, which nobody could have beaten.`;
+      },
+    };
+  },
+};
+
+/** The trick cannot be won any more. */
+export const cheapOnLost: Maxim = {
+  id: 'cheap-on-lost',
+  rule: 'On a trick you cannot win, play the card that costs least.',
+  level: 'karo',
+  look(p) {
+    if (!follows(p) || p.ours) return null;
+    if (!p.legal.every((c) => after(p, c).lost)) return null;
+    const least = Math.min(...p.legal.map((c) => cost(p, c)));
+    const pro = p.legal.filter((c) => cost(p, c) <= least + 1.2);
+    const con = p.legal.filter((c) => pointsOf(c) >= 2 && cost(p, c) >= least + 2.5);
+    if (pro.length === p.legal.length) return null;
+    const owner = p.solo ? 'the defenders’' : 'the declarer’s';
+    /** Why the card with fewer points stays in the hand. */
+    const kept = (x: Card): string =>
+      isJack(x)
+        ? 'the jack can still take a trick'
+        : isTrumpCard(p, x)
+          ? 'a trump is worth more than that'
+          : isGuard(p, x)
+            ? `it guards ${t(tenOf(x))}`
+            : 'it can do more for you later';
+    return {
+      pro,
+      con,
+      weight: 0.8,
+      why(c) {
+        const fewer = p.legal.filter((x) => pointsOf(x) < pointsOf(c));
+        const keep = fewer.find(isJack) ?? fewer[0];
+        if (keep !== undefined)
+          return `This trick is ${owner}. Give ${t(c)} and keep ${t(keep)}: ${pts(pointsOf(c) - pointsOf(keep))} more now, but ${kept(keep)}.`;
+        if (pointsOf(c) === 0)
+          return vary(p, 'col', [
+            `You cannot beat ${t(p.top!)}: give a card without points, ${t(c)}.`,
+            `This trick is ${owner} whatever you do. ${t(c)} costs nothing.`,
+            `${t(p.top!)} takes it, so it gets nothing from you.`,
+          ]);
+        return `This trick is ${owner}. ${t(c)} is the least you can give.`;
+      },
+      but: (c) =>
+        isJack(c)
+          ? `The trick was lost anyway, and ${t(c)} could have taken another one. ${t(pro[0]!)} would have done.`
+          : `The trick was lost anyway, and ${t(c)} carried ${pts(pointsOf(c))} over. ${t(pro[0]!)} would have ${pointsOf(pro[0]!) ? 'been cheaper' : 'cost nothing'}.`,
+      head: () => 'the cheapest card',
+      think: () => [
+        `Can ${p.solo ? 'I' : 'we'} still win this? ${t(p.top!)} is on top and I cannot beat it${p.partnerAfter ? ', nor can my partner' : ''}. No.`,
+        'Then it gets as little as possible.',
+      ],
+    };
+  },
+};
+
+/** I can win for certain and hold more than one card that does it. */
+export const enoughToWin: Maxim = {
+  id: 'enough-to-win',
+  rule: 'If nobody can beat you any more, win with a card you do not need later.',
+  level: 'kreuz',
+  look(p) {
+    if (!follows(p) || p.ours) return null;
+    const sure = winnersOf(p).filter((c) => after(p, c).sure);
+    if (sure.length < 2 || sure.some((c) => danger(p, c) >= 5 && isFull(c))) return null;
+    // Points count now; what a card could still do later counts against spending it.
+    const later = (c: number): number =>
+      isTrumpCard(p, c)
+        ? isBoss(p, c)
+          ? 9
+          : isJack(c)
+            ? 6
+            : 1
+        : isBoss(p, c) && lineOf(p, c).out.length > 0
+          ? 9
+          : 0;
+    const gain = (c: number): number => pointsOf(c) - later(c);
+    const best = Math.max(...sure.map(gain));
+    const pro = sure.filter((c) => gain(c) >= best - 0.5);
+    // Ace and ten together are equals: spending one of them keeps the other, there is nothing to choose.
+    const keep = sure
+      .filter((c) => !pro.includes(c) && later(c) >= 6 && pro.some((x) => later(x) < later(c)))
+      .sort((x, y) => later(y) - later(x));
+    if (!pro.length || !keep.length) return null;
+    const high = keep[0]!;
+    const role = isBoss(p, high)
+      ? `, the highest ${leadOne(isTrumpCard(p, high) ? TRUMP : suitOf(high))} left,`
+      : '';
+    return {
+      pro,
+      con: keep,
+      weight: 0.5,
+      why: (c) => `${noAnswer(p)}, so ${t(c)} is enough to win it. Keep ${t(high)}${role} for another trick.`,
+      but: (c) => `${t(pro[0]!)} would have won this trick as well, and ${t(c)} would still be in your hand.`,
+      head: () => 'that is enough',
+      think: (c) => [
+        `${noAnswer(p, true)}. What do I need to beat ${t(p.top!)}? ${t(c)} does it.`,
+        `${t(high)} can win another one.`,
+      ],
+    };
+  },
+};
+
+/** Ace, ten and king in one hand are equals. If a trump may come, risk the one with the fewest points. */
+export const lowestEqual: Maxim = {
+  id: 'lowest-of-equals',
+  rule: 'If the trick may still be trumped, play the lowest of your equal cards.',
+  level: 'kreuz',
+  look(p) {
+    if (!plays(p) || p.lead === TRUMP) return null;
+    const boss = sidesOf(p).filter((c) => isBoss(p, c) && (p.turn === 0 || after(p, c).mine));
+    const pro: number[] = [];
+    const con: number[] = [];
+    for (const s of held(p)) {
+      const eq = boss.filter((c) => suitOf(c) === s.suit);
+      if (eq.length < 2 || pointsOf(eq.at(-1)!) < 3) continue;
+      const risk = foeTakes(p, eq[0]!);
+      if (risk < 0.45) continue;
+      pro.push(eq.at(-1)!);
+      con.push(...eq.slice(0, -1).filter((c) => pointsOf(c) - pointsOf(eq.at(-1)!) >= 3));
+    }
+    if (!pro.length || !con.length) return null;
+    return {
+      pro,
+      con,
+      weight: 0.45,
+      why: (c) =>
+        `${t(c)} wins as surely as ${t(lineOf(p, c).mine[0]!)}: only a trump can beat either. If it is trumped, you lose ${pointsOf(c)} points instead of ${pointsOf(lineOf(p, c).mine[0]!)}.`,
+      but: (c) => {
+        const low = pro.find((x) => suitOf(x) === suitOf(c))!;
+        return `${t(low)} would have done the same job as ${t(c)} at a lower price. Only a trump beats either.`;
+      },
+      head: (c) => `as good as ${t(lineOf(p, c).mine[0]!)}, and cheaper`,
+      think: (c) => [
+        `${cards(boss.filter((x) => suitOf(x) === suitOf(c)))} are equals: nothing out there beats any of them, except a trump.`,
+        'So I risk the cheapest.',
+      ],
+    };
+  },
+};
+
+/** A full that a higher card could catch later wins here for certain. */
+export const bringItHome: Maxim = {
+  id: 'bring-the-full-home',
+  rule: 'Win with the full that would otherwise be caught.',
+  level: 'kreuz',
+  look(p) {
+    if (!follows(p) || p.ours) return null;
+    const sure = winnersOf(p).filter((c) => after(p, c).sure && higherOut(p, c).length > 0);
+    const fulls = sure.filter(isFull);
+    // Without a full in danger, a king or queen is worth saving too.
+    const most = Math.max(0, ...sure.filter((c) => !isJack(c)).map(pointsOf));
+    const pro = fulls.length ? fulls : most >= 3 ? sure.filter((c) => pointsOf(c) === most) : [];
+    if (!pro.length || pro.length === p.legal.length) return null;
+    const ruff = !p.mustFollow;
+    return {
+      pro,
+      weight: fulls.length ? 0.8 : 0.45,
+      why(c) {
+        const h = higherOut(p, c);
+        const total = p.pot + pointsOf(c);
+        if (ruff)
+          return vary(p, 'bh', [
+            p.last || !p.solo
+              ? `${noAnswer(p)}, so nobody can go over ${t(c)}. Bring it home: ${total} points in one trick.`
+              : `Nobody behind you can go over ${t(c)}. Bring it home: ${total} points in one trick.`,
+            `Trump with ${t(c)} now, while nobody can catch it. ${cards(h.slice(0, 2))} ${h.length === 1 ? 'is' : 'are'} still out.`,
+          ]);
+        return vary(p, 'bh2', [
+          `${t(c)} wins this one for certain. With ${cards(h.slice(0, 2))} still out, it might not win another.`,
+          `${noAnswer(p)}: bring ${t(c)} home before ${t(h[0]!)} catches it.`,
+        ]);
+      },
+      head: () => (fulls.length ? 'bring the full home' : 'bring the points home'),
+      think: (c) => [
+        `${noAnswer(p, true)}. Whatever I put on top now stays on top.`,
+        `${t(c)} can still be caught by ${t(higherOut(p, c)[0]!)} later. Here it is safe.`,
+      ],
+    };
+  },
+};
+
+export const guardTen: Maxim = {
+  id: 'guard-the-ten',
+  rule: 'Do not strip a ten of its small card while the ace is out.',
+  level: 'kontra',
+  look(p) {
+    if (!follows(p) || p.mustFollow) return null;
+    const con = p.legal.filter((c) => isGuard(p, c));
+    if (!con.length || con.length === p.legal.length) return null;
+    return {
+      pro: [],
+      con,
+      weight: 0.55,
+      why: () => '',
+      but: (c) =>
+        `${t(c)} was the guard of your ${t(tenOf(c))}. Bare, it falls to ${t(aceOf(c))} the next time ${suitName(suitOf(c))} are led.`,
+    };
+  },
+};
+
+/** A free discard of the last card of a suit. */
+export const clearSuit: Maxim = {
+  id: 'clear-short-suit',
+  rule: 'When you cannot follow, throw away the last card of a suit.',
+  level: 'kontra',
+  look(p) {
+    if (!follows(p) || p.mustFollow) return null;
+    const pro = held(p)
+      .filter((s) => s.mine.length === 1 && s.out.length > 0)
+      .map((s) => s.mine[0]!)
+      .filter((c) => p.legal.includes(c) && pointsOf(c) <= 4 && !isBoss(p, c));
+    if (!pro.length) return null;
+    const trump = p.trumps.length > 0;
+    // A void needs a few tricks to pay off.
+    if ((!trump && p.solo) || p.left < (trump ? 3 : 4)) return null;
+    return {
+      pro,
+      weight: trump ? 0.45 : 0.3,
+      why: (c) =>
+        trump
+          ? vary(p, 'cs', [
+              `${t(c)} is your only ${suitOne(suitOf(c))}. Throw it, and you can trump ${suitName(suitOf(c))} from now on.`,
+              `Get rid of ${t(c)}: without ${suitName(suitOf(c))} you can trump the next one.`,
+            ])
+          : `${t(c)} is your last ${suitOne(suitOf(c))}. Without it you can smear when your partner wins ${suitName(suitOf(c))}.`,
+      head: (c) => `and you are out of ${suitName(suitOf(c))}`,
+      think: (c) => [
+        `What do I need least? ${t(c)} is my last ${suitOne(suitOf(c))}, and a void ${trump ? 'lets me trump' : 'lets me smear'}.`,
+      ],
+    };
+  },
+};
+
+/** For the texts of `take` maxims. */
+export const ledName = (p: Pos): string => (p.lead === TRUMP ? 'trumps' : suitName(p.lead as Suit));
+export const behind = (p: Pos): string => (p.foesAfter.length ? cap(who(p, p.foesAfter[0]!)) : '');

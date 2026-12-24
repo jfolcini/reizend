@@ -92,6 +92,24 @@ export function whyIllegal(
 
 const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 
+/**
+ * Cards of a Null hand that can be caught: for the i-th lowest card of a suit more than i lower ones are with the
+ * defenders. Without such a card a suit is watertight: a seven, then at most a nine, a jack, a king. Cards in `gone`
+ * (the declarer's own skat) are out of the game.
+ */
+export function nullHoles(hand: readonly Card[], gone: readonly Card[] = []): Card[] {
+  const out: Card[] = [];
+  for (let suit = 0; suit < 4; suit++) {
+    const mine = hand.filter((c) => c >> 3 === suit).sort((a, b) => nullRank(a) - nullRank(b));
+    const away = gone.filter((c) => c >> 3 === suit);
+    mine.forEach((c, i) => {
+      const theirs = nullRank(c) - i - away.filter((x) => nullRank(x) < nullRank(c)).length;
+      if (theirs > i) out.push(c);
+    });
+  }
+  return out;
+}
+
 /** Trumps from strongest to weakest, e.g. for the "ladder" display. */
 export function trumpOrder(game: Game): Card[] {
   const out: Card[] = [];
