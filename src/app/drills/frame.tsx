@@ -106,16 +106,20 @@ function useRoom() {
 }
 
 /**
- * Brings the button to go on into view. What has to make room for it goes completely, first the question, then what lies
- * on the table from the top: half a line of it under the title bar looks like a mistake.
+ * Brings the button to go on into view. What has to make room for it goes completely, first the steps, then the question, then
+ * what lies on the table from the top: half a line of it under the title bar looks like a mistake.
  */
-function reveal(button: HTMLElement, table: HTMLElement): void {
+function reveal(button: HTMLElement, edges: readonly Element[], root: HTMLElement): void {
   const scroller = scrollerOf(button);
   const top = topOf(scroller);
   const hidden = button.getBoundingClientRect().bottom - top - scroller.clientHeight;
   if (hidden <= 0) return;
   const bar = Number.parseFloat(getComputedStyle(scroller).scrollPaddingTop) || 0;
-  const first = [table, ...table.children].find((x) => x.getBoundingClientRect().top - top - bar >= hidden);
+  const above = (x: Element): number => x.getBoundingClientRect().top - top - bar;
+  const first = edges.find((x) => above(x) >= hidden);
+  // Where the page would end too early for that, it gets as much longer as it takes.
+  const left = scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop;
+  if (first) root.style.marginBottom = `${Math.max(0, above(first) - left)}px`;
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   (first ?? button).scrollIntoView({
     block: first ? 'start' : 'nearest',
@@ -136,15 +140,18 @@ export function Frame({ run, task, children, panel, feedback }: FrameProps) {
     if (run.n === 1) return;
     question.current?.focus({ preventScroll: true });
     const box = root.current;
-    if (box && box.getBoundingClientRect().top < 0) box.scrollIntoView({ block: 'start' });
+    if (!box) return;
+    box.style.marginBottom = '';
+    if (box.getBoundingClientRect().top < 0) box.scrollIntoView({ block: 'start' });
   }, [run.n, root]);
 
   // Answered: the way on is one tap or one key away, and the reason is on the screen.
   useEffect(() => {
-    if (!answered || !nextButton.current || !table.current) return;
+    if (!answered || !nextButton.current || !question.current || !table.current || !root.current) return;
     nextButton.current.focus({ preventScroll: true });
-    reveal(nextButton.current, table.current);
-  }, [answered]);
+    const edges = [question.current, table.current, ...table.current.children];
+    reveal(nextButton.current, edges, root.current);
+  }, [answered, root]);
 
   const { streak, best, outcome } = run;
   return (
@@ -267,9 +274,8 @@ export const Thoughts = ({ steps }: { steps: readonly string[] }) =>
 
 export interface Choice {
   key: string | number;
+  /** What stands on the button, which is its spoken name as well. */
   label: ComponentChildren;
-  /** Spoken name, if the label is not text. */
-  name?: string;
 }
 
 /** A row or a grid of big buttons; one tap answers. */
@@ -295,7 +301,7 @@ export function Choices({
       aria-label={label ?? 'Answers'}
     >
       {items.map((x, i) => (
-        <button type="button" key={x.key} aria-label={x.name} onClick={() => onPick(i)}>
+        <button type="button" key={x.key} onClick={() => onPick(i)}>
           {x.label}
         </button>
       ))}

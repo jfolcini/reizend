@@ -4,9 +4,11 @@
  *   node scripts/deal-drills.ts mine first /tmp/deal   looks for good questions of one kind until it is stopped, and notes them
  *                                                      in /tmp/deal/first.jsonl. Stop and start again as you like.
  *                                                      Kinds: first, later, smear, grand, null
- *   node scripts/deal-drills.ts write /tmp/deal        sorts what was found into steps and writes data/drills/*.json
- *   node scripts/deal-drills.ts again first-lead       counts every question of a stack once more with other random numbers and
- *                                                      notes in the file how many answers changed
+ *   node scripts/deal-drills.ts write /tmp/deal        sorts what was found into steps and writes data/drills/*.json. With the name
+ *                                                      of a stack behind it, only this one.
+ *   node scripts/deal-drills.ts again /tmp/deal first-lead
+ *                                                      counts every question of a stack once more with other random numbers and in other
+ *                                                      suits, and notes in its file how many answers changed. Can be stopped, too.
  *
  * A card is worth the share of layouts in which the defenders win after it. The layouts are the ones the strongest computer player
  * imagines (src/ai/layouts.ts): the hidden cards as they may lie, in proportion to how well they explain the auction, the
@@ -197,13 +199,15 @@ interface Note extends Finding {
   n: number;
 }
 
-const notesIn = (dir: string, kind: Kind): Note[] => {
-  const file = path.join(dir, `${kind}.jsonl`);
-  if (!existsSync(file)) return [];
-  const lines = readFileSync(file, 'utf8').split('\n');
-  // The last line may have been cut off when the program was stopped.
-  return lines.filter((x) => x.endsWith('}')).map((x) => JSON.parse(x) as Note);
-};
+/** One JSON object per line. The last line may have been cut off when the program was stopped. */
+const linesIn = (file: string): string[] =>
+  existsSync(file)
+    ? readFileSync(file, 'utf8')
+        .split('\n')
+        .filter((x) => x.endsWith('}'))
+    : [];
+const notesIn = (dir: string, kind: Kind): Note[] =>
+  linesIn(path.join(dir, `${kind}.jsonl`)).map((x) => JSON.parse(x) as Note);
 
 function mine(kind: Kind, dir: string, want: number): void {
   const { level, make } = KINDS[kind];
@@ -251,8 +255,10 @@ function good(dir: string, kind: Kind): Found[] {
     if (!line || sure < SURE[layouts > 1000 ? 2 : 1]!) return [];
     if (!fairInEveryLook(line, level)) return [];
     const q = fromLine(line);
+    // Counted before a rule spoke against its best card, and another one is as good: `examine` would choose that one now.
+    const { rule, clean } = firstThought(q.view)!;
+    if (!clean.includes(q.best) && clean.some((c) => q.behind.get(c)! <= LUCK)) return [];
     const others = [...q.behind].filter(([c]) => c !== q.best).map(([, n]) => Math.min(15, n));
-    const rule = firstThought(q.view)!.rule;
     return [
       {
         line,
@@ -319,8 +325,9 @@ const STACKS: Record<StackId, { about: string; steps: (dir: string) => Found[][]
   },
 };
 
-function write(dir: string): void {
+function write(dir: string, only?: string): void {
   for (const [id, { about, steps }] of Object.entries(STACKS) as [StackId, (typeof STACKS)[StackId]][]) {
+    if (only && id !== only) continue;
     const stack = { about, again: [], steps: steps(dir).map((x) => assorted(x, PER_STEP)) };
     writeStack(id, stack);
     console.log(`${id}: ${stack.steps.map((x) => x.length).join(', ')} questions`);
@@ -348,11 +355,32 @@ export function recount(
   };
 }
 
-function again(id: StackId, layouts: number): void {
+interface Recount {
+  line: string;
+  changed: boolean;
+  moved: boolean;
+}
+
+function again(dir: string, id: StackId, layouts: number): void {
+  const file = path.join(dir, `again-${layouts}.jsonl`);
+  const known = new Map(
+    linesIn(file).map((x) => {
+      const old = JSON.parse(x) as Recount;
+      return [old.line, old] as const;
+    }),
+  );
+  const lookUp = (line: string): Recount => {
+    const old = known.get(line);
+    if (old) return old;
+    // The number of the deal picks the suits, too: a learner sees them all, and what the cards are worth should not change.
+    const deal = Number(line.split(' ')[0]);
+    const now = { line, ...recount(fromLine(line, deal), layouts, rng(deal + 7_000_003)) };
+    appendFileSync(file, `${JSON.stringify(now)}\n`);
+    return now;
+  };
   const stack = readStack(id);
   const held = stack.steps.map((lines, step) => {
-    // In other suits, too: nobody but the learner ever sees those, and what the cards are worth should be the same.
-    const results = lines.map((x, i) => recount(fromLine(x, i), layouts, rng(7_000_003 + 1000 * step + i)));
+    const results = lines.map(lookUp);
     const sum = (what: 'changed' | 'moved'): number => results.filter((x) => x[what]).length;
     const all = { questions: lines.length, layouts, changed: sum('changed'), moved: sum('moved') };
     console.log(`${id}, step ${step + 1}: ${JSON.stringify(all)}`);
@@ -365,5 +393,5 @@ function again(id: StackId, layouts: number): void {
 
 const [command, first = '', ...rest] = process.argv[1] === import.meta.filename ? process.argv.slice(2) : [];
 if (command === 'mine') mine(first as Kind, rest[0]!, Number(rest[1] ?? Number.POSITIVE_INFINITY));
-if (command === 'write') write(first);
-if (command === 'again') again(first as StackId, Number(rest[0] ?? 1500));
+if (command === 'write') write(first, rest[0]);
+if (command === 'again') again(first, rest[0] as StackId, Number(rest[1] ?? 1000));

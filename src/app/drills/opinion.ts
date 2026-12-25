@@ -96,7 +96,7 @@ function onGood(q: CardQuestion, main: Rule, own: Rule | undefined, chosen: Card
 
 /** First what is wrong with this card, then what is better, unless the warning has said so already. */
 function onWrong(q: CardQuestion, main: Rule, warned: Rule | undefined, chosen: Card): Said {
-  const but = warned?.hit.but?.(chosen) ?? '';
+  const but = warned?.hit.but?.(chosen, q.best) ?? '';
   const better = but.includes(cardText(q.best)) ? '' : main.hit.why(q.best);
   return {
     text: [but, better, costs(chosen, q.behind.get(chosen)!)].filter(Boolean).join(' '),
