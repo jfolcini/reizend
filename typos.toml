@@ -1,0 +1,25 @@
+# Spelling of the English text, American style. It knows common mistakes, not whole dictionaries, so names and most German words
+# pass. German words that look like a mistyped English one are listed here.
+
+[files]
+extend-exclude = ["package-lock.json", "tools/requirements.txt", "lab/weights*.txt", "src/ai/weights.ts"]
+
+[default]
+locale = "en-us"
+
+[default.extend-words]
+# German
+dran = "dran"
+ein = "ein"
+ist = "ist"
+oder = "oder"
+stich = "stich"
+unter = "unter"
+# how "ü" is written without an umlaut (search in the phrasebook)
+ue = "ue"
+# style names of the widget NullDiscard
+nd = "nd"
+
+[type.c.extend-words]
+# trumps of the opponents
+ot = "ot"
