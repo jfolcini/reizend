@@ -17,12 +17,12 @@ import { cap, gameWord, list, word } from '../gen/common.ts';
 import { tricksOf } from '../gen/endgame.ts';
 import { SEAT_NAME } from '../gen/kontra.ts';
 import {
+  aboutRebuilt,
   type BlackJacks,
   factText,
   jacksText,
   type LastQuestion,
   lastQuestion,
-  maybe,
   type RebuildQuestion,
   rebuildQuestion,
   type StopQuestion,
@@ -189,12 +189,6 @@ function Rebuild({ run, q }: Props<RebuildQuestion>) {
     run.answer(
       picked.length === q.must.length && picked.every((c) => q.must.includes(c)) ? 'right' : 'wrong',
     );
-  const doubtful = maybe(q);
-  const text = `${whyRebuild(q)}${
-    !count && doubtful.length
-      ? ` ${list(doubtful.map((c) => cardText(c)))} may just as well lie in the skat.`
-      : ''
-  }`;
   const picker = (
     <>
       <TagPicker cards={q.unseen} picked={picked} onToggle={toggle} />
@@ -250,7 +244,7 @@ function Rebuild({ run, q }: Props<RebuildQuestion>) {
                 : run.outcome === 'wrong'
                   ? { answer: list(q.must.map((c) => cardText(c))) }
                   : {}),
-              why: text,
+              why: count ? whyRebuild(q) : aboutRebuilt(q, picked),
             }
           : null
       }
