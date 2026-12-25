@@ -1,5 +1,5 @@
 /** After the deal: the one or two habits worth working on. */
-import type { LevelId } from '../lessons/levels.ts';
+import type { LevelId } from '../content/levels.ts';
 import { maxim } from './play.ts';
 import type { MoveReview } from './types.ts';
 
@@ -45,7 +45,7 @@ const BEFORE: Record<string, { rule: string; level: LevelId; saying?: string }> 
   'save-the-ten': { rule: 'Put a ten without its ace into the skat.', level: 'pik' },
   'empty-a-suit': { rule: 'Use the discard to empty a suit.', level: 'pik' },
   'ramsch-push': {
-    rule: 'Before a Ramsch, hand on the two cards that would cost you most later.',
+    rule: 'Before a Ramsch, count what takes tricks: jacks, and aces and tens without a small card. With two or more look at the skat, and hand on what hurts most.',
     level: 'ramsch',
   },
 };
