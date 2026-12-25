@@ -334,6 +334,9 @@ const PLAY_AFTER: Partial<Record<LevelId, readonly TableOffer[]>> = {
     { href: '#play-grand', en: 'Play a Grand', de: 'Einen Grand spielen' },
     { href: '#play-null', en: 'Play a Null', de: 'Einen Null spielen' },
   ],
-  ramsch: [{ href: '#play-ramsch', en: 'Play a Ramsch', de: 'Einen Ramsch spielen' }],
+  ramsch: [
+    { href: '#play-kontra', en: 'Kontra or not? At the table', de: 'Kontra am Tisch' },
+    { href: '#play-ramsch', en: 'Play a Ramsch', de: 'Einen Ramsch spielen' },
+  ],
 };
 export const tableOffers = (id: LevelId): readonly TableOffer[] => PLAY_AFTER[id] ?? [ANY_DEAL];

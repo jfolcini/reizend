@@ -21,7 +21,7 @@ import { Bars, factsFor, Note, noteFor, playRows, QUESTIONS, rowsFor, SayingLine
 import { TONE } from './Dot.tsx';
 import { Face } from './Face.tsx';
 import { nameOf } from './people.ts';
-import { wordFor } from './review.ts';
+import { missedChance, wordFor } from './review.ts';
 import { type Advice, type Deal, declarerGoal, type Move, replayLog } from './state.ts';
 import { gameEn } from './words.ts';
 
@@ -175,14 +175,37 @@ function Judged({ r }: { r: MoveReview | null }) {
 
 /** What each of the choices would have been worth. */
 function Chances({ g, advice, played }: { g: GameState; advice: Advice; played: Card | undefined }) {
-  const { title, small, rows } = rowsFor(g, advice);
+  const { title, de, small, rows } = rowsFor(g, advice);
   const all = advice.kind === 'play' ? playRows(advice, played) : rows;
   if (all.length < 2) return null;
   return (
     <section class="pl-chances">
-      <h3>{title}</h3>
+      <h3>
+        <Both side en={title} de={de} />
+      </h3>
       <Bars rows={all} label={title} />
       {small && <p class="pl-small">{small}</p>}
+    </section>
+  );
+}
+
+/** The coach's word on a Kontra or a Re that the learner did not say, if it would have paid. */
+export function MissedChance({ d, g }: { d: Deal; g: GameState }) {
+  const review = useMemo(() => missedChance(d, g), [d, g]);
+  if (!review) return null;
+  return (
+    <section>
+      <h2>{g.declarer === 0 ? 'Re' : 'Kontra'}</h2>
+      <p class={`pl-verdict ${TONE[review.verdict]}`}>
+        <Verdict r={review} both /> {rich(review.text)}
+      </p>
+      {review.reasons.length > 0 && (
+        <ul class="pl-reasons">
+          {review.reasons.map((x) => (
+            <li key={x.id}>{rich(x.text)}</li>
+          ))}
+        </ul>
+      )}
     </section>
   );
 }

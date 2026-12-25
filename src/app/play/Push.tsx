@@ -47,7 +47,7 @@ export function PushMiddle({
             </Glossed>
           ) : (
             <Glossed>
-              <b class="num">{sumPoints(put)}</b> points for {receiver(g)}
+              <b class="num">{sumPoints(put)}</b> points {g.dealer === 0 ? 'into' : 'handed to'} {receiver(g)}
               {put.length === 1 && <small>One more card.</small>}
               {put.length === 2 && g.dealer === 0 && (
                 <small>The last trick brings them back to somebody.</small>

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { SimpleAi } from '../src/ai/index.ts';
 import { auctionText } from '../src/app/play/Auction.tsx';
 import { legalNow, MyHand, OpenHand } from '../src/app/play/Board.tsx';
-import { CoachBody, factsFor, rowsFor, suggestion } from '../src/app/play/Coach.tsx';
+import { CoachBody, factsFor, rowsFor, suggestion, TakeOver } from '../src/app/play/Coach.tsx';
 import { handRows, heldInPlay, splitAt } from '../src/app/play/cards-in-hand.ts';
 import { MoveDetail } from '../src/app/play/MoveDetail.tsx';
 import { LastTrickBody, PlayerBody, ScoreSheet } from '../src/app/play/Panels.tsx';
@@ -39,13 +39,18 @@ import {
 const simple = new SimpleAi();
 const tick = (): Promise<void> => new Promise((r) => setImmediate(r));
 
-function newTable(seed: number, wish: Wish = 'any', house: HouseRules = OFFICIAL_RULES): Table {
+function newTable(
+  seed: number,
+  wish: Wish = 'any',
+  house: HouseRules = OFFICIAL_RULES,
+  auction: 'bid' | 'skip' = 'bid',
+): Table {
   const t = new Table({
     ai: simple,
     settings: () => ({
       ...DEFAULTS.settings,
       strength: 'club',
-      auction: 'bid',
+      auction,
       coach: 'always',
       house,
       suitsOnly: false,
@@ -128,6 +133,32 @@ describe('drawing the table', () => {
       expect(drawn).toBeGreaterThan(10 * deals);
     },
   );
+
+  it('puts Kontra before the card in the panel of the coach, with a button that says it', async () => {
+    const t = newTable(900, 'kontra', PUB_RULES, 'skip');
+    await t.next();
+    while (!(t.state.advice && t.state.doubling)) await tick();
+    const g = t.state.game!;
+    const advice = t.state.advice!;
+    for (const say of [true, false]) {
+      const doubling = { say, declarerWins: say ? 0.3 : 0.6, even: 2 / 3, samples: 0 };
+      const panel = text(
+        renderToString(
+          <CoachBody g={g} position="1" advice={advice} doubling={doubling} open onOpen={() => {}} />,
+        ),
+      );
+      expect(panel.indexOf('First: Kontra or not?')).toBeGreaterThan(0);
+      expect(panel.indexOf('Then the card')).toBeGreaterThan(panel.indexOf('First: Kontra or not?'));
+      const button = text(
+        renderToString(<TakeOver g={g} advice={advice} doubling={doubling} onAct={() => {}} />),
+      );
+      expect(button).toMatch(say ? /Say Kontra/ : /^\s*Play /);
+    }
+    const plain = renderToString(
+      <CoachBody g={g} position="1" advice={advice} doubling={null} open onOpen={() => {}} />,
+    );
+    expect(plain).not.toContain('Kontra or not');
+  });
 
   it('shows the open cards of a computer that plays open, and only then', () => {
     const base = newGame(3, 2);

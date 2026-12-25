@@ -3,7 +3,10 @@ import { describe, expect, it } from 'vitest';
 import type { Ai } from '../src/ai/types.ts';
 import { rulesFor } from '../src/app/play/dealing.ts';
 import { endOf } from '../src/app/play/events.ts';
+import { spokenOf } from '../src/app/play/moment.ts';
+import { openingText } from '../src/app/play/opening.ts';
 import { justLifted } from '../src/app/play/Push.tsx';
+import { missedChance, mistakeInWords } from '../src/app/play/review.ts';
 import { readSaved } from '../src/app/play/saved.ts';
 import {
   type Deal,
@@ -24,6 +27,7 @@ import {
   GRAND,
   type HouseRules,
   isJack,
+  legalCards,
   newGame,
   OFFICIAL_RULES,
   PUB_RULES,
@@ -204,6 +208,32 @@ describe('the learner as a defender', () => {
     await ready(t);
     expect(mayKontra(t.state.game)).toBe(false);
     expect(t.act({ type: 'kontra', seat: 0 })).toMatch(/18/);
+    expect(openingText(t.state.game!)).toMatch(/You passed at 18, so no \*Kontra\* for you\.$/);
+  });
+
+  it('is told until when he may double, who has doubled, and what the answer was', async () => {
+    const { table: t } = pub(6, ANYONE, { ...against, ...says(1) });
+    t.playFrom(named(clubs(1, 1, ANYONE), 1));
+    await ready(t);
+    expect(openingText(t.state.game!)).toMatch(/\*Kontra\* only before your first card\.$/);
+    t.act({ type: 'kontra', seat: 0 });
+    expect(openingText(t.state.game!)).toBe('You have said *Kontra*: the game counts double.');
+    await ready(t);
+    expect(openingText(t.state.game!)).toBe('Renate answers with *Re*: the game counts four times.');
+    // The answer is news, so the coach's praise for the Kontra steps aside.
+    await until(() => t.state.deal!.moves[0]!.review !== null, 'the verdict');
+    expect(spokenOf(t.state, 'always')).toBeNull();
+  });
+
+  it('reads that no Re has come once the declarer has played on', () => {
+    const start = apply(apply(named(clubs(1, 1, ANYONE), 1), grandHand), { type: 'kontra', seat: 0 });
+    expect(openingText(start)).toBe('You have said *Kontra*: the game counts double.');
+    let g = start;
+    while (g.hands[1].length === 10) {
+      const [card] = legalCards(g.hands[toAct(g)!], g.trick, GRAND);
+      g = apply(g, { type: 'play', card: card! });
+    }
+    expect(openingText(g)).toBe('You have said *Kontra*: the game counts double. No *Re* from Renate.');
   });
 
   it('remembers what the coach thought of the chance that was let go', async () => {
@@ -215,6 +245,27 @@ describe('the learner as a defender', () => {
     await playOut(t);
     expect(t.state.game!.kontra).toBeNull();
     expect(t.state.deal!.chance?.data.say).toBe(true);
+    expect(mistakeInWords(t.state.deal!, t.state.game!)).toBe('You could have said *Kontra*.');
+  });
+
+  it('hears at once that the chance is gone with the first card, and nothing about it later', async () => {
+    const { table: t } = pub(8, ANYONE, { ...against, ...says(0) });
+    t.playFrom(named(clubs(1, 1, ANYONE), 1));
+    await ready(t);
+    await until(() => t.state.doubling !== null, 'the coach');
+    expect(missedChance(t.state.deal!, t.state.game!)).toBeNull();
+    const play = async (): Promise<void> => {
+      const { act } = simple;
+      expect(t.act(await act.call(simple, viewOf(t.state.game!, 0)))).toBeNull();
+      await until(() => t.state.deal!.moves.at(-1)!.review !== null, 'the verdict');
+    };
+    await play();
+    expect(spokenOf(t.state, 'always')!.review.text).toBe(
+      'This hand was worth a *Kontra*. With your first card the chance is gone.',
+    );
+    await ready(t);
+    await play();
+    expect(spokenOf(t.state, 'always')!.review.text).not.toContain('Kontra');
   });
 });
 

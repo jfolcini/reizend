@@ -8,7 +8,6 @@ import { Answers } from './Answers.tsx';
 import {
   Contract,
   Corners,
-  isBad,
   Ladder,
   legalNow,
   Middle,
@@ -28,6 +27,7 @@ import { adviceOn, bubblesOf, isChoosing, promptOf, spokenOf, type Task, taskOf 
 import { type Open, OpenPanel } from './OpenPanel.tsx';
 import { justLifted, PushMiddle } from './Push.tsx';
 import { Quiz } from './Quiz.tsx';
+import { isBad } from './review.ts';
 import { aidOf } from './Setup.tsx';
 import { type Deal, goalOf, mayKontra, type TableState } from './state.ts';
 import type { Table } from './table.ts';
@@ -89,7 +89,9 @@ function ActionBar({
       </button>
       {mayKontra(g) && !table.state.quiz ? (
         <button type="button" class="pl-act kontra" onClick={() => onAct({ type: 'kontra', seat: 0 })}>
-          <Both en="Double" de="Kontra" />
+          <span>
+            <b lang="de">Kontra</b> <small>double</small>
+          </span>
         </button>
       ) : (
         g.phase === 'play' && (
