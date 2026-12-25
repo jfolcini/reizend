@@ -181,7 +181,7 @@ const told = (log: readonly Action[], states: readonly GameState[]): Played =>
 type Manner = Required<Pick<Course, 'auction' | 'games' | 'jumps' | 'sense'>>;
 
 /** Turns a number into something that may be done now. 0 stands for the plainest thing: pass, pick up, the first card. */
-function decide(g: GameState, n: number, o: Manner): Action {
+export function decide(g: GameState, n: number, o: Manner): Action {
   const pick = <T>(all: readonly T[], k = n): T => all[k % all.length]!;
   const words = announcements(g);
   if (words.length > 0 && n % (o.sense ? 12 : 5) === 4) return pick(words);

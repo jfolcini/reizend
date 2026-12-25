@@ -81,11 +81,11 @@ const CLEAR = {
   bubbles: SILENT,
 } satisfies Partial<TableState>;
 
-/** Kontra, Re and giving up are the things that may be done out of turn. */
-const outOfTurn = (g: GameState, a: Action): boolean =>
-  (a.type === 'concede' && g.declarer === 0) ||
-  (a.type === 'kontra' && a.seat === 0) ||
-  (a.type === 're' && g.declarer === 0);
+/** Kontra, Re and giving up may be said out of turn, but only for oneself. Everything else waits for its turn. */
+function isMine(g: GameState, a: Action, myTurn: boolean): boolean {
+  if (a.type === 'kontra') return a.seat === 0;
+  return a.type === 're' || a.type === 'concede' ? g.declarer === 0 : myTurn;
+}
 
 export class Table {
   state: TableState;
@@ -182,7 +182,7 @@ export class Table {
       forget: () => this.forget(),
       live: () => my === this.turn,
     });
-    if (my === this.turn) this.begin(base, null, false);
+    if (base && my === this.turn) this.begin(base, null, false);
   }
 
   /** The same cards once more. The others play as before as long as you do. */
@@ -246,6 +246,7 @@ export class Table {
       silent: null,
       chance: null,
     };
+    this.turn++;
     this.linger = 0;
     this.set({
       ...CLEAR,
@@ -263,7 +264,7 @@ export class Table {
   act(a: Action): string | null {
     const { game: g, deal: d, quiz, done } = this.state;
     if (!g || !d || quiz || skipping(this.state)) return 'Not now.';
-    if (!this.myTurn && !outOfTurn(g, a)) return 'It is not your turn yet.';
+    if (!isMine(g, a, this.myTurn)) return 'It is not your turn yet.';
     try {
       apply(g, a);
     } catch (e) {
@@ -380,13 +381,12 @@ export class Table {
     this.asleep = true;
     this.turn++;
     this.skip?.();
-    this.set({ thinking: null });
+    this.set({ thinking: null, shuffling: false });
   }
 
   /** Go on, also after a reload. */
   wake(): void {
     this.asleep = false;
-    if (this.state.shuffling) this.set({ shuffling: false });
     const { deal, game } = this.state;
     if (!deal || !game) return;
     // Opinions that had not arrived before the page went away.

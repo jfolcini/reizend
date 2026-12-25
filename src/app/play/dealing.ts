@@ -27,8 +27,11 @@ export const rulesFor = (wish: Wish, rules: HouseRules, pub: HouseRules): HouseR
     ? { ...rules, ramsch: pub.ramsch === 'off' ? 'plain' : pub.ramsch }
     : rules;
 
-/** Do these limits (the learner's first) make the deal that was wished for? */
-function fits(wish: Wish, [mine, ...theirs]: readonly [number, number, number]): boolean {
+/** How high everybody goes, the learner first. */
+type Limits = readonly [number, number, number];
+
+/** Do these limits make the deal that was wished for? */
+function fits(wish: Wish, [mine, ...theirs]: Limits): boolean {
   const top = Math.max(...theirs);
   if (wish === 'alone') return mine >= 18 && mine > top;
   if (wish === 'defend') return top >= 18 && mine < top;
@@ -36,30 +39,56 @@ function fits(wish: Wish, [mine, ...theirs]: readonly [number, number, number]):
   return true;
 }
 
-/** The start of the next deal: the first word of the auction, or the first card of a Ramsch. */
-export async function deal(wish: Wish, dealer: Seat, rules: HouseRules, d: Dealer): Promise<GameState> {
+const simple = new SimpleAi();
+const guess = async (g: GameState, s: Seat): Promise<number> => (await simple.bid(viewOf(g, s))).limit;
+const guesses = async (g: GameState): Promise<Limits> => [
+  await guess(g, 0),
+  await guess(g, 1),
+  await guess(g, 2),
+];
+
+/** Asks one after the other, and nobody any more once the deal is not wanted: the answers would go to the next one. */
+async function asked(g: GameState, d: Dealer): Promise<Limits | null> {
+  const mine = await d.mine(g);
+  if (!d.live()) return null;
+  const first = await d.theirs(g, 1);
+  if (!d.live()) return null;
+  return [mine, first, await d.theirs(g, 2)];
+}
+
+/**
+ * The start of the next deal: the first word of the auction, or the first card of a Ramsch. Null if nobody is waiting
+ * for it any more; whatever has been forgotten or asked since then belongs to somebody else.
+ */
+export async function deal(
+  wish: Wish,
+  dealer: Seat,
+  rules: HouseRules,
+  d: Dealer,
+): Promise<GameState | null> {
   const start = (seed: number): GameState => {
     const g = newGame(seed, dealer, undefined, rules);
     return wish === 'ramsch' ? passedOut(g) : g;
   };
   if (wish === 'any') return start(newSeed(d.random));
-  const simple = new SimpleAi();
-  const guess = async (g: GameState, s: Seat): Promise<number> => (await simple.bid(viewOf(g, s))).limit;
   const until = Date.now() + LONG_ENOUGH;
   let candidate = 0;
   for (let i = 0; i < TRIES && d.live(); i++) {
     const seed = newSeed(d.random);
     const g = newGame(seed, dealer, undefined, rules);
-    if (!fits(wish, [await guess(g, 0), await guess(g, 1), await guess(g, 2)])) continue;
+    if (!fits(wish, await guesses(g))) continue;
+    if (!d.live()) return null;
     candidate = seed;
     if (Date.now() > until) break;
     d.forget();
     try {
-      if (fits(wish, [await d.mine(g), await d.theirs(g, 1), await d.theirs(g, 2)])) return start(seed);
+      const limits = await asked(g, d);
+      if (limits && d.live() && fits(wish, limits)) return start(seed);
     } catch {
       break;
     }
   }
+  if (!d.live()) return null;
   d.forget();
   return start(candidate || newSeed(d.random));
 }
