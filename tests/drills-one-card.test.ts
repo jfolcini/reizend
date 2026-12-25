@@ -145,10 +145,10 @@ describe('positions', () => {
   });
 });
 
-/** Questions per step at least. More are being dealt. */
-const MANY = 10;
+/** Questions per step at least. Most of them come in 6 or 24 different suits. */
+const MANY = 20;
 /** The same for each of two kinds that a step mixes. */
-const SOME = 3;
+const SOME = 6;
 
 describe('the stacks', () => {
   it('hold enough different questions for every step', () => {
@@ -463,7 +463,8 @@ describe('the screen shows what a player at the table would know', () => {
 
 describe('answers that hold', () => {
   it('in less than 2 of 100 questions the answer changes when everything is counted again with other numbers', () => {
-    for (const id of ids)
+    for (const id of ids) {
+      expect(STACKS[id].again, `count ${id} again, see scripts/deal-drills.ts`).toHaveLength(3);
       for (const [i, x] of STACKS[id].again.entries()) {
         const rate = (100 * x.changed) / x.questions;
         console.log(
@@ -473,9 +474,8 @@ describe('answers that hold', () => {
         expect(x.layouts).toBeGreaterThanOrEqual(600);
         expect(rate, `${id}, step ${i + 1}`).toBeLessThan(2);
       }
+    }
     const all = ids.flatMap((id) => STACKS[id].again);
-    // Until the second count is there, the sample below has to do.
-    if (all.length === 0) return expect(cases.length).toBeGreaterThan(0);
     const sum = (f: (x: (typeof all)[number]) => number): number => all.reduce((n, x) => n + f(x), 0);
     // The margin: over all steps together it has to be half of that.
     expect(sum((x) => x.changed) / sum((x) => x.questions)).toBeLessThan(0.01);
@@ -487,7 +487,7 @@ describe('answers that hold', () => {
     for (const id of ids)
       STACKS[id].steps.forEach((lines, i) => {
         // First leads against a suit game take ten times as long as the rest.
-        const some = id === 'first-lead' && i < 2 ? 1 : 3;
+        const some = id === 'first-lead' && i < 2 ? 1 : 2;
         for (let k = 0; k < some; k++) {
           const q = drawn(lines, 17 * k + i);
           if (recount(q, 500, rng(99 + k)).changed) changed++;
@@ -495,7 +495,7 @@ describe('answers that hold', () => {
         }
       });
     console.log(`counted again right now: ${changed} of ${n} answers changed`);
-    // A third of the layouts, so one or two may move that hold in the full count.
-    expect(changed).toBeLessThanOrEqual(2);
+    // With fewer layouts, so one may change that holds in the full count.
+    expect(changed).toBeLessThanOrEqual(1);
   }, 180_000);
 });
