@@ -6,6 +6,8 @@
  * them. So whatever goes wrong shrinks to a short story with simple cards, and it is always a story the rules allow.
  */
 import * as fc from 'fast-check';
+import { simplePush } from '../../src/ai/ramsch.ts';
+import { bidAction, pushAction, simpleBid, simpleDeclare, simplePlay } from '../../src/ai/simple.ts';
 import {
   type Action,
   announcements,
@@ -32,6 +34,7 @@ import {
   RAMSCH,
   type Seat,
   SUIT_GAMES,
+  toAct,
   viewOf,
 } from '../../src/engine/index.ts';
 import { shown } from './property.ts';
@@ -121,6 +124,11 @@ export interface Course {
   games?: readonly Game[];
   /** Now and then somebody says a number far above the next one. Good for the rules, too wild for a coach. */
   jumps?: boolean;
+  /**
+   * Everybody bids and plays by rule of thumb, with a slip now and then, instead of at random. Declarers win such games,
+   * and the positions look like those at a real table. 0 is then what the rule-of-thumb player would do.
+   */
+  sense?: boolean;
   /** Where the story stops: anywhere, while a card is to be played, or at the end of the deal. */
   stop?: 'anywhere' | 'play' | 'end';
 }
@@ -133,6 +141,7 @@ export function played({
   auction = 'any',
   games = DECLARED,
   jumps = true,
+  sense = false,
   stop = 'anywhere',
 }: Course = {}): fc.Arbitrary<Played> {
   const numbers = (minLength: number): fc.Arbitrary<number[]> =>
@@ -149,7 +158,7 @@ export function played({
       const states = [newGame(1, dealer, dealt, house)];
       const now = (): GameState => states.at(-1)!;
       const go = (n: number): void => {
-        const a = decide(now(), n, { auction, games, jumps });
+        const a = decide(now(), n, { auction, games, jumps, sense });
         log.push(a);
         states.push(apply(now(), a));
       };
@@ -169,12 +178,18 @@ export function played({
 const told = (log: readonly Action[], states: readonly GameState[]): Played =>
   shown({ log, states, game: states.at(-1)! }, tell);
 
+type Manner = Required<Pick<Course, 'auction' | 'games' | 'jumps' | 'sense'>>;
+
 /** Turns a number into something that may be done now. 0 stands for the plainest thing: pass, pick up, the first card. */
-function decide(g: GameState, n: number, o: Required<Pick<Course, 'auction' | 'games' | 'jumps'>>): Action {
+function decide(g: GameState, n: number, o: Manner): Action {
   const pick = <T>(all: readonly T[], k = n): T => all[k % all.length]!;
   const words = announcements(g);
-  if (words.length > 0 && n % 5 === 4) return pick(words);
+  if (words.length > 0 && n % (o.sense ? 12 : 5) === 4) return pick(words);
   if (canConcede(g) && n % 50 === 42) return { type: 'concede' };
+  if (o.sense) {
+    const a = sensible(g, n, o);
+    if (a) return a;
+  }
   switch (g.phase) {
     case 'bidding': {
       const [say, pass] = legalBidActions(g.bidding) as [Action, Action | undefined];
@@ -197,6 +212,32 @@ function decide(g: GameState, n: number, o: Required<Pick<Course, 'auction' | 'g
     }
     default:
       return pick(legalActions(g));
+  }
+}
+
+/** What a beginner would do who knows the rules of thumb, or in one case out of four the second or third idea. */
+function sensible(g: GameState, n: number, o: Manner): Action | null {
+  const v = viewOf(g, toAct(g)!);
+  const idea = <T>(all: readonly T[]): T | undefined =>
+    all[Math.min([0, 0, 0, 1, 0, 0, 2, 0][n % 8]!, all.length - 1)];
+  switch (g.phase) {
+    case 'bidding': {
+      if (o.auction === 'passed' || n % 8 === 3) return null;
+      const a = bidAction(v, simpleBid(v).limit);
+      return g.bidding.stage === 'fore-alone' && o.auction === 'alone' ? { type: 'bid', value: 18 } : a;
+    }
+    case 'skat':
+      return n % 8 === 3 ? null : { type: 'pickup' };
+    case 'declare': {
+      const best = idea(simpleDeclare(v).filter((x) => o.games.includes(x.contract.game)));
+      return best?.discard ? { type: 'declare', contract: best.contract, discard: best.discard } : null;
+    }
+    case 'push':
+      return n % 8 === 3 ? null : pushAction(simplePush(v));
+    default: {
+      const best = idea(simplePlay(v).options);
+      return best ? { type: 'play', card: best.card } : null;
+    }
   }
 }
 
@@ -306,7 +347,8 @@ export function seenBy({ states }: Played, seat: Seat): Set<Card> {
   const seen = new Set<Card>();
   for (const g of states) {
     const v = viewOf(g, seat);
-    for (const c of [...v.hand, ...v.trick, ...(v.open ?? []), ...(v.skat ?? [])]) seen.add(c);
+    const table = [...v.trick, ...v.tricks.flatMap((t) => t.cards)];
+    for (const c of [...v.hand, ...table, ...(v.open ?? []), ...(v.skat ?? [])]) seen.add(c);
   }
   return seen;
 }
