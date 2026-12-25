@@ -4,6 +4,7 @@ import { type Action, type GameState, GRAND, type Seat } from '../../engine/inde
 import { Both } from '../../ui/both.tsx';
 import type { Settings } from '../progress.ts';
 import { CoachBody, TakeOver } from './Coach.tsx';
+import { MoveDetail } from './MoveDetail.tsx';
 import { Panel } from './Panel.tsx';
 import {
   LastTrickBody,
@@ -15,7 +16,6 @@ import {
   YouBody,
 } from './Panels.tsx';
 import { PEOPLE, type Regular } from './people.ts';
-import { MoveDetail } from './Result.tsx';
 import type { Aid } from './Setup.tsx';
 import type { Advice } from './state.ts';
 import type { Table } from './table.ts';
