@@ -10,6 +10,7 @@ import {
   type Card,
   cardCode,
   contract,
+  type Game,
   type GameState,
   GRAND,
   gameValue,
@@ -200,7 +201,7 @@ describe('the Grand page', () => {
   });
 
   it('sorts the three hands of the hero correctly', () => {
-    const groups = (i: number, game: 0 | 1 | 2 | 3 | 4 | 5): string[] =>
+    const groups = (i: number, game: Game): string[] =>
       readHand(H(READINGS[i]!.cards), game).map((g) => g.cards.map(cardCode).join(' '));
     expect(groups(0, GRAND)).toEqual(['CJ HJ', 'SA S10 SK S9 S7 HA', 'H8 D8']);
     expect(groups(0, NULL)).toEqual(['SA SK S10 S9 S7', 'CJ HA HJ H8 D8']);

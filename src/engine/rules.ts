@@ -15,16 +15,22 @@ import {
   suitOf,
 } from './cards.ts';
 
-/** 0..3 = the suit that is trump, 4 = Grand (only jacks are trump), 5 = Null (no trumps, take no trick). */
-export type Game = 0 | 1 | 2 | 3 | 4 | 5;
+/**
+ * 0..3 = the suit that is trump, 4 = Grand (only jacks are trump), 5 = Null (no trumps, take no trick),
+ * 6 = Ramsch (a house rule: trumps as in Grand, everybody alone, and the most points lose).
+ */
+export type Game = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 export const GRAND = 4 as Game;
 export const NULL = 5 as Game;
+export const RAMSCH = 6 as Game;
 export const SUIT_GAMES: readonly Game[] = [0, 1, 2, 3];
 export const isSuitGame = (g: Game): boolean => g < 4;
+/** Only the four jacks are trumps. */
+export const onlyJacks = (g: Game): boolean => g === GRAND || g === RAMSCH;
 
-export const GAME_NAME: readonly string[] = [...SUIT_NAME, 'grand', 'null'];
-export const GAME_NAME_DE: readonly string[] = [...SUIT_NAME_DE, 'Grand', 'Null'];
-export const GAME_SYMBOL: readonly string[] = [...SUIT_SYMBOL, 'G', 'N'];
+export const GAME_NAME: readonly string[] = [...SUIT_NAME, 'grand', 'null', 'ramsch'];
+export const GAME_NAME_DE: readonly string[] = [...SUIT_NAME_DE, 'Grand', 'Null', 'Ramsch'];
+export const GAME_SYMBOL: readonly string[] = [...SUIT_SYMBOL, 'G', 'N', 'R'];
 
 /** The "suit" a card belongs to for following: a real suit, or 4 for trump. */
 export type Lead = 0 | 1 | 2 | 3 | 4;
@@ -37,7 +43,7 @@ export const leadOf = (c: Card, game: Game): Lead => (isTrump(c, game) ? TRUMP :
 
 /** All trumps of a game as a bit mask. */
 export const trumpMask = (game: Game): number =>
-  game === NULL ? 0 : game === GRAND ? JACK_MASK : JACK_MASK | SUIT_MASK[game]!;
+  game === NULL ? 0 : onlyJacks(game) ? JACK_MASK : JACK_MASK | SUIT_MASK[game]!;
 
 /** Strength of a card within its own lead class. Jacks outrank every other trump: ♦ < ♥ < ♠ < ♣. */
 export function strength(c: Card, game: Game): number {

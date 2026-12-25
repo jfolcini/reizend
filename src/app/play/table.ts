@@ -826,6 +826,14 @@ function eventOf(seat: Seat, a: Action, g: GameState): string {
       return `${verb(seat, 'play', 'plays')} ${gameEn(a.contract)}.`;
     case 'concede':
       return `${verb(seat, 'give', 'gives')} up.`;
+    case 'kontra':
+      return `${verb(seat, 'say', 'says')} Kontra.`;
+    case 're':
+      return `${verb(seat, 'answer', 'answers')} with Re.`;
+    case 'push':
+      return `${verb(seat, 'pass', 'passes')} two cards on.`;
+    case 'shove':
+      return `${verb(seat, 'pass', 'passes')} the skat on unseen.`;
     case 'play': {
       const t = g.trick.length === 0 ? g.tricks.at(-1) : undefined;
       const card = `${verb(seat, 'play', 'plays')} the ${cardName(a.card)}.`;

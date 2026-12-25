@@ -6,7 +6,7 @@
 import { nextSeat, type Seat } from './bidding.ts';
 import { type Card, DECK, isFull, sumPoints } from './cards.ts';
 import type { View } from './game.ts';
-import { type Game, type Lead, leadOf, NULL, TRUMP, winningIndex } from './rules.ts';
+import { type Game, type Lead, leadOf, NULL, RAMSCH, TRUMP, winningIndex } from './rules.ts';
 
 export interface Knowledge {
   game: Game;
@@ -22,9 +22,11 @@ export interface Knowledge {
   suitOut: [Card[], Card[], Card[], Card[]];
   /** Unseen aces and tens. */
   fullsOut: Card[];
-  /** Card points in tricks so far. */
+  /** Card points in tricks so far. In a Ramsch there are no sides, so only `points` means something there. */
   declarerPoints: number;
   defenderPoints: number;
+  /** Card points each seat has taken in tricks. */
+  points: [number, number, number];
   /** Card points in the skat if this player knows it, otherwise null. */
   skatPoints: number | null;
   /** Completed tricks. */
@@ -42,8 +44,7 @@ export function knowledge(v: View): Knowledge {
   const seen = new Set<Card>(v.hand);
   const voids: [number, number, number] = [0, 0, 0];
   const cardsLeft: [number, number, number] = [10, 10, 10];
-  let declarerPoints = 0;
-  let defenderPoints = 0;
+  const points: [number, number, number] = [0, 0, 0];
 
   const scan = (leader: Seat, cards: readonly Card[]): void => {
     const lead = cards.length ? leadOf(cards[0]!, game) : null;
@@ -56,9 +57,10 @@ export function knowledge(v: View): Knowledge {
   };
   for (const t of v.tricks) {
     scan(t.leader, t.cards);
-    if (t.winner === v.declarer) declarerPoints += t.points;
-    else defenderPoints += t.points;
+    points[t.winner] += t.points;
   }
+  const declarerPoints = v.declarer === null ? 0 : points[v.declarer];
+  const defenderPoints = points[0] + points[1] + points[2] - declarerPoints;
   scan(v.leader, v.trick);
   if (v.skat) for (const c of v.skat) seen.add(c);
   if (v.open && v.declarer !== null) for (const c of v.open) seen.add(c);
@@ -100,6 +102,7 @@ export function knowledge(v: View): Knowledge {
     fullsOut: unseen.filter(isFull),
     declarerPoints,
     defenderPoints,
+    points,
     skatPoints: v.skat ? sumPoints(v.skat) : null,
     tricksPlayed: v.tricks.length,
     winning: v.trick.length ? (((v.leader + winningIndex(v.trick, game)) % 3) as Seat) : null,
@@ -107,7 +110,8 @@ export function knowledge(v: View): Knowledge {
   };
 }
 
-/** Points the acting side already has for certain, as that player would count them. */
+/** Points the acting side already has for certain, as that player would count them. In a Ramsch everybody is a side. */
 export function mySideHas(v: View, k: Knowledge): number {
+  if (k.game === RAMSCH) return k.points[v.seat];
   return v.seat === v.declarer ? k.declarerPoints + (k.skatPoints ?? 0) : k.defenderPoints;
 }

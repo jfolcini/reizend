@@ -135,8 +135,10 @@ export interface Settlement {
   won: boolean;
   /** Value of the game as counted (before doubling a loss). */
   value: Value;
-  /** What goes on the sheet for the declarer: +value, or −2 × value. */
+  /** What goes on the sheet for the declarer: +value, or −2 × value, times `factor`. */
   score: number;
+  /** 2 after a Kontra, 4 after Kontra and Re. */
+  factor: number;
   /** The game was worth less than the bid: "überreizt". */
   overbid: boolean;
   declarerPoints: number;
@@ -154,8 +156,14 @@ export interface FinalTally {
   defenderTricks: number;
 }
 
-/** Scores a finished game according to the International Skat Order. */
-export function settle(cards12: readonly Card[], c: Contract, bid: number, t: FinalTally): Settlement {
+/** Scores a finished game according to the International Skat Order. `factor` is the house rule on top (Kontra, Re). */
+export function settle(
+  cards12: readonly Card[],
+  c: Contract,
+  bid: number,
+  t: FinalTally,
+  factor = 1,
+): Settlement {
   const defenderPoints = 120 - t.declarerPoints;
   if (c.game === NULL) {
     const won = t.declarerTricks === 0;
@@ -163,7 +171,8 @@ export function settle(cards12: readonly Card[], c: Contract, bid: number, t: Fi
     return {
       won,
       value,
-      score: won ? value.value : -2 * value.value,
+      score: factor * (won ? value.value : -2 * value.value),
+      factor,
       overbid: false,
       declarerPoints: t.declarerPoints,
       defenderPoints,
@@ -202,7 +211,8 @@ export function settle(cards12: readonly Card[], c: Contract, bid: number, t: Fi
   return {
     won,
     value,
-    score: won ? value.value : -2 * value.value,
+    score: factor * (won ? value.value : -2 * value.value),
+    factor,
     overbid,
     declarerPoints: t.declarerPoints,
     defenderPoints,
