@@ -1,8 +1,9 @@
 /** The programs that guard the project have to be guarded too: each of them must see what it is there to see. */
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { buildPage, PAGES, type PageOptions } from '../scripts/build.ts';
 import { CHECKS } from '../scripts/check.ts';
 import {
@@ -14,6 +15,7 @@ import {
 import { problems as pageProblems, takeApart } from '../scripts/check-pages.ts';
 import { newest } from '../scripts/check-pins.ts';
 import { contentSecurityPolicy, styleAttributes } from '../scripts/csp.ts';
+import { once } from '../scripts/setup.ts';
 
 const root = path.resolve(import.meta.dirname, '..');
 const sha256 = (s: string): string => `'sha256-${createHash('sha256').update(s).digest('base64')}'`;
@@ -185,6 +187,33 @@ describe('lockfile check', () => {
     ]);
     expect(wishes({ dependencies: { c: '1.0.0' } }, made)).toEqual([
       'package.json asks for c 1.0.0, the lockfile for nothing',
+    ]);
+  });
+});
+
+describe('setup of the tools', () => {
+  it('installs again when the program is gone or was made from something else', () => {
+    const folder = mkdtempSync(path.join(tmpdir(), 'setup-'));
+    const said = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    onTestFinished(() => {
+      said.mockRestore();
+      rmSync(folder, { recursive: true });
+    });
+    const program = path.join(folder, 'tool');
+    const install = (state: string): string => {
+      once({ what: 'tool', program, note: `${program}.sha256`, state }, () => {
+        writeFileSync(program, state);
+      });
+      return readFileSync(program, 'utf8');
+    };
+    expect([install('1'), install('1'), install('2')]).toEqual(['1', '1', '2']);
+    rmSync(program);
+    expect(install('2')).toBe('2');
+    expect(said.mock.calls.flat()).toEqual([
+      'tool: installed',
+      'tool: up to date',
+      'tool: installed',
+      'tool: installed',
     ]);
   });
 });
