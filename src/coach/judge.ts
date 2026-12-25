@@ -52,7 +52,7 @@ export function isGuard(p: Pos, c: Card): boolean {
  * defenders, one card point cost about one win in 100. On the same scale a trump dud cost 4 to 5, a jack 11 although it
  * counts 2, the trump queen as much as the jack, the trump ace and ten 25, and the small card next to a loose ten 8.
  */
-export function keepValue(p: Pos, c: Card): number {
+function keepValue(p: Pos, c: Card): number {
   if (isTrumpCard(p, c)) {
     if (isBoss(p, c)) return 14;
     if (isJack(c)) return 8;

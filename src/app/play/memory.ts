@@ -25,7 +25,7 @@ import {
 } from '../../engine/index.ts';
 import { nameOf } from './people.ts';
 
-export type MemoryKind =
+type MemoryKind =
   'memory-trumps' | 'memory-points' | 'memory-leader' | 'memory-fulls' | 'memory-voids' | 'memory-suits';
 
 export interface MemoryQuestion {

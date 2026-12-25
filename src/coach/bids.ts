@@ -34,7 +34,7 @@ import type { CoachNote, MoveReview, Names, Reason, Verdict } from './types.ts';
 import { cap, cards, count, gameName, list, nameOf, num, pts, suitName, t, vary } from './words.ts';
 
 /** Losing costs double, so a game has to win two times out of three. */
-export const BREAK_EVEN = 2 / 3;
+const BREAK_EVEN = 2 / 3;
 
 /** Never "0%" or "100%": these are estimates. */
 const percent = (x: number): number => Math.min(99, Math.max(1, Math.round(100 * x)));
@@ -53,7 +53,7 @@ const suitIn = (hand: readonly Card[], game: Game, s: Suit): Card[] =>
     .filter((c) => leadOf(c, game) === s)
     .sort((a, b) => (game === NULL ? nullRank(b) - nullRank(a) : rankOf(b) - rankOf(a)));
 
-export const handCount = (hand: readonly Card[], game: Game, forehand: boolean): HandCount | null =>
+const handCount = (hand: readonly Card[], game: Game, forehand: boolean): HandCount | null =>
   game === NULL ? null : game === GRAND ? countGrand(hand, forehand) : countSuitGame(hand, game, forehand);
 
 /** "in clubs", "as a Grand" */
@@ -515,7 +515,7 @@ const openSuits = (ten: readonly Card[], game: Game, put: readonly Card[]): Suit
   });
 
 /** What a discard achieves, in the order of thought of the knowledge base. */
-export function discardPoints(twelve: readonly Card[], game: Game, put: readonly Card[]): Put[] {
+function discardPoints(twelve: readonly Card[], game: Game, put: readonly Card[]): Put[] {
   const out: Put[] = [];
   const ten = twelve.filter((c) => !put.includes(c));
   if (game === NULL) {

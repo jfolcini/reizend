@@ -194,7 +194,7 @@ const doublingKey = (key: string): string => `${key} ?kontra`;
 const isDoubling = (a: Action): boolean => a.type === 'kontra' || a.type === 're';
 
 /** The coach's verdict on one decision. */
-export function judgment(g: GameState, a: Action, advice: Advice): MoveReview | null {
+function judgment(g: GameState, a: Action, advice: Advice): MoveReview | null {
   const v = viewOf(g, 0);
   switch (advice.kind) {
     case 'bid':

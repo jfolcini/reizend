@@ -61,7 +61,7 @@ export function matadorsNeeded(c: Contract, bid: number): number {
  * What a defender can tell from the bid. If the game needs three matadors and I hold one of the three highest trumps, it cannot
  * be "with three". Then it is "without three", and my partner has the others, or it is overbid. Returns the partner's cards.
  */
-export function bidTells(v: View): { needed: number; mine: Card[]; partner: Card[] } | null {
+function bidTells(v: View): { needed: number; mine: Card[]; partner: Card[] } | null {
   if (!v.contract || v.contract.game === NULL || v.seat === v.declarer) return null;
   const needed = matadorsNeeded(v.contract, v.bid);
   if (needed < 2) return null;

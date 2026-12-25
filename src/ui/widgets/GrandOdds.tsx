@@ -9,7 +9,7 @@ import { glossed } from '../gloss.tsx';
 import { Aces } from './LabHands.tsx';
 
 export const COUNT_ROWS = handcount.grand;
-export const COUNT_HANDS = COUNT_ROWS.reduce((n, r) => n + r.n, 0);
+const COUNT_HANDS = COUNT_ROWS.reduce((n, r) => n + r.n, 0);
 const CELLS = hands.grand;
 
 /** Share of Grands won with so many jacks and aces, 0..1; undefined where the lab has no such hands. */

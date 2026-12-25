@@ -77,7 +77,7 @@ export function chant(cards: readonly Card[], c: Contract, outcome: Outcome = {}
 }
 
 /** The count as a bill, one line per step. */
-export const Bill = ({ chant: c }: { chant: Chant }) =>
+const Bill = ({ chant: c }: { chant: Chant }) =>
   glossed(
     <div class="bill on-card">
       <ol>

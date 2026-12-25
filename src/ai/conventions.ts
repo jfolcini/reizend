@@ -31,7 +31,7 @@ import {
 } from '../engine/index.ts';
 
 /** Nobody else can still hold a higher card of the same suit. */
-export const isBoss = (c: Card, k: Knowledge): boolean =>
+const isBoss = (c: Card, k: Knowledge): boolean =>
   !k.unseen.some((x) => leadOf(x, k.game) === leadOf(c, k.game) && strength(x, k.game) > strength(c, k.game));
 
 const lengthOf = (v: View, k: Knowledge, c: Card): number =>

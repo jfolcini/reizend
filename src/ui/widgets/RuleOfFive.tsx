@@ -50,7 +50,7 @@ export const FIVE_HANDS: readonly FiveHand[] = [
 ];
 
 /** What the lead is worth to this hand, said when the reader takes it away or gives it back. */
-export function leadNote(h: FiveHand, lead: boolean): string {
+function leadNote(h: FiveHand, lead: boolean): string {
   const { lead: withLead, other } = h.win;
   const count = `${lead ? 'With' : 'Without'} the lead the rule counts one point ${lead ? 'more' : 'less'}`;
   return `${count}, but the wins hardly move: ${withLead} of 100 with it, ${other} without. ${

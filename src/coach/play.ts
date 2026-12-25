@@ -38,7 +38,7 @@ const BOTH = [
   clearSuit,
   underTheAce,
 ];
-export const MAXIMS: readonly Maxim[] = [...POINTS, ...BOTH, ...DEFENSE, ...DECLARER, ...NULL_MAXIMS];
+const MAXIMS: readonly Maxim[] = [...POINTS, ...BOTH, ...DEFENSE, ...DECLARER, ...NULL_MAXIMS];
 /** What a summary needs of a rule, whatever kind of position it is about. */
 export type Lesson = Pick<Maxim, 'id' | 'rule' | 'level' | 'saying'>;
 const BY_ID = new Map<string, Lesson>([...MAXIMS, ...RAMSCH_MAXIMS].map((m) => [m.id, m]));

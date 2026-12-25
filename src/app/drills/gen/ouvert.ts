@@ -274,7 +274,7 @@ export function placesOf({ game, unseen, voids, cardsLeft }: Hidden): Map<Card, 
 }
 
 /** Cards that are with the declarer in every layout that fits. */
-export const mustHold = (h: Hidden): Card[] =>
+const mustHold = (h: Hidden): Card[] =>
   [...placesOf(h)].filter(([, at]) => at.length === 1 && at[0] === 'declarer').map(([c]) => c);
 
 const REBUILD: readonly [number, number][] = [
@@ -351,7 +351,7 @@ export function whyRebuild(q: RebuildQuestion): string {
 }
 
 /** Unseen cards in a suit partner lacks that could still lie in the skat. */
-export const maybe = (q: RebuildQuestion): Card[] =>
+const maybe = (q: RebuildQuestion): Card[] =>
   q.unseen.filter((c) => !q.must.includes(c) && q.voids.partner.includes(leadOf(c, q.game)));
 
 /** The whole explanation: first what is wrong with the cards you have marked, then what is certain and why. */

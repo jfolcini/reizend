@@ -19,14 +19,14 @@ const held = (p: Pos): SuitView[] => sideSuits(p).filter((s) => s.mine.length > 
 const line = (p: Pos, c: Card): SuitView => p.suits[suitOf(c)];
 const lowest = (s: SuitView): Card => s.mine.at(-1)!;
 /** Unseen cards of the suit below this one. */
-export const lowerOut = (p: Pos, c: Card): Card[] => line(p, c).out.filter((x) => nullRank(x) < nullRank(c));
-export const upperOut = (p: Pos, c: Card): Card[] => line(p, c).out.filter((x) => nullRank(x) > nullRank(c));
+const lowerOut = (p: Pos, c: Card): Card[] => line(p, c).out.filter((x) => nullRank(x) < nullRank(c));
+const upperOut = (p: Pos, c: Card): Card[] => line(p, c).out.filter((x) => nullRank(x) > nullRank(c));
 
 /**
  * Cards of a suit that can be caught: the i-th lowest is safe only if at most i lower cards are missing
  * (none for the lowest, one for the second …). A suit without such cards is watertight.
  */
-export function holes(p: Pos, s: SuitView): Card[] {
+function holes(p: Pos, s: SuitView): Card[] {
   return [...s.mine].reverse().filter((c, i) => lowerOut(p, c).length > i);
 }
 

@@ -118,7 +118,7 @@ const LESS_ON_SHEET = 88;
 const CERTAINTY = 3;
 
 /** Thinks about one card. Call `step` until it returns false or patience runs out, then read `advice`. */
-export class RamschThinker {
+class RamschThinker {
   private readonly v: View;
   private readonly settings: RamschSettings;
   private readonly k: Knowledge;

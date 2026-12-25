@@ -9,7 +9,6 @@ import {
   isDud,
   isFull,
   isJack,
-  isVoid,
   type Knowledge,
   knowledge,
   type Lead,
@@ -30,10 +29,10 @@ import {
 } from '../engine/index.ts';
 import type { Names } from './types.ts';
 
-export const SEATS: readonly Seat[] = [0, 1, 2];
+const SEATS: readonly Seat[] = [0, 1, 2];
 
 /** One suit without its jack, as the player sees it. */
-export interface PlainSuit {
+interface PlainSuit {
   suit: Suit;
   /** My cards, highest first. */
   mine: Card[];
@@ -123,7 +122,7 @@ export function readRamsch(v: View, names: Names | null = null): RamschPos {
 }
 
 /** Cards of the same kind that I cannot place, highest first. */
-export const outOf = (p: RamschPos, l: Lead): Card[] => (l === TRUMP ? p.jacksOut : p.suits[l as Suit].out);
+const outOf = (p: RamschPos, l: Lead): Card[] => (l === TRUMP ? p.jacksOut : p.suits[l as Suit].out);
 export const mineOf = (p: RamschPos, l: Lead): Card[] => (l === TRUMP ? p.jacks : p.suits[l as Suit].mine);
 export const kin = (p: RamschPos, c: Card): Card[] => outOf(p, leadOf(c, RAMSCH));
 export const higherOut = (p: RamschPos, c: Card): Card[] => kin(p, c).filter((x) => down(x, c) < 0);
@@ -217,5 +216,3 @@ export const losers = (p: RamschPos): Card[] =>
     );
     return higherOut(p, c).length > winnersAbove.length;
   });
-
-export const outOfSuit = (p: RamschPos, seat: Seat, l: Lead): boolean => isVoid(p.k, seat, l);

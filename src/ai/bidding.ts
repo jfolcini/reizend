@@ -151,7 +151,7 @@ function averageScore(o: Outlook, bid: number, kind = -1): number {
 }
 
 /** Chance of 90 points, given the chance of 61. A rough curve from self-play. */
-export const schneiderChance = (win: number): number =>
+const schneiderChance = (win: number): number =>
   sigmoid(0.9 * logit(Math.min(0.995, Math.max(0.005, win))) - 2.6);
 
 /** Highest bid whose average score is not below what passing brings (nothing, in pub scoring). */
@@ -367,12 +367,7 @@ function* check(
 }
 
 /** How well does a hand fit what its owner said in the auction? */
-export function auctionFit(
-  ten: number,
-  seat: Seat,
-  said: { low: number; high: number },
-  first: Seat,
-): number {
+function auctionFit(ten: number, seat: Seat, said: { low: number; high: number }, first: Seat): number {
   let w = 1;
   if (said.low > 0) w *= wouldBid(handStrength(ten, said.low, seat === first));
   if (said.high < 200) w *= 1.02 - wouldBid(handStrength(ten, said.high, seat === first));

@@ -24,7 +24,7 @@ const DEALS_PER_LEVEL = 3;
 /** After a break this long, missed puzzles come before anything new. */
 const BREAK_MS = 4 * 3600_000;
 
-export type StepKind = 'lesson' | 'game' | 'drill' | 'puzzle';
+type StepKind = 'lesson' | 'game' | 'drill' | 'puzzle';
 export interface Step {
   kind: StepKind;
   id: string;

@@ -181,7 +181,7 @@ function MissedChance({ d, g }: { d: Deal; g: GameState }) {
 }
 
 /** What the coach has said about these decisions. */
-export const judged = (moves: readonly Move[]): MoveReview[] =>
+const judged = (moves: readonly Move[]): MoveReview[] =>
   moves.map((m) => m.review).filter((r): r is MoveReview => r !== null);
 
 const some = (n: number, one: string, many = one): string[] =>

@@ -36,7 +36,7 @@ const leads = (p: Pos): boolean => plays(p) && p.turn === 0;
 const follows = (p: Pos): boolean => plays(p) && p.turn > 0;
 
 /** Why nobody can answer my card any more. */
-export function noAnswer(p: Pos, first = false): string {
+function noAnswer(p: Pos, first = false): string {
   if (p.last) return first ? 'I play last' : 'You play last';
   if (!p.solo && !p.foesAfter.length) return 'The declarer has already played';
   return first ? 'Nobody behind me can beat it' : 'Nobody behind you can beat it';

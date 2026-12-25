@@ -32,7 +32,7 @@ const TRIES = 400;
 /** One hand in a hundred wants to be a Null. */
 const MANY_TRIES = 4000;
 
-export const newSeed = (random: () => number): number => 1 + Math.floor(random() * 99_999);
+const newSeed = (random: () => number): number => 1 + Math.floor(random() * 99_999);
 
 /** Whoever wishes for a Ramsch gets one, whatever happens at this table when everybody passes. */
 export const rulesFor = (wish: Wish, rules: HouseRules, pub: HouseRules): HouseRules =>

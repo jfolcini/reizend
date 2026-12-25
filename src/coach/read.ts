@@ -34,7 +34,7 @@ import {
 import type { Names } from './types.ts';
 
 /** A card thrown away by somebody who could not follow. */
-export interface Discard {
+interface Discard {
   seat: Seat;
   /** What was led. */
   on: Lead;

@@ -54,7 +54,7 @@ export function matadors(cards: readonly Card[], game: Game): Matadors {
   return { with: has, count: n };
 }
 
-export interface Step {
+interface Step {
   /** "with 2", "game", "hand", "Schneider", "announced" … */
   label: string;
   de: string;
