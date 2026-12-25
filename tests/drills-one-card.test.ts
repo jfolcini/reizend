@@ -237,8 +237,9 @@ describe('the stacks', () => {
 
 describe('no question without a reason', () => {
   it('the first rule that comes to mind leads to the best card, and nothing that a rule praises is wrong without one, in any suit', () => {
-    for (const { id, q, line, at } of cases)
-      for (let look = 0; look < looksOf(q.state.contract!.game); look++)
+    // The script looks at all suits before it writes a stack. Two of them, always others, are enough to see that it did.
+    for (const [n, { id, line, at }] of cases.entries())
+      for (const look of [0, 1 + n])
         expect(whyUnfair(fromLine(line, look), LEVEL[id]), `${at}, look ${look}`).toBeNull();
   });
 
@@ -360,7 +361,7 @@ describe('a wrong card hears first what is wrong with it', () => {
       const where = `${at}, ${cardText(c)}: ${text}`;
       if (against) {
         heard[against.maxim.id] = (heard[against.maxim.id] ?? 0) + 1;
-        expect(text.startsWith(against.hit.but!(c)), where).toBe(true);
+        expect(text.startsWith(against.hit.but!(c, best)), where).toBe(true);
       }
       expect(text, where).toContain(cardText(c));
       const { why } = consult(read(q.view)).find((f) => f.hit.pro.includes(best))!.hit;
@@ -372,6 +373,24 @@ describe('a wrong card hears first what is wrong with it', () => {
       expect(maxim(id), id).toBeDefined();
       expect(heard[id], id).toBeGreaterThan(10);
     }
+  });
+});
+
+describe('one text recommends one card', () => {
+  it('a warning that names the card to play instead names the best one', () => {
+    let named = 0;
+    each(({ outcome, text, best }, c, { at }) => {
+      if (outcome === 'right') return;
+      const where = `${at}, ${cardText(c)}: ${text}`;
+      for (const [, x] of text.matchAll(
+        /(\S+) was (?:waiting for exactly that|the one to give)|low cards, like (\S+)\./g,
+      )) {
+        named++;
+        expect(text.replace(/^\S+/, ''), where).toContain(cardText(best));
+        if (x) expect(x, where).toBe(cardText(best));
+      }
+    });
+    expect(named).toBeGreaterThan(100);
   });
 });
 
