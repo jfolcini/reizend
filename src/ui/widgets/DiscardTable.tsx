@@ -19,6 +19,7 @@ import {
   sumPoints,
 } from '../../engine/index.ts';
 import { Hand, SuitIcon } from '../cards.tsx';
+import { useFocusOn } from '../focus.ts';
 import { rich } from '../rich.tsx';
 
 export interface DiscardHand {
@@ -179,12 +180,14 @@ export function DiscardTable({ hands }: { hands: readonly DiscardHand[] }) {
   const bestCards = parseCards(mine && isBest ? mine.key : best.key);
   const note = mine ? comment(h, all, mine) : '';
   const several = h.games.length > 1;
+  const head = useFocusOn<HTMLParagraphElement>(i, true, true);
+  const onward = useFocusOn<HTMLButtonElement>(`${i}/${done}`, done);
   const label = (x: RatedPair): string =>
     `${list(parseCards(x.key))}${several ? `, ${SUIT_NAME[x.game]}` : ''}`;
 
   return (
     <div class="table dt">
-      <p class="judge-head">
+      <p class="judge-head" ref={head} tabIndex={-1}>
         <strong>{h.title}</strong>
         <span class="num">
           Hand {i + 1} of {hands.length}
@@ -256,6 +259,7 @@ export function DiscardTable({ hands }: { hands: readonly DiscardHand[] }) {
               {rich(mine ? note : whyNot(picked, game))}
             </p>
             <div class="dt-bars">
+              <p class="cap">Games won out of 100</p>
               {mine && <Bar label={`Yours: ${label(mine)}`} pair={mine} best={isBest} />}
               {!isBest && <Bar label={`Best: ${label(best)}`} pair={best} best />}
             </div>
@@ -273,7 +277,12 @@ export function DiscardTable({ hands }: { hands: readonly DiscardHand[] }) {
             </ul>
             <p>{rich(h.point)}</p>
             <div class="judge-say">
-              <button type="button" class="btn primary" onClick={() => go((i + 1) % hands.length)}>
+              <button
+                type="button"
+                class="btn primary"
+                ref={onward}
+                onClick={() => go((i + 1) % hands.length)}
+              >
                 {i + 1 < hands.length ? 'Next hand' : 'From the start'}
               </button>
               <button

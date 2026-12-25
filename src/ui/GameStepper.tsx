@@ -1,9 +1,12 @@
 /** Steps through an annotated game: table, hands, running count and the thoughts behind every card. */
-import { useMemo, useState } from 'preact/hooks';
+import { createContext } from 'preact';
+import { useContext, useMemo, useState } from 'preact/hooks';
 import { saying } from '../content/sayings.ts';
-import { replay, type Walkthrough } from '../content/walkthrough.ts';
+import { parseActions, replay, type WalkStep, type Walkthrough } from '../content/walkthrough.ts';
 import {
+  apply,
   type Card,
+  cardText,
   GAME_NAME_DE,
   type GameState,
   GRAND,
@@ -14,10 +17,13 @@ import {
   sortHand,
   spokenBid,
   sumPoints,
+  toAct,
   viewOf,
 } from '../engine/index.ts';
 import { Hand } from './cards.tsx';
-import { mixed } from './mixed.ts';
+import { useFocusOn } from './focus.ts';
+import { AnswerMark } from './mark.tsx';
+import { quizOrder } from './mixed.ts';
 import { rich } from './rich.tsx';
 import { SpeakButton } from './speak.tsx';
 import { TrickTable } from './TrickTable.tsx';
@@ -25,6 +31,35 @@ import { TrickTable } from './TrickTable.tsx';
 const SEATS: readonly Seat[] = [0, 1, 2];
 
 const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
+
+/**
+ * Where "Back" and "Next" are. In a lesson they stand right under the table, above the text, so that they stay in one
+ * place and the table stays in sight. The trainer has a bar at the bottom of the screen instead.
+ */
+export const ControlsOnTop = createContext(false);
+
+/** The card you play in a step, if you play one. */
+export function yourCard(before: GameState, step: WalkStep): Card | null {
+  let g = before;
+  for (const a of step.do ? parseActions(step.do) : []) {
+    if (a.type === 'play' && toAct(g) === 0) return a.card;
+    g = apply(g, a);
+  }
+  return null;
+}
+
+/** The order of the answers, question by question; null where a step asks nothing. */
+export function askOrders(w: Walkthrough): (number[] | null)[] {
+  const asks = w.steps.flatMap((s) => (s.ask ? [s.ask] : []));
+  const orders = quizOrder(
+    asks.map((a) => ({
+      q: a.q,
+      options: a.options.map((o) => o.text),
+      answer: a.options.findIndex((o) => o.right),
+    })),
+  );
+  return w.steps.map((s) => (s.ask ? orders[asks.indexOf(s.ask)]! : null));
+}
 
 function bidNotes(g: GameState): [string, string, string] {
   const said: [string, string, string] = ['', '', ''];
@@ -37,6 +72,8 @@ function bidNotes(g: GameState): [string, string, string] {
 
 export function GameStepper({ game: w, onDone }: { game: Walkthrough; onDone?: () => void }) {
   const states = useMemo(() => replay(w), [w]);
+  const orders = useMemo(() => askOrders(w), [w]);
+  const onTop = useContext(ControlsOnTop);
   const [i, setI] = useState(0);
   const [open, setOpen] = useState(false);
   const [answer, setAnswer] = useState<number | null>(null);
@@ -82,9 +119,47 @@ export function GameStepper({ game: w, onDone }: { game: Walkthrough; onDone?: (
     setAnswer(null);
     if (n === w.steps.length - 1) onDone?.();
   };
+  // "Next" is switched off while a question is open, and the answers after one was chosen: the focus moves on.
+  const question = useFocusOn<HTMLParagraphElement>(`${i}/${asking}`, asking);
+  const next = useFocusOn<HTMLButtonElement>(`${i}/${answer}`, answer !== null);
+  const chosen = answer === null ? undefined : step.ask?.options[answer];
+  const own = chosen && !chosen.right ? yourCard(states[i]!, step) : null;
+
+  const nav = (
+    <div class="gs-nav">
+      <button type="button" class="btn" disabled={i === 0} onClick={() => go(i - 1)}>
+        Back
+      </button>
+      <button
+        type="button"
+        class="btn primary"
+        ref={next}
+        disabled={asking || i === w.steps.length - 1}
+        onClick={() => go(i + 1)}
+      >
+        Next
+      </button>
+      {onTop && (
+        <span class="gs-step num">
+          <span class="vh">Step </span>
+          {i + 1} of {w.steps.length}
+        </span>
+      )}
+      <label class="gs-toggle">
+        <input type="checkbox" checked={open} onChange={(e) => setOpen(e.currentTarget.checked)} />{' '}
+        {onTop ? (
+          <span>
+            <span class="vh">show </span>their cards
+          </span>
+        ) : (
+          'show their cards'
+        )}
+      </label>
+    </div>
+  );
 
   return (
-    <div class="gs">
+    <div class={`gs${onTop ? ' gs-ontop' : ''}`}>
       <div class="table gs-table">
         <div class="gs-info num">
           <span>{declared ? `${GAME_NAME_DE[contractGame]}` : 'Before the game'}</span>
@@ -128,30 +203,51 @@ export function GameStepper({ game: w, onDone }: { game: Walkthrough; onDone?: (
           )}
         </div>
       </div>
+      {onTop && nav}
       <div class="gs-text" aria-live="polite">
-        <p class="gs-count num">
-          Step {i + 1} of {w.steps.length}
-        </p>
+        {!onTop && (
+          <p class="gs-count num">
+            Step {i + 1} of {w.steps.length}
+          </p>
+        )}
         {step.ask && (
           <div class="gs-ask">
-            <p class="q">{rich(step.ask.q)}</p>
+            <p class="q" ref={question} tabIndex={-1}>
+              {rich(step.ask.q)}
+            </p>
             <div class="opts">
-              {mixed(w.id, i, step.ask.options.length).map((n) => {
+              {orders[i]!.map((n) => {
                 const o = step.ask!.options[n]!;
+                const mark =
+                  answer === null
+                    ? null
+                    : o.right
+                      ? 'right'
+                      : answer !== n
+                        ? null
+                        : o.fine
+                          ? 'okay'
+                          : 'wrong';
                 return (
                   <button
                     key={`${i}-${n}`}
                     type="button"
-                    class={`opt${answer !== null && o.right ? ' right' : ''}${answer === n && !o.right ? ' wrong' : ''}`}
+                    class={`opt${mark ? ` ${mark}` : ''}`}
                     disabled={answer !== null}
                     onClick={() => setAnswer(n)}
                   >
                     <span>{rich(o.text)}</span>
+                    {mark && <AnswerMark is={mark} />}
                   </button>
                 );
               })}
             </div>
-            {answer !== null && <p class="fb">{rich(step.ask.options[answer]!.why)}</p>}
+            {chosen && (
+              <p class="fb">
+                {rich(chosen.why)}
+                {own !== null && <> {rich(`The game goes on with ${cardText(own)}.`)}</>}
+              </p>
+            )}
           </div>
         )}
         {!asking && (
@@ -161,23 +257,7 @@ export function GameStepper({ game: w, onDone }: { game: Walkthrough; onDone?: (
             {step.say && <StepSaying id={step.say} />}
           </>
         )}
-        <div class="gs-nav">
-          <button type="button" class="btn" disabled={i === 0} onClick={() => go(i - 1)}>
-            Back
-          </button>
-          <button
-            type="button"
-            class="btn primary"
-            disabled={asking || i === w.steps.length - 1}
-            onClick={() => go(i + 1)}
-          >
-            Next
-          </button>
-          <label class="gs-toggle">
-            <input type="checkbox" checked={open} onChange={(e) => setOpen(e.currentTarget.checked)} /> show
-            their cards
-          </label>
-        </div>
+        {!onTop && nav}
       </div>
     </div>
   );

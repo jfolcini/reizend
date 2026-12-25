@@ -3,6 +3,7 @@ import { useMemo, useState } from 'preact/hooks';
 import { winLogit } from '../../ai/handEval.ts';
 import { type Card, cardText, NULL, nullHoles, parseCards, sortHand, toMask } from '../../engine/index.ts';
 import { Hand } from '../cards.tsx';
+import { useFocusOn } from '../focus.ts';
 import { rich } from '../rich.tsx';
 
 export interface NullHand {
@@ -72,12 +73,15 @@ export function NullDiscard() {
     ? ranked.find((r) => picked.includes(r.away[0]) && picked.includes(r.away[1]))
     : undefined;
   const good = mine !== undefined && best.win - mine.win < 0.015;
+  const head = useFocusOn<HTMLParagraphElement>(k, true, true);
   return (
     <div class="quiz nd">
       <p class="count num">
         Hand {k + 1} of {NULL_HANDS.length}, after picking up the skat
       </p>
-      <p class="q">You are going to play Null and somebody else leads. Which two cards go into the skat?</p>
+      <p class="q" ref={head} tabIndex={-1}>
+        You are going to play Null and somebody else leads. Which two cards go into the skat?
+      </p>
       <div class="cards">
         <Hand
           cards={mine ? cards.filter((c) => !picked.includes(c)) : cards}

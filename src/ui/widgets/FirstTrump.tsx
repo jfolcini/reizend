@@ -72,6 +72,18 @@ export const TRUMP_STARTS: readonly TrumpStart[] = [
     ],
   },
   {
+    jacks: [3],
+    trumps: 'CJ CA C10 C9 C8 C7',
+    lead: 'CJ',
+    head: 'Now or later, both work.',
+    text: 'Leading ♣J pulls two for free. If you keep it and start with a small one, you hold a trump that always gets you back in. The difference was too small to matter.',
+    lost: [
+      ['CJ', 17],
+      ['C7', 21],
+      ['CA', 66],
+    ],
+  },
+  {
     jacks: [],
     trumps: 'CA C10 CK C9 C8 C7',
     lead: 'C7',

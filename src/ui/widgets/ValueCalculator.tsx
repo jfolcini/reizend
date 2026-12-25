@@ -157,8 +157,13 @@ export function ValueCalculator({ game: startGame = 1 as Game }: { game?: Game }
   );
   return (
     <div class="table calc">
-      <fieldset class="calc-jacks">
-        <legend class="cap">Tap the jacks you hold</legend>
+      <p class="calc-top">
+        <span id="calc-q">Tap the jacks you hold</span>
+        <span class="calc-total num" aria-hidden="true">
+          worth <b>{bill.value}</b>
+        </span>
+      </p>
+      <fieldset class="calc-jacks" aria-labelledby="calc-q">
         {JACKS.map((j, i) => (
           <span key={j}>
             <PlayingCard
@@ -193,6 +198,13 @@ export function ValueCalculator({ game: startGame = 1 as Game }: { game?: Game }
       </fieldset>
       <div aria-live="polite">
         <Bill chant={bill} />
+        {m.count === 4 && game !== GRAND && (
+          <p class="calc-more">
+            {m.with
+              ? 'If you hold the ace of trumps as well, it is with five, and so on down the suit.'
+              : 'If the ace of trumps is missing too, it is without five, and so on down the suit.'}
+          </p>
+        )}
       </div>
     </div>
   );

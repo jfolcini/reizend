@@ -1,7 +1,7 @@
 /** What are the chances that the skat helps? Tap the cards that would, and read off the exact odds. */
 import './widgets.css';
 import '../../lessons/pik.css';
-import { useState } from 'preact/hooks';
+import { useContext, useState } from 'preact/hooks';
 import { percent, skatHolds } from '../../content/odds.ts';
 import {
   type Card,
@@ -10,10 +10,11 @@ import {
   type Game,
   parseCards,
   RANK_LABEL,
+  RANK_LABEL_DE,
   type Suit,
   sortHand,
 } from '../../engine/index.ts';
-import { Hand, SuitIcon } from '../cards.tsx';
+import { GermanLetters, Hand, SuitIcon } from '../cards.tsx';
 
 const COLS: readonly Suit[] = [3, 2, 1, 0];
 const ROWS = [7, 6, 5, 4, 3, 2, 1, 0];
@@ -46,6 +47,7 @@ export interface Preset {
 
 export function SkatOdds({ hand, game, presets }: { hand: string; game: Game; presets: readonly Preset[] }) {
   const mine = parseCards(hand);
+  const letters = useContext(GermanLetters) ? RANK_LABEL_DE : RANK_LABEL;
   const [useful, setUseful] = useState<readonly Card[]>(() => parseCards(presets[0]!.cards));
   const n = useful.length;
   const one = skatHolds(n, 1);
@@ -106,7 +108,7 @@ export function SkatOdds({ hand, game, presets }: { hand: string; game: Game; pr
                 onClick={() => setUseful(on ? useful.filter((x) => x !== c) : [...useful, c])}
               >
                 <SuitIcon suit={s} plain />
-                {RANK_LABEL[r]}
+                {letters[r]}
               </button>
             );
           }),

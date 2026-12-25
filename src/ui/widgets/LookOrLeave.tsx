@@ -4,6 +4,7 @@ import '../../lessons/pik.css';
 import { useState } from 'preact/hooks';
 import { contract, gameValue, parseCards, SUIT_NAME, type Suit, sortHand } from '../../engine/index.ts';
 import { Hand } from '../cards.tsx';
+import { useFocusOn } from '../focus.ts';
 import { rich } from '../rich.tsx';
 
 export interface LookHand {
@@ -30,12 +31,15 @@ export function LookOrLeave({ hands }: { hands: readonly LookHand[] }) {
     return { id, value, win: h[id], average: average(value, h[id]) };
   });
   const best = rows[0]!.average >= rows[1]!.average ? 'pickup' : 'hand';
+  const head = useFocusOn<HTMLParagraphElement>(i, true, true);
   return (
     <div class="quiz look">
       <p class="count num">
         Hand {i + 1} of {hands.length}
       </p>
-      <p class="q">You play {SUIT_NAME[h.game]}. Do you look at the skat?</p>
+      <p class="q" ref={head} tabIndex={-1}>
+        You play {SUIT_NAME[h.game]}. Do you look at the skat?
+      </p>
       <div class="cards">
         <Hand cards={sortHand(cards, h.game)} size={66} align="left" />
       </div>

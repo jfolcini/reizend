@@ -22,6 +22,7 @@ import {
   suitOf,
 } from '../../engine/index.ts';
 import { Hand, SuitIcon } from '../cards.tsx';
+import { useFocusOn } from '../focus.ts';
 import { rich } from '../rich.tsx';
 
 /** 8.5 -> "8½" */
@@ -149,7 +150,7 @@ export function CountedHand({
 export const CountScale = ({ total }: { total: number }) => {
   const at = (x: number): string => `${(Math.min(12, Math.max(3, x)) - 3) * (100 / 9)}%`;
   return (
-    <div class="scale num" role="img" aria-label={`${half(total)} points; the mark is at 8½`}>
+    <div class="scale num" role="img" aria-label={`The count is ${half(total)}; the mark is at 8½`}>
       <span class="scale-zone pass" style={{ left: 0, right: `calc(100% - ${at(7.5)})` }}>
         pass
       </span>
@@ -185,9 +186,11 @@ export function HandJudge({ hands }: { hands: readonly JudgeHand[] }) {
   const cards = parseCards(h.cards);
   const { steps, total } = countOnCards(cards, h.game, h.forehand);
   const done = said !== null;
+  const head = useFocusOn<HTMLParagraphElement>(i, true, true);
+  const onward = useFocusOn<HTMLButtonElement>(`${i}/${done}`, done);
   return (
     <div class="table judge">
-      <p class="judge-head">
+      <p class="judge-head" ref={head} tabIndex={-1}>
         <span>{h.forehand ? 'You are forehand.' : 'You are not on lead.'}</span>
         <span class="num">
           Hand {i + 1} of {hands.length}
@@ -217,7 +220,8 @@ export function HandJudge({ hands }: { hands: readonly JudgeHand[] }) {
       ) : (
         <div class="judge-count" aria-live="polite">
           <p class="cap">
-            Counted for <SuitIcon suit={h.game} plain /> {SUIT_NAME[h.game]}. Tap a line to see its cards.
+            The small numbers are the count that this page teaches, here for <SuitIcon suit={h.game} plain />{' '}
+            {SUIT_NAME[h.game]}. Tap a line to see its cards.
           </p>
           <ul>
             {steps.map((s, k) => (
@@ -242,6 +246,7 @@ export function HandJudge({ hands }: { hands: readonly JudgeHand[] }) {
           <button
             type="button"
             class="btn primary"
+            ref={onward}
             onClick={() => {
               setI((i + 1) % hands.length);
               setSaid(null);

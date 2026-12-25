@@ -20,6 +20,7 @@ import {
   viewOf,
 } from '../../engine/index.ts';
 import { CardRef, Hand, SuitIcon } from '../cards.tsx';
+import { useFocusOn } from '../focus.ts';
 import { rich } from '../rich.tsx';
 import { TrickTable } from '../TrickTable.tsx';
 import { SEAT_NAME, TrumpChip } from './Spot.tsx';
@@ -92,6 +93,7 @@ export function VoidDrill({ rounds }: { rounds: readonly VoidRound[] }) {
   const rows = rowsOf(g);
   const cells = rows.flatMap((lead) => ([1, 2] as Seat[]).map((seat) => ({ seat, lead })));
   const right = cells.every((c) => ticked.includes(key(c.seat, c.lead)) === isVoid(known, c.seat, c.lead));
+  const head = useFocusOn<HTMLParagraphElement>(k, true, true);
   const next = (): void => {
     setK((k + 1) % rounds.length);
     setI(0);
@@ -100,7 +102,7 @@ export function VoidDrill({ rounds }: { rounds: readonly VoidRound[] }) {
   };
   return (
     <div class="table void">
-      <p class="gs-info num">
+      <p class="gs-info num" ref={head} tabIndex={-1}>
         <span>
           Trump: <TrumpChip game={game} />
         </span>

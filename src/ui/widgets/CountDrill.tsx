@@ -18,6 +18,7 @@ import {
   winningIndex,
 } from '../../engine/index.ts';
 import { Hand, PlayingCard } from '../cards.tsx';
+import { useFocusOn } from '../focus.ts';
 import { rich } from '../rich.tsx';
 import { TrickTable } from '../TrickTable.tsx';
 import { TrumpChip } from './Spot.tsx';
@@ -118,6 +119,9 @@ export function CountDrill({ tapes }: { tapes: readonly Tape[] }) {
     setDone(false);
   };
   const lost = f.tricks.filter((t) => t.winner !== 0).length;
+  const ask = useFocusOn<HTMLParagraphElement>(`${k}/${asking}`, asking);
+  const onward = useFocusOn<HTMLButtonElement>(done, done);
+  const step = useFocusOn<HTMLButtonElement>(k, true, true);
   return (
     <div class="table count">
       <p class="gs-info num">
@@ -154,14 +158,14 @@ export function CountDrill({ tapes }: { tapes: readonly Tape[] }) {
             <p class="num">
               Trick {i + 1} of {n}
             </p>
-            <button type="button" class="btn primary" onClick={() => setI(i + 1)}>
+            <button type="button" class="btn primary" ref={step} onClick={() => setI(i + 1)}>
               {i + 1 < n ? 'Next trick' : 'Turn it over'}
             </button>
           </div>
         </>
       ) : (
         <div class="count-ask">
-          <p id="cq1">
+          <p id="cq1" ref={ask} tabIndex={-1}>
             <strong>Trumps the other two still hold?</strong>
           </p>
           <Choices
@@ -215,7 +219,12 @@ export function CountDrill({ tapes }: { tapes: readonly Tape[] }) {
                     : 'none, what is left is yours'}
                   .
                 </p>
-                <button type="button" class="btn primary" onClick={() => restart((k + 1) % tapes.length)}>
+                <button
+                  type="button"
+                  class="btn primary"
+                  ref={onward}
+                  onClick={() => restart((k + 1) % tapes.length)}
+                >
                   {k + 1 < tapes.length ? 'Next round' : 'From the start'}
                 </button>
               </>

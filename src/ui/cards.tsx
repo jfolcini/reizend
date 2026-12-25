@@ -51,6 +51,14 @@ export const CardRef = ({ c }: { c: Card }) => {
   );
 };
 
+/** Ranks in a row in running text, "A 10 K Q 9 8 7", with the letters of the deck. */
+export const Ranks = ({ children }: { children: string }) => {
+  const german = useContext(GermanLetters);
+  return (
+    <span class="ranks">{german ? children.replace(/[JQ]/g, (x) => (x === 'J' ? 'B' : 'D')) : children}</span>
+  );
+};
+
 const pip = (suit: Suit, x: number, y: number, size: number, flip = false): JSX.Element => (
   <path
     key={`${x}-${y}`}

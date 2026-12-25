@@ -16,7 +16,7 @@ import { CountedHand, HandJudge, type JudgeHand } from '../ui/widgets/HandJudge.
 import { CountChart, cellGames, countGames, TrumpsAces } from '../ui/widgets/LabHands.tsx';
 import { type LookHand, LookOrLeave } from '../ui/widgets/LookOrLeave.tsx';
 import { type Preset, SkatOdds } from '../ui/widgets/SkatOdds.tsx';
-import { Keep, Lesson, Mat, type Question, Quiz, Say, Section, Table, Think } from './kit.tsx';
+import { Fold, Keep, Lesson, Mat, type Question, Quiz, Say, Section, Table, Think } from './kit.tsx';
 
 export const page = {
   title: 'Skat level 3: your hand and the skat',
@@ -335,7 +335,7 @@ export const QUESTIONS: Question[] = [
     why: 'Worth it, yes, but can you win it? Eight is below the edge even on a quiet day, and today two others have long suits. There are no three games.',
   },
   {
-    q: 'You have put ♣10 and ♣K away and have three losers. They will cost about 15 points each. Is that a plan?',
+    q: 'You have put ♣10 and ♣K away and have three losers. To be on the safe side you count 15 points for each. Is that a plan?',
     options: [
       'Yes. That is 45, and they need 60',
       'No. 45 and the 14 in the skat make 59, too close',
@@ -454,8 +454,7 @@ export default function Pik() {
       <Section id="wins" title="Length first, then aces and jacks">
         <p>
           The first hand at the top has 37 card points and loses. The second has the lowest jack and seven
-          trumps, and it almost never does. (The computer played each of these hands about 500 times, with
-          random cards around it.) Three things win a suit game:
+          trumps, and it almost never does. Three things win a suit game:
         </p>
         <ol>
           <li>
@@ -471,9 +470,8 @@ export default function Pik() {
         </ol>
         <TrumpsAces />
         <p class="cap">
-          Suit games won out of 100, by trumps and side aces among the ten dealt cards.{' '}
-          {cellGames.toLocaleString('en-US')} games played out by the computer, with the skat picked up. Bold:
-          better than two out of three.
+          Suit games won out of 100, by trumps and side aces among the ten dealt cards. Bold: better than two
+          out of three.
         </p>
         <p>
           Read it like a player. Six trumps are a game, even without an ace. Five need an ace, better two.
@@ -481,10 +479,17 @@ export default function Pik() {
           one more ace.
         </p>
         <p>
-          Pictures are missing from the table on purpose. They look nice, but king, queen and a small card
-          were worth nothing that our simulation could measure. The one useful king is the one that guards a
-          ten.
+          Pictures are missing from the table on purpose. They look nice, but king, queen and a small card win
+          next to nothing. The one useful king is the one that guards a ten.
         </p>
+        <Fold title="How we know">
+          <p>
+            Three computer players, who do not see each other’s cards, played{' '}
+            {cellGames.toLocaleString('en-US')} suit games for the table, with random hands and the skat
+            picked up. Each of the five hands at the top was played about 500 times, with random cards around
+            it. King, queen and a small card together were worth nothing that this could measure.
+          </p>
+        </Fold>
       </Section>
 
       <Section id="count" title="Count to eight and a half">
@@ -535,31 +540,43 @@ export default function Pik() {
             </tr>
           </tbody>
         </table>
-        <Table caption="Five trumps, the ace once more, one sure jack trick, ♣A, and half a point for ♥10: exactly 8½.">
+        <Table caption="Five trumps, the ace once more, one sure jack trick, ♣A, and a half for ♥10: exactly 8½.">
           <CountedHand hand={parseCards(MARK)} game={SPADES} forehand={false} />
         </Table>
         <p>
-          The rule says: from <b>8½</b> on you win about seven games in ten. Seven and a half or eight is a
-          gamble on the skat. We dealt {countGames.toLocaleString('en-US')} hands and played them out:
+          The rule says: from <b>8½</b> on it is a game. Seven and a half or eight is a gamble on the skat.
+          This is how often each count won:
         </p>
         <CountChart />
         <p class="cap">
-          Suit games won out of 100 by the count of the ten dealt cards, each value ± 2 to 5. The line is two
-          out of three, below which a game costs you money.
+          Suit games won out of 100, by the count of the ten dealt cards. The line is two out of three. Below
+          it a game costs you money.
         </p>
         <p>
-          The rule marks the right spot. Exactly 8½ won {pct(at(8.5).win)} of 100, just under the line; 9 won{' '}
-          {pct(at(9).win)}; and all hands from 8½ up together {pct(from(8.5).win)}. So 8½ is the edge, and a
-          whole point more is worth about twenty games in a hundred.
+          So what do you do with exactly 8½? It is a close call: it won {pct(at(8.5).win)} of 100 and needs
+          67. Play it if the others have passed, say <i lang="de">weg</i> if both have been bidding. From 9 on
+          it is a game, with {pct(at(9).win)} of 100. One more in the count is worth about twenty games in a
+          hundred.
         </p>
-        <h3>A shorter count</h3>
-        <p>
-          If that is too much arithmetic for the table: <b>one</b> for every trump and every side ace,{' '}
-          <b>a half</b> for the ace of trumps, the ten of trumps, each sure jack trick, and a ten next to its
-          ace or king. Play from seven and a half on. That much won {pct(worth.shortCount.exactly7half.win)}{' '}
-          of 100, exactly seven {pct(worth.shortCount.exactly7.win)}. It sorts hands as well as the long one.
-          It is our own fit to the simulation, so your friends will not know it.
-        </p>
+        <Fold title="Too much arithmetic? There is a shorter count">
+          <p>
+            <b>One</b> for every trump and every side ace. <b>A half</b> for the ace of trumps, the ten of
+            trumps, each sure jack trick, and a ten next to its ace or king. Play from <b>seven and a half</b>{' '}
+            on.
+          </p>
+          <p>
+            Exactly 7½ won {pct(worth.shortCount.exactly7half.win)} of 100, exactly seven{' '}
+            {pct(worth.shortCount.exactly7.win)}. It sorts hands as well as the long count. We made it from
+            our own games, so your friends will not know it. Use one of the two, not both.
+          </p>
+        </Fold>
+        <Fold title="How we know">
+          <p>
+            We dealt {countGames.toLocaleString('en-US')} hands, and three computer players played each of
+            them out. Every bar is good to ± 2 to 5. All hands from 8½ up together won {pct(from(8.5).win)} of
+            100.
+          </p>
+        </Fold>
       </Section>
 
       <Section id="suit" title="The long suit is trump, and the poor one if two are equal">
@@ -570,13 +587,19 @@ export default function Pik() {
           and let the ace and the ten work outside.
         </p>
         <p>
-          That is not just these two hands. The computer played {TWO_SUITS.hands} random hands with two
-          equally long suits, one with the ace, the other without ace and ten, and tried both suits on the
-          same deals. The poorer suit won {TWO_SUITS.gain} ± {TWO_SUITS.se} more games in a hundred.
+          That is not just these two hands. Over many deals the poorer suit won about {TWO_SUITS.gain} more
+          games in a hundred.
         </p>
         <p>And if it is to be spades, the suit of this level, this is one way to say so:</p>
         <Say id="waldspecht" />
         <p>If the two suits are really equal, take the dearer one. Clubs pay more than hearts.</p>
+        <Fold title="How we know">
+          <p>
+            The computer played {TWO_SUITS.hands} random hands with two equally long suits, one with the ace,
+            the other without ace and ten. It tried both suits on the same deals. The poorer one won{' '}
+            {TWO_SUITS.gain} ± {TWO_SUITS.se} more games in a hundred.
+          </p>
+        </Fold>
       </Section>
 
       <Section id="skat" title="What two unknown cards can do for you">
@@ -589,15 +612,21 @@ export default function Pik() {
         </div>
         <p>
           Two times in three there is something useful. That sounds like a reason to bid, and here people go
-          wrong. In {ODDS_GAMES} games the computer won {ODDS_WINS[0]} of 100 with none of the nine cards in
-          the skat, {ODDS_WINS[1]} with one of them and {ODDS_WINS[2]} with two. The hand needs <b>two</b>,
-          and two come in one deal out of six.
+          wrong. With none of the nine cards in the skat this hand won {ODDS_WINS[0]} games of 100, with one
+          of them {ODDS_WINS[1]}, with two {ODDS_WINS[2]}. So it needs <b>two</b>, and two come in one deal
+          out of six.
         </p>
         <Say id="nicht-auf-den-skat" />
         <p>
           So ask how many good cards you need. If one makes the hand a game, look round the table and decide.
           If it takes two, say <i lang="de">weg</i>.
         </p>
+        <Fold title="How we know">
+          <p>
+            The odds are exact. The hand was played {ODDS_GAMES} times by the computer, with random cards
+            around it.
+          </p>
+        </Fold>
       </Section>
 
       <Section id="seat" title="Your chair, and what the others said">
@@ -632,11 +661,9 @@ export default function Pik() {
           </tbody>
         </table>
         <p>
-          Players will tell you that 70% of lost games are lost from middlehand. In{' '}
-          {seats.about.n.toLocaleString('en-US')} simulated deals it was{' '}
+          Players will tell you that 70% of lost games are lost from middlehand. We counted: it was{' '}
           {pct(seat('middlehand').shareOfLosses)}%, and middlehand had played{' '}
-          {pct(seat('middlehand').shareOfGames)}% of the games. No chair is cursed. What the lead is worth,
-          our two methods could not agree on, so take the half point of the club count for it.
+          {pct(seat('middlehand').shareOfGames)}% of the games. No chair is cursed.
         </p>
         <p>
           The bids matter more. A hand is strong when the missing cards are spread out. If both others have
@@ -650,9 +677,17 @@ export default function Pik() {
           </p>
           <p>
             So my missing trumps probably sit together in one hand, and somebody will trump my ace. Eight and
-            a half was the edge without that. <i lang="de">Weg.</i>
+            a half was a close call without that. <i lang="de">Weg.</i>
           </p>
         </Think>
+        <Fold title="How we know">
+          <p>
+            {seats.about.n.toLocaleString('en-US')} simulated deals, each with a whole auction. What the lead
+            of forehand is worth stays open: with open cards about ten games in a hundred, in the games played
+            out with closed cards nothing that we could measure. The half in the club count lies between the
+            two.
+          </p>
+        </Fold>
       </Section>
 
       <Section id="hand" title="Look, or leave it closed">
@@ -662,19 +697,24 @@ export default function Pik() {
         </p>
         <LookOrLeave hands={LOOK} />
         <p class="cap">
-          Each hand was played out at least {LOOK_GAMES} times each way, with random cards around it. Average:
-          the value for a win, minus twice the value for a loss.
+          Average is what one such game brings you: the value for a win, minus twice the value for a loss.
         </p>
         <p>
-          Players say you may start thinking about it at nine points. Think, yes. We dealt{' '}
-          {HAND_OR_SKAT.hands.toLocaleString('en-US')} hands and played each of them both ways: up to ten
-          points picking up brought more on average, from eleven on the hand game did.
+          Players say you may start thinking about it at a count of nine. Think, yes. But up to a count of ten
+          picking up brought more on average. The hand game pays from about eleven on.
         </p>
         <p>
-          What you miss most is a bed for a lonely ten. Five hands with two of them lost eight to eighteen
-          more games in a hundred without the skat. So ask yourself what you would put away. If the answer is
-          a ten, pick up.
+          What you miss most is a bed for a lonely ten. So ask yourself what you would put away. If the answer
+          is a ten, pick up.
         </p>
+        <Fold title="How we know">
+          <p>
+            The two hands above were played out at least {LOOK_GAMES} times each way, with random cards around
+            them. For the rule we dealt {HAND_OR_SKAT.hands.toLocaleString('en-US')} hands and played each of
+            them both ways. Five hands with two lonely tens lost eight to eighteen more games in a hundred
+            without the skat.
+          </p>
+        </Fold>
       </Section>
 
       <Section id="discard" title="Two cards away, in this order">
@@ -695,19 +735,23 @@ export default function Pik() {
         <div class="wide">
           <DiscardTable hands={DISCARDS} />
         </div>
-        <p class="cap">
-          Games won out of 100. Every pair was played out in the same {DISCARDS[0]!.deals} random deals, so
-          gaps under six or seven games can be chance. Duds of the same suit share a number.
-        </p>
+        <p class="cap">The bars show games won out of 100. Gaps under six or seven can be chance.</p>
         <p>Whatever you choose, there is something to say while you put the two down:</p>
         <Say id="soldat" />
         <p>
-          How much is a good discard worth? On average over many hands, a badly guarded ten in the skat
-          instead of the hand brought {n1(ten.diff)} ± {n1(ten.se)} more wins in 100 games. Emptying a suit
-          instead of taking one card from each of two brought {n1(empty.diff)} ± {n1(empty.se)}
-          {empty.clear ? '' : ', which is less than we could measure for certain'}. On a single hand it can be
-          the whole game.
+          How much is a good discard worth? A badly guarded ten in the skat instead of the hand wins about{' '}
+          {ten.diff.toFixed(0)} more games in a hundred. Emptying a suit brings less on average. On a single
+          hand it can be the whole game.
         </p>
+        <Fold title="How we know">
+          <p>
+            Every pair you can choose above was played out in the same {DISCARDS[0]!.deals} random deals. Duds
+            of the same suit share a number. Over many hands, the badly guarded ten in the skat brought{' '}
+            {n1(ten.diff)} ± {n1(ten.se)} more wins in 100 games. Emptying a suit, instead of taking one card
+            from each of two, brought {n1(empty.diff)} ± {n1(empty.se)}
+            {empty.clear ? '' : ', which is less than we could measure for certain'}.
+          </p>
+        </Fold>
       </Section>
 
       <Section id="plan" title="From twelve cards to a plan">
@@ -744,6 +788,10 @@ export default function Pik() {
             fat: call it 15. That is 36. They need 60. So I pull trumps and give them the diamonds.
           </p>
         </Think>
+        <p>
+          That is the careful way, card by card. If it has to go faster, count <b>ten for each lost trick</b>.
+          That is the average, because some of them are thin. Level 4 starts with this shortcut.
+        </p>
         <Keep title="Say your skat before you lead">
           <p>
             One sentence, silently: <b>“Fourteen points away, no clubs.”</b> It tells you where your own count
@@ -781,11 +829,12 @@ export default function Pik() {
 
       <Mat
         title="Achteinhalb"
+        en="Eight and a half"
         lines={[
           'Length in trumps, then aces outside, then jacks. Pictures do not count',
           'Trumps 1 each, trump ace and ten once more, every sure jack trick 1',
           'Outside: ace 1, ace-ten 2, lonely ten ½. Forehand ½',
-          '**8½** is the edge, from **9** on it is a game',
+          '**8½** is a close call: play it if the others have passed. From **9** on it is a game',
           'The longest suit is trump. If two are equal, the one without ace and ten',
           'One good card needed: look round the table. Two needed: *weg*',
           'Two away: save the lonely ten, close a suit, keep the aces, never a trump',

@@ -26,7 +26,7 @@ export function TrickTable({
     <div class={`tt-${area}`}>
       <p class="tt-name">
         {names[s]}
-        {leader === s && <span class="tt-lead">{s === 0 ? 'lead' : 'leads'}</span>}
+        {leader === s && <span class="tt-lead">{s === 0 ? 'on lead' : 'leads'}</span>}
       </p>
       {notes?.[s] ? <p class="tt-note">{notes[s]}</p> : null}
     </div>

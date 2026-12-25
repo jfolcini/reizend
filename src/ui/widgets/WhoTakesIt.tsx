@@ -12,6 +12,7 @@ import {
 } from '../../engine/index.ts';
 import { type Game, GRAND } from '../../engine/rules.ts';
 import { PlayingCard, SuitIcon } from '../cards.tsx';
+import { useFocusOn } from '../focus.ts';
 import { rich } from '../rich.tsx';
 import { whyWins } from './explain.ts';
 
@@ -48,13 +49,14 @@ export function WhoTakesIt({ first = 1, onAnswer }: { first?: number; onAnswer?:
   const { game, cards } = trickQuestion(seed);
   const w = winningIndex(cards, game);
   const right = picked === w;
+  const head = useFocusOn<HTMLParagraphElement>(seed, true, true);
   return (
     <div class="table who">
-      <p class="whohead">
+      <p class="whohead" ref={head} tabIndex={-1}>
         <span>
           Trump:{' '}
           {game === GRAND ? (
-            <strong>only the jacks (Grand)</strong>
+            <strong>only the jacks</strong>
           ) : (
             <strong class="chip on-card">
               <SuitIcon suit={game as 0 | 1 | 2 | 3} /> {SUIT_NAME[game]}
@@ -86,7 +88,9 @@ export function WhoTakesIt({ first = 1, onAnswer }: { first?: number; onAnswer?:
           <p>
             Tap the card that takes the trick.
             <span class="whohint">
-              Any trump beats any other suit. Without a trump, the highest card of the suit led wins.
+              {game === GRAND
+                ? 'This is a Grand: the four jacks are the only trumps. Without a jack, the highest card of the suit led wins.'
+                : 'Any trump beats any other suit. Without a trump, the highest card of the suit led wins.'}
             </span>
           </p>
         ) : (

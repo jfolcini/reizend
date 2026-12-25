@@ -199,7 +199,7 @@
   border-color: transparent;
   font-size: 14px;
   font-weight: 400;
-  opacity: 0.6;
+  opacity: 0.8;
 }
 .odds-card[aria-pressed="true"] {
   border-color: #fff;

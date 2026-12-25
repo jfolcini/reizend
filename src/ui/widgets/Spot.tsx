@@ -172,7 +172,7 @@ export function BothWays({ spot, title, lines }: BothWaysProps) {
             <p class="cap">
               {SEAT_NAME[s]}
               {s === spot.declarer ? ', declarer' : s !== 0 && !mine ? ', partner' : ''}
-              {spot.leader === s && table.length === 0 ? (s === 0 ? ' lead' : ', leads') : ''}
+              {spot.leader === s && table.length === 0 ? (s === 0 ? ', on lead' : ', leads') : ''}
             </p>
             <Hand
               cards={sortHand(parseCards(spot.hands[s]!), game)}

@@ -2,6 +2,7 @@
 import { useState } from 'preact/hooks';
 import { cardText, parseCard, parseCards, SUIT_NAME, SUIT_SYMBOL, type Suit } from '../../engine/index.ts';
 import { Hand, SuitIcon, TrickRow } from '../cards.tsx';
+import { useFocusOn } from '../focus.ts';
 import { rich } from '../rich.tsx';
 
 /** The other suit of the same color: ♦ and ♥, ♠ and ♣. */
@@ -55,9 +56,10 @@ export function CounterSuit() {
   const [picked, setPicked] = useState<Suit | null>(null);
   const r = SIGNAL_ROUNDS[i]!;
   const right = signalAnswer(r);
+  const head = useFocusOn<HTMLParagraphElement>(i, true, true);
   return (
     <div class="table cs">
-      <p class="cap num">
+      <p class="cap num" ref={head} tabIndex={-1}>
         {r.kind === 'read' ? 'Your partner speaks' : 'Your turn to speak'}, {i + 1} of {SIGNAL_ROUNDS.length}
       </p>
       {r.kind === 'read' ? (

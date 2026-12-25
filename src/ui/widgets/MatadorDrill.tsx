@@ -16,6 +16,8 @@ import {
   trumpOrder,
 } from '../../engine/index.ts';
 import { Hand, PlayingCard, SuitIcon } from '../cards.tsx';
+import { useFocusOn } from '../focus.ts';
+import { AnswerMark } from '../mark.tsx';
 import { rich } from '../rich.tsx';
 
 export interface MatadorQuestion {
@@ -108,6 +110,8 @@ export function MatadorDrill({ first = 1 }: { first?: number }) {
   const m = matadors(trumps, game);
   const v = gameValue(trumps, contract(game));
   const right = picked !== null && picked.with === m.with && picked.count === m.count;
+  const head = useFocusOn<HTMLParagraphElement>(seed, true, true);
+  const onward = useFocusOn<HTMLButtonElement>(picked, picked !== null);
   const row = (w: boolean) => (
     <fieldset class="mat-row" aria-label={w ? 'with' : 'without'}>
       <span class="mat-word">{w ? 'with' : 'without'}</span>
@@ -127,6 +131,7 @@ export function MatadorDrill({ first = 1 }: { first?: number }) {
             }}
           >
             {n}
+            {hit ? <AnswerMark is="right" /> : miss ? <AnswerMark is="wrong" /> : null}
           </button>
         );
       })}
@@ -135,7 +140,7 @@ export function MatadorDrill({ first = 1 }: { first?: number }) {
   return (
     <div class="quiz matdrill">
       <p class="count num">{streak > 1 ? `${streak} in a row` : 'As often as you like'}</p>
-      <p class="q">
+      <p class="q" ref={head} tabIndex={-1}>
         <SuitIcon suit={game} /> {cap(SUIT_NAME[game]!)} are trumps, and these are yours. With or without how
         many?
       </p>
@@ -158,6 +163,7 @@ export function MatadorDrill({ first = 1 }: { first?: number }) {
             <button
               type="button"
               class="btn primary next"
+              ref={onward}
               onClick={() => {
                 setSeed(seed + 1);
                 setPicked(null);

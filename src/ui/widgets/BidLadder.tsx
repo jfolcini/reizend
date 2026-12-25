@@ -75,7 +75,10 @@ export function BidLadder({ start = 24 }: { start?: number }) {
   return (
     <div class="table ladder">
       <div>
-        <p class="cap">The ladder, lowest bid first, with the word you will hear</p>
+        <p class="cap">
+          The ladder, lowest bid first, with the word you will hear. <i lang="de">Vier</i> is 24 or 44: how
+          far the auction has come tells you which.
+        </p>
         <div class="rungs">
           {LADDER.map((b) => (
             <button
@@ -90,6 +93,19 @@ export function BidLadder({ start = 24 }: { start?: number }) {
             </button>
           ))}
         </div>
+      </div>
+      <div class="ladder-text" aria-live="polite">
+        <p>
+          <strong class="num">{n}</strong>{' '}
+          <span class="ladder-word" lang="de">
+            {germanNumber(n)}
+          </span>
+          <SpeakButton text={germanNumber(n)} label={`Say ${n} in German`} />
+        </p>
+        <p>
+          {rich(bidText(n))} With such a game you may go up to {last}
+          {next !== null && `; at ${next} you are out`}.
+        </p>
       </div>
       <div class="ladder-games">
         <p class="cap">The games behind it: base value times steps</p>
@@ -114,19 +130,6 @@ export function BidLadder({ start = 24 }: { start?: number }) {
           <span class="times-game">Null</span>
           {NULLS.map(([small, name, v]) => cell(v, name, small === 'Null' ? 'plain' : small))}
         </div>
-      </div>
-      <div class="ladder-text" aria-live="polite">
-        <p>
-          <strong class="num">{n}</strong>{' '}
-          <span class="ladder-word" lang="de">
-            {germanNumber(n)}
-          </span>
-          <SpeakButton text={germanNumber(n)} label={`Say ${n} in German`} />
-        </p>
-        <p>
-          {rich(bidText(n))} With such a game you may go up to {last}
-          {next !== null && `; at ${next} you are out`}.
-        </p>
       </div>
     </div>
   );

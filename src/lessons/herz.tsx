@@ -12,7 +12,7 @@ import { BidLadder } from '../ui/widgets/BidLadder.tsx';
 import { MatadorDrill, RunPicture } from '../ui/widgets/MatadorDrill.tsx';
 import { SkatTrap } from '../ui/widgets/SkatTrap.tsx';
 import { chant, ValueCalculator } from '../ui/widgets/ValueCalculator.tsx';
-import { Keep, Lesson, Mat, type Question, Quiz, Say, Section, Table, Think } from './kit.tsx';
+import { Fold, Keep, Lesson, Mat, Pause, type Question, Quiz, Say, Section, Table, Think } from './kit.tsx';
 
 export const page = {
   title: 'Skat level 2: bidding',
@@ -172,12 +172,16 @@ const BIDS_AND_SUITS: [string, Game | null, string][] = [
 /** Word, meaning, and a rough respelling for English mouths ("kh" as in Scottish loch, "ch" as in huge). */
 const WORDS: [string, string, string][] = [
   ['Ich höre.', 'I am listening. Forehand is ready', 'ich HER-uh'],
+  ['Ja', 'yes, my game is worth that too', 'yah'],
+  ['Weg', 'gone, I pass. Some say *passe*', 'vek'],
   ['Achtzehn', '18, where every auction starts', 'AHKH-tsayn'],
   ['Zwanzig', '20', 'TSVAHN-tsich'],
   ['Zwo', '22. Rarely “zwei”, because it sounds like “drei”', 'tsvoh'],
   ['Null', '23, the value of a Null', 'nool, short as in “full”'],
   ['Vier, sieben', '24, 27. The twenty is left out', 'feer, ZEE-ben'],
-  ['Weg', 'gone, I pass. Some say *passe*', 'vek'],
+  ['Dreißig, drei', '30, 33', 'DRY-sich, dry'],
+  ['Fünf, sechs', '35, 36', 'feenf with rounded lips, zeks'],
+  ['Vierzig', '40, and then it starts again: 44 is *vier*', 'FEER-tsich'],
 ];
 
 const NAMING: [Game, string][] = [
@@ -213,12 +217,12 @@ export default function Herz() {
         ['value', 'Value'],
         ['matadors', 'With, without'],
         ['ladder', 'The ladder'],
+        ['talk', 'Say it'],
         ['auction', 'The auction'],
         ['limit', 'Your limit'],
         ['trap', 'The trap'],
         ['cost', 'What it costs'],
         ['listen', 'Listening'],
-        ['talk', 'Table talk'],
         ['game', 'A whole game'],
         ['mat', 'Beer mat'],
         ['quiz', 'Quiz'],
@@ -278,7 +282,7 @@ export default function Herz() {
           Every suit has a <b>base value</b>: {rich('♦ **9**, ♥ **10**, ♠ **11**, ♣ **12**')}. Grand, where
           only the jacks are trumps, has <b>24</b>. You count steps and multiply.
         </p>
-        <Table caption="Two matadors, one step for the game, times the ten of hearts as trumps.">
+        <Table caption="Two top jacks in a row, called matadors, and one step for the game: three steps, times 10, the base value of hearts.">
           <Hand cards={parseCards(EXAMPLE)} size="clamp(58px, 17vw, 78px)" align="left" />
           <p class="aloud">
             <span lang="de">{EXAMPLE_CHANT.spoken}</span>
@@ -400,6 +404,33 @@ export default function Herz() {
         </p>
       </Section>
 
+      <Section id="talk" title="Fourteen words, and you can bid in German">
+        <p>
+          You will need these words in a minute, and nobody expects them to sound perfect. Between the round
+          numbers only the last digit is said: 22 is <i lang="de">zwo</i> and not{' '}
+          <i lang="de">zweiundzwanzig</i>. The line in grey is a crutch for English mouths. <i>kh</i> is the
+          end of the Scottish <i>loch</i>, <i>ch</i> is softer, like the first sound in <i>huge</i>.
+        </p>
+        <table class="facts words">
+          <tbody>
+            {WORDS.map(([de, en, sound]) => (
+              <tr key={de}>
+                <td lang="de">
+                  <b>{de}</b>
+                </td>
+                <td>
+                  {rich(en)}
+                  <small>{sound}</small>
+                </td>
+                <td class="r">
+                  <SpeakButton text={de} />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </Section>
+
       <Section id="auction" title="One asks, one answers">
         <p>
           Nobody shouts. The auction is two short conversations, one after the other. You know the rule from
@@ -407,8 +438,10 @@ export default function Herz() {
         </p>
         <ol>
           <li>
-            <b>Middlehand speaks to forehand.</b> He names numbers from the ladder, and forehand answers{' '}
-            <i lang="de">ja</i> or <i lang="de">weg</i>.
+            <b>Middlehand speaks to forehand.</b> He names the numbers of the ladder, one after the other.{' '}
+            <i lang="de">Ja</i> means: my game is worth that too. <i lang="de">Weg</i> means: I pass. The
+            caller may say <i lang="de">weg</i> as well, when the next number is too high for him. One{' '}
+            <i lang="de">weg</i>, and the talk is over.
           </li>
           <li>
             <b>Rearhand takes on the survivor</b>, in the same way, from the next number up.
@@ -429,6 +462,28 @@ export default function Herz() {
           The listener has the better chair. He only has to match, the other one has to go higher. Forehand
           always listens, so with equal hands forehand plays.
         </p>
+        <h3>One word, and somebody comments</h3>
+        <p>
+          The winner picks up the skat, puts two cards away and names his game: <i lang="de">Herz.</i> Or{' '}
+          <i lang="de">Kreuz.</i> Or <i lang="de">Grand.</i> If he leaves the skat closed, he says{' '}
+          <i lang="de">Herz Hand</i>. Then somebody comments:
+        </p>
+        <Say id="herz-hat-jeder" />
+        <ul class="naming">
+          {NAMING.map(([g, id]) => {
+            const s = saying(id);
+            return (
+              <li key={id}>
+                <SuitIcon suit={g as 0 | 1 | 2 | 3} />
+                <div>
+                  <q lang="de">{s.de}</q>
+                  <p>{s.en}</p>
+                </div>
+                <SpeakButton text={s.de} />
+              </li>
+            );
+          })}
+        </ul>
       </Section>
 
       <Section id="limit" title="Know your number before the first word">
@@ -471,6 +526,10 @@ export default function Herz() {
             Add the number from level 1, trumps out, and you have all you need to carry into the first trick.
           </p>
         </Keep>
+        <Pause id="herz" title="That is enough for your first evening">
+          You know what your game is worth, how the talk goes and where to stop. The rest of this page saves
+          you money later: the trap in the skat, what a loss costs, and what the others give away.
+        </Pause>
       </Section>
 
       <Section id="trap" title="Without two, and then a jack lies in the skat">
@@ -483,9 +542,9 @@ export default function Herz() {
           <SkatTrap />
         </div>
         <p>
-          The game is then <i lang="de">überreizt</i>, overbid. If you hold neither black jack, exactly one of
-          them lies in the skat in 17.3% of deals (exact), about one in six. People bid such hands anyway. But
-          they know where the exit is before they go above 22:
+          If the skat makes your game worth less than your bid, it is <i lang="de">überreizt</i>, overbid.
+          Hold neither black jack, and in one deal out of six (17.3%) exactly one of them lies in the skat.
+          People bid such hands anyway. But they know where the exit is before they go above 22:
         </p>
         <ul>
           <li>another game that still covers the bid, usually a Grand: without one it is worth 48;</li>
@@ -499,40 +558,43 @@ export default function Herz() {
 
       <Section id="cost" title="Losing costs double">
         <p>
-          If you win, the value goes on the sheet. If you lose, twice the value comes off. So two won games
-          pay for one lost game of the same size:
+          If you win, the value goes on the sheet. The value, not the bid: if you got the game for 18 and your
+          clubs are worth 24, you write 24. If you lose, twice the value comes off. So two won games pay for
+          one lost game of the same size:
         </p>
         <Balance />
         <p>
           That is the most useful number in bidding: <b>two out of three</b>. A game you win less often than
           that costs you money in a pub, however pretty it looks.
         </p>
-        <table class="facts">
-          <thead>
-            <tr>
-              <th>Spades with one, 22</th>
-              <th class="r">In the pub</th>
-              <th class="r">In a tournament</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>You win</td>
-              <td class="r">+22</td>
-              <td class="r">+72</td>
-            </tr>
-            <tr>
-              <td>You lose</td>
-              <td class="r">−44</td>
-              <td class="r">−94, and +40 for each opponent (+30 each at a table of four)</td>
-            </tr>
-          </tbody>
-        </table>
-        <p>
-          Tournaments pay 50 extra for every won game and take 50 for a lost one, and the defenders get
-          something for beating you. Against the average of your two opponents the line is at about 65%, so
-          almost the same.
-        </p>
+        <Fold title="And in a tournament?">
+          <table class="facts">
+            <thead>
+              <tr>
+                <th>Spades with one, 22</th>
+                <th class="r">In the pub</th>
+                <th class="r">In a tournament</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>You win</td>
+                <td class="r">+22</td>
+                <td class="r">+72</td>
+              </tr>
+              <tr>
+                <td>You lose</td>
+                <td class="r">−44</td>
+                <td class="r">−94, and +40 for each opponent (+30 each at a table of four)</td>
+              </tr>
+            </tbody>
+          </table>
+          <p>
+            Tournaments pay 50 extra for every won game and take 50 for a lost one, and the defenders get
+            something for beating you. Against the average of your two opponents the line is at about 65%, so
+            almost the same.
+          </p>
+        </Fold>
         <Say id="wer-schreibt" />
       </Section>
 
@@ -578,54 +640,6 @@ export default function Herz() {
         </Think>
       </Section>
 
-      <Section id="talk" title="How it sounds at the table">
-        <p>
-          Nobody says <i lang="de">zweiundzwanzig</i>. After <i lang="de">zwanzig</i> the tens are dropped and
-          only the last digit is left. The round numbers, <i lang="de">dreißig</i> and{' '}
-          <i lang="de">vierzig</i>, stay whole. The spelling on the right is a crutch for English mouths:{' '}
-          <i>kh</i> is the end of the Scottish <i>loch</i>; <i>ch</i> is softer, like the first sound in{' '}
-          <i>huge</i>.
-        </p>
-        <table class="facts words">
-          <tbody>
-            {WORDS.map(([de, en, sound]) => (
-              <tr key={de}>
-                <td lang="de">
-                  <b>{de}</b>
-                </td>
-                <td>
-                  {rich(en)}
-                  <small>{sound}</small>
-                </td>
-                <td class="r">
-                  <SpeakButton text={de} />
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        <p>
-          The winner names his game in one word: <i lang="de">Herz. Kreuz. Grand.</i> With{' '}
-          <i lang="de">Hand</i> behind it if the skat stays closed. Then somebody comments:
-        </p>
-        <Say id="herz-hat-jeder" />
-        <ul class="naming">
-          {NAMING.map(([g, id]) => {
-            const s = saying(id);
-            return (
-              <li key={id}>
-                <SuitIcon suit={g as 0 | 1 | 2 | 3} />
-                <div>
-                  <q lang="de">{s.de}</q>
-                  <p>{s.en}</p>
-                </div>
-                <SpeakButton text={s.de} />
-              </li>
-            );
-          })}
-        </ul>
-      </Section>
-
       <Section id="game" title="One yes gives him away">
         <p>You bid, listen, and use what you heard. Four times the game stops and asks you first.</p>
         <div class="wide">
@@ -635,6 +649,7 @@ export default function Herz() {
 
       <Mat
         title="Achtzehn, zwanzig, zwo"
+        en="Eighteen, twenty, twenty-two"
         lines={[
           'A bid promises **value**. To win you still need 61 points',
           'Base values: ♦ **9**, ♥ **10**, ♠ **11**, ♣ **12**, Grand **24**',
@@ -644,7 +659,7 @@ export default function Herz() {
           'Middlehand calls, forehand answers, rearhand takes on the survivor. In a tie the listener wins',
           'Suit and number before the first word. Above it: *weg*',
           'Without black jacks: know the exit before you go up',
-          'A loss counts double. Win **two out of three**',
+          'The value goes on the sheet, not the bid, and a loss counts double. Win **two out of three**',
         ]}
       />
 

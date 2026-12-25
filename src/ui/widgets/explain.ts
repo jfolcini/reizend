@@ -1,19 +1,19 @@
 /** One-sentence explanations of who takes a trick and why. Used by widgets, drills and the coach. */
-import { type Card, cardText, isJack, SUIT_NAME, suitOf } from '../../engine/cards.ts';
-import { type Game, GRAND, isTrump, leadOf, NULL, winningIndex } from '../../engine/rules.ts';
+import { type Card, cardText, isJack, R10, RK, RQ, rankOf, SUIT_NAME, suitOf } from '../../engine/cards.ts';
+import { type Game, isTrump, leadOf, NULL, winningIndex } from '../../engine/rules.ts';
 
-const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
-
-export const trumpText = (game: Game): string =>
-  game === NULL
-    ? 'Null: no trumps'
-    : game === GRAND
-      ? 'Grand: only jacks are trumps'
-      : `${cap(SUIT_NAME[game]!)} are trumps`;
+/** The rank that surprises everybody: a ten that beats a king or a queen of its suit. Not in Null. */
+function tenAbove(cards: readonly Card[], win: Card, game: Game): string {
+  const beaten = cards.some((c) => suitOf(c) === suitOf(win) && (rankOf(c) === RK || rankOf(c) === RQ));
+  return rankOf(win) === R10 && beaten && game !== NULL
+    ? ' In Skat the ten ranks right below the ace: A 10 K Q 9 8 7.'
+    : '';
+}
 
 export function whyWins(cards: readonly Card[], game: Game): string {
   const w = winningIndex(cards, game);
   const win = cards[w]!;
+  const ten = tenAbove(cards, win, game);
   const t = cardText;
   if (game === NULL) {
     const off = cards.filter((c) => suitOf(c) !== suitOf(cards[0]!));
@@ -24,9 +24,8 @@ export function whyWins(cards: readonly Card[], game: Game): string {
     const off = cards.filter((c) => leadOf(c, game) !== leadOf(cards[0]!, game));
     const base = `No trump was played, so the highest ${SUIT_NAME[suitOf(cards[0]!)]!.slice(0, -1)} wins: ${t(win)}.`;
     if (off.length)
-      return `${base} ${off.map((c) => t(c)).join(' and ')} did not follow suit and cannot win, however high.`;
-    const king = cards.some((c) => (c & 7) === 4);
-    return (win & 7) === 5 && king ? `${base} The ten ranks above the king.` : base;
+      return `${base}${ten} ${off.map((c) => t(c)).join(' and ')} did not follow suit and cannot win, however high.`;
+    return `${base}${ten}`;
   }
   if (trumps.length === 1) {
     const jack = isJack(win) ? ' A jack is always a trump, whatever suit is printed on it.' : '';
@@ -36,5 +35,5 @@ export function whyWins(cards: readonly Card[], game: Game): string {
   if (jacks.length >= 2) return `Among jacks the suit decides: ♣ over ♠ over ♥ over ♦. So ${t(win)} wins.`;
   if (jacks.length === 1)
     return `Jacks are the highest trumps, so ${t(win)} beats the other trump${trumps.length > 2 ? 's' : ''}.`;
-  return `${trumps.length === 3 ? 'All three' : 'Two'} are trumps, and ${t(win)} is the highest of them.`;
+  return `${trumps.length === 3 ? 'All three' : 'Two'} are trumps, and ${t(win)} is the highest of them.${ten}`;
 }

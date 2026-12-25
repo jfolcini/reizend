@@ -22,11 +22,11 @@ export const FORTY_FIVE: Walkthrough = {
           {
             text: 'Spades. The count says 9½',
             right: true,
-            why: 'Six trumps, ace and ten once more, one sure trick with ♣J, half a point for ♦10: nine and a half. A game, and with one it is worth 22.',
+            why: 'Six trumps, ace and ten once more, one sure trick with ♣J, a half for ♦10: nine and a half. A game, and with one it is worth 22.',
           },
           {
             text: 'A Grand, with two jacks and that suit',
-            why: 'For a Grand you count jacks, aces and the lead, and ♣J twice: four points here, and five is where thinking starts. In spades it is 9½ by the club count, a sound game for 22.',
+            why: 'For a Grand you count jacks, aces and the lead, and ♣J twice: that makes four here, and five is where thinking starts. In spades it is 9½ by the club count, a sound game for 22.',
           },
           {
             text: 'Not without a second ace',
@@ -159,7 +159,7 @@ export const FORTY_FIVE: Walkthrough = {
     },
   ],
   takeaways: [
-    'Nine and a half points were enough, although the skat brought nothing but duds.',
+    'A count of nine and a half was enough, although the skat brought nothing but duds.',
     'Two lonely cards in the skat closed two suits. What you put away did more than what you found.',
     'The losers were counted before the first card: three hearts and a cheap trump. That is why 34 to 42 was no reason to panic.',
   ],

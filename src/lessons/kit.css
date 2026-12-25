@@ -59,35 +59,53 @@
   margin-right: auto;
   padding: 8px 0;
 }
+/* as wide as a thumb wherever the bar has room for seven of them */
 .steps {
   display: flex;
-  gap: 2px;
+  flex: 0 1 308px;
 }
 .steps a {
   display: grid;
+  flex: 1 1 0;
   place-items: center;
-  width: 30px;
+  min-width: 30px;
   height: 44px;
-  font: 600 16px / 1 var(--gothic);
+  font: 600 17px / 1 var(--gothic);
   text-decoration: none;
-  opacity: 0.62;
+  opacity: 0.85;
 }
 .steps a[aria-current] {
+  position: relative;
   opacity: 1;
-  box-shadow: inset 0 -4px 0 var(--on-field);
+}
+.steps a[aria-current]::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  width: 28px;
+  height: 4px;
+  background: var(--on-field);
 }
 .steps span {
   display: grid;
+  flex: 1 1 0;
   place-items: center;
-  width: 30px;
+  min-width: 30px;
   height: 44px;
-  font: 600 16px / 1 var(--gothic);
+  font: 600 17px / 1 var(--gothic);
   opacity: 0.32;
 }
 .steps svg {
   width: 17px;
   height: 17px;
   fill: currentColor;
+}
+
+/* on a colored field the accent color would be the field itself */
+.bar :focus-visible,
+.onward :focus-visible,
+.keep :focus-visible {
+  outline-color: var(--on-field);
 }
 
 /* hero */
@@ -151,14 +169,17 @@
   background: var(--bg);
 }
 .toc .wrap {
+  --pad: 11px;
   display: flex;
-  gap: 22px;
   overflow-x: auto;
   scrollbar-width: none;
+  padding-inline: calc(clamp(18px, 4vw, 40px) - var(--pad));
 }
 .toc a {
   flex: none;
-  padding: 14px 0;
+  min-width: 44px;
+  padding: 14px var(--pad);
+  text-align: center;
   font-size: 15px;
   font-weight: 600;
   text-decoration: none;
@@ -176,7 +197,7 @@
     z-index: 5;
   }
   .toc .wrap {
-    gap: 16px;
+    --pad: 8px;
   }
   .toc a {
     font-size: 14px;
@@ -346,9 +367,35 @@
 .facts th:last-child {
   padding-right: 0;
 }
+.facts td[lang="de"] {
+  font-weight: 600;
+}
 .facts .r {
   text-align: right;
   font-variant-numeric: tabular-nums;
+}
+
+/* German to say: the words, what they mean, and how they sound */
+.words td {
+  vertical-align: middle;
+}
+.words td:first-child {
+  width: 34%;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.words small {
+  display: block;
+  font-size: 14px;
+  color: var(--muted);
+}
+.words td:last-child {
+  width: 44px;
+  padding-block: 0;
+}
+.words td:last-child:empty {
+  display: none;
 }
 
 .sec figcaption,
@@ -384,6 +431,15 @@
 .quiz .cards {
   margin-top: 14px;
 }
+.quiz .two-rows {
+  display: grid;
+  gap: 2px 10px;
+}
+@media (min-width: 720px) {
+  .quiz .two-rows {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
 .opts {
   display: grid;
   gap: 8px;
@@ -417,6 +473,13 @@
   border-color: var(--bad);
   box-shadow: inset 0 0 0 1px var(--bad);
 }
+.opt.okay {
+  border-color: var(--fine);
+  box-shadow: inset 0 0 0 1px var(--fine);
+}
+.opt .amark {
+  margin: -2px -4px -2px auto;
+}
 .fb {
   margin-top: 14px;
   line-height: 1.45;
@@ -427,8 +490,77 @@
 .fb b.no {
   color: var(--bad);
 }
+.fb b.okay {
+  color: var(--fine);
+}
 .quiz .next {
   margin-top: 16px;
+}
+.quiz div.next {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* extra material, closed until somebody wants it */
+.fold {
+  margin-block: 22px;
+  border-block: 1px solid var(--line);
+}
+.fold + .fold {
+  margin-top: -23px;
+}
+.fold summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding-block: 8px;
+  font-weight: 600;
+  line-height: 1.3;
+  cursor: pointer;
+  list-style: none;
+}
+.fold summary::-webkit-details-marker {
+  display: none;
+}
+.fold summary::after {
+  content: "";
+  flex: none;
+  width: 9px;
+  height: 9px;
+  margin: 0 6px 4px auto;
+  border: solid var(--accent);
+  border-width: 0 3px 3px 0;
+  transform: rotate(45deg);
+}
+.fold[open] summary::after {
+  margin-bottom: -4px;
+  transform: rotate(225deg);
+}
+.fold > div {
+  padding-bottom: 20px;
+}
+.fold > div > * + * {
+  margin-top: 14px;
+}
+
+/* enough for now */
+.pause {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  margin-block: 34px 8px;
+  padding: 22px;
+  border-radius: 14px;
+  box-shadow: inset 0 0 0 5px var(--field);
+}
+.col .pause h3 {
+  margin: 0;
+  font-size: 21px;
+}
+.pause .btn {
+  margin-top: 8px;
 }
 
 /* the level on one beer mat */
@@ -459,8 +591,14 @@
 .mat h2 {
   font: 700 36px / 1 var(--gothic);
 }
+.mat .mat-en {
+  margin-top: 6px;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.3;
+}
 .mat .sub {
-  margin-top: 4px;
+  margin-top: 6px;
   color: #5c544a;
 }
 .mat ul {
@@ -515,4 +653,26 @@
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
+}
+.onward-letters {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  margin-top: 6px;
+}
+.onward-letters p {
+  font-size: 16px;
+}
+.onward .seg button {
+  border-color: currentColor;
+  background: transparent;
+  color: inherit;
+}
+.onward .seg button[aria-pressed="true"] {
+  border-color: var(--on-field);
+  background: var(--on-field);
+  color: var(--field);
+}
+.letters {
+  font-size: 16px;
 }

@@ -19,6 +19,8 @@ import type { LevelId } from '../lessons/levels.ts';
 export interface AskOption {
   text: string;
   right?: boolean;
+  /** Not the best answer, but no mistake either. */
+  fine?: boolean;
   why: string;
 }
 

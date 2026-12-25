@@ -3,6 +3,7 @@ import { useMemo, useState } from 'preact/hooks';
 import { countGrand } from '../../ai/handcount.ts';
 import { type Card, isJack, parseCards, RA, rankOf } from '../../engine/index.ts';
 import { Hand } from '../cards.tsx';
+import { useFocusOn } from '../focus.ts';
 import { rich } from '../rich.tsx';
 
 export interface FiveHand {
@@ -56,6 +57,7 @@ export function RuleOfFive() {
   const cards = useMemo(() => parseCards(h.cards), [h]);
   const count = countGrand(cards, fore);
   const win = fore ? h.win.lead : h.win.other;
+  const head = useFocusOn<HTMLParagraphElement>(k, true, true);
   const next = (): void => {
     const n = (k + 1) % FIVE_HANDS.length;
     setK(n);
@@ -67,7 +69,7 @@ export function RuleOfFive() {
       <p class="count num">
         Hand {k + 1} of {FIVE_HANDS.length}
       </p>
-      <p class="q">
+      <p class="q" ref={head} tabIndex={-1}>
         {h.forehand ? 'You are in forehand and lead.' : 'You are in middlehand, somebody else leads.'} Is this
         a Grand?
       </p>

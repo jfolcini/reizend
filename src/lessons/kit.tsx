@@ -1,13 +1,16 @@
 /** Building blocks shared by all lessons. Text inside is plain JSX; strings from data go through <T>. */
 import '../ui/base.css';
 import './kit.css';
-import type { ComponentChildren } from 'preact';
-import { useState } from 'preact/hooks';
+import { type ComponentChildren, createContext } from 'preact';
+import { useContext, useEffect, useMemo, useState } from 'preact/hooks';
 import { saying } from '../content/sayings.ts';
 import { type Card, parseCards, type Suit } from '../engine/cards.ts';
-import { Hand, SUIT_PATH } from '../ui/cards.tsx';
+import { GermanLetters, Hand, SUIT_PATH } from '../ui/cards.tsx';
+import { useFocusOn } from '../ui/focus.ts';
+import { ControlsOnTop } from '../ui/GameStepper.tsx';
 import { links } from '../ui/links.ts';
-import { answerOrder } from '../ui/mixed.ts';
+import { AnswerMark } from '../ui/mark.tsx';
+import { quizOrder } from '../ui/mixed.ts';
 import { rich, T } from '../ui/rich.tsx';
 import { SpeakButton } from '../ui/speak.tsx';
 import { inlineTitle, LEVELS, type LevelId, level } from './levels.ts';
@@ -24,6 +27,46 @@ export const LevelMark = ({ id }: { id: LevelId }) => {
   );
 };
 
+const SetLetters = createContext<(german: boolean) => void>(() => {});
+const LETTERS = 'reizend-letters';
+
+/** The letters on all cards of the page. The choice is kept in this browser, if it lets us. */
+function useLetters(): [boolean, (german: boolean) => void] {
+  const [german, setGerman] = useState(false);
+  useEffect(() => {
+    try {
+      if (localStorage.getItem(LETTERS) === 'de') setGerman(true);
+    } catch {
+      /* no storage here: the switch still works for this visit */
+    }
+  }, []);
+  const set = (x: boolean): void => {
+    setGerman(x);
+    try {
+      localStorage.setItem(LETTERS, x ? 'de' : 'en');
+    } catch {
+      /* see above */
+    }
+  };
+  return [german, set];
+}
+
+/** J Q K A or B D K A, for every card on the page. */
+export function LettersSwitch() {
+  const german = useContext(GermanLetters);
+  const set = useContext(SetLetters);
+  return (
+    <fieldset class="seg letters" aria-label="Letters on the cards">
+      <button type="button" aria-pressed={!german} onClick={() => set(false)}>
+        J Q K A
+      </button>
+      <button type="button" aria-pressed={german} onClick={() => set(true)}>
+        B D K A
+      </button>
+    </fieldset>
+  );
+}
+
 export interface LessonProps {
   id: LevelId;
   /** One or two sentences under the title. */
@@ -35,7 +78,20 @@ export interface LessonProps {
   children: ComponentChildren;
 }
 
-export function Lesson({ id, lead, hero, toc, children }: LessonProps) {
+export function Lesson(props: LessonProps) {
+  const [german, setGerman] = useLetters();
+  return (
+    <GermanLetters.Provider value={german}>
+      <SetLetters.Provider value={setGerman}>
+        <ControlsOnTop.Provider value={true}>
+          <Frame {...props} />
+        </ControlsOnTop.Provider>
+      </SetLetters.Provider>
+    </GermanLetters.Provider>
+  );
+}
+
+function Frame({ id, lead, hero, toc, children }: LessonProps) {
   const l = level(id);
   return (
     <div class={`lv-${id}`} id="top">
@@ -52,6 +108,7 @@ export function Lesson({ id, lead, hero, toc, children }: LessonProps) {
                   href={x.id === id ? '#top' : links[x.id]}
                   aria-current={x.id === id ? 'page' : undefined}
                   aria-label={`Level ${x.n}: ${x.de}, ${x.title}`}
+                  title={`Level ${x.n}: ${x.de}, ${inlineTitle(x)}`}
                 >
                   <LevelMark id={x.id} />
                 </a>
@@ -116,6 +173,10 @@ function Onward({ id }: { id: LevelId }) {
               Next: {next.de}, {inlineTitle(next)}
             </a>
           )}
+        </div>
+        <div class="onward-letters">
+          <p>Your friends’ cards say B and D where these say J and Q? Change all cards here:</p>
+          <LettersSwitch />
         </div>
       </div>
     </footer>
@@ -194,12 +255,52 @@ export const Keep = ({ title, children }: { title: string; children: ComponentCh
   </div>
 );
 
-/** The whole level on one beer mat. Strings use the tiny markup of <T>. */
-export const Mat = ({ title, sub, lines }: { title: string; sub?: string; lines: string[] }) => (
+/** Extra material that most readers may skip: closed until somebody wants it. */
+export const Fold = ({ title, children }: { title: string; children: ComponentChildren }) => (
+  <details class="fold">
+    <summary>{title}</summary>
+    <div>{children}</div>
+  </details>
+);
+
+/** A place to stop: what comes next is useful, but not needed yet. */
+export const Pause = ({
+  id,
+  title,
+  children,
+}: {
+  id: LevelId;
+  title: string;
+  children: ComponentChildren;
+}) => (
+  <aside class="pause">
+    <h3>{title}</h3>
+    <p>{children}</p>
+    {links.index && (
+      <a class="btn" href={`${links.index}#train-${id}`}>
+        Practice level {level(id).n}
+      </a>
+    )}
+  </aside>
+);
+
+/** The whole level on one beer mat, with its title in English under it. Strings use the tiny markup of <T>. */
+export const Mat = ({
+  title,
+  en,
+  sub,
+  lines,
+}: {
+  title: string;
+  en?: string;
+  sub?: string;
+  lines: string[];
+}) => (
   <div class="matband" id="mat">
     <div class="wrap">
       <div class="mat">
         <h2 lang="de">{title}</h2>
+        {en && <p class="mat-en">{en}</p>}
         <p class="sub">
           {sub ?? 'The level on one beer mat. If it does not fit on a beer mat, it is too complicated.'}
         </p>
@@ -225,86 +326,120 @@ export interface Question {
   why: string;
 }
 
-/** Multiple choice, one at a time, with the reason after every answer. */
-export function Quiz({ questions, title = 'Question' }: { questions: readonly Question[]; title?: string }) {
+/**
+ * Multiple choice, one at a time, with the reason after every answer. Exercises in the middle of a page bring a title
+ * of their own; without one it is the quiz at the end.
+ */
+export function Quiz({ questions, title }: { questions: readonly Question[]; title?: string }) {
+  const orders = useMemo(() => quizOrder(questions), [questions]);
+  /** What is asked in this round: everything, or only what was missed before. */
+  const [round, setRound] = useState<readonly number[]>(() => questions.map((_, k) => k));
   const [i, setI] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
-  const [score, setScore] = useState(0);
-  if (i >= questions.length)
+  const [missed, setMissed] = useState<readonly number[]>([]);
+  const done = picked !== null;
+  const head = useFocusOn<HTMLParagraphElement>(`${round.join()}/${i}`, true, true);
+  const onward = useFocusOn<HTMLButtonElement>(`${i}/${done}`, done);
+  const start = (which: readonly number[]): void => {
+    setRound(which);
+    setI(0);
+    setPicked(null);
+    setMissed([]);
+  };
+  if (i >= round.length) {
+    const again = round.length < questions.length;
+    const score = round.length - missed.length;
     return (
-      <div class="quiz" aria-live="polite">
-        <p class="q">
-          {score} of {questions.length} right.
-        </p>
-        <p class="fb">
-          {score === questions.length
-            ? 'Nothing to add. Go and play.'
-            : score >= questions.length * 0.7
-              ? 'Good enough to sit down at a table. The ones you missed will come up there.'
-              : 'Read the beer mat once more, then try again. It is quicker the second time.'}
-        </p>
-        <button
-          type="button"
-          class="btn next"
-          onClick={() => {
-            setI(0);
-            setPicked(null);
-            setScore(0);
-          }}
-        >
-          Again
-        </button>
+      <div class="quiz">
+        <div aria-live="polite">
+          <p class="q" ref={head} tabIndex={-1}>
+            {score} of {round.length} right.
+          </p>
+          <p class="fb">
+            {missed.length === 0
+              ? again
+                ? 'Now you have all of them.'
+                : title
+                  ? 'All right. Read on.'
+                  : 'Nothing to add. Go and play.'
+              : score >= round.length * 0.7
+                ? title
+                  ? 'Good enough to read on.'
+                  : 'Good enough to sit down at a table. The ones you missed will come up there.'
+                : title
+                  ? 'Read the explanations once more, then try again.'
+                  : 'Read the beer mat once more, then try again. It is quicker the second time.'}
+          </p>
+        </div>
+        <div class="next">
+          {missed.length > 0 && missed.length < round.length && (
+            <button type="button" class="btn primary" onClick={() => start(missed)}>
+              {missed.length === 1 ? 'Ask me that one again' : `Ask me those ${missed.length} again`}
+            </button>
+          )}
+          <button type="button" class="btn" onClick={() => start(questions.map((_, k) => k))}>
+            {missed.length > 0 ? 'All again' : 'Again'}
+          </button>
+        </div>
       </div>
     );
-  const q = questions[i]!;
-  const done = picked !== null;
+  }
+  const n = round[i]!;
+  const q = questions[n]!;
   return (
     <div class="quiz">
       <p class="count num">
-        {title} {i + 1} of {questions.length}
+        {title ?? 'Question'} {i + 1} of {round.length}
       </p>
-      <p class="q">{rich(q.q)}</p>
+      <p class="q" ref={head} tabIndex={-1}>
+        {rich(q.q)}
+      </p>
       {q.cards && (
         <div class="cards">
           <Hand cards={parseCards(q.cards)} size={66} align="left" />
         </div>
       )}
       <div class="opts">
-        {answerOrder(q.q, q.options).map((k) => (
-          <button
-            type="button"
-            key={`${i}-${k}`}
-            class={`opt${done && k === q.answer ? ' right' : ''}${done && k === picked && k !== q.answer ? ' wrong' : ''}`}
-            disabled={done}
-            onClick={() => {
-              setPicked(k);
-              if (k === q.answer) setScore(score + 1);
-            }}
-          >
-            <span>{rich(q.options[k]!)}</span>
-          </button>
-        ))}
+        {orders[n]!.map((k) => {
+          const mark = !done ? null : k === q.answer ? 'right' : k === picked ? 'wrong' : null;
+          return (
+            <button
+              type="button"
+              key={`${n}-${k}`}
+              class={`opt${mark ? ` ${mark}` : ''}`}
+              disabled={done}
+              onClick={() => {
+                setPicked(k);
+                if (k !== q.answer) setMissed([...missed, n]);
+              }}
+            >
+              <span>{rich(q.options[k]!)}</span>
+              {mark && <AnswerMark is={mark} />}
+            </button>
+          );
+        })}
       </div>
       <div aria-live="polite">
         {done && (
-          <>
-            <p class="fb">
-              <b class={picked === q.answer ? '' : 'no'}>{picked === q.answer ? 'Right.' : 'Not quite.'}</b>{' '}
-              {rich(q.why)}
-            </p>
-            <button
-              type="button"
-              class="btn primary next"
-              onClick={() => {
-                setI(i + 1);
-                setPicked(null);
-              }}
-            >
-              {i + 1 < questions.length ? 'Next question' : 'See result'}
-            </button>
-          </>
+          <p class="fb">
+            <b class={picked === q.answer ? '' : 'no'}>{picked === q.answer ? 'Right.' : 'Not quite.'}</b>{' '}
+            {rich(q.why)}
+          </p>
         )}
       </div>
+      {done && (
+        <button
+          type="button"
+          class="btn primary next"
+          ref={onward}
+          onClick={() => {
+            setI(i + 1);
+            setPicked(null);
+          }}
+        >
+          {i + 1 < round.length ? 'Next question' : 'See result'}
+        </button>
+      )}
     </div>
   );
 }
@@ -313,8 +448,8 @@ export interface PickCardProps {
   /** What the reader should decide. */
   prompt: ComponentChildren;
   hand: string;
-  /** Card code → what a good player says about that choice. `best` marks the answer(s). */
-  answers: Record<string, { best?: boolean; text: string }>;
+  /** Card code → what a good player says about that choice. `best` marks the answer(s), `fine` a card that also works. */
+  answers: Record<string, { best?: boolean; fine?: boolean; text: string }>;
   /** Said for any card without an entry. */
   otherwise: string;
   size?: number;
@@ -325,17 +460,36 @@ export function PickCard({ prompt, hand, answers, otherwise, size = 66 }: PickCa
   const cards = parseCards(hand);
   const [c, setC] = useState<Card | null>(null);
   const byCard = new Map(Object.entries(answers).map(([k, v]) => [parseCards(k)[0]!, v]));
-  const a = c === null ? null : (byCard.get(c) ?? { text: otherwise });
+  const a: PickCardProps['answers'][string] | null =
+    c === null ? null : (byCard.get(c) ?? { text: otherwise });
+  // Ten cards in one row leave a thumb 27 pixels on a phone, so big hands lie in two.
+  const half = Math.ceil(cards.length / 2);
+  const rows = cards.length > 7 ? [cards.slice(0, half), cards.slice(half)] : [cards];
   return (
     <div class="quiz">
       <div class="q">{prompt}</div>
-      <div class="cards">
-        <Hand cards={cards} size={size} onPick={setC} picked={c === null ? [] : [c]} align="left" />
+      <div class={`cards${rows.length > 1 ? ' two-rows' : ''}`}>
+        {rows.map((row, k) => (
+          <Hand
+            key={k}
+            cards={row}
+            size={size}
+            onPick={setC}
+            picked={row.filter((x) => x === c)}
+            align="left"
+            {...(rows.length > 1
+              ? { label: k === 0 ? 'your cards, first row' : 'your cards, second row' }
+              : {})}
+          />
+        ))}
       </div>
       <div aria-live="polite">
         {a ? (
           <p class="fb">
-            <b class={a.best ? '' : 'no'}>{a.best ? 'Yes.' : 'Think again.'}</b> {rich(a.text)}
+            <b class={a.best ? '' : a.fine ? 'okay' : 'no'}>
+              {a.best ? 'Yes.' : a.fine ? 'Playable.' : 'Think again.'}
+            </b>{' '}
+            {rich(a.text)}
           </p>
         ) : (
           <p class="fb cap">Tap the card you would play.</p>

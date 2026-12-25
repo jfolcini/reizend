@@ -36,6 +36,8 @@ const CHAIR_DE: Record<Chair, string> = {
   rearhand: 'Hinterhand',
 };
 const NAME = ['You', 'Left', 'Right'];
+/** Exchanges in sight on a phone; the style sheet hides the ones before. */
+const SHOWN = 3;
 
 export interface AuctionSet {
   id: string;
@@ -188,9 +190,12 @@ export function AuctionTrainer() {
   const options = done ? [] : legalBidActions(b);
   const over = !done && (speaking ? (next ?? 0) > set.limit : b.value > set.limit);
   const script = b.history.map((e) => wordFor(e)[0]).join('. ');
+  const rows = exchanges(b.history);
+  // On a phone only the last three exchanges are shown while the talk goes on, so that the answers never move.
+  const before = rows.slice(0, -SHOWN).map(([e]) => (e!.kind === 'bid' ? e!.value : 'weg'));
 
   return (
-    <div class="table auction">
+    <div class={`table auction ${done ? 'over' : 'live'}`}>
       <div class="auction-you">
         <div class="auction-head">
           <fieldset class="seg" aria-label="Your chair">
@@ -224,13 +229,17 @@ export function AuctionTrainer() {
             return (
               <p key={s} class={`lane-name${active ? ' active' : ''}`}>
                 <b>{NAME[s]}</b>
+                <span>{p}</span>
                 <span lang="de">{CHAIR_DE[p]}</span>
               </p>
             );
           })}
         </div>
+        {!done && (
+          <p class="auction-before num">{before.length > 0 && `Before that: ${before.join(', ')}`}</p>
+        )}
         <ol class="lanes script" aria-label="The auction so far" aria-live="polite">
-          {exchanges(b.history).map((row, i) => (
+          {rows.map((row, i) => (
             <li key={i}>
               {row.map((e) => {
                 const [de, en] = wordFor(e);

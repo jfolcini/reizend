@@ -195,12 +195,12 @@ export default function Kreuz() {
       toc={[
         ['plan', 'The plan'],
         ['trumps', 'Trumps'],
-        ['splits', 'Splits'],
-        ['villages', 'Villages'],
+        ['splits', 'How trumps lie'],
+        ['villages', 'Aces first?'],
         ['aces', 'Safe aces'],
         ['throw', 'Throwing losers'],
-        ['fulls', 'Fulls'],
-        ['middle', 'Seats'],
+        ['fulls', 'Aces and tens'],
+        ['middle', 'Your seat'],
         ['end', 'The end'],
         ['count', 'Counting'],
         ['game', 'A whole game'],
@@ -221,7 +221,8 @@ export default function Kreuz() {
             <b>Losers.</b> Tricks you will have to give away.
           </li>
           <li>
-            <b>Their price.</b> About ten points each.
+            <b>Their price.</b> About ten points each. Level 3 added them up card by card. In a hurry ten a
+            trick is close enough, because some of them are thin.
           </li>
         </ol>
         <p>
@@ -275,13 +276,13 @@ export default function Kreuz() {
         <FirstTrump />
         <p class="cap">
           {rich(
-            'You lead, with ♥A ♥10 ♥8 ♠9 beside the trumps and ♦10 ♦Q put away. Three hundred random layouts of the other cards, played with everything open after your first card. Real games are harder; the order of the bars is what counts.',
+            'You lead, with ♥A ♥10 ♥8 ♠9 beside the trumps and ♦10 ♦Q put away. We tried three hundred random layouts and played them with open cards after your first one. (A layout is one way the cards you cannot see may lie.) Real games are harder; the order of the bars is what counts.',
           )}
         </p>
         <p>
-          The pattern: with two or more jacks a jack goes first, the highest you have. With one low jack or
-          none you lead small trumps and let the big ones fall on nothing. And the trump ace never goes
-          looking for a jack.
+          The pattern: with two or more jacks a jack goes first, the highest you have.{' '}
+          {rich('With ♣J alone you may lead it or keep it.')} With one lower jack or none you lead small
+          trumps and let the big ones fall on nothing. And the trump ace never goes looking for a jack.
         </p>
         <h3>When to stop</h3>
         <p>
@@ -359,7 +360,8 @@ export default function Kreuz() {
         <p>
           The beginner trumps whatever he can. The regular looks at the trick first and asks what is lying
           there and what his loser would cost him later. A thin trick in a suit you do not have is the moment
-          to let a loser disappear. The same hand, two tricks:
+          to let a loser disappear. The same hand, two tricks. (The answers tell you how often a card wins if
+          you try all layouts, that is, all ways the unseen cards can lie.)
         </p>
         <SpotPick
           spot={KREUZ_SPOTS.thin}
@@ -460,6 +462,7 @@ export default function Kreuz() {
               text: 'Natural, and too early. After the ace somebody is often out of hearts, and when ♥10 beats your king, he puts an ace on it. Won in 73 of 100 layouts.',
             },
             HK: {
+              fine: true,
               text: 'Also gives the first round away, and wins as often as the seven. It costs four points more.',
             },
             C8: {
@@ -528,10 +531,10 @@ export default function Kreuz() {
         </SpotPick>
       </Section>
 
-      <Section id="end" title="Keep ♣J for the end">
+      <Section id="end" title="Keep a sure trump for the end">
         <p>
           {rich(
-            'At the end nobody has small cards left, so the last tricks are the fat ones. Whoever still has a trump then collects. ♣J is the best card to be left with, because it always gets you back on lead. Play the last four tricks both ways:',
+            'At the end nobody has small cards left, so the last tricks are the fat ones. Whoever still has a trump then collects. Best of all is a trump that nobody can beat, because it always gets you back on lead. That is ♣J, or whatever is highest once the jacks are gone. Play the last four tricks both ways:',
           )}
         </p>
         <BothWays
@@ -541,8 +544,8 @@ export default function Kreuz() {
         />
         <p class="cap">After your first card everybody plays as well as possible.</p>
         <p>
-          The exception is a hand with several top jacks. Then the first ones go to work early, and the last
-          one stays.
+          This does not contradict the rule for the first trump. With two or more jacks the others go to work
+          early, and one sure trump stays at home.
         </p>
         <h3>Then count to 61 and stop</h3>
         <Think title="Thinking: three cards to go">
@@ -610,6 +613,7 @@ export default function Kreuz() {
 
       <Mat
         title="Kreuz, allein"
+        en="Clubs, on your own"
         lines={[
           'Before the first card: trumps out, points in the skat, losers, **ten points each**',
           'One of yours pulls two of theirs. Two jacks or more: lead a jack. One low jack or none: lead small',
@@ -618,7 +622,7 @@ export default function Kreuz() {
           'Thin trick, no card of the suit: throw a loser. Fat trick: take it',
           'You play last: bring a trump ten or ace home',
           'Give up tricks to the **left**, then you play last',
-          '♣J stays for the end',
+          'Keep one trump that nobody can beat for the end',
           'Count your own points from the skat on. At **61** stop being clever',
         ]}
       />

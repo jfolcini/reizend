@@ -118,7 +118,7 @@ export const LIMIT_GAME: Walkthrough = {
     {
       text: 'You dealt, so you speak last and you will play last to the first trick. Six trumps with ♣J, ace and ten among them, and ♥A outside.',
       think:
-        'Six trumps, ace and ten count double, one sure jack, one ace: ten points. With one, game two, times twelve: I can go to 24.',
+        'Six trumps, ace and ten count double, one sure jack, one ace: that is a count of ten. With one, game two, times twelve: I can go to 24.',
     },
     {
       do: 'pass; bid 18; pass',
@@ -171,6 +171,7 @@ export const LIMIT_GAME: Walkthrough = {
         options: [
           {
             text: '♣J, to draw trumps',
+            fine: true,
             why: 'The normal move and not a mistake. But the two spades stay with you, and the longer you wait, the more likely somebody has no spade left and throws an ace on them.',
           },
           {
@@ -217,7 +218,7 @@ export const LIMIT_GAME: Walkthrough = {
     },
     {
       do: 'DJ CQ HJ',
-      text: 'Now trumps. You lead the cheap jack and keep ♣J. Left gives ♣Q, right wins with ♥J: 7 points, 43 for them. Three trumps are still out: ♠J ♣K ♣7.',
+      text: 'Now trumps, and with two jacks a jack goes first. Here it is the low one: you need ♣J for the last tricks, and ♦J is only good for forcing a higher jack out. Left gives ♣Q, right wins with ♥J: 7 points, 43 for them. Three trumps are still out: ♠J ♣K ♣7.',
     },
     {
       do: 'H10 C8 SJ',
@@ -260,7 +261,7 @@ export const LIMIT_GAME: Walkthrough = {
       say: 'enten-fett',
     },
     {
-      text: 'You planned five lost tricks and about fifty points. You lost five tricks and 55 points. With one, game two, times twelve: 24 for you.',
+      text: 'You planned five lost tricks and about fifty points. You lost five tricks and 55 points. With one, game two, times twelve: you write down 24, although 18 was enough to get the game.',
       think:
         'No brilliant card anywhere. One loser thrown away for free, one ten brought home, two top trumps kept for the end.',
     },

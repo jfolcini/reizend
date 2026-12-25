@@ -19,7 +19,7 @@ export const FIRST_GAME: Walkthrough = {
     },
     {
       do: 'pass; bid 18; hold; pass',
-      text: 'The auction. The player on your left passes. The dealer says *achtzehn*, you say *ja*, and he gives up. You play alone against both of them.',
+      text: 'The auction. The player on your left passes: *weg*, gone. The dealer says *achtzehn*, eighteen, the lowest bid there is. You answer *ja*, yes, my game is worth that too, and now he passes as well. You play alone against both of them.',
       say: 'geben-hoeren-sagen',
     },
     {

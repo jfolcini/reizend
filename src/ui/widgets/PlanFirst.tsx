@@ -3,6 +3,7 @@ import '../../lessons/kreuz.css';
 import { useState } from 'preact/hooks';
 import { CLUBS, isTrump, parseCards, sumPoints } from '../../engine/index.ts';
 import { Hand, PlayingCard, SuitIcon } from '../cards.tsx';
+import { useFocusOn } from '../focus.ts';
 import { rich } from '../rich.tsx';
 
 export interface PlanHand {
@@ -23,7 +24,7 @@ export interface PlanHand {
   played: { games: number; won: number; points: number };
 }
 
-/** Rule of thumb for the points that go with a lost trick. In the simulation behind LOST_TRICKS (kreuz.tsx) it was 10.5. */
+/** Rule of thumb for the points that go with a lost trick. In the 6,000 games behind LOST_TRICKS (kreuz.tsx) it was 9.9. */
 export const PER_LOSER = 10;
 
 export const PLAN_HANDS: readonly PlanHand[] = [
@@ -108,6 +109,10 @@ export function PlanFirst() {
     h.whyLosers,
     `About ten points a trick: ${h.losers} × 10 = ${numbers[3]}.`,
   ];
+  const head = useFocusOn<HTMLParagraphElement>(k, true, true);
+  // The numbers to choose from are new ones after a right answer, so the focus goes to the next question.
+  const ask = useFocusOn<HTMLParagraphElement>(`${k}/${step}`, step > 0 && step < 4);
+  const onward = useFocusOn<HTMLButtonElement>(step, step === 4);
   const next = (n: number): void => {
     setK(n);
     setStep(0);
@@ -115,7 +120,7 @@ export function PlanFirst() {
   };
   return (
     <div class="table plan">
-      <p class="plan-head">
+      <p class="plan-head" ref={head} tabIndex={-1}>
         <span>
           Trump:{' '}
           <strong class="chip on-card">
@@ -145,7 +150,7 @@ export function PlanFirst() {
       </div>
       {step < 4 ? (
         <div class="plan-ask">
-          <p id="plan-q">
+          <p id="plan-q" ref={ask} tabIndex={-1}>
             <strong>{QUESTIONS[step]}</strong>
           </p>
           <div class="seg num" role="group" aria-labelledby="plan-q">
@@ -194,7 +199,12 @@ export function PlanFirst() {
               We let three computer players play it {h.played.games} times with random other cards. The
               declarer won {h.played.won} times and gave away {h.played.points} points on average.
             </p>
-            <button type="button" class="btn primary" onClick={() => next((k + 1) % PLAN_HANDS.length)}>
+            <button
+              type="button"
+              class="btn primary"
+              ref={onward}
+              onClick={() => next((k + 1) % PLAN_HANDS.length)}
+            >
               {k + 1 < PLAN_HANDS.length ? 'Next hand' : 'Start again'}
             </button>
           </>
@@ -214,7 +224,7 @@ const HINTS = [
   'There are eleven trumps: four jacks and seven clubs. Take away what you see.',
   'Ten 10, king 4, queen 3.',
   'Every jack above yours takes one trick. In the side suits, everything that is not on top loses.',
-  'Ten points for each of these tricks.',
+  'For a quick plan count ten for each of these tricks. That was the average in 6,000 games. Level 3 added up every single card, which is more careful and takes longer.',
 ];
 
 const NAME: Record<string, string> = { '10': 'Ten 10', K: 'king 4', Q: 'queen 3' };

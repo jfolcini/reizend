@@ -23,11 +23,11 @@ function verdict(p: number): { head: string; text: string } {
   if (p < 120)
     return {
       head: 'Won, Schneider',
-      text: `The defenders stay at ${120 - p}. Schneider makes the game worth one step more.`,
+      text: `The defenders stay at ${120 - p}. Schneider makes the game more expensive.`,
     };
   return {
     head: 'Won, all of it',
-    text: 'If the defenders took no trick at all, that is Schwarz, another step.',
+    text: 'If the defenders took no trick at all, that is Schwarz, and more expensive still.',
   };
 }
 

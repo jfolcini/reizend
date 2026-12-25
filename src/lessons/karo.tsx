@@ -1,13 +1,24 @@
 import '../ui/table.css';
-import { useState } from 'preact/hooks';
 import { FIRST_GAME } from '../content/games/first-game.ts';
 import { parseCard } from '../engine/cards.ts';
-import { GermanLetters, Hand, SuitIcon, TrickRow } from '../ui/cards.tsx';
+import { Hand, SuitIcon, TrickRow } from '../ui/cards.tsx';
 import { GameStepper } from '../ui/GameStepper.tsx';
 import { rich } from '../ui/rich.tsx';
 import { SpeakButton } from '../ui/speak.tsx';
 import { ScoreBar, TrumpLadder, WhoTakesIt } from '../ui/widgets/index.ts';
-import { Keep, Lesson, Mat, PickCard, type Question, Quiz, Say, Section, Table, Think } from './kit.tsx';
+import {
+  Keep,
+  Lesson,
+  LettersSwitch,
+  Mat,
+  PickCard,
+  type Question,
+  Quiz,
+  Say,
+  Section,
+  Table,
+  Think,
+} from './kit.tsx';
 
 export const page = {
   title: 'Skat level 1: the basics',
@@ -17,7 +28,7 @@ export const page = {
 
 const C = parseCard;
 
-const QUESTIONS: Question[] = [
+export const QUESTIONS: Question[] = [
   {
     q: 'Which card is the strongest in every suit game?',
     options: ['The ace of trumps', '♣J', 'The ten of trumps', 'The jack of the trump suit'],
@@ -26,16 +37,16 @@ const QUESTIONS: Question[] = [
   },
   {
     q: 'Spades are trumps. How many trumps are in the game?',
-    options: ['8', '10', '11', '13'],
-    answer: 2,
+    options: ['8', '11', '12', '13'],
+    answer: 1,
     why: 'Four jacks plus the seven other spades. ♠J is one of the four jacks, so do not count it twice.',
   },
   {
     q: 'How many points is this trick worth?',
     cards: 'HA H10 HK',
-    options: ['21', '25', '24', '30'],
-    answer: 1,
-    why: 'Ace 11, ten 10, king 4. Ace and ten together are 21, a block worth remembering.',
+    options: ['19', '21', '24', '25'],
+    answer: 3,
+    why: 'Ace 11, ten 10, king 4. Ace and ten together are 21, a block worth remembering, and the king makes 25.',
   },
   {
     q: 'Clubs are trumps. Hearts are led and your only red cards are ♥J and ♦8. What may you play?',
@@ -52,9 +63,9 @@ const QUESTIONS: Question[] = [
   {
     q: 'Diamonds are trumps and you hold these six trumps. How many are out?',
     cards: 'CJ HJ DA DK D9 D7',
-    options: ['2', '4', '5', '7'],
-    answer: 2,
-    why: 'Eleven minus six is five: ♠J ♦J ♦10 ♦Q ♦8.',
+    options: ['5', '6', '7', '8'],
+    answer: 0,
+    why: 'Eleven minus six is five: ♠J ♦J ♦10 ♦Q ♦8. Count the jacks in, then the sum is always the same.',
   },
   {
     q: 'Who leads to the first trick?',
@@ -75,12 +86,17 @@ const QUESTIONS: Question[] = [
   },
 ];
 
-const PHRASES: [string, string][] = [
-  ['Wer gibt?', 'Who deals?'],
-  ['Wer kommt raus?', 'Who leads?'],
-  ['Du kommst raus.', 'You lead.'],
-  ['Zeig noch mal den letzten Stich, bitte.', 'Show me the last trick again, please.'],
-  ['Ich lerne noch.', 'I am still learning.'],
+/** What to say, what it means, and a rough respelling for English mouths. Level 2 uses the same signs. */
+const PHRASES: [string, string, string][] = [
+  ['Wer gibt?', 'Who deals?', 'vair gipt'],
+  ['Wer kommt raus?', 'Who leads?', 'vair komt rowss'],
+  ['Du kommst raus.', 'You lead.', 'doo komst rowss'],
+  [
+    'Zeig noch mal den letzten Stich, bitte.',
+    'Show me the last trick again, please.',
+    'tsike nokh mahl dain LETS-ten shtich, BIT-tuh',
+  ],
+  ['Ich lerne noch.', 'I am still learning.', 'ich LAIR-nuh nokh'],
 ];
 
 function SeatMap() {
@@ -117,12 +133,15 @@ function SeatMap() {
           Middlehand
         </text>
       </g>
-      <g font-size="15">
+      <g font-size="15" font-weight="600" class="de">
         <text x="200" y="269" text-anchor="middle">
           Hinterhand
         </text>
         <text x="2" y="142">
-          Vorhand, leads
+          Vorhand
+          <tspan font-weight="400" class="en">
+            , leads
+          </tspan>
         </text>
         <text x="398" y="142" text-anchor="end">
           Mittelhand
@@ -132,34 +151,25 @@ function SeatMap() {
   );
 }
 
-function DeckNames() {
-  const [german, setGerman] = useState(false);
-  return (
-    <figure>
-      <div class="table">
-        <GermanLetters.Provider value={german}>
-          <Hand
-            cards={['CA', 'CK', 'CQ', 'CJ', 'C10', 'C9', 'C8', 'C7'].map(C)}
-            size="clamp(62px, 18vw, 88px)"
-            align="left"
-          />
-        </GermanLetters.Provider>
-        <div class="seg" style={{ marginTop: '18px' }}>
-          <button type="button" aria-pressed={!german} onClick={() => setGerman(false)}>
-            J Q K A
-          </button>
-          <button type="button" aria-pressed={german} onClick={() => setGerman(true)}>
-            B D K A
-          </button>
-        </div>
+const DeckNames = () => (
+  <figure>
+    <div class="table">
+      <Hand
+        cards={['CA', 'CK', 'CQ', 'CJ', 'C10', 'C9', 'C8', 'C7'].map(C)}
+        size="clamp(62px, 18vw, 88px)"
+        align="left"
+      />
+      <div style={{ marginTop: '18px' }}>
+        <LettersSwitch />
       </div>
-      <figcaption style={{ marginTop: '10px' }}>
-        A German deck prints B for <i lang="de">Bube</i> (jack), D for <i lang="de">Dame</i> (queen), K for{' '}
-        <i lang="de">König</i> and A for <i lang="de">Ass</i>.
-      </figcaption>
-    </figure>
-  );
-}
+    </div>
+    <figcaption style={{ marginTop: '10px' }}>
+      A German deck prints B for <i lang="de">Bube</i> (jack), D for <i lang="de">Dame</i> (queen), K for{' '}
+      <i lang="de">König</i> and A for <i lang="de">Ass</i>. The switch changes every card on this page. You
+      find it again at the end of each level.
+    </figcaption>
+  </figure>
+);
 
 const SUITS_TABLE: [0 | 1 | 2 | 3, string, string, string][] = [
   [3, 'clubs', 'Kreuz', 'Eichel'],
@@ -277,8 +287,8 @@ export default function Karo() {
           else wins the trick.
         </p>
         <p>
-          The order of strength is <b>A 10 K Q 9 8 7</b>. The ten beats the king. Newcomers get this wrong for
-          about an evening, and their friends enjoy it for longer.
+          The order of strength is {rich('**A 10 K Q 9 8 7**')}. The ten beats the king. Newcomers get this
+          wrong for about an evening, and their friends enjoy it for longer.
         </p>
       </Section>
 
@@ -298,7 +308,7 @@ export default function Karo() {
           {rich(
             'So ♥J is not a heart. If hearts are led as a side suit, it does not count as one: while you hold a real heart, you may not play ♥J. If trumps are led, it has to follow like any other trump. ',
           )}
-          Read that twice; it is the second classic mistake.
+          Read that twice. It is the second classic mistake, after the ten that beats the king.
         </p>
         <Say id="der-alte">
           {rich(
@@ -372,6 +382,27 @@ export default function Karo() {
           }}
           otherwise="Spades were led and you hold two of them, ♠K and ♠7. You have to play one of those."
         />
+        <h3>Two games are different</h3>
+        <p>
+          All of this is for the four suit games. There are two more, and you will meet both of them on your
+          first evening:
+        </p>
+        <ul>
+          <li>
+            <b>Grand.</b> Only the four jacks are trumps. All four suits have seven cards and run{' '}
+            {rich('A 10 K Q 9 8 7')}. If a jack is led, you follow with a jack if you hold one. The declarer
+            still needs 61 points.
+          </li>
+          <li>
+            <b>Null.</b> No trumps at all. The jacks go home to their suits, and the order is{' '}
+            {rich('A K Q J 10 9 8 7')}. Points do not matter: the declarer wins if he takes <b>no trick</b>,
+            and has lost with the first one he gets.
+          </li>
+        </ul>
+        <p>
+          Level 6 teaches you both. Until then follow suit, and ask before the first card if you are not sure.
+          Nobody minds.
+        </p>
       </Section>
 
       <Section id="goal" title="Sixty-one wins, sixty loses">
@@ -479,15 +510,22 @@ export default function Karo() {
         </ul>
         <Say id="stueck-holz" />
         <h3>Five sentences for the first evening</h3>
-        <table class="facts">
+        <p>
+          The line in grey is a crutch for English mouths. <i>kh</i> is the end of the Scottish <i>loch</i>,{' '}
+          <i>ch</i> is softer, like the first sound in <i>huge</i>, and <i>rowss</i> rhymes with <i>house</i>.
+        </p>
+        <table class="facts words">
           <tbody>
-            {PHRASES.map(([de, en]) => (
+            {PHRASES.map(([de, en, sound]) => (
               <tr key={de}>
                 <td lang="de">
                   <b>{de}</b>
                 </td>
-                <td>{en}</td>
-                <td class="r" style={{ paddingBlock: 0, width: '44px' }}>
+                <td>
+                  {en}
+                  <small>{sound}</small>
+                </td>
+                <td class="r">
                   <SpeakButton text={de} />
                 </td>
               </tr>
@@ -499,11 +537,12 @@ export default function Karo() {
 
       <Mat
         title="Karo einfach"
+        en="Plain diamonds"
         lines={[
           'Trumps: ♣J ♠J ♥J ♦J, then A 10 K Q 9 8 7 of the trump suit. **Eleven** in all',
           'Points: ace **11**, ten **10**, king **4**, queen **3**, jack **2**. The deck has 120',
           'Follow suit if you can. If not: trump it or throw something away',
-          'A jack is a trump, never its printed suit',
+          'A jack is a trump, never its printed suit. Only in Null does it go home, between queen and ten',
           'Declarer needs **61**, defenders **60**. With 31 you are out of Schneider',
           'The skat belongs to the declarer and counts',
           'Who is winning, what is in it, who plays after me?',

@@ -2,7 +2,8 @@
  * Design plan
  * Colors come from the German tournament deck: clubs black, spades green, hearts red, diamonds orange,
  * plus the blue of a card back and the brown of a pub table. One of them fills each level.
- * German is set in Grenze Gotisch, English in Fira Sans: you always see which language is speaking.
+ * German headings and sayings are set in Grenze Gotisch; German words you have to read or say, and all English, in
+ * Fira Sans. Blackletter looks like the pub, but nobody can learn a word whose capital he cannot recognize.
  * Summaries sit on beer mats, because that is where Skat players write things down.
  */
 @font-face {
@@ -56,6 +57,8 @@
 
   --good: light-dark(#00713a, #4fc78a);
   --bad: light-dark(#c8102e, #ff7482);
+  /* playable, but not the best */
+  --fine: light-dark(#a35600, #ffae35);
 
   --sans: "Fira Sans", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --gothic: "Grenze Gotisch", "Pirata One", Georgia, serif;
@@ -124,6 +127,9 @@ a {
 [lang="de"] {
   font-style: normal;
 }
+i[lang="de"] {
+  font-weight: 600;
+}
 .vh {
   position: absolute;
   width: 1px;
@@ -178,6 +184,30 @@ a {
 .cardref {
   white-space: nowrap;
   font-weight: 600;
+}
+.ranks {
+  white-space: nowrap;
+}
+
+/* what became of an answer, never by color alone */
+.amark {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.amark.is-right {
+  color: var(--good);
+}
+.amark.is-okay {
+  color: var(--fine);
+}
+.amark.is-wrong {
+  color: var(--bad);
 }
 
 /* buttons */
