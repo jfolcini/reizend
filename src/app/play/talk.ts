@@ -58,7 +58,10 @@ export function occasions(before: GameState, seat: Seat, a: Action, after: GameS
   };
   const others = regulars(1, 2).filter((s) => s !== seat);
 
+  if (a.type === 'kontra') add('kontra', [...regulars(seat), ...others], 0.5);
+  if (a.type === 're') add('re', [...regulars(seat), ...others], 0.5);
   if (a.type === 'pass') {
+    if (after.ramsch) add('ramsch', regulars(1, 2), 0.5);
     const said = new Set(
       before.bidding.history.filter((e) => e.kind !== 'pass' && e.seat !== seat).map((e) => e.seat),
     );
@@ -67,7 +70,7 @@ export function occasions(before: GameState, seat: Seat, a: Action, after: GameS
     // Nothing about the hand itself: that would be help for the partner.
     if (silent) add('pass', regulars(seat), 0.12, ['fahrradklingel']);
   }
-  if (a.type === 'pickup')
+  if (a.type === 'pickup' && !before.ramsch)
     add('take-skat', seat === 0 ? regulars(1, 2) : regulars(seat), 0.14, [
       seat === 0 ? 'nicht-auf-den-skat' : 'goldene-ohren',
     ]);
@@ -86,11 +89,20 @@ export function occasions(before: GameState, seat: Seat, a: Action, after: GameS
     else add(cue, [...who, ...others], 0.2);
     if (!c.hand) add('discard', who, 0.12);
   }
-  if (a.type === 'play') play(before, seat, a.card, after, add);
+  if (a.type === 'play') (before.ramsch ? inRamsch : play)(before, seat, a.card, after, add);
   return out;
 }
 
 type Add = (cue: Cue, by: Regular[], chance: number, only?: string[]) => void;
+
+/** Everybody for himself: whoever picks up the points gets no sympathy. */
+function inRamsch(before: GameState, _seat: Seat, _c: Card, after: GameState, add: Add): void {
+  if (after.tricks.length === before.tricks.length) return;
+  const { winner, points } = after.tricks.at(-1)!;
+  const mockers = regulars(1, 2).filter((s) => s !== winner);
+  if (points >= 21) add('ramsch-trick', mockers, 0.45);
+  if (before.tricks.length >= 8 && points >= 15) add('late-big-trick', mockers, 0.5);
+}
 
 function play(before: GameState, seat: Seat, c: Card, after: GameState, add: Add): void {
   const game = before.contract!.game;
@@ -105,9 +117,10 @@ function play(before: GameState, seat: Seat, c: Card, after: GameState, add: Add
   if (isJack(c) && suitOf(c) === 3) add('old-man', [...me, ...regulars(1, 2)], 0.12);
 
   const leads = before.trick.length === 0;
-  // Whoever has seen the skat can count that trumps are left out there. In a hand game nobody at the table knows.
-  const trumpsAgainst =
-    before.pickedUp && defenders.some((s) => before.hands[s].some((x) => isTrump(x, game)));
+  // Only as far as the learner can tell: as declarer by counting, once they have seen the skat, and as defender by their own
+  // trumps. A word about those of their partner would give them away.
+  const inSight: readonly Seat[] = declarer === 0 ? defenders : [0];
+  const trumpsAgainst = before.pickedUp && inSight.some((s) => before.hands[s].some((x) => isTrump(x, game)));
   if (leads && seat === declarer) {
     if (trump && number <= 3 && game < 4)
       add('draw-trump', [...me, ...regulars(...defenders)], 0.12, isJack(c) ? undefined : ['trumpf-seele']);
@@ -164,6 +177,12 @@ function play(before: GameState, seat: Seat, c: Card, after: GameState, add: Add
 
 /** What the result gives occasion to say. */
 export function verdicts(g: GameState): Occasion[] {
+  const ramsch = g.ramsch?.result;
+  if (ramsch?.march != null) return [{ cue: 'march', by: regulars(1, 2), chance: 1 }];
+  if (ramsch) {
+    const lucky = regulars(1, 2).filter((s) => !ramsch.losers.includes(s));
+    return lucky.length ? [{ cue: 'ramsch-lost', by: lucky, chance: 0.6 }] : [];
+  }
   const r = g.result;
   if (!r || g.declarer === null) return [];
   const out: Occasion[] = [];

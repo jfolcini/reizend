@@ -7,6 +7,7 @@ import { type Card, parseCards, type Suit } from '../engine/cards.ts';
 import { GermanLetters, Hand, SUIT_PATH } from '../ui/cards.tsx';
 import { useFocusOn } from '../ui/focus.ts';
 import { ControlsOnTop } from '../ui/GameStepper.tsx';
+import { Glossed, Plain, Scope } from '../ui/gloss.tsx';
 import { AnswerMark } from '../ui/mark.tsx';
 import { quizOrder } from '../ui/mixed.ts';
 import { rich, T } from '../ui/rich.tsx';
@@ -163,7 +164,7 @@ function Frame({ id, lead, hero, toc, children }: LessonProps) {
   return (
     <div class={`lesson lv-${id}`} id="top">
       {Head ? <Head contents={toc} /> : <Bar id={id} />}
-      <div class="hero">
+      <Scope class="hero">
         <div class="wrap">
           <div>
             <h1 lang="de">{l.de}</h1>
@@ -174,7 +175,7 @@ function Frame({ id, lead, hero, toc, children }: LessonProps) {
           </div>
           <div>{hero}</div>
         </div>
-      </div>
+      </Scope>
       <nav class="toc" aria-label="Sections">
         <div class="wrap">
           {toc.map(([a, label]) => (
@@ -239,14 +240,14 @@ export const Section = ({
   title: string;
   children: ComponentChildren;
 }) => (
-  <section class="sec" id={id}>
+  <Scope as="section" class="sec" id={id}>
     <div class="wrap">
       <div class="col">
         <h2>{title}</h2>
         {children}
       </div>
     </div>
-  </section>
+  </Scope>
 );
 
 /** A figure on the brown table, wider than the text on big screens. */
@@ -259,10 +260,12 @@ export const Table = ({
   caption?: ComponentChildren;
   wide?: boolean;
 }) => (
-  <figure class={wide ? 'wide' : undefined}>
-    <div class="table">{children}</div>
-    {caption && <figcaption style={{ marginTop: '10px' }}>{caption}</figcaption>}
-  </figure>
+  <Glossed>
+    <figure class={wide ? 'wide' : undefined}>
+      <div class="table">{children}</div>
+      {caption && <figcaption style={{ marginTop: '10px' }}>{caption}</figcaption>}
+    </figure>
+  </Glossed>
 );
 
 /** A German saying from the approved list, on a beer mat. */
@@ -272,8 +275,12 @@ export function Say({ id, children }: { id: string; children?: ComponentChildren
     <aside class="say">
       <SpeakButton text={s.de} label={`Hear it in German: ${s.de}`} />
       <q lang="de">{s.de}</q>
-      <p class="lit">{s.en}</p>
-      <p class="means">{children ?? s.means}</p>
+      <p class="lit">
+        <Plain>{s.en}</Plain>
+      </p>
+      <p class="means">
+        <Glossed>{children ?? s.means}</Glossed>
+      </p>
       {s.coarse && <p class="coarse">Coarse, and very common.</p>}
     </aside>
   );
@@ -289,7 +296,7 @@ export const Think = ({
 }) => (
   <div class="think">
     <h3>{title}</h3>
-    {children}
+    <Glossed>{children}</Glossed>
   </div>
 );
 
@@ -297,7 +304,7 @@ export const Think = ({
 export const Keep = ({ title, children }: { title: string; children: ComponentChildren }) => (
   <div class="keep">
     <h3>{title}</h3>
-    {children}
+    <Glossed>{children}</Glossed>
   </div>
 );
 
@@ -305,7 +312,9 @@ export const Keep = ({ title, children }: { title: string; children: ComponentCh
 export const Fold = ({ title, children }: { title: string; children: ComponentChildren }) => (
   <details class="fold">
     <summary>{title}</summary>
-    <div>{children}</div>
+    <div>
+      <Glossed>{children}</Glossed>
+    </div>
   </details>
 );
 
@@ -323,7 +332,9 @@ export const Pause = ({
   return (
     <aside class="pause">
       <h3>{title}</h3>
-      <p>{children}</p>
+      <p>
+        <Glossed>{children}</Glossed>
+      </p>
       {practice && (
         <a class="btn" href={practice}>
           Practice level {level(id).n}
@@ -345,7 +356,7 @@ export const Mat = ({
   sub?: string;
   lines: string[];
 }) => (
-  <div class="matband" id="mat">
+  <Scope class="matband" id="mat">
     <div class="wrap">
       <div class="mat">
         <h2 lang="de">{title}</h2>
@@ -362,7 +373,7 @@ export const Mat = ({
         </ul>
       </div>
     </div>
-  </div>
+  </Scope>
 );
 
 export interface Question {
@@ -436,7 +447,7 @@ export function Quiz({ questions, title }: { questions: readonly Question[]; tit
   const n = round[i]!;
   const q = questions[n]!;
   return (
-    <div class="quiz">
+    <Scope class="quiz" page={`${round.join()}/${i}`}>
       <p class="count num">
         {title ?? 'Question'} {i + 1} of {round.length}
       </p>
@@ -489,7 +500,7 @@ export function Quiz({ questions, title }: { questions: readonly Question[]; tit
           {i + 1 < round.length ? 'Next question' : 'See result'}
         </button>
       )}
-    </div>
+    </Scope>
   );
 }
 
@@ -515,7 +526,7 @@ export function PickCard({ prompt, hand, answers, otherwise, size = 66 }: PickCa
   const half = Math.ceil(cards.length / 2);
   const rows = cards.length > 7 ? [cards.slice(0, half), cards.slice(half)] : [cards];
   return (
-    <div class="quiz">
+    <Scope class="quiz">
       <div class="q">{prompt}</div>
       <div class={`cards${rows.length > 1 ? ' two-rows' : ''}`}>
         {rows.map((row, k) => (
@@ -544,6 +555,6 @@ export function PickCard({ prompt, hand, answers, otherwise, size = 66 }: PickCa
           <p class="fb cap">Tap the card you would play.</p>
         )}
       </div>
-    </div>
+    </Scope>
   );
 }

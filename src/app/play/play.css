@@ -123,15 +123,21 @@
   font-weight: 600;
   line-height: 17px;
 }
+.pl-alone {
+  white-space: nowrap;
+}
+/* wider than the photo, so it starts at the edge of the table and grows towards the middle */
 .pl-photo .pl-alone {
   position: absolute;
-  left: 50%;
+  left: 0;
   bottom: -5px;
-  translate: -50% 0;
+}
+.p2 .pl-photo .pl-alone {
+  right: 0;
+  left: auto;
 }
 .pl-alone.with {
   background: var(--paper);
-  white-space: nowrap;
 }
 .pl-voids {
   display: inline-flex;
@@ -253,7 +259,10 @@
   box-shadow: inset 0 0 0 1.5px #ffffff40;
   text-align: center;
 }
+/* the cards of the others cover the upper part of your place */
 .pl-slot.p0 .pl-empty {
+  align-items: end;
+  padding-bottom: 18%;
   background: var(--f-table);
 }
 .pl-empty.mine {
@@ -279,6 +288,7 @@
   color: #fff;
   font-size: 13px;
   line-height: 18px;
+  white-space: nowrap;
 }
 .pl-slot.p0 .pl-led {
   top: auto;
@@ -595,6 +605,7 @@
   color: var(--gold);
 }
 .pl-lab {
+  text-align: left;
   white-space: nowrap;
   font-size: 13px;
   line-height: 1.1;
@@ -668,9 +679,17 @@
 .pl-board {
   --lines: 2;
 }
+/* two lines are just enough for the sentence itself, and a small card for one short word */
+.pl-slip .gl,
+.pl-led .duo-de {
+  display: none;
+}
 @container pl (min-height: 660px) {
   .pl-board {
     --lines: 3;
+  }
+  .pl-slip .gl {
+    display: inline;
   }
 }
 .pl-slip {
@@ -2154,8 +2173,20 @@
   }
 }
 
+@container pl (max-width: 379px) {
+  .pl-strip {
+    gap: 5px;
+    padding-inline: 8px;
+  }
+  .pl-strip .pl-fulls {
+    gap: 3px;
+  }
+  .pl-strip .pl-fulls i {
+    width: 18px;
+  }
+}
 @container pl (max-width: 345px) {
-  .pl-act.last span {
+  .pl-act.last .duo {
     display: none;
   }
 }
@@ -2220,6 +2251,9 @@
   }
   .pl-trick {
     --tw: min(20cqw, 40cqh, 150px);
+  }
+  .pl-led .duo-de {
+    display: inline;
   }
   .pl-bubble {
     max-width: 420px;
@@ -2405,7 +2439,7 @@
   .pl-act.coach {
     flex: 1;
   }
-  .pl-act.last span {
+  .pl-act.last .duo {
     display: none;
   }
   .pl-strip .pl-cell {

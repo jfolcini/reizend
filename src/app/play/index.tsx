@@ -1,5 +1,6 @@
 /** Full games against Renate and Jupp, with a coach. The logic is in table.ts, the picture in TableView.tsx. */
 import './play.css';
+import './house.css';
 import { Component, type ComponentChildren, Fragment, type JSX } from 'preact';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import type { GameState } from '../../engine/index.ts';

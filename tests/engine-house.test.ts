@@ -193,6 +193,11 @@ describe('Ramsch', () => {
     expect(() => apply(g, { type: 'concede' })).toThrow();
   });
 
+  it('is not a game that a declarer can name', () => {
+    const g = run(table(PUB_RULES), [bid(18), PASS, PASS]);
+    expect(() => apply(g, { type: 'declare', contract: contract(RAMSCH, { hand: true }) })).toThrow(/passed/);
+  });
+
   it('shares out all 120 points and charges whoever has the most', () => {
     for (let seed = 1; seed <= 150; seed++) {
       const g = finish(passedIn({ kontra: 'off', ramsch: seed % 2 ? 'plain' : 'push' }, seed), rng(seed));
@@ -361,6 +366,17 @@ describe('Schieberamsch', () => {
       expect(v.skat).toEqual(s === g.dealer && g.ramsch!.passed[s] ? g.skat : null);
       expect(knowledge(v).skatPoints).toBe(v.skat ? sumPoints(g.skat) : null);
     }
+  });
+
+  it('tells whoever exchanged cards last what lies in the skat, if the others hand it on unseen', () => {
+    let g = apply(passedIn(PUSH, 9), { type: 'pickup' });
+    const [a, b] = plain(g, FORE) as [Card, Card];
+    g = apply(g, { type: 'push', cards: [a, b] });
+    const looked = apply(g, { type: 'pickup' });
+    expect(viewOf(looked, FORE).skat).toBeNull();
+    g = run(g, [{ type: 'shove' }, { type: 'shove' }]);
+    expect(SEATS.map((s) => viewOf(g, s).skat)).toEqual([[a, b], null, null]);
+    expect(knowledge(viewOf(g, FORE)).unseen).not.toContain(a);
   });
 
   function finishPush(g: GameState, random: () => number): GameState {

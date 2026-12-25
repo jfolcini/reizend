@@ -1,6 +1,8 @@
 /** The memory test: one question on a slip of paper in the middle of the table, then the truth. */
 import { useEffect, useRef } from 'preact/hooks';
 import { cardText } from '../../engine/index.ts';
+import { Both } from '../../ui/both.tsx';
+import { Scope } from '../../ui/gloss.tsx';
 import { rich } from '../../ui/rich.tsx';
 import type { Table } from './table.ts';
 
@@ -11,7 +13,9 @@ export function Quiz({ table }: { table: Table }) {
   useEffect(() => box.current?.focus({ preventScroll: true }), []);
   return (
     <div class="pl-quiz" ref={box} tabIndex={-1} role="group" aria-label="Memory test">
-      <p class="q">{rich(q.text)}</p>
+      <Scope as="p" class="q">
+        {rich(q.text)}
+      </Scope>
       {picked === null ? (
         <>
           <div class={`pl-answers n${q.options.length}`}>
@@ -22,17 +26,23 @@ export function Quiz({ table }: { table: Table }) {
             ))}
           </div>
           <button type="button" class="pl-skip" onClick={() => table.closeQuiz()}>
-            Skip
+            <Both side en="Skip" de="weiter" />
           </button>
         </>
       ) : (
         <div aria-live="polite">
-          <p>
-            <b class={picked === q.answer ? 'good' : 'bad'}>{picked === q.answer ? 'Right.' : 'No.'}</b>{' '}
+          <Scope as="p">
+            <b class={picked === q.answer ? 'good' : 'bad'}>
+              <Both
+                side
+                en={picked === q.answer ? 'Right.' : 'No.'}
+                de={picked === q.answer ? 'Richtig.' : 'Nein.'}
+              />
+            </b>{' '}
             {rich(q.truth)}
-          </p>
+          </Scope>
           <button type="button" class="btn primary" onClick={() => table.closeQuiz()}>
-            Play on
+            <Both side en="Play on" de="weiterspielen" />
           </button>
         </div>
       )}

@@ -1,12 +1,14 @@
 /** The coach's panel: what to have in mind, then, on request, the recommendation with reasons, thoughts and bars. */
 import type { ComponentChildren } from 'preact';
 import { useMemo, useState } from 'preact/hooks';
-import type { DeclareAdvice } from '../../ai/types.ts';
+import type { DeclareAdvice, KontraAdvice } from '../../ai/types.ts';
 import {
   type CoachNote,
   explainBid,
   explainDeclare,
+  explainKontra,
   explainPlay,
+  explainPush,
   explainSkat,
   situation,
 } from '../../coach/index.ts';
@@ -20,10 +22,12 @@ import {
   type GameState,
   GRAND,
   legalBidActions,
+  RAMSCH,
   SUIT_SYMBOL,
   sortHand,
   viewOf,
 } from '../../engine/index.ts';
+import { Both } from '../../ui/both.tsx';
 import { rich } from '../../ui/rich.tsx';
 import { SpeakButton } from '../../ui/speak.tsx';
 import { Ask } from '../ask.tsx';
@@ -33,7 +37,7 @@ import { Icon } from './icons.tsx';
 import { NAMES } from './people.ts';
 import { stake } from './review.ts';
 import { type Advice, adviceAction } from './state.ts';
-import { cap, gameEn, pct } from './words.ts';
+import { callDe, cap, cardNameDe, gameDe, gameEn, pct } from './words.ts';
 
 export interface BarRow {
   key: string;
@@ -62,6 +66,11 @@ export function Bars({ rows, label }: { rows: readonly BarRow[]; label: string }
   );
 }
 
+const cards = (list: readonly Card[], game: Game): string =>
+  sortHand(list, game)
+    .map((c) => cardText(c))
+    .join(' ');
+
 /** "♣ clubs" */
 const gameLabel = (g: Game): string =>
   g < 4 ? `${SUIT_SYMBOL[g]} ${GAME_NAME[g]}` : g === GRAND ? 'Grand' : 'Null';
@@ -82,15 +91,12 @@ const declareRows = (d: DeclareAdvice): BarRow[] =>
     key: `${i}`,
     label: rich(`${gameLabel(o.contract.game)}${o.contract.ouvert ? ' open' : ''}`),
     win: o.win,
-    note: o.discard
-      ? `put away ${sortHand(o.discard, o.contract.game)
-          .map((c) => cardText(c))
-          .join(' ')}`
-      : 'hand',
+    note: o.discard ? `put away ${cards(o.discard, o.contract.game)}` : 'hand',
     mark: i === 0 ? 'best' : undefined,
   }));
 
-export function rowsFor(advice: Advice): { rows: BarRow[]; title: string; small: string } {
+/** `ramsch`: nobody has a side there. */
+export function rowsFor(advice: Advice, ramsch = false): { rows: BarRow[]; title: string; small: string } {
   switch (advice.kind) {
     case 'bid':
       return {
@@ -123,16 +129,41 @@ export function rowsFor(advice: Advice): { rows: BarRow[]; title: string; small:
       };
     case 'declare':
       return { rows: declareRows(advice.data), title: 'Chance to win with each choice', small: '' };
+    case 'push':
+      return {
+        rows: advice.data.options.slice(0, 5).map((o, i) => ({
+          key: `${i}`,
+          label: rich(cards(o.cards, RAMSCH)),
+          win: o.win,
+          mark: i === 0 ? 'best' : undefined,
+        })),
+        title: 'Chance that somebody else pays, by what you hand on',
+        small: '',
+      };
+    case 'kontra':
+      return {
+        rows: [
+          { key: 'win', label: 'The declarer wins', win: advice.data.declarerWins },
+          { key: 'even', label: 'Even point', win: advice.data.even, note: 'a lost game counts double' },
+        ],
+        title: 'Does doubling pay?',
+        small: counted(advice.data.samples),
+      };
     case 'play':
       return {
         rows: playRows(advice),
-        title: 'Chance that your side wins, card by card',
-        small: advice.data.samples
-          ? `Counted over ${advice.data.samples} ways the hidden cards could lie.`
-          : 'Rule of thumb only, nothing was simulated.',
+        title: ramsch
+          ? 'Chance that somebody else pays, card by card'
+          : 'Chance that your side wins, card by card',
+        small: counted(advice.data.samples),
       };
   }
 }
+
+const counted = (samples: number): string =>
+  samples
+    ? `Counted over ${samples} ways the hidden cards could lie.`
+    : 'Rule of thumb only, nothing was simulated.';
 
 export function noteFor(g: GameState, advice: Advice): CoachNote | null {
   const v = viewOf(g, 0);
@@ -140,14 +171,19 @@ export function noteFor(g: GameState, advice: Advice): CoachNote | null {
     if (advice.kind === 'bid') return explainBid(v, advice.data, NAMES);
     if (advice.kind === 'skat') return explainSkat(v, advice.data);
     if (advice.kind === 'declare') return explainDeclare(v, advice.data, NAMES);
+    if (advice.kind === 'push') return explainPush(v, advice.data, NAMES);
+    if (advice.kind === 'kontra') return explainKontra(v, advice.data, NAMES);
     return explainPlay(v, advice.data, NAMES);
   } catch {
     return null;
   }
 }
 
-/** What the coach would do, as an action the learner can take over, and what it says on the button. */
-export function suggestion(g: GameState, advice: Advice): { action: Action; label: string } | null {
+/** What the coach would do, as an action the learner can take over, and what it says on the button in both languages. */
+export function suggestion(
+  g: GameState,
+  advice: Advice,
+): { action: Action; label: string; de: string } | null {
   const a = adviceAction(g, advice);
   if (!a) return null;
   switch (a.type) {
@@ -159,21 +195,33 @@ export function suggestion(g: GameState, advice: Advice): { action: Action; labe
       return {
         action: a,
         label: a.type === 'pass' ? 'Pass' : a.type === 'hold' ? `Say yes to ${n}` : `Say ${n}`,
+        de: a.type === 'pass' ? 'weg' : a.type === 'hold' ? 'ja' : callDe(n),
       };
     }
     case 'pickup':
-      return { action: a, label: 'Pick up the skat' };
+      return { action: a, label: 'Pick up the skat', de: 'aufnehmen' };
     case 'declare':
       return {
         action: a,
         label: a.discard
-          ? `${cap(gameEn(a.contract))}, put away ${sortHand(a.discard, a.contract.game)
-              .map((c) => cardText(c))
-              .join(' ')}`
+          ? `${cap(gameEn(a.contract))}, put away ${cards(a.discard, a.contract.game)}`
           : `Play ${gameEn(a.contract)}`,
+        de: gameDe(a.contract),
       };
+    case 'push':
+      return {
+        action: a,
+        label: `Hand on ${cards(a.cards, RAMSCH)}`,
+        de: g.dealer === 0 ? 'drücken' : 'weitergeben',
+      };
+    case 'shove':
+      return { action: a, label: 'Hand the skat on unseen', de: 'schieben' };
+    case 'kontra':
+      return { action: a, label: 'Double', de: 'Kontra' };
+    case 're':
+      return { action: a, label: 'Double again', de: 'Re' };
     case 'play':
-      return { action: a, label: `Play ${cardText(a.card)}` };
+      return { action: a, label: `Play ${cardText(a.card)}`, de: cardNameDe(a.card) };
     default:
       return null;
   }
@@ -229,7 +277,9 @@ export function Note({ note }: { note: CoachNote }) {
       {known(said) && <SayingLine id={said} />}
       {note.thinking.length > 0 && (
         <div class="pl-think">
-          <h3>How a player gets there</h3>
+          <h3>
+            <Both side en="How a player gets there" de="so denkt ein Spieler" />
+          </h3>
           <Thoughts list={note.thinking} />
         </div>
       )}
@@ -239,7 +289,17 @@ export function Note({ note }: { note: CoachNote }) {
 
 /** What is open stays open for the next decision. On a wide screen there is room for everything. */
 const unfolded: Record<string, boolean | undefined> = {};
-function Fold({ id, title, children }: { id: string; title: string; children: ComponentChildren }) {
+function Fold({
+  id,
+  title,
+  de,
+  children,
+}: {
+  id: string;
+  title: string;
+  de?: string;
+  children: ComponentChildren;
+}) {
   const wide = typeof matchMedia === 'function' && matchMedia('(min-width: 860px)').matches;
   return (
     <details
@@ -250,7 +310,7 @@ function Fold({ id, title, children }: { id: string; title: string; children: Co
       }}
     >
       <summary>
-        {title}
+        {de ? <Both en={title} de={de} /> : title}
         <Icon name="next" />
       </summary>
       {children}
@@ -268,7 +328,7 @@ function Answer({ note }: { note: CoachNote }) {
       <Reasons list={note.reasons.slice(0, 1)} />
       {known(said) && <SayingLine id={said} />}
       {note.thinking.length > 0 || rest.length > 0 ? (
-        <Fold id="thinking" title="How a player gets there">
+        <Fold id="thinking" title="How a player gets there" de="so denkt ein Spieler">
           <Thoughts list={note.thinking} />
           <Reasons list={rest} />
         </Fold>
@@ -286,15 +346,25 @@ export function factsFor(g: GameState, advice: Advice | null): string {
       : describeDeclaring(v, advice.data, NAMES);
   }
   const text = describePosition(v, advice?.kind === 'play' ? advice.data : null, NAMES);
-  return advice?.kind === 'skat'
-    ? `${text}\nYou won the auction for ${g.bid} and decide between picking up the skat and a hand game.`
-    : text;
+  if (advice?.kind === 'skat')
+    return `${text}\nYou won the auction for ${g.bid} and decide between picking up the skat and a hand game.`;
+  if (advice?.kind === 'kontra')
+    return `${text}\nYou decide whether to say ${g.declarer === 0 ? 'Re' : 'Kontra'}. Estimated chance that the declarer wins: ${pct(advice.data.declarerWins)}, even point ${pct(advice.data.even)}.`;
+  if (advice?.kind === 'push')
+    return `${text}\nBefore a Schieberamsch you ${g.skat.length ? 'may look at the skat or hand it on unseen' : 'have picked up the skat and hand on two cards, no jacks'}.`;
+  return text;
 }
 
 export const QUESTIONS: Record<Advice['kind'], string[]> = {
   bid: ['Why not one step higher?', 'What does this hand lack?', 'What do the bids of the others tell me?'],
   skat: ['When is a hand game right?', 'What am I hoping to find in the skat?'],
   declare: ['Why these two cards?', 'What is the plan for 61?', 'Why not another suit?'],
+  push: [
+    'Why these two cards?',
+    'What is dangerous in my hand?',
+    'When is it right to hand the skat on unseen?',
+  ],
+  kontra: ['How sure do I have to be?', 'What does the word give away?', 'Which tricks can I count on?'],
   play: [
     'Why is that the best card?',
     'What can I know about the other hands?',
@@ -302,10 +372,21 @@ export const QUESTIONS: Record<Advice['kind'], string[]> = {
   ],
 };
 
+/** What there is to decide in each phase. */
+const KIND_OF: Record<GameState['phase'], Advice['kind']> = {
+  bidding: 'bid',
+  push: 'push',
+  skat: 'skat',
+  declare: 'declare',
+  play: 'play',
+  done: 'play',
+};
+
 export function CoachBody({
   g,
   position,
   advice,
+  doubling = null,
   open,
   onOpen,
 }: {
@@ -313,6 +394,8 @@ export function CoachBody({
   /** Changes with every decision; a conversation about one position does not carry over to the next. */
   position: string;
   advice: Advice | null;
+  /** The opinion on Kontra, as long as the learner may say it beside playing a card. */
+  doubling?: KontraAdvice | null;
   open: boolean;
   onOpen: () => void;
 }) {
@@ -324,21 +407,19 @@ export function CoachBody({
     }
   }, [g]);
   const note = useMemo(() => advice && noteFor(g, advice), [g, advice]);
-  const bars = advice && rowsFor(advice);
-  const kind =
-    advice?.kind ??
-    (g.phase === 'bidding'
-      ? 'bid'
-      : g.phase === 'skat'
-        ? 'skat'
-        : g.phase === 'declare'
-          ? 'declare'
-          : 'play');
+  const onKontra = useMemo(
+    () => (doubling && advice?.kind !== 'kontra' ? noteFor(g, { kind: 'kontra', data: doubling }) : null),
+    [g, doubling, advice],
+  );
+  const bars = advice && rowsFor(advice, g.ramsch !== null);
+  const kind = advice?.kind ?? KIND_OF[g.phase];
   return (
     <div class="pl-coach">
       {facts.length > 0 && (
         <section>
-          <h3>Have this in mind</h3>
+          <h3>
+            <Both side en="Have this in mind" de="im Kopf behalten" />
+          </h3>
           <ul class="pl-facts">
             {facts.map((f) => (
               <li key={f}>{rich(f)}</li>
@@ -348,7 +429,11 @@ export function CoachBody({
       )}
       {!open ? (
         <button type="button" class="btn primary pl-reveal" onClick={onOpen}>
-          {kind === 'play' ? 'Show me the card' : 'Show me the answer'}
+          {kind === 'play' ? (
+            <Both side en="Show me the card" de="zeig mir die Karte" />
+          ) : (
+            <Both side en="Show me the answer" de="zeig mir die Antwort" />
+          )}
         </button>
       ) : !advice || !note ? (
         <p class="pl-wait" aria-live="polite">
@@ -357,8 +442,13 @@ export function CoachBody({
       ) : (
         <div class="pl-answer" aria-live="polite">
           <Answer note={note} />
+          {onKontra && (
+            <Fold id="kontra" title="Kontra?">
+              <Note note={onKontra} />
+            </Fold>
+          )}
           {bars && bars.rows.length > 0 && (
-            <Fold id="odds" title={bars.title}>
+            <Fold id="odds" title={bars.title} de="die Gewinnchancen">
               <Bars rows={bars.rows} label={bars.title} />
               {bars.small && <p class="pl-small">{bars.small}</p>}
             </Fold>
@@ -381,7 +471,7 @@ export function TakeOver({ g, advice, onAct }: { g: GameState; advice: Advice; o
   const x = suggestion(g, advice);
   return x ? (
     <button type="button" class="btn primary" onClick={() => onAct(x.action)}>
-      {rich(x.label)}
+      <Both side en={rich(x.label)} de={x.de} />
     </button>
   ) : null;
 }

@@ -1,6 +1,7 @@
 import type { JSX } from 'preact';
 import { parseCard, type Suit } from '../engine/cards.ts';
 import { CardRef, Ranks, SuitIcon } from './cards.tsx';
+import { Gloss } from './gloss.tsx';
 
 /**
  * Tiny markup for text that lives in data files:
@@ -8,24 +9,37 @@ import { CardRef, Ranks, SuitIcon } from './cards.tsx';
  *   *Vorhand*   a German word (marked as German for screen readers and speech)
  *   **61**      emphasis
  *   A 10 K Q    three or more ranks in a row; with a German deck they read A 10 K D
+ * Everything else is English and gets its German words where the text stands in a <Scope>.
  */
 const TOKEN =
   /(\*\*[^*]+\*\*|\*[^*]+\*|[♦♥♠♣](?:10|[789TJQKA](?![a-z]))?|\b(?:(?:10|[AKQJ987]) ){2,}(?:10|[AKQJ987])\b)/g;
 const SUITS = '♦♥♠♣';
 
-export function rich(text: string): (string | JSX.Element)[] {
+export const rich = (text: string): (string | JSX.Element)[] => pieces(text, text, 0);
+
+/** `at`: where the text begins in the whole string it was taken from. */
+function pieces(text: string, whole: string, at: number): (string | JSX.Element)[] {
+  let next = at;
   return text.split(TOKEN).map((part, i) => {
+    const here = next;
+    next += part.length;
     if (!part) return '';
-    if (part.startsWith('**')) return <strong key={i}>{rich(part.slice(2, -2))}</strong>;
-    if (part.startsWith('*') && part.length > 2)
+    // What the pattern has found stands at the odd places. The rest is plain, an asterisk without a partner included.
+    if (i % 2 === 0)
+      return (
+        <Gloss key={i} within={whole} at={here}>
+          {part}
+        </Gloss>
+      );
+    if (part.startsWith('**')) return <strong key={i}>{pieces(part.slice(2, -2), whole, here + 2)}</strong>;
+    if (part.startsWith('*'))
       return (
         <i key={i} lang="de">
           {part.slice(1, -1)}
         </i>
       );
-    if (/^(?:(?:10|[AKQJ987]) ){2,}(?:10|[AKQJ987])$/.test(part)) return <Ranks key={i}>{part}</Ranks>;
     const s = SUITS.indexOf(part[0]!);
-    if (s < 0) return part;
+    if (s < 0) return <Ranks key={i}>{part}</Ranks>;
     return part.length === 1 ? (
       <SuitIcon key={i} suit={s as Suit} />
     ) : (

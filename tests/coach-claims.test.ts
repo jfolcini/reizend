@@ -48,6 +48,8 @@ import {
   type View,
   viewOf,
 } from '../src/engine/index.ts';
+import { played } from './properties/arbitraries.ts';
+import { forAll } from './properties/property.ts';
 
 const DEALS = Number(process.env.COACH_CLAIMS ?? 50);
 const TWO_THIRDS = 2 / 3;
@@ -431,6 +433,29 @@ describe('what the coach says is true', () => {
     }
     allTrue();
   });
+
+  // Nobody at a table plays like this, but the same rules look at these positions, and find other things to say.
+  forAll(
+    'in any position, however oddly it has come about',
+    [played({ auction: 'alone', stop: 'play', jumps: false })],
+    ({ game }) => {
+      wrong.clear();
+      const v = viewOf(game, toAct(game)!);
+      const p = read(v);
+      check(situation(v), PLAY, p, 'facts');
+      for (const { maxim, hit } of p.legal.length > 1 ? consult(p) : []) {
+        conditions(p, maxim.id, hit.con);
+        const texts = [
+          ...hit.pro.flatMap((c) => [hit.why(c), ...(hit.think?.(c) ?? []), hit.head?.(c) ?? '']),
+          ...hit.con.map((c) => hit.but?.(c) ?? ''),
+        ];
+        check(texts, PLAY, p, maxim.id);
+        check(sentences(texts), FACTS, p, maxim.id);
+      }
+      allTrue();
+    },
+    { runs: 200 },
+  );
 
   afterAll(() => {
     if (process.env.COACH_CLAIMS)

@@ -16,6 +16,9 @@ import {
   type View,
 } from '../engine/index.ts';
 import { decided } from './points.ts';
+import { pushFacts } from './push.ts';
+import { ramschFacts } from './ramsch.ts';
+import { isRamsch } from './ramschRead.ts';
 import { isNull, type Pos, read, sideSuits } from './read.ts';
 import type { Names } from './types.ts';
 import { cap, cards, count, gameName, leadName, list, pts, seated, suitName, t, whoAt } from './words.ts';
@@ -25,6 +28,8 @@ const others = (p: Pos): Seat[] => ([0, 1, 2] as Seat[]).filter((s) => s !== p.m
 
 export function situation(v: View, names?: Names): string[] {
   if (v.phase === 'bidding') return auction(v, names);
+  if (v.phase === 'push') return pushFacts(v, names);
+  if (isRamsch(v)) return ramschFacts(v, names);
   if (v.phase === 'skat' || v.phase === 'declare') return beforeNaming(v);
   const p = read(v, names);
   const facts = isNull(p) ? nullFacts(p) : trumpFacts(p);

@@ -2,8 +2,9 @@
 import type { ComponentChildren, CSSProperties } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { Ai, OpenValue } from '../../ai/types.ts';
-import { type Verdict as Judgment, type MoveReview, summarize } from '../../coach/index.ts';
+import { type Verdict as Judgment, type MoveReview, reviewKontra, summarize } from '../../coach/index.ts';
 import {
+  type Action,
   type Card,
   cardText,
   type GameState,
@@ -17,7 +18,9 @@ import {
   viewOf,
 } from '../../engine/index.ts';
 import { LEVELS, level } from '../../lessons/levels.ts';
+import { Both } from '../../ui/both.tsx';
 import { CardRef, Hand } from '../../ui/cards.tsx';
+import { Scope } from '../../ui/gloss.tsx';
 import { rich } from '../../ui/rich.tsx';
 import { Ask } from '../ask.tsx';
 import { reached } from '../learn-next.ts';
@@ -25,14 +28,24 @@ import { useProgress } from '../progress.ts';
 import { Verdict } from './Board.tsx';
 import { Bars, factsFor, Note, noteFor, playRows, QUESTIONS, rowsFor, SayingLine } from './Coach.tsx';
 import { Face } from './Face.tsx';
-import { nameOf, PEOPLE, type Regular } from './people.ts';
-import { Bust } from './Regulars.tsx';
+import { NAMES, nameOf, PEOPLE, type Regular } from './people.ts';
+import { RamschMat } from './RamschMat.tsx';
+import { Bust, type Mood } from './Regulars.tsx';
 import { wordFor } from './review.ts';
-import { type Deal, declarerGoal, goalOf, type Move, positionBefore, type TableState } from './state.ts';
+import {
+  type Deal,
+  declarerGoal,
+  goalOf,
+  type Move,
+  positionBefore,
+  replayLog,
+  type TableState,
+} from './state.ts';
 import type { Table } from './table.ts';
 import { chantEn, gameEn, list, signed } from './words.ts';
 
-const FIELD = ['#f39a00', '#c8102e', '#00713a', '#17130f', '#5b2a6e', '#1c4f9c'];
+/** The color of each game, as on the mats of the levels. */
+const FIELD = ['#f39a00', '#c8102e', '#00713a', '#17130f', '#5b2a6e', '#1c4f9c', '#00696f'];
 
 /** Points of both sides on one bar with the numbers that matter. */
 function PointBar({ mine, goal }: { mine: number; goal: number | null }) {
@@ -53,16 +66,17 @@ const NOT_COUNTED: Record<NonNullable<Deal['practice']>, string> = {
 
 /** How the two regulars take the result. */
 function Faces({ g }: { g: GameState }) {
-  const r = g.result;
+  const mood = (x: Regular): Mood => {
+    const ramsch = g.ramsch?.result;
+    if (ramsch)
+      return ramsch.scores[x] < 0 || (ramsch.march !== null && ramsch.march !== x) ? 'sour' : 'glad';
+    if (!g.result || g.declarer === null) return 'calm';
+    return (x === g.declarer) === g.result.won ? 'glad' : 'sour';
+  };
   return (
     <div class="pl-faces" aria-hidden="true">
       {([1, 2] as Regular[]).map((x) => (
-        <Bust
-          key={x}
-          seat={x}
-          label={false}
-          mood={!r || g.declarer === null ? 'calm' : (x === g.declarer) === r.won ? 'glad' : 'sour'}
-        />
+        <Bust key={x} seat={x} label={false} mood={mood(x)} />
       ))}
     </div>
   );
@@ -77,16 +91,27 @@ function ResultMat({ s, g }: { s: TableState; g: GameState }) {
       <SayingLine id={b!.say!} />
     </p>
   ));
+  if (g.ramsch?.result)
+    return (
+      <RamschMat
+        g={g}
+        r={g.ramsch.result}
+        faces={<Faces g={g} />}
+        talk={talk}
+        note={s.deal?.practice ? NOT_COUNTED[s.deal.practice] : null}
+        T={rich}
+      />
+    );
   if (!r || g.declarer === null)
     return (
-      <div class="pl-mat" style={{ '--field': '#1c4f9c' } as CSSProperties}>
+      <Scope class="pl-mat" style={{ '--field': '#1c4f9c' } as CSSProperties}>
         <Faces g={g} />
         <h2 lang="de" tabIndex={-1}>
           Eingepasst
         </h2>
         <p class="pl-matline">Everybody passed. No game, no score, the next dealer deals.</p>
         {talk}
-      </div>
+      </Scope>
     );
   const c = g.contract!;
   const me = g.declarer === 0;
@@ -98,7 +123,7 @@ function ResultMat({ s, g }: { s: TableState; g: GameState }) {
   // Whoever gives up has lost at the plain value; the points in the settlement are only a stand-in.
   const gaveUp = s.deal?.log.at(-1)?.type === 'concede';
   return (
-    <div class="pl-mat" style={{ '--field': FIELD[c.game] } as CSSProperties}>
+    <Scope class="pl-mat" style={{ '--field': FIELD[c.game] } as CSSProperties}>
       <Faces g={g} />
       <h2 lang="de" tabIndex={-1}>
         {won ? 'Gewonnen' : 'Verloren'}
@@ -142,20 +167,41 @@ function ResultMat({ s, g }: { s: TableState; g: GameState }) {
           {r.overbid ? `. That does not cover the bid of ${g.bid}, so it counts as ${r.value.value}.` : ''}
         </small>
       </p>
+      {g.kontra && (
+        <p class="pl-chantline">
+          <b lang="de">{g.kontra.re ? `Kontra, Re: mal ${r.factor}` : `Kontra: mal ${r.factor}`}</b>
+          <small>
+            {nameOf(g.kontra.by)} said Kontra{g.kontra.re ? `, ${nameOf(g.declarer)} answered Re` : ''}:
+            counts ×{r.factor}
+          </small>
+        </p>
+      )}
       <dl class="pl-value num">
         <div>
-          <dt>Score sheet</dt>
+          <dt>
+            <Both en="Score sheet" de="Spielliste" />
+          </dt>
           <dd>
             <b>{signed(r.score)}</b> {me ? 'you' : PEOPLE[g.declarer as Regular].name}
             {s.deal?.practice ? (
               <small>{NOT_COUNTED[s.deal.practice]}</small>
             ) : (
-              !r.won && <small>A lost game counts double.</small>
+              !r.won && (
+                <small>
+                  A lost game counts double{g.kontra ? `, and that times ${r.factor}` : ''}: {r.value.value} ×
+                  2{r.factor > 1 ? ` × ${r.factor}` : ''}.
+                </small>
+              )
             )}
           </dd>
         </div>
         <div>
-          <dt>Tournament</dt>
+          <dt>
+            <Both
+              en={g.kontra ? 'Tournament, without Kontra' : 'Tournament'}
+              de={g.kontra ? 'Turnier, ohne Kontra' : 'Turnier'}
+            />
+          </dt>
           <dd>
             {([0, 1, 2] as Seat[])
               .filter((x) => t[x] !== 0)
@@ -165,7 +211,7 @@ function ResultMat({ s, g }: { s: TableState; g: GameState }) {
         </div>
       </dl>
       {talk}
-    </div>
+    </Scope>
   );
 }
 
@@ -195,7 +241,12 @@ function AllHands({ g }: { g: GameState }) {
         <div key={s}>
           <p>
             <b>{nameOf(s)}</b>
-            {g.declarer === s && g.result ? <small> played alone</small> : null}
+            {g.declarer === s && g.result ? (
+              <small>
+                {' '}
+                <Both side en="played alone" de="Alleinspieler" />
+              </small>
+            ) : null}
           </p>
           <Hand cards={sortHand(g.dealt.hands[s], game)} size="clamp(44px, 13cqw, 60px)" align="left" />
         </div>
@@ -210,7 +261,9 @@ function AllHands({ g }: { g: GameState }) {
         {put && (
           <div>
             <p>
-              <b>Put away</b>
+              <b>
+                <Both side en="Put away" de="gedrückt" />
+              </b>
             </p>
             <Hand cards={sortHand(put, game)} size="clamp(44px, 13cqw, 60px)" align="left" />
           </div>
@@ -244,9 +297,13 @@ function OpenCards({ g, ai, played }: { g: GameState; ai: Ai; played: Card | nul
   const sorted = [...groups].sort((a, b) => (me ? b[0] - a[0] : a[0] - b[0]));
   return (
     <section class="pl-open">
-      <h3>With open cards</h3>
+      <h3>
+        <Both side en="With open cards" de="mit offenen Karten" />
+      </h3>
       {values === null ? (
-        <p class="pl-small">Counting …</p>
+        <p class="pl-small">
+          <Both side en="Counting …" de="rechnet …" />
+        </p>
       ) : (
         <ul class="num">
           {sorted.map(([p, cs]) => {
@@ -300,20 +357,19 @@ export function MoveDetail({
   const game = g.contract?.game ?? 4;
   const played = a.type === 'play' ? a.card : null;
   const better = r?.better !== undefined && r.better !== played ? r.better : null;
-  const gone: readonly Card[] = a.type === 'declare' && a.discard ? a.discard : [];
+  const gone: readonly Card[] =
+    a.type === 'push' ? a.cards : a.type === 'declare' && a.discard ? a.discard : [];
   const note = useMemo(() => (m.advice ? noteFor(g, m.advice) : null), [g, m.advice]);
   const v = viewOf(g, 0);
   const advice = m.advice;
+  const chances = advice && rowsFor(advice, g.ramsch !== null);
   const bars =
-    advice &&
-    (advice.kind === 'play'
-      ? { ...rowsFor(advice), rows: playRows(advice, played ?? undefined) }
-      : rowsFor(advice));
+    chances && advice.kind === 'play' ? { ...chances, rows: playRows(advice, played ?? undefined) } : chances;
   // The verdict often quotes its first reason; once is enough.
   const reasons = (r?.reasons ?? []).filter((x) => !bare(r!.text).includes(bare(x.text)));
   const said = r?.saying ?? r?.reasons.find((x) => x.saying)?.saying;
   return (
-    <div class="pl-detail">
+    <Scope class="pl-detail">
       <div class="pl-before">
         {g.trick.length > 0 && (
           <div class="pl-ontable">
@@ -342,15 +398,27 @@ export function MoveDetail({
         </div>
         {(better !== null || played !== null || gone.length > 0) && (
           <p class="pl-legend">
-            <span class="yours">{gone.length ? 'you put away' : 'you played'}</span>
-            {better !== null && <span class="better">better</span>}
+            <span class="yours">
+              {a.type === 'push' ? (
+                <Both side en="you handed on" de="weitergegeben" />
+              ) : gone.length ? (
+                <Both side en="you put away" de="gedrückt" />
+              ) : (
+                <Both side en="you played" de="gespielt" />
+              )}
+            </span>
+            {better !== null && (
+              <span class="better">
+                <Both side en="better" de="besser" />
+              </span>
+            )}
           </p>
         )}
       </div>
       {r ? (
         <>
           <p class={`pl-verdict ${TONE[r.verdict]}`}>
-            <Verdict r={r} /> {rich(r.text)}
+            <Verdict r={r} both /> {rich(r.text)}
           </p>
           {reasons.length > 0 && (
             <ul class="pl-reasons">
@@ -366,7 +434,9 @@ export function MoveDetail({
       )}
       {note && (
         <details class="pl-more">
-          <summary>What the coach would have thought</summary>
+          <summary>
+            <Both en="What the coach would have thought" de="so hätte der Trainer gedacht" />
+          </summary>
           <Note note={note} />
         </details>
       )}
@@ -382,18 +452,13 @@ export function MoveDetail({
       )}
       {onReplay && (
         <button type="button" class="btn" onClick={onReplay}>
-          Go back here and play on
+          <Both side en="Go back here and play on" de="ab hier weiterspielen" />
         </button>
       )}
       <Ask
         key={`${d.base.seed}/${m.id}`}
         facts={() => {
-          const did =
-            a.type === 'play'
-              ? `The learner played ${cardText(a.card)}.`
-              : a.type === 'declare'
-                ? `The learner announced ${gameEn(a.contract)}${a.discard ? ` and put away ${a.discard.map((c) => cardText(c)).join(' ')}` : ''}.`
-                : `The learner's word: ${a.type}${a.type === 'bid' ? ` ${a.value}` : ''}.`;
+          const did = whatHappened(a);
           return `${factsFor(g, m.advice)}\n${did}${r ? ` The coach's verdict: ${wordFor(r)}. ${r.text}` : ''}`;
         }}
         suggestions={
@@ -406,8 +471,25 @@ export function MoveDetail({
             : QUESTIONS[m.advice?.kind ?? 'bid']
         }
       />
-    </div>
+    </Scope>
   );
+}
+
+/** The learner's decision for a question to Claude. */
+function whatHappened(a: Action): string {
+  const cards = (list: readonly Card[]): string => list.map((c) => cardText(c)).join(' ');
+  switch (a.type) {
+    case 'play':
+      return `The learner played ${cardText(a.card)}.`;
+    case 'declare':
+      return `The learner announced ${gameEn(a.contract)}${a.discard ? ` and put away ${cards(a.discard)}` : ''}.`;
+    case 'push':
+      return `The learner handed on ${cards(a.cards)}.`;
+    case 'bid':
+      return `The learner said ${a.value}.`;
+    default:
+      return `The learner's word: ${a.type}.`;
+  }
 }
 
 /** Word, declaration or card in a few words, for the list of decisions before the first trick. */
@@ -431,6 +513,18 @@ function moveText(m: Move, g: GameState): ComponentChildren {
       ) : (
         `You played ${gameEn(a.contract)}`
       );
+    case 'push':
+      return (
+        <>
+          You handed on <CardRef c={a.cards[0]} /> <CardRef c={a.cards[1]} />
+        </>
+      );
+    case 'shove':
+      return 'You handed the skat on unseen';
+    case 'kontra':
+      return 'You said Kontra';
+    case 're':
+      return 'You answered Re';
     case 'concede':
       return 'You gave up';
     default:
@@ -457,7 +551,7 @@ function TrickList({
       {g.tricks.map((t, i) => {
         const at = (s: Seat): Card => t.cards[(s - t.leader + 3) % 3]!;
         const m = d.moves.find((x) => x.action.type === 'play' && x.action.card === at(0)) ?? null;
-        const mine = (t.winner === g.declarer) === (g.declarer === 0);
+        const mine = g.ramsch ? t.winner === 0 : (t.winner === g.declarer) === (g.declarer === 0);
         const on = m !== null && open === m.id;
         return (
           <li key={i} class={on ? 'on' : ''}>
@@ -486,6 +580,32 @@ function TrickList({
         );
       })}
     </ol>
+  );
+}
+
+/** The coach's word on a Kontra or a Re that the learner did not say, if it would have paid. */
+function MissedChance({ d, g }: { d: Deal; g: GameState }) {
+  const { chance } = d;
+  const review = useMemo(() => {
+    if (!chance || (g.kontra && (g.kontra.by === 0 || g.kontra.re))) return null;
+    const before = replayLog(d.base, d.log.slice(0, chance.at));
+    return reviewKontra(viewOf(before, 0), false, chance.data, NAMES);
+  }, [chance, d.base, d.log, g.kontra]);
+  if (!review || review.verdict === 'best' || review.verdict === 'good') return null;
+  return (
+    <section>
+      <h2>{g.declarer === 0 ? 'Re' : 'Kontra'}</h2>
+      <p class={`pl-verdict ${TONE[review.verdict]}`}>
+        <Verdict r={review} both /> {rich(review.text)}
+      </p>
+      {review.reasons.length > 0 && (
+        <ul class="pl-reasons">
+          {review.reasons.map((x) => (
+            <li key={x.id}>{rich(x.text)}</li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
 
@@ -539,33 +659,36 @@ export function Result({
           <ResultMat s={s} g={g} />
           <div class="pl-again">
             <button type="button" onClick={() => table.again()}>
-              Same cards again
+              <Both en="Same cards again" de="dieselben Karten" />
             </button>
             {!puzzle &&
               ([1, 2] as Regular[]).map((k) => (
                 <button type="button" key={k} onClick={() => table.playAs(k)}>
-                  Play {PEOPLE[k].name}'s cards
+                  <Both en={`Play ${PEOPLE[k].name}'s cards`} de={`Karten von ${PEOPLE[k].name}`} />
                 </button>
               ))}
             <button type="button" onClick={onSheet}>
-              Score sheet
+              <Both en="Score sheet" de="Spielliste" />
             </button>
             {!puzzle && (
               <button type="button" onClick={() => table.leave()}>
-                Other settings
+                <Both en="Other settings" de="andere Einstellungen" />
               </button>
             )}
           </div>
           {g.seed > 0 && (
             <p class="pl-dealno num">
-              Deal number {g.seed}, you in <span lang="de">{POSITION_DE[positionOf(0, g.dealer)]}</span>
+              <Both side en={`Deal number ${g.seed}`} de="Spielnummer" />, you in{' '}
+              <span lang="de">{POSITION_DE[positionOf(0, g.dealer)]}</span>
             </p>
           )}
         </div>
         <div class="pl-look">
           {plays.length > 0 && (
             <section>
-              <h2>Your cards</h2>
+              <h2>
+                <Both side en="Your cards" de="deine Karten" />
+              </h2>
               <p>
                 {sum.length ? `${list(sum)} out of ${plays.length}. ` : ''}
                 {unjudged
@@ -575,54 +698,67 @@ export function Result({
                     : 'Tap a trick to see why.'}
               </p>
               {habits.length > 0 && (
-                <div class="pl-habits">
-                  <h3>{habits.length === 1 ? 'One thing to work on' : 'Two things to work on'}</h3>
+                <Scope class="pl-habits">
+                  <h3>
+                    <Both
+                      side
+                      en={habits.length === 1 ? 'One thing to work on' : 'Two things to work on'}
+                      de="daran arbeiten"
+                    />
+                  </h3>
                   {habits.map((h) => (
                     <p key={h.id}>
                       {rich(h.rule)} <a href={`#train-${h.level}`}>Practice in level {level(h.level).n}</a>
                     </p>
                   ))}
-                </div>
+                </Scope>
               )}
               {later && (
-                <div class="pl-habits">
-                  <h3>Something for later</h3>
+                <Scope class="pl-habits">
+                  <h3>
+                    <Both side en="Something for later" de="für später" />
+                  </h3>
                   <p>
                     {rich(later.rule)} That is the subject of level {level(later.level).n}.
                   </p>
-                </div>
+                </Scope>
               )}
               <div class="pl-trickhead" aria-hidden="true">
                 <span class="n" />
                 <span>{PEOPLE[1].name}</span>
                 <span>{PEOPLE[2].name}</span>
                 <span>You</span>
-                <span class="p">pts</span>
+                <span class="p">
+                  <Both en="pts" de="Aug." />
+                </span>
               </div>
               <TrickList g={g} d={d} open={open} onOpen={setOpen} detail={detail} />
-              <p class="pl-small">
+              <Scope as="p" class="pl-small">
                 Underlined: led. Framed: took the trick. The mark is what the coach thinks of your card:
-              </p>
+              </Scope>
               <p class="pl-small pl-marks" aria-hidden="true">
                 {(
                   [
-                    ['good', 'good'],
-                    ['waste', 'wasteful'],
-                    ['soso', 'a slip'],
-                    ['bad', 'a mistake'],
+                    ['good', 'good', 'gut'],
+                    ['waste', 'wasteful', 'verschenkt'],
+                    ['soso', 'a slip', 'ungenau'],
+                    ['bad', 'a mistake', 'Fehler'],
                   ] as const
-                ).map(([mark, word]) => (
+                ).map(([mark, word, de]) => (
                   <span key={mark}>
                     <span class={`pl-dot ${mark}`} />
-                    {word}
+                    <Both side en={word} de={de} />
                   </span>
                 ))}
               </p>
             </section>
           )}
+          <MissedChance d={d} g={g} />
           {others.length > 0 && (
             <section>
-              <h2>Before the first card</h2>
+              <h2>
+                <Both side en="Before the first card" de="vor der ersten Karte" />
+              </h2>
               <ol class="pl-tricks pl-words">
                 {others.map((m) => (
                   <li key={m.id} class={open === m.id ? 'on' : ''}>
@@ -642,12 +778,16 @@ export function Result({
             </section>
           )}
           <section>
-            <h2>Who had what</h2>
+            <h2>
+              <Both side en="Who had what" de="wer was hatte" />
+            </h2>
             <AllHands g={g} />
           </section>
           {d.heard.length > 0 && (
             <section>
-              <h2>Heard at the table</h2>
+              <h2>
+                <Both side en="Heard at the table" de="am Tisch gehört" />
+              </h2>
               {d.heard.map((h) => (
                 <SayingLine key={h.id} id={h.id} />
               ))}
@@ -655,7 +795,11 @@ export function Result({
           )}
           {onLeave && (
             <button type="button" class="btn" onClick={onLeave}>
-              {puzzle ? 'Back to the puzzle' : 'Leave the table'}
+              {puzzle ? (
+                <Both side en="Back to the puzzle" de="zurück" />
+              ) : (
+                <Both side en="Leave the table" de="aufstehen" />
+              )}
             </button>
           )}
         </div>
