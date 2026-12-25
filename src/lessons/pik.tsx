@@ -417,7 +417,7 @@ const Name = ({ id, cards, text }: { id: string; cards: string; text: string }) 
   return glossed(
     <details class="name">
       <summary>
-        <Hand cards={parseCards(cards)} size="clamp(56px, 16vw, 72px)" align="left" />
+        <Hand as="span" cards={parseCards(cards)} size="clamp(56px, 16vw, 72px)" align="left" />
         <span class="name-ask">What do they call it?</span>
       </summary>
       <p class="name-de">
