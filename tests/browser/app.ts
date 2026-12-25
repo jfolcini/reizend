@@ -119,7 +119,7 @@ export const test = base.extend<Fixtures>({
     });
     page.on('request', (r) => {
       const url = r.url();
-      if (!url.startsWith(`${baseURL}/`) && !/^(data|blob|about):/.test(url)) trouble.push(`asks for ${url}`);
+      if (!url.startsWith(baseURL ?? '-') && !/^(data|blob|about):/.test(url)) trouble.push(`asks for ${url}`);
     });
     await use(new App(page));
     expect(trouble).toEqual([]);
