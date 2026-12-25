@@ -659,6 +659,11 @@
   text-align: center;
   text-wrap: balance;
 }
+/* on the brown of the table the suit colors are too dark to read */
+.pl-slip.plain .suit,
+.pl-slip.plain .cardref {
+  color: inherit;
+}
 .pl-board {
   --lines: 2;
 }
@@ -2199,7 +2204,7 @@
     font-size: 19px;
   }
   .pl-who [lang="de"] {
-    font-size: 21px;
+    font-size: 16px;
   }
   .pl-chip {
     font-size: 30px;
@@ -2277,7 +2282,7 @@
     font-size: 18px;
   }
   .pl-you [lang="de"] {
-    font-size: 20px;
+    font-size: 16px;
   }
   .pl-pot b {
     font-size: 32px;
@@ -2323,7 +2328,7 @@
     border-radius: 0;
   }
   .pl-setupbody {
-    align-content: center;
+    align-content: safe center;
     padding: 28px 40px;
   }
   .pl-setupgo {
@@ -2340,7 +2345,7 @@
     overflow-y: auto;
   }
   .pl-resulttop {
-    align-content: center;
+    align-content: safe center;
     padding: 24px;
   }
   .pl-look {

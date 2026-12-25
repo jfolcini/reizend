@@ -18,7 +18,7 @@ export function openingText(g: GameState): string {
   if (!c || g.declarer === null) return '';
   const { game } = c;
   const what = game < 4 ? `${SUIT_SYMBOL[game]} ${GAME_NAME[game]}` : game === GRAND ? 'Grand' : 'Null';
-  const how = c.ouvert ? ' with open cards' : c.hand ? ' from the hand' : '';
+  const how = c.ouvert ? ' with open cards' : c.hand ? ' with the skat closed' : '';
   const order = 'No trumps, and the ten ranks under the jack.';
   const jacks = game === GRAND ? ' Only the jacks are trumps.' : '';
   if (g.declarer === 0) {

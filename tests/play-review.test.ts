@@ -110,7 +110,7 @@ describe('the sentence before the first card', () => {
       'You play **♥ hearts** alone and need 61 points. ♠7 ♦10 are put away and count for you.',
     );
     expect(openingText(played(0, contract(GRAND, { hand: true }), false))).toBe(
-      'You play **Grand** alone from the hand and need 61 points. Only the jacks are trumps.',
+      'You play **Grand** alone with the skat closed and need 61 points. Only the jacks are trumps.',
     );
   });
 });
