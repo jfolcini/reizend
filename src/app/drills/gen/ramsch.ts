@@ -33,7 +33,7 @@ const RAMSCH_RULES: HouseRules = { kontra: 'off', ramsch: 'plain' };
 // ------------------------------------------------------------------------------------ which card is the danger
 
 /** The next deal that nobody wants, before the first card. */
-export function ramschDeal(r: Random): GameState {
+function ramschDeal(r: Random): GameState {
   for (;;) {
     const dealer = Math.floor(r() * 3) as Seat;
     const g = bidOut(newGame(Math.floor(r() * 2 ** 31), dealer, undefined, RAMSCH_RULES));

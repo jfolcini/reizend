@@ -43,7 +43,7 @@ const LOAD = steps(121, [10, 25, 40]);
 export const liking = new Int32Array(32);
 
 /** The card this player puts down now. */
-export function pick(): number {
+function pick(): number {
   const moves = legal();
   return (moves & (moves - 1)) === 0 ? lowest(moves) : favorite(moves);
 }

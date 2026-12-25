@@ -48,7 +48,7 @@ function prepare(): Promise<boolean> {
 }
 
 /** "Weg" alone means "gone, I pass", with a short e. Voices take the capital for the noun, the way, with a long one. */
-export const forVoice = (text: string): string => text.replace(/(^|[.!?,] )Weg(?=[.!?,]|$)/g, '$1weg');
+const forVoice = (text: string): string => text.replace(/(^|[.!?,] )Weg(?=[.!?,]|$)/g, '$1weg');
 
 export async function speakGerman(words: string, rate = 0.92): Promise<void> {
   const text = forVoice(words);

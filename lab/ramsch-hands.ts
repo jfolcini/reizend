@@ -5,13 +5,17 @@
  *   node lab/ramsch-hands.ts --part=push,rules  some parts only, the rest of the file stays (passing, price, push, rules)
  *   node lab/ramsch-hands.ts --scale=0.1        a tenth of the deals
  *
+ * Every finished deal is a line in lab/out. An interrupted run goes on where it stopped, and a larger scale only adds deals. The files
+ * carry the fingerprint of the player, so that results of an older one are never mixed in.
+ *
  * passing  Two hands that would pass, and how often each of them pays in a Ramsch when the two others have passed as well.
  * price    Forehand after two passes: a thin game for 18 against the Ramsch that starts with "weg".
  * push     Twelve cards of a Schieberamsch: every pair that may be handed on, played out on the same deals.
  * rules    Simple rules for handing on, and handing on unseen, against the computer's choice. By seat, by the duds in the hand and
  *          by what takes tricks in it, counted as the coach does.
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { adviseBid, adviseSkat } from '../src/ai/bidding.ts';
 import { adviseRamsch, type RamschSettings } from '../src/ai/ramschPlay.ts';
 import { advisePush } from '../src/ai/ramschPush.ts';
@@ -50,6 +54,31 @@ const settings = (layouts: number): RamschSettings => ({ layouts, budget: 60_000
 const round = (x: number, digits = 3): number => Math.round(x * 10 ** digits) / 10 ** digits;
 const SEATS: readonly Seat[] = [0, 1, 2];
 
+const RAW = 'lab/out';
+const PLAYER = createHash('sha1')
+  .update(
+    readdirSync('src/ai')
+      .filter((f) => /^(ramsch|layouts)/.test(f))
+      .sort()
+      .map((f) => readFileSync(`src/ai/${f}`, 'utf8'))
+      .join(''),
+  )
+  .digest('hex')
+  .slice(0, 8);
+/** One line for each of `total` deals. `deal` has to give the same line whenever it is asked for the same number. */
+function collect(name: string, total: number, deal: (i: number) => string): string[] {
+  const file = `${RAW}/ramsch-${name}-${PLAYER}.txt`;
+  const lines = existsSync(file) ? readFileSync(file, 'utf8').split('\n').filter(Boolean) : [];
+  for (let i = lines.length; i < total; i++) {
+    const line = deal(i);
+    appendFileSync(file, `${line}\n`);
+    lines.push(line);
+  }
+  return lines.slice(0, total);
+}
+/** The first seed of deal `i` of a part. More than a thousand tries are never needed. */
+const seedAt = (part: number, i: number): number => SEED + part * 10_000_000 + i * 1000;
+
 /** The two hands at the top of the page. Both would pass at any table. */
 export const PASSING = ['HJ CK CQ S10 SK SQ HK HQ D10 DK', 'CA C9 C8 SA S9 S7 HA H9 H8 D9'];
 /** Ten cards that would pass and the two of the skat, for the exercise about handing on. */
@@ -70,17 +99,15 @@ function around(hand: readonly Card[], seat: Seat, dealer: Seat, seed: number, h
   return newGame(seed, dealer, dealOf(first!, second!, third!, rest), house);
 }
 const wouldPass = (g: GameState, s: Seat): boolean => adviseBid(viewOf(g, s)).limit < 18;
-const allPass = (g: GameState): GameState => SEATS.reduce((x) => apply(x, { type: 'pass' }), g);
-
-/** Random deals that nobody wants, from this seed on. */
-function* unwanted(from: number, deals: number, house: HouseRules): Generator<GameState> {
-  for (let n = 0, seed = from; n < deals; seed++) {
-    const g = newGame(seed, 2, undefined, house);
-    if (!SEATS.every((s) => wouldPass(g, s))) continue;
-    n++;
-    yield g;
-  }
+const dudsIn = (hand: readonly Card[]): number => hand.filter((c) => pointsOf(c) === 0).length;
+const mean = (xs: readonly number[]): number => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
+/** Rows by a number, in ascending order. */
+function grouped<R>(rows: readonly R[], key: (r: R) => number): [number, R[]][] {
+  const groups = new Map<number, R[]>();
+  for (const r of rows) groups.set(key(r), [...(groups.get(key(r)) ?? []), r]);
+  return [...groups].sort(([a], [b]) => a - b);
 }
+const allPass = (g: GameState): GameState => SEATS.reduce((x) => apply(x, { type: 'pass' }), g);
 
 /** Layouts per card. More of them make every single deal better, more deals make the averages better. */
 const PLAYED = 40;
@@ -99,64 +126,61 @@ function passing() {
   return PASSING.map((cards, k) => {
     const hand = parseCards(cards);
     const deals = Math.round(900 * SCALE);
-    let pays = 0;
-    let points = 0;
-    for (let n = 0, seed = SEED + k * 1_000_000; n < deals; seed++) {
-      const seat = (n % 3) as Seat;
-      const g = around(hand, seat, 2, seed, PLAIN);
-      if (!SEATS.every((s) => wouldPass(g, s))) {
+    const rows = collect(`passing${k}`, deals, (i) => {
+      const seat = (i % 3) as Seat;
+      for (let seed = seedAt(1 + k, i); ; seed++) {
+        const g = around(hand, seat, 2, seed, PLAIN);
         if (!wouldPass(g, seat)) throw new Error(`${cards} would bid`);
-        continue;
+        if (!SEATS.every((s) => wouldPass(g, s))) continue;
+        const r = playOut(allPass(g)).ramsch!.result!;
+        return `${Number(r.losers.includes(seat))} ${r.points[seat]}`;
       }
-      const r = playOut(allPass(g)).ramsch!.result!;
-      if (r.losers.includes(seat)) pays++;
-      points += r.points[seat];
-      n++;
-    }
-    return { cards, deals, pays: round(pays / deals), points: round(points / deals, 1) };
+    }).map((line) => line.split(' ').map(Number));
+    return {
+      cards,
+      deals,
+      pays: round(mean(rows.map((r) => r[0]!))),
+      points: round(mean(rows.map((r) => r[1]!)), 1),
+    };
   });
 }
 
 /** What saying "weg" costs a forehand that could also have played for 18. */
 function price() {
   const deals = Math.round(1500 * SCALE);
-  let better = 0;
-  let gain = 0;
-  const groups = new Map<number, { n: number; game: number; ramsch: number }>();
-  const duds = new Map<number, { n: number; better: number }>();
-  // Seat 0 is in forehand and is asked last.
-  for (const g of unwanted(SEED + 5_000_000, deals, PLAIN)) {
-    const passed = apply(apply(g, { type: 'pass' }), { type: 'pass' });
-    const alone = apply(passed, { type: 'bid', value: 18 });
-    const game = adviseSkat(viewOf(alone, 0)).pickupExpected;
-    const ramsch = adviseRamsch(viewOf(allPass(g), 0), settings(200)).options[0]!.score;
-    if (game > ramsch) {
-      better++;
-      gain += game - ramsch;
+  const rows = collect('price', deals, (i) => {
+    for (let seed = seedAt(5, i); ; seed++) {
+      // Seat 0 is in forehand and is asked last.
+      const g = newGame(seed, 2, undefined, PLAIN);
+      if (!SEATS.every((s) => wouldPass(g, s))) continue;
+      const alone = apply(apply(apply(g, { type: 'pass' }), { type: 'pass' }), { type: 'bid', value: 18 });
+      const game = adviseSkat(viewOf(alone, 0)).pickupExpected;
+      const ramsch = adviseRamsch(viewOf(allPass(g), 0), settings(200)).options[0]!.score;
+      return `${dudsIn(g.hands[0])} ${round(game, 2)} ${round(ramsch, 2)}`;
     }
-    const small = Math.max(1, Math.min(6, g.hands[0].filter((c) => pointsOf(c) === 0).length));
-    const row = duds.get(small) ?? { n: 0, better: 0 };
-    duds.set(small, { n: row.n + 1, better: row.better + Number(game > ramsch) });
-    const key = Math.max(-40, Math.min(20, Math.round(ramsch / 10) * 10));
-    const now = groups.get(key) ?? { n: 0, game: 0, ramsch: 0 };
-    groups.set(key, { n: now.n + 1, game: now.game + game, ramsch: now.ramsch + ramsch });
-  }
+  }).map((line) => {
+    const [duds, game, ramsch] = line.split(' ').map(Number);
+    return { duds: duds!, game: game!, ramsch: ramsch! };
+  });
+  const better = rows.filter((r) => r.game > r.ramsch);
   return {
     deals,
     /** Share of these forehands that do better with a game than with the Ramsch, and by how much. */
-    gameIsBetter: round(better / deals),
-    gain: round(gain / Math.max(1, better), 1),
-    byDuds: [...duds]
-      .sort(([a], [b]) => a - b)
-      .map(([n, x]) => ({ duds: n, n: x.n, gameIsBetter: round(x.better / x.n) })),
-    byRamsch: [...groups]
-      .sort(([a], [b]) => a - b)
-      .map(([expected, x]) => ({
-        about: expected,
-        n: x.n,
-        ramsch: round(x.ramsch / x.n, 1),
-        game: round(x.game / x.n, 1),
-      })),
+    gameIsBetter: round(better.length / deals),
+    gain: round(mean(better.map((r) => r.game - r.ramsch)), 1),
+    byDuds: grouped(rows, (r) => Math.max(1, Math.min(6, r.duds))).map(([duds, x]) => ({
+      duds,
+      n: x.length,
+      gameIsBetter: round(mean(x.map((r) => Number(r.game > r.ramsch)))),
+    })),
+    byRamsch: grouped(rows, (r) => Math.max(-40, Math.min(20, Math.round(r.ramsch / 10) * 10))).map(
+      ([around10, x]) => ({
+        about: around10,
+        n: x.length,
+        ramsch: round(mean(x.map((r) => r.ramsch)), 1),
+        game: round(mean(x.map((r) => r.game)), 1),
+      }),
+    ),
   };
 }
 
@@ -206,115 +230,111 @@ const relative = (r: RamschResult, seat: Seat): number =>
 
 function push() {
   const deals = Math.round(200 * SCALE);
-  return PUSHING.map((cards) => {
+  return PUSHING.map((cards, k) => {
     const twelve = parseCards(cards);
     const options = plain(twelve).flatMap((a, i, all) => all.slice(i + 1).map((b): Pair => [a, b]));
-    const pays = options.map(() => 0);
-    for (let n = 0, seed = SEED; n < deals; seed++) {
-      const rest = shuffled(
-        DECK.filter((c) => !twelve.includes(c)),
-        rng(seed),
-      );
-      const g = newGame(
-        seed,
-        2,
-        dealOf(twelve.slice(0, 10), rest.slice(0, 10), rest.slice(10), twelve.slice(10)),
-        PUSH,
-      );
-      if (!wouldPass(g, 1) || !wouldPass(g, 2)) continue;
-      n++;
-      options.forEach((pair, i) => {
-        if (playOut(handRound(allPass(g), 0, () => pair)).ramsch!.result!.losers.includes(0)) pays[i]!++;
-      });
-    }
+    const rows = collect(`push${k}`, deals, (i) => {
+      for (let seed = seedAt(6 + k, i); ; seed++) {
+        const rest = shuffled(
+          DECK.filter((c) => !twelve.includes(c)),
+          rng(seed),
+        );
+        const g = newGame(
+          seed,
+          2,
+          dealOf(twelve.slice(0, 10), rest.slice(0, 10), rest.slice(10), twelve.slice(10)),
+          PUSH,
+        );
+        if (!wouldPass(g, 1) || !wouldPass(g, 2)) continue;
+        const pays = (pair: Pair): boolean =>
+          playOut(handRound(allPass(g), 0, () => pair)).ramsch!.result!.losers.includes(0);
+        return options.map((pair) => Number(pays(pair))).join('');
+      }
+    });
     return {
       cards,
       deals,
-      pays: Object.fromEntries(options.map((o, i) => [cardsCode(o), round(pays[i]! / deals, 2)])),
+      pays: Object.fromEntries(
+        options.map((o, i) => [cardsCode(o), round(mean(rows.map((r) => Number(r[i]))), 2)]),
+      ),
     };
   });
 }
 
-interface Compared {
-  n: number;
-  computer: { pays: number; sheet: number };
-  unseen: { pays: number; sheet: number };
+interface Tried {
+  seat: Seat;
+  duds: number;
+  danger: number;
+  /** For every rule: do I pay, all ten tricks for me, for anybody, and points on the sheet above the average of the others. */
+  results: { pays: number; march: number; anybody: number; sheet: number }[];
 }
-/** The computer's way and "unseen" in one kind of hand. */
-class Kinds {
-  private readonly rows = new Map<number, Compared>();
-  row(kind: number): Compared {
-    const row = this.rows.get(kind) ?? {
-      n: 0,
-      computer: { pays: 0, sheet: 0 },
-      unseen: { pays: 0, sheet: 0 },
-    };
-    this.rows.set(kind, row);
-    return row;
-  }
-  table(name: string) {
-    const mean = (x: { pays: number; sheet: number }, n: number) => ({
-      pays: round(x.pays / n),
-      sheet: round(x.sheet / n, 1),
-    });
-    return [...this.rows]
-      .sort(([a], [b]) => a - b)
-      .map(([kind, x]) => ({
-        [name]: kind,
-        n: x.n,
-        computer: mean(x.computer, x.n),
-        unseen: mean(x.unseen, x.n),
-      }));
-  }
-}
-
 function rules() {
   const deals = Math.round(900 * SCALE);
   const names = Object.keys(RULES);
-  const rows = SEATS.flatMap((seat) => names.map((rule) => ({ seat, rule, pays: 0, march: 0, sheet: 0 })));
-  const duds = new Kinds();
-  const danger = new Kinds();
-  let marches = 0;
-  for (const seat of SEATS)
-    for (const g of unwanted(SEED + 9_000_000 * (seat + 1), deals, PUSH)) {
-      const hand = g.hands[seat];
-      const groups = [
-        duds.row(Math.max(1, Math.min(6, hand.filter((c) => pointsOf(c) === 0).length))),
-        danger.row(Math.min(4, dangerOf(hand).count)),
-      ];
-      for (const x of groups) x.n++;
-      for (const rule of names) {
-        const r = playOut(handRound(allPass(g), seat, RULES[rule]!)).ramsch!.result!;
-        const row = rows.find((x) => x.seat === seat && x.rule === rule)!;
-        const pays = Number(r.losers.includes(seat));
-        const sheet = relative(r, seat);
-        row.pays += pays;
-        row.sheet += sheet;
-        if (r.march === seat) row.march++;
-        if (rule === 'computer' && r.march !== null) marches++;
-        if (rule === 'computer' || rule === 'unseen')
-          for (const x of groups) {
-            x[rule].pays += pays;
-            x[rule].sheet += sheet;
-          }
+  const rows = SEATS.flatMap((seat) =>
+    collect(`rules${seat}`, deals, (i) => {
+      for (let seed = seedAt(10 + seat, i); ; seed++) {
+        const g = newGame(seed, 2, undefined, PUSH);
+        if (!SEATS.every((s) => wouldPass(g, s))) continue;
+        const results = names.map((rule) => {
+          const r = playOut(handRound(allPass(g), seat, RULES[rule]!)).ramsch!.result!;
+          return [
+            Number(r.losers.includes(seat)),
+            Number(r.march === seat),
+            Number(r.march !== null),
+            relative(r, seat),
+          ].join(',');
+        });
+        return [dudsIn(g.hands[seat]), dangerOf(g.hands[seat]).count, ...results].join(' ');
       }
-    }
+    }).map((line): Tried => {
+      const [duds, danger, ...results] = line.split(' ');
+      return {
+        seat,
+        duds: Number(duds),
+        danger: Number(danger),
+        results: results.map((x) => {
+          const [pays, march, anybody, sheet] = x.split(',').map(Number);
+          return { pays: pays!, march: march!, anybody: anybody!, sheet: sheet! };
+        }),
+      };
+    }),
+  );
+  const of = (some: readonly Tried[], rule: string) => some.map((r) => r.results[names.indexOf(rule)]!);
+  const result = (some: readonly Tried[], rule: string) => ({
+    pays: round(mean(of(some, rule).map((r) => r.pays))),
+    sheet: round(mean(of(some, rule).map((r) => r.sheet)), 1),
+  });
+  const kinds = (name: string, key: (r: Tried) => number) =>
+    grouped(rows, key).map(([kind, x]) => ({
+      [name]: kind,
+      n: x.length,
+      computer: result(x, 'computer'),
+      unseen: result(x, 'unseen'),
+      /** How far looking is ahead of not looking, on the same deals, with its standard error. */
+      ...ahead(of(x, 'computer').map((r, i) => r.sheet - of(x, 'unseen')[i]!.sheet)),
+    }));
   return {
     deals,
     /** All ten tricks for one player, in deals in which everybody hands on what the computer likes best. */
-    marches: { deals: 3 * deals, n: marches },
+    marches: { deals: rows.length, n: of(rows, 'computer').filter((r) => r.anybody).length },
     /** Seat 0 is in forehand. `sheet`: own score minus the average of the others. */
-    bySeat: rows.map((r) => ({
-      ...r,
-      pays: round(r.pays / deals),
-      march: round(r.march / deals),
-      sheet: round(r.sheet / deals, 1),
-    })),
-    byDuds: duds.table('duds'),
+    bySeat: SEATS.flatMap((seat) =>
+      names.map((rule) => {
+        const some = rows.filter((r) => r.seat === seat);
+        return { seat, rule, ...result(some, rule), march: round(mean(of(some, rule).map((r) => r.march))) };
+      }),
+    ),
+    byDuds: kinds('duds', (r) => Math.max(1, Math.min(6, r.duds))),
     /** Jacks, and suits with an ace or a ten and no dud; four and more together. */
-    byDanger: danger.table('danger'),
+    byDanger: kinds('danger', (r) => Math.min(4, r.danger)),
   };
 }
+const ahead = (differences: readonly number[]) => {
+  const m = mean(differences);
+  const variance = mean(differences.map((d) => (d - m) ** 2));
+  return { lookIsAhead: round(m, 1), se: round(Math.sqrt(variance / differences.length), 1) };
+};
 
 const PARTS = { passing, price, push, rules };
 type Part = keyof typeof PARTS;
@@ -328,7 +348,7 @@ const about = {
   caveat: 'Computer players, not people. Trust differences more than levels.',
 };
 // Each part is written as soon as it is done, and the others stay as they are.
-mkdirSync('data/lab', { recursive: true });
+for (const folder of ['data/lab', RAW]) mkdirSync(folder, { recursive: true });
 for (const part of (ONLY ? ONLY.split(',') : Object.keys(PARTS)) as Part[]) {
   const before = existsSync(FILE) ? JSON.parse(readFileSync(FILE, 'utf8')) : {};
   const next = { ...before, about: { ...about, n: Math.round(900 * SCALE) }, [part]: PARTS[part]() };

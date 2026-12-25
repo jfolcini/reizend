@@ -3,6 +3,8 @@
  *
  *   sim deals --n N   three players bid, the winner picks up the skat, declares and the hand is played out
  *   sim kontra --n N  the same deals; every line also says what the defenders held and whether they refused 18
+ *     --ten CJ,H9,... --game H   one hand is dealt again and again, to each seat in turn, and only the deals are played out in which
+ *                                somebody else ends up with this game: what does the declarer make of it against these ten cards?
  *   sim tells --n N   how far does a hand bid, and what was behind it (no card play)
  *
  * Bidding model: for every possible skat (or a sample) the player looks up the best discard for every game with
@@ -10,6 +12,7 @@
  * the highest number at which the average over all skats still beats passing. Scores are tournament scores
  * (value + 50, or -2 x value - 50). Hand games and Schneider are left out.
  */
+#include "cards.h"
 #include "play.h"
 
 static const int BASE[5] = {9, 10, 11, 12, 24};
@@ -27,17 +30,6 @@ static int bid_index(int value) { /* largest bid not above value */
   int i = BIDS - 1;
   while (i >= 0 && BID[i] > value) i--;
   return i;
-}
-
-/* Matadors with the twelve cards, engine order. */
-static int matadors(u32 twelve, int game) {
-  int order[11], n = 0;
-  for (int s = 3; s >= 0; s--) order[n++] = s * 8 + 7;
-  if (game < 4)
-    for (int r = 6; r >= 0; r--) order[n++] = game * 8 + r;
-  int with = twelve >> 31, k = 0;
-  while (k < n && (int)(twelve >> order[k] & 1) == with) k++;
-  return k;
 }
 
 typedef struct {
@@ -158,6 +150,8 @@ typedef struct {
   Skill skill;
   Solver *s[MAX_THREADS];
   int defenders; /* also write down what the defenders held */
+  u32 ten;       /* the hand that is always dealt, or 0 */
+  int game;      /* with it: the only game to play out */
   FILE *out;
   pthread_mutex_t lock;
 } Sim;
@@ -165,8 +159,9 @@ typedef struct {
 static void item_deal(void *ctx, int th, long i) {
   Sim *e = ctx;
   Rng r = rng_for(e->seed, i);
-  u32 h[3], left = 0xFFFFFFFFu;
-  for (int p = 0; p < 3; p++) h[p] = rng_subset(&r, left, 10), left &= ~h[p];
+  u32 h[3], left = ~e->ten;
+  int mine = e->ten ? (int)(i % 3) : -1;
+  for (int p = 0; p < 3; p++) h[p] = p == mine ? e->ten : rng_subset(&r, left, 10), left &= ~h[p];
   int lim[3]; /* forehand, middlehand, rearhand */
   for (int p = 0; p < 3; p++) lim[p] = make_plan(&r, h[p], p == 0, e->skats).limit;
   int who, bid;
@@ -185,6 +180,7 @@ static void item_deal(void *ctx, int th, long i) {
   char line[256];
   if (bid == 0) {
     if (lim[0] == 0) {
+      if (e->ten) return;
       snprintf(line, sizeof line, "deal,%ld,-1,0,0,0,0,0,0,%d,%d,%d,0,0,0\n", i, lim[0], lim[1], lim[2]);
       pthread_mutex_lock(&e->lock);
       fputs(line, e->out);
@@ -204,6 +200,7 @@ static void item_deal(void *ctx, int th, long i) {
       if (pick < 0 || o[k].score > o[pick].score) pick = k;
   const Option *c = &o[pick];
   int g = rule_game(c->game);
+  if (e->ten && (who == mine || c->game != e->game)) return;
   /* players in order of play after the declarer */
   u32 hands[3] = {twelve & ~c->skat, h[(who + 1) % 3], h[(who + 2) % 3]};
   Table t;
@@ -268,6 +265,8 @@ int main(int argc, char **argv) {
   long n = arg_int(argc, argv, "--n", 100);
   double t0 = now(), c0 = cpu();
   e.defenders = !strcmp(argv[1], "kontra");
+  const char *ten = arg_str(argc, argv, "--ten", NULL);
+  if (ten) e.ten = parse_cards(ten, 10), e.game = parse_game(arg_str(argc, argv, "--game", "C"));
   int deals = e.defenders || !strcmp(argv[1], "deals");
   parallel(n, threads, deals ? 2 : 32, deals ? item_deal : item_tell, &e);
   fprintf(stderr, "%s: %ld items, %.0f s, %.0f s CPU\n", argv[1], n, now() - t0, cpu() - c0);

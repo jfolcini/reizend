@@ -234,7 +234,8 @@ export const SAYINGS: readonly Saying[] = [
     id: 'mauer',
     de: "Sieben, Neun und Bauer steh'n wie eine Mauer.",
     en: 'Seven, nine and jack stand like a wall.',
-    means: 'In Null, seven, nine and jack of a suit are watertight: whatever is led, you can play a lower card.',
+    means:
+      'In Null, seven, nine and jack of a suit are watertight: whatever is led, you can play a lower card.',
     cues: ['game-null'],
     advice: true,
   },

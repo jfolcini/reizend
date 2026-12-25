@@ -36,7 +36,7 @@ function extras(trumps: number, tops: number, aces: number): number {
 }
 
 /** `spoke`: this defender did not refuse 18 with the first word, so there is some strength of their own. */
-export function defenseLogit(ten: number, game: Game, spoke: boolean): number {
+function defenseLogit(ten: number, game: Game, spoke: boolean): number {
   if (game === NULL) return DEFENSE.null[Math.min(4, bits(ten & LOW))]!;
   const jacks = bits(ten & JACKS);
   const plain = ten & ~JACKS;

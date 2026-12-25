@@ -5,6 +5,7 @@ import {
   isFull,
   isJack,
   isVoid,
+  type Lead,
   pointsOf,
   R10,
   RA,
@@ -18,6 +19,7 @@ import {
   handBeats,
   higherOut,
   isBoss,
+  isNull,
   isSuitGame,
   isTrumpCard,
   mayHold,
@@ -25,6 +27,11 @@ import {
   type SuitView,
   sideSuits,
 } from './read.ts';
+
+/** A defender with a choice to make. */
+export const defends = (p: Pos): boolean => !p.solo && !isNull(p) && p.legal.length > 1;
+export const declVoid = (p: Pos, s: Lead): boolean => isVoid(p.k, p.decl, s);
+export const declMayRuff = (p: Pos): boolean => mayHold(p, p.decl, TRUMP);
 
 export const held = (p: Pos): SuitView[] => sideSuits(p).filter((s) => s.mine.length > 0);
 export const sidesOf = (p: Pos): Card[] => p.legal.filter((c) => !isTrumpCard(p, c));
@@ -52,7 +59,7 @@ export function isGuard(p: Pos, c: Card): boolean {
  * defenders, one card point cost about one win in 100. On the same scale a trump dud cost 4 to 5, a jack 11 although it
  * counts 2, the trump queen as much as the jack, the trump ace and ten 25, and the small card next to a loose ten 8.
  */
-export function keepValue(p: Pos, c: Card): number {
+function keepValue(p: Pos, c: Card): number {
   if (isTrumpCard(p, c)) {
     if (isBoss(p, c)) return 14;
     if (isJack(c)) return 8;

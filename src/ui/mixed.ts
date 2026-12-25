@@ -1,7 +1,7 @@
 /** Answers in an order that looks random and never changes: nobody learns "it is usually the second one". */
 import { rng, shuffled } from '../engine/index.ts';
 
-export function mixed(id: string, step: number, n: number): number[] {
+function mixed(id: string, step: number, n: number): number[] {
   let h = step + 1;
   for (const ch of id) h = (Math.imul(h, 31) + ch.charCodeAt(0)) >>> 0;
   return shuffled(

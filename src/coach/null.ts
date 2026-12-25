@@ -246,10 +246,10 @@ const caught: Maxim = {
       weight: p.last ? 1 : 0.4 + luck / 2,
       why: () =>
         p.last
-          ? `The declarer’s ${t(p.top!)} is the highest card. Stay under it and their Null is lost.`
-          : `The declarer’s ${t(p.top!)} is on top. Stay under it, and if your partner can too, their Null is lost.`,
+          ? `The declarer’s ${t(p.top!)} is the highest card. Stay under it, and the Null is lost.`
+          : `The declarer’s ${t(p.top!)} is on top. Stay under it, and if your partner can too, the Null is lost.`,
       but: (c) =>
-        `The declarer was on top with ${t(p.top!)}, and ${t(c)} went over it. ${p.last ? 'Staying under would have caught them.' : 'Staying under gives your partner the chance to do the same.'}`,
+        `The declarer was on top with ${t(p.top!)}, and ${t(c)} went over it. ${p.last ? 'Staying under would have won the game.' : 'Staying under gives your partner the chance to do the same.'}`,
       head: () => 'stay under',
       think: () => [
         `Who is on top? The declarer, with ${t(p.top!)}. I only have to stay under it${p.last ? '' : ', and my partner too'}.`,
@@ -306,6 +306,7 @@ const dumpHigh: Maxim = {
     return {
       pro: [high],
       con: armed ? [low] : [],
+      also: (c) => c !== low && nullRank(c) > LOW,
       weight: armed ? 0.6 : 0.4,
       why: () =>
         forced
@@ -337,14 +338,15 @@ const openHole: Maxim = {
     if (!pro.length || pro.length === p.legal.length) return null;
     return {
       pro,
+      also: (c) => nullRank(lowestOf(suitOf(c)) ?? c) > nullRank(c),
       weight: 0.85,
       why: (c) =>
-        `The declarer’s lowest ${suitOne(suitOf(c))} is ${t(lowestOf(suitOf(c))!)}, so ${t(c)} cannot be ducked. They are caught unless your partner has to go even higher.`,
+        `The declarer’s lowest ${suitOne(suitOf(c))} is ${t(lowestOf(suitOf(c))!)}, so ${t(c)} cannot be ducked. The declarer is caught unless your partner has to go even higher.`,
       but: () => `${cards(pro.slice(0, 2), 'or')} could not have been ducked: look at the declarer’s cards.`,
       head: () => 'the declarer cannot duck it',
       think: (c) => [
         `The cards are on the table. Where is there nothing low? In ${suitName(suitOf(c))} it starts with ${t(lowestOf(suitOf(c))!)}.`,
-        `${t(c)} is lower, so they have to go over it.`,
+        `${t(c)} is lower, so the declarer has to go over it.`,
       ],
     };
   },
@@ -352,7 +354,7 @@ const openHole: Maxim = {
 
 const partnerVoid: Maxim = {
   id: 'null-partner-is-out',
-  rule: 'Against Null, lead the suit your partner is out of: they cannot rescue the declarer there.',
+  rule: 'Against Null, lead the suit your partner is out of: there nobody can rescue the declarer.',
   level: 'grand',
   look(p) {
     if (!against(p) || p.turn !== 0 || p.partner === null) return null;
@@ -365,7 +367,7 @@ const partnerVoid: Maxim = {
       pro,
       weight: 0.7,
       why: (c) =>
-        `Your partner has no ${suitName(suitOf(c))} left. Lead them: your partner throws bad cards away and cannot save the declarer by going higher.`,
+        `Your partner has no ${suitName(suitOf(c))} left. Lead one: your partner throws a bad card away and cannot save the declarer by going higher.`,
       but: () =>
         `Your partner is out of ${suitName(suitOf(pro[0]!))}. That is where the declarer gets no help.`,
       head: () => 'your partner is out of the suit',
@@ -428,6 +430,10 @@ const attackShort: Maxim = {
     return {
       pro,
       con,
+      also: (c) => {
+        const s = line(p, c);
+        return lowest(s) === c && s.mine.length <= Math.max(2, min) && nullRank(c) > 0 && nullRank(c) <= LOW;
+      },
       weight: 0.45,
       why: (c) =>
         short
@@ -470,47 +476,80 @@ const bringBack: Maxim = {
   },
 };
 
-const discardHigh: Maxim = {
+/** Which cards of mine may go when I cannot follow, and why. */
+function idleCards(p: Pos): { kind: 'attack' | 'idle' | 'high'; pro: Card[] } | null {
+  if (!against(p) || p.turn === 0 || p.mustFollow || p.topSeat === p.decl) return null;
+  const attacked = new Set<Suit>();
+  for (const tr of p.v.tricks) if (tr.leader !== p.decl) attacked.add(leadOf(tr.cards[0]!, NULL) as Suit);
+  const live = held(p).filter((s) => !isVoid(p.k, p.decl, s.suit));
+  // First the suit we are attacking, then cards that cannot catch anybody any more, then the high ones.
+  const attack = live.filter((s) => attacked.has(s.suit) && nullRank(s.mine[0]!) >= 2).map((s) => s.mine[0]!);
+  const idle = held(p)
+    .filter((s) => isVoid(p.k, p.decl, s.suit))
+    .flatMap((s) => s.mine);
+  const high = live.map((s) => s.mine[0]!).filter((c) => nullRank(c) >= 5);
+  const pro = attack.length ? attack : idle.length ? idle : high;
+  if (!pro.length || pro.length === p.legal.length) return null;
+  return { kind: attack.length ? 'attack' : idle.length ? 'idle' : 'high', pro };
+}
+
+const discardAttacked: Maxim = {
   id: 'null-discard',
   rule: 'Against Null, throw high cards of the suit you are attacking, so that you run out of it.',
   level: 'grand',
   look(p) {
-    if (!against(p) || p.turn === 0 || p.mustFollow || p.topSeat === p.decl) return null;
-    const attacked = new Set<Suit>();
-    for (const tr of p.v.tricks) if (tr.leader !== p.decl) attacked.add(leadOf(tr.cards[0]!, NULL) as Suit);
-    const live = held(p).filter((s) => !isVoid(p.k, p.decl, s.suit));
-    // First the suit we are attacking, then cards that cannot catch anybody any more, then the high ones.
-    const first = live
-      .filter((s) => attacked.has(s.suit) && nullRank(s.mine[0]!) >= 2)
-      .map((s) => s.mine[0]!);
-    const idle = held(p)
-      .filter((s) => isVoid(p.k, p.decl, s.suit))
-      .flatMap((s) => s.mine);
-    const high = live.map((s) => s.mine[0]!).filter((c) => nullRank(c) >= 5);
-    const pro = first.length ? first : idle.length ? idle : high;
-    if (!pro.length || pro.length === p.legal.length) return null;
-    const kind = first.length ? 'attack' : idle.length ? 'idle' : 'high';
+    const x = idleCards(p);
+    if (x?.kind !== 'attack') return null;
     return {
-      pro,
-      weight: kind === 'attack' ? 0.5 : 0.45,
+      pro: x.pro,
+      weight: 0.5,
+      why: (c) =>
+        `Throw ${t(c)}: the sooner you are out of ${suitName(suitOf(c))}, the sooner your partner can catch the declarer there.`,
+      head: (c) => `out of ${suitName(suitOf(c))}`,
+      think: (c) => [
+        `A free discard. We attack ${suitName(suitOf(c))}, and my high ones there could only save the declarer. So they go first.`,
+      ],
+    };
+  },
+};
+
+const discardIdle: Maxim = {
+  id: 'null-discard-idle',
+  rule: 'Against Null, throw cards of a suit the declarer is out of: they cannot catch anybody any more.',
+  level: 'grand',
+  look(p) {
+    const x = idleCards(p);
+    if (x?.kind !== 'idle') return null;
+    return {
+      pro: x.pro,
+      weight: 0.45,
       why: (c) => {
         const s = suitName(suitOf(c));
-        if (kind === 'idle')
-          return `The declarer is out of ${s}, so your ${s} cannot catch anybody any more. Throw ${t(c)} and keep the rest.`;
-        return kind === 'attack'
-          ? `Throw ${t(c)}: the sooner you are out of ${s}, the sooner your partner can catch the declarer there.`
-          : `Throw ${t(c)}. High cards only save the declarer, the low ones are your weapons.`;
+        return `The declarer is out of ${s}, so your ${s} cannot catch anybody any more. Throw ${t(c)} and keep the rest.`;
       },
-      head: (c) =>
-        kind === 'idle'
-          ? 'it has done its duty'
-          : kind === 'attack'
-            ? `out of ${suitName(suitOf(c))}`
-            : 'the high one goes',
+      head: () => 'it has done its duty',
       think: (c) => [
-        kind === 'idle'
-          ? `Which of my cards can still catch the declarer? Not the ${suitName(suitOf(c))}, they have none.`
-          : `A free discard. My high ${suitName(suitOf(c))} could only save the declarer, so they go first.`,
+        `Which of my cards can still catch the declarer? Not the ${suitName(suitOf(c))}, there is none left on the other side.`,
+      ],
+    };
+  },
+};
+
+const discardHigh: Maxim = {
+  id: 'null-discard-high',
+  rule: 'Against Null, throw your high cards when you cannot follow, and keep the low ones.',
+  level: 'grand',
+  look(p) {
+    const x = idleCards(p);
+    if (x?.kind !== 'high') return null;
+    return {
+      pro: x.pro,
+      also: (c) => nullRank(c) >= 5,
+      weight: 0.45,
+      why: (c) => `Throw ${t(c)}. High cards only save the declarer, the low ones are your weapons.`,
+      head: () => 'the high one goes',
+      think: (c) => [
+        `A free discard. My high ${suitName(suitOf(c))} could only save the declarer, so they go first.`,
       ],
     };
   },
@@ -531,5 +570,7 @@ export const NULL_MAXIMS: readonly Maxim[] = [
   singleton,
   attackShort,
   bringBack,
+  discardAttacked,
+  discardIdle,
   discardHigh,
 ];

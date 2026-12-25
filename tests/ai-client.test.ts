@@ -24,8 +24,9 @@ class FakeWorker {
   onmessageerror: (() => void) | null = null;
   terminated = false;
   received: Request[] = [];
-  private readonly answer: (r: Request, w: FakeWorker) => void;
-  constructor(answer: (r: Request, w: FakeWorker) => void, hello = true) {
+  /** Speaks for the worker, now or later. */
+  private readonly answer: (r: Request, w: FakeWorker) => unknown;
+  constructor(answer: (r: Request, w: FakeWorker) => unknown, hello = true) {
     this.answer = answer;
     if (hello) setTimeout(() => this.say({ id: 0, result: 'ready' }), 0);
   }

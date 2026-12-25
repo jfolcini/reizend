@@ -70,7 +70,7 @@ export function leadQuestion(seed: number, step: number): CardQuestion {
 }
 
 /** A deal in which `declarer` has a hand for Null, bids 18 and plays it closed. You sit in forehand. */
-export function nullDeal(r: Random, declarer: 1 | 2): GameState {
+function nullDeal(r: Random, declarer: 1 | 2): GameState {
   for (;;) {
     const start = newGame(Math.floor(r() * 2 ** 31), 2);
     const twelve = toMask([...start.hands[declarer], ...start.skat]);
@@ -151,7 +151,7 @@ export function smearQuestion(seed: number, step: number): CardQuestion {
 export type Who = 'left' | 'right' | 'both' | 'nobody';
 
 /** One moment in which somebody could not follow. */
-export interface Miss {
+interface Miss {
   seat: 1 | 2;
   lead: Lead;
   /** Index of the trick. */
@@ -175,7 +175,7 @@ export interface VoidQuestion {
 }
 
 /** Every time an opponent or partner showed out, first time per suit. */
-export function missesOf(tricks: readonly Trick[], game: Game): Miss[] {
+function missesOf(tricks: readonly Trick[], game: Game): Miss[] {
   const out: Miss[] = [];
   tricks.forEach((t, trick) => {
     const led = t.cards[0]!;

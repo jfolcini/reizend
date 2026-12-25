@@ -101,7 +101,7 @@ export interface Bubble {
 }
 
 /** A finished trick that is still lying on the table. */
-export interface DoneTrick {
+interface DoneTrick {
   leader: Seat;
   cards: Card[];
   winner: Seat;

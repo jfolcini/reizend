@@ -14,7 +14,7 @@ export interface PlayedTrick {
 }
 
 /** A card as a small white tag: rank and suit, nothing else. */
-export const Tag = ({ c, on, off }: { c: Card; on?: boolean; off?: boolean }) =>
+const Tag = ({ c, on, off }: { c: Card; on?: boolean; off?: boolean }) =>
   glossed(
     <span
       class={`ov-tag on-card s${suitOf(c)}${on ? ' on' : ''}${off ? ' off' : ''}`}

@@ -8,7 +8,7 @@ import { rich } from '../rich.tsx';
 
 export const per100 = (share: number): number => Math.round(share * 100);
 /** Points on the sheet, with a real minus sign. */
-export const signed = (x: number): string => {
+const signed = (x: number): string => {
   const r = Math.round(x);
   return `${r < 0 ? '−' : r > 0 ? '+' : ''}${Math.abs(r)}`;
 };
@@ -153,7 +153,7 @@ export const HotPotato = () =>
     </figure>,
   );
 
-export type Verdict = 'true' | 'half' | 'wrong';
+type Verdict = 'true' | 'half' | 'wrong';
 export interface MaximLine {
   /** Its name in the measured data. */
   id: string;
@@ -167,7 +167,7 @@ const VERDICT: Record<Verdict, InBoth> = {
   wrong: { en: 'Wrong', de: 'Falsch' },
 };
 /** What following a maxim is worth, in points on your sheet each time. */
-export const effect = (id: string): number => data.maxims.find((m) => m.id === id)?.sheet ?? Number.NaN;
+const effect = (id: string): number => data.maxims.find((m) => m.id === id)?.sheet ?? Number.NaN;
 
 export const Maxims = ({ lines }: { lines: readonly MaximLine[] }) => (
   <ul class="maxims">

@@ -31,7 +31,7 @@ const bits = (m: number): number => {
   for (let x = m; x; x &= x - 1) n++;
   return n;
 };
-export const PATTERN = Uint8Array.from({ length: 128 }, (_, m) => (m >> 3) * 4 + bits(m & 7));
+const PATTERN = Uint8Array.from({ length: 128 }, (_, m) => (m >> 3) * 4 + bits(m & 7));
 
 /** Side cards that somebody else's higher card of the suit can take. */
 const LOSERS = Uint8Array.from({ length: 128 }, (_, m) => {
@@ -161,6 +161,12 @@ export function estimateWin(ten: readonly Card[], game: Game, info: EvalInfo): n
   return estimateWinMask(toMask(ten), skat, game, info.forehand, info.skatPoints, info.open);
 }
 
+/** Chance of 90 points, given the chance of 61. A rough curve from self-play. */
+export function schneiderChance(win: number): number {
+  const p = Math.min(0.995, Math.max(0.005, win));
+  return 1 / (1 + Math.exp(2.6 - 0.9 * Math.log(p / (1 - p))));
+}
+
 /** Convenience for callers that know the discard: fills in points and skat. */
 export function estimateWinAfterDiscard(
   ten: readonly Card[],
@@ -172,11 +178,4 @@ export function estimateWinAfterDiscard(
   let pts = 0;
   for (const c of skat) pts += pointsOf(c);
   return estimateWin(ten, game, { forehand, skatPoints: pts, skat, open });
-}
-
-/** Number of trumps of a game in a card mask; handy next to `winLogit`. */
-export function trumpCount(hand: number, game: Game): number {
-  if (game === NULL) return 0;
-  const jacks = ((hand >>> 7) & 1) + ((hand >>> 15) & 1) + ((hand >>> 23) & 1) + (hand >>> 31);
-  return game === GRAND ? jacks : jacks + COUNT[(hand >>> (game * 8)) & 127]!;
 }

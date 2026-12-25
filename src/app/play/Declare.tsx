@@ -29,9 +29,9 @@ import { rich } from '../../ui/rich.tsx';
 import { Face } from './Face.tsx';
 import { chantEn, gameDe, gameEn } from './words.ts';
 
-export const GAMES: readonly Game[] = [3, 2, 1, 0, GRAND, NULL];
+const GAMES: readonly Game[] = [3, 2, 1, 0, GRAND, NULL];
 
-export interface Declaration {
+interface Declaration {
   put: Card[];
   game: Game | null;
   ouvert: boolean;
