@@ -154,16 +154,13 @@ export function TableView({ table, onLeave }: { table: Table; onLeave?: (() => v
 
   if (table.over)
     return (
-      <Frame german={settings.germanLetters}>
+      <Frame german={settings.germanLetters} live={s.event}>
         <Result table={table} ai={ai} onSheet={() => setOpen({ what: 'sheet' })} onLeave={onLeave} />
         {open?.what === 'sheet' && (
           <Panel title="Score sheet" onClose={close}>
             <ScoreSheet rows={s.sheet} onClear={() => table.clearSheet()} />
           </Panel>
         )}
-        <p class="vh" aria-live="polite">
-          {s.event}
-        </p>
       </Frame>
     );
 
@@ -199,8 +196,10 @@ export function TableView({ table, onLeave }: { table: Table; onLeave?: (() => v
     const now = Date.now();
     if (now - lastTap.current < 280) return;
     lastTap.current = now;
-    if (declaring) d.toggle(c);
-    else if (g.phase !== 'play') return;
+    if (declaring) {
+      // In a hand game nothing is put away, so a tap on a card means nothing.
+      if (!d.hand) d.toggle(c);
+    } else if (g.phase !== 'play') return;
     else if (!mineNow) table.hurry();
     else if (legal && !legal.includes(c)) refuse(c);
     else act({ type: 'play', card: c });
@@ -230,7 +229,7 @@ export function TableView({ table, onLeave }: { table: Table; onLeave?: (() => v
   const why = open?.what === 'why' ? s.deal.moves.find((m) => m.id === open.move) : undefined;
 
   return (
-    <Frame german={settings.germanLetters} input={input}>
+    <Frame german={settings.germanLetters} input={input} live={s.event}>
       <div class={`pl-board ph-${declaring ? 'declare' : g.phase}`}>
         <div class="pl-top">
           <Plate
@@ -358,10 +357,6 @@ export function TableView({ table, onLeave }: { table: Table; onLeave?: (() => v
         />
       </div>
 
-      <p class="vh" aria-live="polite">
-        {s.event}
-      </p>
-
       {open?.what === 'coach' && (
         <Panel
           title="Coach"
@@ -388,7 +383,7 @@ export function TableView({ table, onLeave }: { table: Table; onLeave?: (() => v
             </button>
           }
         >
-          <MoveDetail d={s.deal} m={why} ai={ai} />
+          <MoveDetail d={s.deal} m={why} />
         </Panel>
       )}
       {open?.what === 'menu' && (
@@ -440,10 +435,13 @@ function Frame({
   children,
   german,
   input,
+  live,
 }: {
   children: ComponentChildren;
   german?: boolean;
   input?: { frame: Ref<HTMLElement>; onKeyDown: () => void; onPointerDown: () => void };
+  /** What just happened, for screen readers. The region stays the same on every screen, or nobody would hear the change. */
+  live?: string;
 }) {
   return (
     <GermanLetters.Provider value={german ?? false}>
@@ -454,6 +452,9 @@ function Frame({
         onKeyDown={input?.onKeyDown}
         onPointerDown={input?.onPointerDown}
       >
+        <p class="vh" aria-live="polite">
+          {live}
+        </p>
         {children}
       </section>
     </GermanLetters.Provider>

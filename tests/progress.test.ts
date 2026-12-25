@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import {
+  clean,
   cleanSlate,
   connectStore,
   DEFAULTS,
@@ -47,6 +48,42 @@ it('does not bring back what was wiped off', () => {
   const wiped: Progress = { ...DEFAULTS, at: 11, since: 10, done: { c: 11 } };
   const m = merge(old, wiped);
   expect(m).toMatchObject({ since: 10, done: { c: 11 }, missed: {}, drills: {}, games: [] });
+});
+
+it('lets only through what it understands', () => {
+  const p = clean({
+    at: 'yesterday',
+    done: { a: 5, b: 'x' },
+    missed: [1, 2],
+    drills: { ok: drill(4, 1), broken: { right: 1 }, none: null },
+    games: [null, 7, { seed: 1, at: 2, dealer: 0, declarer: null, won: false, scores: [0, 0, 0] }],
+    settings: { speed: 'warp', strength: 'master', coach: 3, tracker: 'yes', germanLetters: true },
+    later: 'a field of a newer version',
+  });
+  expect(p).toMatchObject({ at: 0, done: { a: 5 }, missed: {} });
+  expect(Object.keys(p.drills)).toEqual(['ok']);
+  expect(p.games).toHaveLength(1);
+  expect(p.settings).toEqual({ ...DEFAULTS.settings, strength: 'master', germanLetters: true });
+  for (const x of [null, 0, 'x', []]) expect(clean(x)).toEqual(DEFAULTS);
+});
+
+it('joins what another tab has written instead of overwriting it', () => {
+  const box = new Map<string, string>();
+  vi.stubGlobal('localStorage', {
+    getItem: (k: string) => box.get(k) ?? null,
+    setItem: (k: string, v: string) => void box.set(k, v),
+  });
+  markDone('this-tab');
+  const stored = JSON.parse(box.get('reizend.progress')!);
+  box.set(
+    'reizend.progress',
+    JSON.stringify({ ...stored, done: { ...stored.done, 'other-tab': Date.now() } }),
+  );
+  setSettings({ speed: 'fast' });
+  expect(Object.keys(JSON.parse(box.get('reizend.progress')!).done)).toEqual(
+    expect.arrayContaining(['this-tab', 'other-tab']),
+  );
+  setSettings({ speed: 'normal' });
 });
 
 it('works without a browser store', () => {

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { SimpleAi } from '../src/ai/index.ts';
 import type { Ai } from '../src/ai/types.ts';
 import { limitFor } from '../src/app/play/people.ts';
-import { actionCode, positionBefore, type Saved, totals } from '../src/app/play/state.ts';
+import { actionCode, goalOf, positionBefore, type Saved, totals } from '../src/app/play/state.ts';
 import { type Deps, Table } from '../src/app/play/table.ts';
 import { DEFAULTS, type GameRecord, type Settings } from '../src/app/progress.ts';
 import { sayingsFor } from '../src/content/sayings.ts';
@@ -270,6 +270,24 @@ describe('special deals', () => {
     expect(g.contract).toMatchObject({ hand: true, schneiderAnnounced: true });
     // with 3, game 4, hand 5, Schneider 6, announced 7 (and maybe Schwarz)
     expect(g.result!.value.value).toBeGreaterThanOrEqual(84);
+  });
+
+  it('keeps quiet about the closed skat of a hand game', () => {
+    // Hearts without two, bid 40: a black jack in the skat would leave the bid uncovered.
+    const mine = parseCards('HJ DJ HA H10 HK H9 H8 H7 SA CA');
+    const goals = ['D7 D8', 'SJ D8', 'CJ D8'].map((skat) => {
+      const away = parseCards(skat);
+      const rest = Array.from({ length: 32 }, (_, c) => c).filter(
+        (c) => !mine.includes(c) && !away.includes(c),
+      );
+      let g = newGame(1, 2, {
+        hands: [mine, rest.slice(0, 10), rest.slice(10)],
+        skat: [away[0]!, away[1]!],
+      });
+      g = { ...g, phase: 'play', declarer: 0, bid: 40, contract: contract(1, { hand: true }) };
+      return goalOf(g);
+    });
+    expect(goals).toEqual([61, 61, 61]);
   });
 
   it('plays Null, open and closed, to the first trick the declarer takes', async () => {

@@ -17,6 +17,7 @@ import {
   type Seat,
 } from '../../engine/index.ts';
 import type { Settings } from '../progress.ts';
+import { heldInPlay } from './cards-in-hand.ts';
 import type { MemoryQuestion } from './memory.ts';
 import { PEOPLE } from './people.ts';
 import { callDe } from './words.ts';
@@ -243,17 +244,17 @@ export function totals(rows: readonly SheetRow[]): [SeatTotals, SeatTotals, Seat
  * Card points the declarer needs: 61, or 90 if Schneider was announced or is the only thing that can still rescue an
  * overbid game. Null when points do not decide: in Null, with Schwarz announced, or when nothing can save the bid.
  */
-export function declarerGoal(g: GameState): number | null {
+export function declarerGoal(g: GameState, cards: readonly Card[] = declarerCards(g)): number | null {
   const c = g.contract;
   if (!c || c.game === NULL || c.schwarzAnnounced) return null;
-  const cards = declarerCards(g);
   if (gameValue(cards, c).value >= g.bid) return c.schneiderAnnounced ? 90 : 61;
   return gameValue(cards, c, { schneider: true }).value >= g.bid ? 90 : null;
 }
 
 /** The same from the learner's chair. A defender cannot see that the declarer has overbid. */
 export function goalOf(g: GameState): number | null {
-  if (g.declarer === 0) return declarerGoal(g);
+  // In a hand game the skat stays closed until the end: only the ten cards in sight count.
+  if (g.declarer === 0) return declarerGoal(g, g.pickedUp || g.phase === 'done' ? undefined : heldInPlay(g));
   const c = g.contract;
   if (!c || c.game === NULL || c.schwarzAnnounced) return null;
   return c.schneiderAnnounced ? 31 : 60;

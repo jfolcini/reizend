@@ -80,11 +80,11 @@ export class Table {
   private linger = 0;
   private asleep = false;
   /** What the regulars did in positions of this deal, so that a take-back does not change their minds. */
-  private readonly replies = new Map<string, Action>();
-  private readonly opinions = new Map<string, Promise<Advice>>();
-  private readonly limits = new Map<Seat, number>();
+  private replies = new Map<string, Action>();
+  private opinions = new Map<string, Promise<Advice>>();
+  private limits = new Map<Seat, number>();
   /** Positions the coach had finished thinking about. */
-  private readonly considered = new Set<string>();
+  private considered = new Set<string>();
   /** Cards played while the coach was still counting. They are judged again when there is time. */
   private rushed: { id: number; game: GameState }[] = [];
   private reviewing: Promise<void> | null = null;
@@ -226,10 +226,11 @@ export class Table {
   }
 
   private forget(): void {
-    this.replies.clear();
-    this.opinions.clear();
-    this.limits.clear();
-    this.considered.clear();
+    // New ones, not emptied ones: an answer that is still on its way must not land in the next deal.
+    this.replies = new Map();
+    this.opinions = new Map();
+    this.limits = new Map();
+    this.considered = new Set();
     this.rushed = [];
   }
 
@@ -295,7 +296,7 @@ export class Table {
         continue;
       candidate = seed;
       if (Date.now() > until) break;
-      this.limits.clear();
+      this.limits = new Map();
       try {
         const mine = (await this.wait(this.deps.ai.bid(viewOf(g, 0), 'master'))).limit;
         if (wish === 'alone' ? mine < 18 : mine >= others) continue;
@@ -305,7 +306,7 @@ export class Table {
         break;
       }
     }
-    this.limits.clear();
+    this.limits = new Map();
     return candidate || this.newSeed();
   }
 
@@ -532,7 +533,8 @@ export class Table {
 
   private async reply(g: GameState, seat: Regular): Promise<Action> {
     const key = this.key();
-    const known = this.replies.get(key);
+    const { replies } = this;
+    const known = replies.get(key);
     if (known) return known;
     const v = viewOf(g, seat);
     let a: Action;
@@ -546,27 +548,29 @@ export class Table {
     } catch {
       a = await this.simple.act(v);
     }
-    this.replies.set(key, a);
+    replies.set(key, a);
     return a;
   }
 
   /** How high a regular goes with these cards. Decided once per deal. */
   private async limitOf(g: GameState, seat: Regular): Promise<number> {
-    const known = this.limits.get(seat);
+    const { limits } = this;
+    const known = limits.get(seat);
     if (known !== undefined) return known;
     const { ai, settings } = this.deps;
     const limit = limitFor(seat, await this.wait(ai.bid(viewOf(g, seat), settings().strength)));
-    this.limits.set(seat, limit);
+    limits.set(seat, limit);
     return limit;
   }
 
   /** What the coach thinks about a position in which the learner decides. */
   private opinion(g: GameState, key: string): Promise<Advice> {
+    const { considered } = this;
     let p = this.opinions.get(key);
     if (!p) {
       p = this.consider(g);
       this.opinions.set(key, p);
-      p.then(() => this.considered.add(key));
+      p.then(() => considered.add(key));
     }
     return p;
   }

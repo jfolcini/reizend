@@ -80,17 +80,46 @@ export const DEFAULTS: Progress = {
 const KEY = 'reizend.progress';
 const MAX_GAMES = 300;
 
-function clean(x: unknown): Progress {
-  const p = (x && typeof x === 'object' ? x : {}) as Partial<Progress>;
+const isObject = (x: unknown): x is Record<string, unknown> =>
+  !!x && typeof x === 'object' && !Array.isArray(x);
+const oneOf = <V>(x: unknown, all: readonly V[], or: V): V => (all.includes(x as V) ? (x as V) : or);
+const flag = (x: unknown, or: boolean): boolean => (typeof x === 'boolean' ? x : or);
+const time = (x: unknown): number => (Number.isFinite(x) ? (x as number) : 0);
+const times = (x: unknown): Record<string, number> =>
+  isObject(x)
+    ? Object.fromEntries(Object.entries(x).filter((e): e is [string, number] => Number.isFinite(e[1])))
+    : {};
+
+/** Whatever was stored, by an older or a newer version or by accident: only what this version understands gets through. */
+export function clean(x: unknown): Progress {
+  const p = isObject(x) ? x : {};
+  const s = isObject(p.settings) ? p.settings : {};
+  const d = DEFAULTS.settings;
   return {
-    ...DEFAULTS,
-    ...p,
     v: 1,
-    done: { ...p.done },
-    missed: { ...p.missed },
-    drills: { ...p.drills },
-    games: Array.isArray(p.games) ? p.games.slice(-MAX_GAMES) : [],
-    settings: { ...DEFAULTS.settings, ...p.settings },
+    at: time(p.at),
+    since: time(p.since),
+    done: times(p.done),
+    missed: times(p.missed),
+    drills: isObject(p.drills)
+      ? (Object.fromEntries(
+          Object.entries(p.drills).filter(
+            ([, r]) => isObject(r) && ['right', 'total', 'best', 'last'].every((k) => Number.isFinite(r[k])),
+          ),
+        ) as unknown as Record<string, DrillRecord>)
+      : {},
+    games: (Array.isArray(p.games) ? p.games : [])
+      .filter((g): g is GameRecord => isObject(g) && Number.isFinite(g.seed) && Number.isFinite(g.at))
+      .slice(-MAX_GAMES),
+    settings: {
+      germanLetters: flag(s.germanLetters, d.germanLetters),
+      strength: oneOf(s.strength, ['beginner', 'club', 'master'], d.strength),
+      coach: oneOf(s.coach, ['always', 'mistakes', 'asked'], d.coach),
+      tracker: flag(s.tracker, d.tracker),
+      coarse: flag(s.coarse, d.coarse),
+      chatter: flag(s.chatter, d.chatter),
+      speed: oneOf(s.speed, ['slow', 'normal', 'fast'], d.speed),
+    },
   };
 }
 
@@ -165,6 +194,14 @@ function sorted(x: unknown): unknown {
   );
 }
 
+/** What is done in one tab shows up in the others. */
+if (typeof addEventListener === 'function')
+  addEventListener('storage', (e) => {
+    if (e.key !== KEY) return;
+    state = merge(state, readLocal());
+    for (const f of listeners) f();
+  });
+
 function schedule(ms = 1500): void {
   if (!remote) return;
   if (timer) clearTimeout(timer);
@@ -200,7 +237,8 @@ async function sync(): Promise<void> {
 }
 
 export function update(change: (p: Progress) => Progress): void {
-  state = clean({ ...change(state), at: Date.now() });
+  // Another tab may have written since: join its history instead of overwriting it.
+  state = clean({ ...change(merge(state, readLocal())), at: Date.now() });
   keep();
   schedule();
   for (const f of listeners) f();

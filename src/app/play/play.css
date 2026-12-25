@@ -1628,6 +1628,7 @@
 }
 .pl-mat h2 {
   font: 700 42px / 0.95 var(--gothic);
+  outline: none;
 }
 .pl-faces {
   float: right;
@@ -1840,10 +1841,7 @@
   line-height: 1.35;
 }
 .pl-trickrow .took {
-  box-shadow: inset 0 0 0 2.5px #17130f;
-}
-:root[data-theme="dark"] .pl-trickrow .took {
-  box-shadow: 0 0 0 2.5px var(--gold);
+  box-shadow: 0 0 0 2.5px light-dark(#17130f, var(--gold));
 }
 .pl-trickrow .lead .cardref {
   text-decoration: underline;

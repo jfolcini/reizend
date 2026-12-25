@@ -1,6 +1,6 @@
 /** After the last trick: the result on a beer mat, then the game trick by trick with all cards open. */
 import type { ComponentChildren, CSSProperties } from 'preact';
-import { useEffect, useMemo, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { Ai, OpenValue } from '../../ai/types.ts';
 import { type Verdict as Judgment, type MoveReview, type Summary, summarize } from '../../coach/index.ts';
 import {
@@ -79,7 +79,9 @@ function ResultMat({ s, g }: { s: TableState; g: GameState }) {
     return (
       <div class="pl-mat" style={{ '--field': '#1c4f9c' } as CSSProperties}>
         <Faces g={g} />
-        <h2 lang="de">Eingepasst</h2>
+        <h2 lang="de" tabIndex={-1}>
+          Eingepasst
+        </h2>
         <p class="pl-matline">Everybody passed. No game, no score, the next dealer deals.</p>
         {talk}
       </div>
@@ -94,7 +96,9 @@ function ResultMat({ s, g }: { s: TableState; g: GameState }) {
   return (
     <div class="pl-mat" style={{ '--field': FIELD[c.game] } as CSSProperties}>
       <Faces g={g} />
-      <h2 lang="de">{won ? 'Gewonnen' : 'Verloren'}</h2>
+      <h2 lang="de" tabIndex={-1}>
+        {won ? 'Gewonnen' : 'Verloren'}
+      </h2>
       <p class="pl-matline">
         {me
           ? r.won
@@ -276,7 +280,8 @@ export function MoveDetail({
 }: {
   d: Deal;
   m: Move;
-  ai: Ai;
+  /** Only after the deal: solves the position with all cards open. */
+  ai?: Ai | undefined;
   onReplay?: (() => void) | undefined;
 }) {
   const g = useMemo(() => positionBefore(d, m), [d.base, d.log, m.at]);
@@ -362,7 +367,7 @@ export function MoveDetail({
           {bars.small && <p class="pl-small">{bars.small}</p>}
         </section>
       )}
-      {a.type === 'play' && v.phase === 'play' && toAct(g) === 0 && (
+      {ai && a.type === 'play' && v.phase === 'play' && toAct(g) === 0 && (
         <OpenCards g={g} ai={ai} played={played} />
       )}
       {onReplay && (
@@ -512,8 +517,13 @@ export function Result({
     n.slip && `${n.slip} ${n.slip === 1 ? 'slip' : 'slips'}`,
     bad && `${bad} ${bad === 1 ? 'mistake' : 'mistakes'}`,
   ].filter((x): x is string => !!x);
+  // The cards are gone, and the focus with them: put it on the result instead of nowhere.
+  const top = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    top.current?.querySelector<HTMLElement>('.pl-mat h2')?.focus({ preventScroll: true });
+  }, []);
   return (
-    <div class="pl-result">
+    <div class="pl-result" ref={top}>
       <div class="pl-scroll">
         <div class="pl-resulttop">
           <ResultMat s={s} g={g} />
