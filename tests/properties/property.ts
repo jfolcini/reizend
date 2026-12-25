@@ -8,7 +8,7 @@
  *   PROPERTY_PATH=3:1   straight to one example; seed and path are printed with every failure
  */
 import * as fc from 'fast-check';
-import { it } from 'vitest';
+import { expect, it } from 'vitest';
 
 declare module 'vitest' {
   interface TaskMeta {
@@ -40,7 +40,6 @@ export function forAll<Ts extends [unknown, ...unknown[]]>(
   { runs = RUNS, examples = [] }: Extent<Ts> = {},
 ): void {
   const numRuns = runs * TIMES + examples.length;
-  // biome-ignore lint/suspicious/useExpect: what is expected stands in the property.
   it(sentence, { timeout: 60_000 * TIMES, meta: { runs: numRuns } }, async ({ task }) => {
     // What fast-check adds as a last argument is not for the property.
     const predicate = async (...values: [...Ts, fc.PredicateExecutionContext]): Promise<boolean> =>
@@ -65,12 +64,13 @@ export function forAll<Ts extends [unknown, ...unknown[]]>(
       if (e instanceof Error && failed) e.message += `\n\nAgain: ${again(failed, task.file.name, sentence)}`;
       throw e;
     }
+    // Not every property complains with "expect": some just say no.
+    expect(failed).toBeNull();
   });
 }
 
 /** The same where there are only a few values: all of them, every time. */
 export function forEvery<T>(sentence: string, all: readonly T[], holds: (value: T) => unknown): void {
-  // biome-ignore lint/suspicious/useExpect: what is expected stands in the property.
   it(sentence, { meta: { runs: all.length } }, () => {
     for (const value of all)
       try {
@@ -79,6 +79,7 @@ export function forEvery<T>(sentence: string, all: readonly T[], holds: (value: 
         if (e instanceof Error) e.message = `Not true for ${fc.stringify(value)}: ${e.message}`;
         throw e;
       }
+    expect(all).not.toHaveLength(0);
   });
 }
 
