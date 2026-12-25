@@ -13,10 +13,10 @@ import {
   sortHand,
   TRUMP,
 } from '../../engine/index.ts';
-import { PickCard } from '../../lessons/kit.tsx';
 import { Both, Label, SuitName } from '../both.tsx';
 import { Hand, SuitIcon } from '../cards.tsx';
 import { glossed } from '../gloss.tsx';
+import { PickCard } from '../PickCard.tsx';
 import { rich } from '../rich.tsx';
 import { type PlayedTrick, Tags, TrickSheet } from './TrickSheet.tsx';
 
@@ -298,7 +298,7 @@ export function countGrid(p: RebuildPuzzle) {
   const now = (s: Seat): Card[] =>
     sortHand(
       parseCards(p.hands[s]).filter((c) => !gone.includes(c)),
-      p.game as Game,
+      p.game,
     );
   const unseen = DECK.filter((c) => !gone.includes(c) && !now(0).includes(c));
   const theirs = now(p.declarer);

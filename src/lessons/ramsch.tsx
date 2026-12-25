@@ -5,6 +5,7 @@ import { OUT_IN_TIME } from '../content/games/ramsch.ts';
 import { TABLE_TALK } from '../content/house.ts';
 import { cardText, parseCards } from '../engine/index.ts';
 import { GameStepper } from '../ui/GameStepper.tsx';
+import { PickCard } from '../ui/PickCard.tsx';
 import { rich, T } from '../ui/rich.tsx';
 import { SpeakButton } from '../ui/speak.tsx';
 import { EvenPoint } from '../ui/widgets/EvenPoint.tsx';
@@ -19,19 +20,7 @@ import {
 } from '../ui/widgets/RamschOdds.tsx';
 import { SitDown } from '../ui/widgets/SitDown.tsx';
 import { WhichHand } from '../ui/widgets/WhichHand.tsx';
-import {
-  Fold,
-  Keep,
-  Lesson,
-  Mat,
-  PickCard,
-  type Question,
-  Quiz,
-  Say,
-  Section,
-  Think,
-  TrainerLink,
-} from './kit.tsx';
+import { Fold, Keep, Lesson, Mat, type Question, Quiz, Say, Section, Think, TrainerLink } from './kit.tsx';
 
 export const page = {
   title: 'Skat level 8: the rules of the pub',
