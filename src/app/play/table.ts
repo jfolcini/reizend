@@ -30,6 +30,7 @@ import { memoryQuestion, quizTricks } from './memory.ts';
 import type { Regular } from './people.ts';
 import { Patience, Regulars } from './regulars.ts';
 import { tally } from './review.ts';
+import type { Saved } from './saved.ts';
 import {
   type Advice,
   actionCode,
@@ -44,9 +45,7 @@ import {
   positionBefore,
   replayLog,
   restarted,
-  revivedDeal,
   rowScores,
-  type Saved,
   sheetRow,
   skipping,
   type TableState,
@@ -118,30 +117,36 @@ export class Table {
     const patience = new Patience(deps.patience);
     this.regulars = new Regulars(deps.ai, () => deps.settings().strength, patience);
     this.judge = new Judge(this, deps.ai, patience);
-    let deal: Deal | null = null;
-    let game: GameState | null = null;
-    let bubbles = SILENT;
-    if (saved?.deal)
-      try {
-        deal = revivedDeal(saved.deal);
-        game = replayLog(deal.base, deal.log);
-        bubbles = callsOf(game, () => ++this.count);
-      } catch {
-        deal = game = null;
-      }
-    this.state = {
+    this.state = this.opened(saved ?? null);
+  }
+
+  /** The table as it was left, or an empty one. */
+  private opened(saved: Saved | null): TableState {
+    const deal = saved?.deal ?? null;
+    const game = deal && replayLog(deal.base, deal.log);
+    this.count += Math.max(0, ...(deal?.moves ?? []).map((m) => m.id));
+    return {
       ...CLEAR,
       deal,
       game,
-      bubbles,
+      bubbles: game ? callsOf(game, () => ++this.count) : SILENT,
       sheet: saved?.sheet ?? [],
-      prefs: { wish: 'any', test: false, voice: false, ...saved?.prefs },
-      dealer: saved?.dealer ?? (Math.floor(deps.random() * 3) as Seat),
+      prefs: saved?.prefs ?? { wish: 'any', test: false, voice: false },
+      dealer: saved?.dealer ?? (Math.floor(this.deps.random() * 3) as Seat),
       recent: saved?.recent ?? [],
       streaks: saved?.streaks ?? {},
       event: '',
     };
-    this.count += deal?.moves.length ? Math.max(...deal.moves.map((m) => m.id)) : 0;
+  }
+
+  /** Somebody has played on in another window: what lies here is out of date. */
+  reopen(saved: Saved): void {
+    this.turn++;
+    this.skip?.();
+    this.forget();
+    this.state = this.opened(saved);
+    for (const f of this.listeners) f();
+    void this.run();
   }
 
   // -- outside view -----------------------------------------------------------------------------------------
@@ -248,7 +253,6 @@ export class Table {
       scored: false,
       recorded: false,
       closed: false,
-      takenBack: 0,
       talkLeft: random() < 0.4 ? 2 : 1,
       heard: [],
       quizAfter: quizTricks(random),
@@ -331,7 +335,6 @@ export class Table {
         moves: d.moves.filter((x) => x.at < m.at),
         practice: d.scored ? 'rewind' : d.practice,
         closed: false,
-        takenBack: d.takenBack + 1,
         settled: null,
         silent: d.silent !== null && d.silent <= log.length ? d.silent : null,
         chance: d.chance && d.chance.at < log.length ? d.chance : null,
@@ -366,7 +369,7 @@ export class Table {
 
   answer(i: number): void {
     const { quiz, streaks, deal } = this.state;
-    if (!quiz || quiz.picked !== null || !deal) return;
+    if (quiz?.picked !== null || !deal) return;
     const right = i === quiz.q.answer;
     const streak = right ? (streaks[quiz.q.id] ?? 0) + 1 : 0;
     this.set({ quiz: { ...quiz, picked: i }, streaks: { ...streaks, [quiz.q.id]: streak } });
@@ -406,6 +409,7 @@ export class Table {
     for (const m of deal.moves)
       if (!m.advice && m.action.type !== 'concede')
         void this.judge.judge(m, positionBefore(deal, m), this.key(m.at));
+    if (this.over) void this.judge.reconsider();
     void this.run();
   }
 
@@ -673,7 +677,7 @@ export class Table {
       const counts = !d.scored && !d.practice;
       this.set({
         deal: { ...d, closed: true, scored: d.scored || counts },
-        ...(counts ? { sheet: [...sheet, sheetRow(g, d.takenBack)], dealer: nextSeat(g.dealer) } : {}),
+        ...(counts ? { sheet: [...sheet, sheetRow(g)], dealer: nextSeat(g.dealer) } : {}),
         event: endOf(g),
       });
       this.talk(verdicts(g), true);
@@ -694,7 +698,7 @@ export class Table {
     const { deal: d, game: g } = this.state;
     if (!d || !g || !d.scored || d.recorded) return;
     const r = g.result;
-    const row = sheetRow(g, d.takenBack);
+    const row = sheetRow(g);
     const plays = d.moves.filter((m) => m.action.type === 'play').map((m) => m.review);
     this.set({ deal: { ...d, recorded: true } });
     this.deps.recordGame({

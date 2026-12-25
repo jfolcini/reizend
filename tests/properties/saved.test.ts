@@ -1,8 +1,8 @@
 /** The table as a browser keeps it (src/app/play/saved.ts): written a moment ago, or damaged. */
 import * as fc from 'fast-check';
 import { describe, expect } from 'vitest';
-import { readSaved } from '../../src/app/play/saved.ts';
-import { replayLog, type Saved, totals } from '../../src/app/play/state.ts';
+import { readSaved, type Saved } from '../../src/app/play/saved.ts';
+import { replayLog, totals } from '../../src/app/play/state.ts';
 import { type GameState, toAct } from '../../src/engine/index.ts';
 import { playOut, rig } from '../helpers/table-rig.ts';
 import { damaged } from './arbitraries.ts';

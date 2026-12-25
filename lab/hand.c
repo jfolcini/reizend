@@ -6,7 +6,9 @@
  * deals
  *
  * Cards CJ,SJ,HA; game D H S C G N; leader 0 the declarer, 1 his left neighbor (he is rearhand), 2 his right neighbor
- * (he is middlehand). In the environment: LAYOUTS per decision, and for disc
+ * (he is middlehand). In the environment: LAYOUTS per decision, for open and play
+ *   TRUMPS    only deals in which one defender holds at least so many trumps
+ * and for disc
  *   PLAYED    the simulated players instead of open cards
  *   ONLY      just these pairs, "CQ,D10;H9,H8"
  *   TOP       lines to print
@@ -34,17 +36,26 @@ static int fits_auction(u32 left, u32 right) {
   return suit == HEARTS && points >= 7 && points <= 10 && best_count(left, 1, &suit) <= 7.5;
 }
 
+/* How many trumps the defender with more of them holds. */
+static int most_trumps(u32 left, u32 right, int game) {
+  int a = suit_length(left, game) + jacks(left), b = suit_length(right, game) + jacks(right);
+  return a > b ? a : b;
+}
+
 static int one_deal(Solver *s, int game, u32 ten, u32 skat, int leader, const char *mode, long deals, u64 seed,
                     char *const *names) {
   Skill skill = SKILL_DEFAULT;
   skill.layouts = env_int("LAYOUTS", skill.layouts);
+  int trumps = env_int("TRUMPS", 0);
   if (ten & skat) fail("a card cannot be in the hand and in the skat", "");
+  if (trumps && game >= GRAND) fail("TRUMPS is for suit games", "");
   double start = cpu();
   long won = 0;
   for (long i = 0; i < deals; i++) {
     Rng r = rng_for(seed, i);
     u32 left = 0, right = 0;
-    deal_others(&r, ten | skat, &left, &right);
+    do deal_others(&r, ten | skat, &left, &right);
+    while (trumps && most_trumps(left, right, game) < trumps);
     won += mode[0] == 'o' ? wins_open(s, game, ten, skat, left, right, leader)
                           : wins_played(s, game, ten, skat, left, right, leader, &skill, play_seed(seed, i));
   }

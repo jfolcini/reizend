@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { declarerChance, EVEN, SAY_BELOW } from '../src/ai/defense.ts';
 import { DirectAi } from '../src/ai/direct.ts';
 import { KONTRA_CLUB, KONTRA_MASTER, kontraSteps } from '../src/ai/kontra.ts';
@@ -85,7 +85,9 @@ describe('what a defender makes of the own hand', () => {
       const ten = shuffled(DECK, random).slice(0, 10);
       const game = Math.floor(random() * 5) as Game;
       const chance = declarerChance(toMask(ten), game, false);
-      expect(declarerChance(toMask(ten), game, true), `hand ${ten} game ${game}`).toBeLessThan(chance);
+      expect(declarerChance(toMask(ten), game, true), `hand ${ten.join(' ')} game ${game}`).toBeLessThan(
+        chance,
+      );
       // Swap a small plain card for the ace of its suit.
       const small = ten.find((c) => (c & 7) <= 2 && !isTrump(c, game));
       if (small === undefined || ten.includes((small & 24) | 6)) continue;
@@ -93,7 +95,10 @@ describe('what a defender makes of the own hand', () => {
       // Five trumps are bad news for him already, no ace makes them worse.
       const trumps = game === GRAND ? 0 : ten.filter((c) => isTrump(c, game)).length;
       if (trumps >= 5) expect(declarerChance(better, game, false)).toBe(chance);
-      else expect(declarerChance(better, game, false), `hand ${ten} game ${game}`).toBeLessThan(chance);
+      else
+        expect(declarerChance(better, game, false), `hand ${ten.join(' ')} game ${game}`).toBeLessThan(
+          chance,
+        );
       compared++;
     }
     expect(compared).toBeGreaterThan(300);
@@ -105,6 +110,11 @@ describe('what a defender makes of the own hand', () => {
     const none = named({ hand: 'CK CQ C9 C8 H8 H9 HQ S9 S8 D8', game: GRAND });
     expect(advice(none, 2).say).toBe(false);
     expect(advice(none, 2).declarerWins).toBeGreaterThan(0.8);
+  });
+
+  it('leaves a suit game alone without a trump, whatever else it holds', () => {
+    for (const hand of ['HA HK HQ H9 SA SK SQ DA DK DQ', 'H7 H8 H9 HQ S7 S8 S9 D7 D8 DQ'])
+      expect(advice(named({ hand, game: CLUBS }), 2).say, hand).toBe(false);
   });
 
   it('nearly always doubles a Null, unless it cannot get under anything', () => {
@@ -191,6 +201,23 @@ describe('the declarer', () => {
     expect(late.declarerWins).toBeGreaterThan(0.9);
     // Once the second card is out it is too late.
     expect(advice(apply(g, { type: 'play', card: parseCards('SJ')[0]! }), 1).say).toBe(false);
+  });
+
+  it('stops at its time limit, whatever a layout costs', () => {
+    const g = apply(named({ hand: 'DJ C7 HK HQ H9 S10 SK S9 D10 DK', declarer: sure, game: CLUBS }), {
+      type: 'kontra',
+      seat: 2,
+    });
+    let now = 0;
+    const clock = vi.spyOn(performance, 'now').mockImplementation(() => {
+      now += 50;
+      return now;
+    });
+    const { samples } = finish(kontraSteps(viewOf(g, 1), KONTRA_MASTER));
+    clock.mockRestore();
+    // The first layouts are free. After that one look at the clock per layout.
+    expect(samples).toBeGreaterThanOrEqual(KONTRA_MASTER.atLeast);
+    expect(samples).toBeLessThanOrEqual(KONTRA_MASTER.atLeast + KONTRA_MASTER.budget / 50);
   });
 
   it('comes to an end at once when somebody is in a hurry', () => {

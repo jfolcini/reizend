@@ -28,6 +28,15 @@ export interface CoachNote {
 
 export type Verdict = 'best' | 'good' | 'slip' | 'mistake' | 'blunder';
 
+interface ReviewParts {
+  /** "Better was ♣K.", or a word of praise. */
+  opening: string;
+  /** The reason. May be empty. */
+  why: string;
+  /** What it cost, and which rule would have spoken for it. May be empty. */
+  price: string;
+}
+
 export interface MoveReview {
   verdict: Verdict;
   /** Win chance given away compared with the best option, 0..1. */
@@ -41,6 +50,8 @@ export interface MoveReview {
   wasteful?: boolean;
   /** One or two sentences: what was played, what was better and why. */
   text: string;
+  /** `text` in pieces, for places that show the verdict and the better card themselves. */
+  parts?: ReviewParts;
   better?: Card;
   /** Why the better card is better; for a good card, why it is good. */
   reasons: Reason[];

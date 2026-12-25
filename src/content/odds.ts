@@ -15,7 +15,7 @@ export function choose(n: number, k: number): number {
  * Chance that a hand of `hand` cards, dealt from `unseen` cards of which `n` are the ones you ask about, holds
  * exactly `k` of them.
  */
-export const holdsExactly = (k: number, n: number, hand: number, unseen: number): number =>
+const holdsExactly = (k: number, n: number, hand: number, unseen: number): number =>
   (choose(n, k) * choose(unseen - n, hand - k)) / choose(unseen, hand);
 
 /** The same for "at least k". */

@@ -219,7 +219,7 @@ function SayingItem({ s }: { s: Saying }) {
     </li>
   );
 }
-const ADVICE = { en: 'Real advice', de: 'Echter Rat' };
+const ADVICE = { en: 'Real advice', de: 'Ernst gemeint' };
 const MUSIC = { en: 'Table music', de: 'Begleitmusik' };
 
 function Sayings() {
@@ -336,7 +336,7 @@ function BidRow({ n }: { n: number }) {
         {full !== short && <small>{full}</small>}
         {SOUNDS[short] && <small lang="en">{SOUNDS[short]}</small>}
       </span>
-      <span class="ph-bid-is">{BID_MEANS[n] ? text(BID_MEANS[n]!) : ''}</span>
+      <span class="ph-bid-is">{BID_MEANS[n] ? text(BID_MEANS[n]) : ''}</span>
       <SpeakButton text={short} label={`Hear ${n} in German`} />
     </li>
   );
@@ -350,11 +350,11 @@ function Numbers() {
       <Scope as="section">
         <Head en="One calls, one answers" de="Einer sagt, einer hört" />
         <p class="a-p">
-          The caller says a number, the listener says <i lang="de">ja</i> or <i lang="de">weg</i>. The tens
-          are mostly dropped, because everybody knows where the auction stands: after <i lang="de">zwanzig</i>{' '}
-          come <i lang="de">zwo</i>, <i lang="de">null</i> and <i lang="de">vier</i>. Twenty-two is{' '}
-          <i lang="de">zwo</i>, rarely <i lang="de">zwei</i>, which sounds too much like <i lang="de">drei</i>
-          .
+          The caller says a number, the listener says <i lang="de">ja</i> or <i lang="de">weg</i>. Twenty,
+          thirty and forty are mostly dropped, because everybody knows where the auction stands: after{' '}
+          <i lang="de">zwanzig</i> come <i lang="de">zwo</i>, <i lang="de">null</i> and <i lang="de">vier</i>.
+          Twenty-two is <i lang="de">zwo</i>, rarely <i lang="de">zwei</i>, which sounds too much like{' '}
+          <i lang="de">drei</i>.
         </p>
         {drill && (
           <p class="phr-go">

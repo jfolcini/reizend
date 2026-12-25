@@ -134,18 +134,27 @@ static void item_weakgrands(void *ctx, int th, long i) {
   play_grand(e, th, i, c[0], c[1]);
 }
 
+/* The k-th game that item i could be about, ready for the first card: twelve random cards that the declarer (seat 0)
+ * would play as `game`, or as his best suit if that is -1. Returns the chance he sees. */
+static double candidate(const Exp *e, long i, u64 k, int game, int leader, Rng *r, Table *t) {
+  u32 h[3], sk;
+  int g;
+  *r = rng_for(e->seed, (u64)i << 20 | k);
+  double p = declared(r, game, leader, LO, HI, h, &sk, &g);
+  table_init(t, g, h, sk, leader);
+  return p;
+}
+
 /* ---- opening leads ---------------------------------------------------------------------------- */
 
 static void item_suitlead(void *ctx, int th, long i) {
   Exp *e = ctx;
   int leader = 1 + (int)(i & 1); /* 1: partner next, declarer last. 2: declarer next */
   for (u64 k = 0;; k++) {
-    Rng r = rng_for(e->seed, (u64)i << 20 | k);
-    u32 h[3], sk;
-    int g;
-    double p = declared(&r, -1, leader, LO, HI, h, &sk, &g);
+    Rng r;
     Table t;
-    table_init(&t, g, h, sk, leader);
+    double p = candidate(e, i, k, -1, leader, &r, &t);
+    int g = t.game;
     int len[3], hi = 0, lo = 99;
     for (int c = 0; c < 3; c++) {
       len[c] = POP(t.pos.h[leader] & cls_mask(c, g));
@@ -174,12 +183,10 @@ static void item_trumplead(void *ctx, int th, long i) {
   Exp *e = ctx;
   int leader = 1 + (int)(i & 1);
   for (u64 k = 0;; k++) {
-    Rng r = rng_for(e->seed, (u64)i << 20 | k);
-    u32 h[3], sk;
-    int g;
-    double p = declared(&r, -1, leader, LO, HI, h, &sk, &g);
+    Rng r;
     Table t;
-    table_init(&t, g, h, sk, leader);
+    double p = candidate(e, i, k, -1, leader, &r, &t);
+    int g = t.game;
     u32 T = cls_mask(4, g);
     int n = POP(t.pos.h[leader] & T), mine = POP(t.pos.h[0] & T);
     if (!n || n == 10) continue;
@@ -247,12 +254,10 @@ static void item_drawing(void *ctx, int th, long i) {
   Exp *e = ctx;
   int want = 5 + (int)(i % 3); /* 5, 6, 7 or more trumps */
   for (u64 k = 0;; k++) {
-    Rng r = rng_for(e->seed, (u64)i << 20 | k);
-    u32 h[3], sk;
-    int g;
-    double p = declared(&r, -1, 0, LO, HI, h, &sk, &g);
+    Rng r;
     Table t;
-    table_init(&t, g, h, sk, 0);
+    double p = candidate(e, i, k, -1, 0, &r, &t);
+    int g = t.game;
     u32 mine = t.pos.h[0], T = cls_mask(4, g), aces = mine & M_A & ~T;
     int n = POP(mine & T);
     if ((want == 7 ? n < 7 : n != want) || !aces) continue;
@@ -269,12 +274,10 @@ static void item_grandlead(void *ctx, int th, long i) {
   Exp *e = ctx;
   int leader = 1 + (int)(i & 1);
   for (u64 k = 0;; k++) {
-    Rng r = rng_for(e->seed, (u64)i << 20 | k);
-    u32 h[3], sk;
-    int g;
-    double p = declared(&r, GRAND, leader, LO, HI, h, &sk, &g);
+    Rng r;
     Table t;
-    table_init(&t, g, h, sk, leader);
+    double p = candidate(e, i, k, GRAND, leader, &r, &t);
+    int g = t.game;
     u32 mine = t.pos.h[leader], aces = mine & M_A, other = mine & ~M_A & ~cls_mask(4, g);
     if (!aces || !other) continue;
     u64 seed = e->seed * 1000003ull + i;

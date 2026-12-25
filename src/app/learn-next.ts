@@ -24,7 +24,7 @@ const DEALS_PER_LEVEL = 3;
 /** After a break this long, missed puzzles come before anything new. */
 const BREAK_MS = 4 * 3600_000;
 
-export type StepKind = 'lesson' | 'game' | 'drill' | 'puzzle';
+type StepKind = 'lesson' | 'game' | 'drill' | 'puzzle';
 export interface Step {
   kind: StepKind;
   id: string;
@@ -302,7 +302,7 @@ function againstTheRust(p: Progress, c: Content, cur: Level): Suggestion | null 
     level: cur.id,
     href: '#mixed',
     title: 'Ten puzzles against the rust',
-    titleDe: 'Zehn Aufgaben gegen den Rost',
+    titleDe: 'Zehn Aufgaben gegen das Einrosten',
     text: 'You have done everything once. The mixed set brings back what you solved longest ago.',
     action: 'Start a mixed set',
     actionDe: 'Gemischte Aufgaben',

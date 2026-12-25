@@ -58,7 +58,9 @@ describe.each(LEVELS.map((l) => [l.id, l] as const))('lesson %s', (id, l) => {
     const page = await html(id, false);
     expect(page).toContain('class="bar"');
     expect(page).toContain('href="#mat"');
-    expect(page).toContain('href="./index.html#train-');
+    expect(page, 'the foot of the lesson says that it has been read').toContain(
+      `href="./index.html#read-${id}"`,
+    );
     expect(page).not.toContain('#lesson-');
   });
 });

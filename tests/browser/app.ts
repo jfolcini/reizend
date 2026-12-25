@@ -1,6 +1,7 @@
 /** One learner with the app in front of him: opens screens, changes settings, taps cards. */
 import { test as base, expect, type Page } from '@playwright/test';
-import type { Settings } from '../../src/app/progress.ts';
+import type { Progress, Settings } from '../../src/app/progress.ts';
+import { gaps } from '../helpers/german-visible.ts';
 import { misfits } from './misfits.ts';
 
 const KEY = 'reizend.progress';
@@ -37,18 +38,20 @@ export class App {
 
   /** What has been saved on this device. */
   progress(): Promise<Record<string, unknown>> {
-    return this.page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? '{}'), KEY);
+    return this.page.evaluate(
+      (key) => JSON.parse(localStorage.getItem(key) ?? '{}') as Record<string, unknown>,
+      KEY,
+    );
   }
 
   /** Settings that are there when the page opens. Comes before `load`. */
   async settings(settings: Partial<Settings>): Promise<void> {
     await this.page.addInitScript(
       ([key, wanted]) => {
-        const p = JSON.parse(localStorage.getItem(key) ?? '{}');
-        const own = p.settings ?? {};
+        const p = JSON.parse(localStorage.getItem(key) ?? '{}') as Partial<Progress>;
         localStorage.setItem(
           key,
-          JSON.stringify({ ...p, v: 1, at: p.at ?? 1, settings: { ...wanted, ...own } }),
+          JSON.stringify({ ...p, v: 1, at: p.at ?? 1, settings: { ...wanted, ...p.settings } }),
         );
       },
       [KEY, settings] as const,
@@ -68,6 +71,12 @@ export class App {
     );
     const list = await this.page.evaluate(misfits, { root: '.app-main', finger: 40, print: 11.9 });
     expect.soft(list, `${what} does not fit`).toEqual([]);
+  }
+
+  /** No word of the game is on the screen without its German: what tests/german-*.test.tsx check, after a tap. */
+  async speaksGerman(what: string): Promise<void> {
+    const html = await this.page.locator('.app-main').evaluate((e) => e.outerHTML);
+    expect.soft(gaps(html), `${what} lacks some German`).toEqual([]);
   }
 
   /** The table, and what one does there. */

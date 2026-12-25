@@ -6,7 +6,7 @@
  *
  *  - **Small masks.** Only cards in play get a bit, weakest to strongest within a suit, trumps on top. Thirty bits
  *    are a small integer in every JavaScript engine, so no mask ever lands on the heap, and "beats" is `>`.
- *  - **Equal cards.** Neighbours in one hand with equal points are one card. If their points differ by d (ace and
+ *  - **Equal cards.** Neighbors in one hand with equal points are one card. If their points differ by d (ace and
  *    ten: 1), their values differ by at most d, which often settles the second without a search.
  *  - **Shapes.** What can happen in a position depends only on who holds the first, second, third … card of each
  *    suit. Two positions of the same shape allow the same play, and their values differ by no more than their
@@ -20,13 +20,14 @@
 import { popcount } from '../engine/cards.ts';
 import {
   type Card,
+  DECK,
   type Game,
-  isTrump,
   leadOf,
   NULL,
   pointsOf,
   type Seat,
   strength,
+  TRUMP,
 } from '../engine/index.ts';
 import { CARD, SUIT } from './order.ts';
 
@@ -61,7 +62,7 @@ let ownD = 0;
 let ownL = 0;
 let ownR = 0;
 let trumps = 0;
-/** Bits whose lower neighbour has the same suit and the same points. */
+/** Bits whose lower neighbor has the same suit and the same points. */
 let same = 0;
 let aces = 0;
 let tens = 0;
@@ -107,6 +108,36 @@ let generation = 0;
 
 /** Index of the highest set bit. */
 const top = (m: number): number => 31 - Math.clz32(m);
+/** The seat `steps` places after another one. */
+const after = (seat: number, steps: number): number => (seat + steps >= 3 ? seat + steps - 3 : seat + steps);
+const cardsOf = (seat: number): number => (seat === 0 ? ownD : seat === 1 ? ownL : ownR);
+
+/**
+ * The tricks in progress, one row for every number of cards on the table: row = 4 × cards per hand + cards on the table. Deeper tricks
+ * have lower rows, so whatever the search writes further down cannot disturb the trick it came from. A row with nothing on the table stays 0.
+ */
+const ROWS = 4 * 11;
+/** Mask of the suit that was led. */
+const LED = new Int32Array(ROWS);
+/** The best card so far and the seat that has played it. */
+const BEST = new Int32Array(ROWS);
+const HOLDER = new Int32Array(ROWS);
+/** The cards on the table and what they are worth. */
+const TABLE = new Int32Array(ROWS);
+const WORTH = new Int32Array(ROWS);
+
+/** Adds card `c` to the trick of this row. The trick with the card on it is the next row. */
+function lay(lead: number, row: number, c: number): void {
+  const place = row & 3;
+  const i = top(c);
+  const led = place === 0 ? LANE[i]! : LED[row]!;
+  const takes = c > BEST[row]! && (c & (led | trumps)) !== 0;
+  LED[row + 1] = led;
+  BEST[row + 1] = takes ? c : BEST[row]!;
+  HOLDER[row + 1] = takes ? after(lead, place) : HOLDER[row]!;
+  TABLE[row + 1] = TABLE[row]! | c;
+  WORTH[row + 1] = WORTH[row]! + PTS[i]!;
+}
 
 function shape(rem: number): number {
   return (
@@ -137,50 +168,88 @@ function surplus(x: number, y: number): number {
   return sum;
 }
 
-/** One card per group of equal neighbours. `rem` holds every card not yet taken away, the table included. */
+/** One card per group of equal neighbors. `rem` holds every card not yet taken away, the table included. */
 function distinct(cards: number, rem: number): number {
-  const gap = same & ~rem;
+  const gone = same & ~rem;
   let p = cards;
-  p |= (p << 1) & gap;
-  p |= (p << 1) & gap;
-  if (isNull) for (let i = 0; i < 4; i++) p |= (p << 1) & gap;
+  p |= (p << 1) & gone;
+  p |= (p << 1) & gone;
+  if (isNull) for (let i = 0; i < 4; i++) p |= (p << 1) & gone;
   return cards & ~((p << 1) & same);
 }
 
-/** Cards in `moves` that share a hand and an unbroken stretch of the suit with card `c`. */
-function neighbours(c: number, lane: number, hand: number, moves: number, rem: number): number {
+/**
+ * A card has failed by some margin. So have its neighbors, the cards in `moves` that share a hand and an unbroken stretch of the suit
+ * with it, unless their points could close the gap.
+ */
+function asBad(c: number, hand: number, moves: number, rem: number, margin: number): number {
+  const lane = LANE[top(c)]!;
   const others = rem & ~hand & lane;
   const above = others & -(c << 1);
   const below = others & (c - 1);
-  return moves & lane & ((above & -above) - 1) & (below ? -(2 << top(below)) : -1);
+  let out = 0;
+  for (let q = moves & lane & ((above & -above) - 1) & (below ? -(2 << top(below)) : -1); q; q &= q - 1)
+    if (gap(q & -q, c) < margin) out |= q & -q;
+  return out;
+}
+/** By how much two cards differ in points. */
+const gap = (a: number, b: number): number => Math.abs(PTS[top(a)]! - PTS[top(b)]!);
+/** The widest gap between a card and any of some others. */
+function widest(cards: number, c: number): number {
+  let most = 0;
+  for (let q = cards; q; q &= q - 1) most = Math.max(most, gap(q & -q, c));
+  return most;
 }
 
 // ---------------------------------------------------------------------------------------------------------------
 // Move ordering
 
-const MOVES = new Int32Array(11 * 3 * 12);
-const SCORE = new Int32Array(11 * 3 * 12);
+/** Twelve places per row. */
+const MOVES = new Int32Array(ROWS * 12);
+const SCORE = new Int32Array(ROWS * 12);
+
+/** How much of a suit another hand holds: nothing, one card, more. */
+const some = (m: number): number => (m === 0 ? 0 : (m & (m - 1)) === 0 ? 1 : 2);
+
+/** The best card a hand can put on a trick in which `led` was led: highest of the suit, else highest trump. */
+const answer = (hand: number, led: number): number => {
+  const m = hand & led || hand & trumps;
+  return m ? 1 << top(m) : 0;
+};
 
 /**
- * Writes `moves` to MOVES[base…], most promising first, and returns how many there are.
- * decision = leader * 3 + place in the trick; `next` and `prev` are the hands of the other two players.
- * For the second and third card: `led` = mask of the suit led, `w` = best card so far, `mate` = 2 if it is the
- * partner's, `threat` = the best answer the last player has (0 if nobody plays after this).
+ * What a second or third card does to the trick: 1 = takes it, 2 = it lies with the partner so far (`mate`), 4 = the last player can
+ * beat it (`threat` is the best answer there), 8 = follows suit.
  */
-function order(
-  decision: number,
-  moves: number,
-  hand: number,
-  next: number,
-  prev: number,
-  base: number,
-  led: number,
-  w: number,
-  mate: number,
-  threat: number,
-): number {
-  const rem = hand | next | prev;
-  const live = led | trumps;
+function effect(row: number, c: number, mate: number, threat: number): number {
+  const led = LED[row]!;
+  const w = BEST[row]!;
+  const takes = c > w && (c & (led | trumps)) !== 0;
+  return (takes ? 1 : 0) + mate + (threat > (takes ? c : w) ? 4 : 0) + (c & led ? 8 : 0);
+}
+
+/** Inserts a card into the sorted list that starts at `base` and ends before `end`. */
+function insert(base: number, end: number, c: number, score: number): void {
+  let j = end;
+  for (; j > base && SCORE[j - 1]! < score; j--) {
+    SCORE[j] = SCORE[j - 1]!;
+    MOVES[j] = MOVES[j - 1]!;
+  }
+  SCORE[j] = score;
+  MOVES[j] = c;
+}
+
+/** Writes `moves` to MOVES[row * 12 …], most promising first, and returns how many there are. */
+function order(rem: number, lead: number, row: number, moves: number): number {
+  const place = row & 3;
+  const seat = after(lead, place);
+  const hand = rem & cardsOf(seat);
+  const next = rem & cardsOf(after(seat, 1));
+  const prev = rem & cardsOf(after(seat, 2));
+  const mate = seat !== 0 && HOLDER[row] !== 0 ? 2 : 0;
+  const threat = place === 1 ? answer(next, LED[row]!) : 0;
+  const decision = lead * 3 + place;
+  const base = row * 12;
   let count = 0;
   let lane = 0;
   let best = 0;
@@ -193,26 +262,21 @@ function order(
       lane = LANE[i]!;
       best = 1 << top(rem & lane);
       owner = best & hand ? 1 : best & next ? 2 : 3;
-      const p = next & lane;
-      const q = prev & lane;
-      others = (p === 0 ? 0 : (p & (p - 1)) === 0 ? 3 : 6) + (q === 0 ? 0 : (q & (q - 1)) === 0 ? 1 : 2);
+      others = 3 * some(next & lane) + some(prev & lane);
     }
     const holder = c === best ? 0 : owner;
-    let effect = holder;
-    if (led) {
-      const beats = c > w && (c & live) !== 0;
-      effect = (beats ? 1 : 0) + mate + (threat > (beats ? c : w) ? 4 : 0) + (c & led ? 8 : 0);
-    }
-    const s = SUIT[decision * 36 + holder * 9 + others]! + CARD[decision * 176 + effect * 11 + KIND[i]!]!;
-    let j = base + count++;
-    for (; j > base && SCORE[j - 1]! < s; j--) {
-      SCORE[j] = SCORE[j - 1]!;
-      MOVES[j] = MOVES[j - 1]!;
-    }
-    SCORE[j] = s;
-    MOVES[j] = c;
+    const does = place === 0 ? holder : effect(row, c, mate, threat);
+    const score = SUIT[decision * 36 + holder * 9 + others]! + CARD[decision * 176 + does * 11 + KIND[i]!]!;
+    insert(base, base + count++, c, score);
   }
   return count;
+}
+
+/** Lists the cards to try and returns how many there are. A single card needs no thought. */
+function list(rem: number, lead: number, row: number, moves: number): number {
+  if (moves & (moves - 1)) return order(rem, lead, row, moves);
+  MOVES[row * 12] = moves;
+  return 1;
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -321,7 +385,7 @@ function between(rem: number, lead: number, left: number, need: number, n: numbe
   if (loss <= left - need) return left - loss;
 
   bestLead = 31;
-  const v = trick(rem, lead, 0, 0, 0, 0, 0, 0, left, need, n, hint < 31 ? 1 << hint : 0);
+  const v = trick(rem, lead, left, need, 4 * n, hint < 31 ? 1 << hint : 0);
 
   let lower = 0;
   let upper = 127;
@@ -356,88 +420,54 @@ function winsLast(rem: number, lead: number): boolean {
   return d > (rem & ownL & live) && d > (rem & ownR & live);
 }
 
-/** The best card a hand can put on a trick in which `led` was led: highest of the suit, else highest trump. */
-const answer = (hand: number, led: number): number => {
-  const m = hand & led || hand & trumps;
-  return m ? 1 << top(m) : 0;
-};
-
-/**
- * One player adds a card to the trick; `place` = 0, 1, 2. So far `w` wins it for seat `ws`, `table` holds the cards
- * lying there, worth `pts`. Same meaning of `need` and of the result as in `between`.
- */
-function trick(
-  rem: number,
-  lead: number,
-  place: number,
-  led: number,
-  w: number,
-  ws: number,
-  table: number,
-  pts: number,
-  left: number,
-  need: number,
-  n: number,
-  hint: number,
-): number {
-  const seat = lead + place >= 3 ? lead + place - 3 : lead + place;
+/** One player adds a card to the trick of this row. Same meaning of `need` and of the result as in `between`. */
+function trick(rem: number, lead: number, left: number, need: number, row: number, hint: number): number {
+  const seat = after(lead, row & 3);
   const max = seat === 0;
-  const hand = rem & (max ? ownD : seat === 1 ? ownL : ownR);
-  let moves = distinct(hand & led || hand, rem);
-  const base = (n * 3 + place) * 12;
-  let count = 1;
-  if ((moves & (moves - 1)) === 0) MOVES[base] = moves;
-  else {
-    const next = rem & (max ? ownL : seat === 1 ? ownR : ownD);
-    const prev = rem & (max ? ownR : seat === 1 ? ownD : ownL);
-    const mate = place > 0 && !max && ws !== 0 ? 2 : 0;
-    const threat = place === 1 ? answer(next, led) : 0;
-    count = order(lead * 3 + place, moves, hand, next, prev, base, led, w, mate, threat);
-  }
+  const hand = rem & cardsOf(seat);
+  let moves = distinct(hand & LED[row]! || hand, rem);
+  const count = list(rem, lead, row, moves);
+  const base = row * 12;
   let best = max ? -1 : 999;
-  let bestCard = 31;
+  let bestCard = 0;
   for (let x = hint & moves ? -1 : 0; x < count; x++) {
     const c = x < 0 ? hint : MOVES[base + x]!;
     if ((c & moves) === 0) continue;
     moves &= ~c;
-    const i = top(c);
-    const lane = LANE[i]!;
-    const sum = pts + PTS[i]!;
-    let v: number;
-    if (place === 0) v = trick(rem, lead, 1, lane, c, seat, c, sum, left, need, n, 0);
-    else {
-      const wins = c > w && (c & (led | trumps)) !== 0;
-      const nw = wins ? c : w;
-      const ns = wins ? seat : ws;
-      if (place === 1) v = trick(rem, lead, 2, led, nw, ns, table | c, sum, left, need, n, 0);
-      else {
-        const rest = rem & ~(table | c);
-        v =
-          ns === 0
-            ? sum + between(rest, 0, left - sum, need - sum, n - 1)
-            : between(rest, ns, left - sum, need, n - 1);
-      }
-    }
-    if (max ? v > best : v < best) {
-      best = v;
-      bestCard = i;
-      if (max ? v >= need : v < need) break;
-    }
-    // This card has failed by some margin. So have its neighbours, unless their points could close the gap.
+    const v = playing(rem, lead, left, need, row, c);
+    // How far this card is from settling the question for the player to move.
     const margin = max ? need - v : v - need + 1;
-    if (margin > 1 && moves & lane) {
-      for (let q = neighbours(c, lane, hand, moves, rem); q; q &= q - 1) {
-        const other = q & -q;
-        const d = Math.abs(PTS[top(other)]! - PTS[i]!);
-        if (d >= margin) continue;
-        moves &= ~other;
-        const u = max ? v + d : v - d;
-        if (max ? u > best : u < best) best = u;
-      }
+    if (margin <= 0 || (max ? v > best : v < best)) {
+      best = v;
+      bestCard = c;
     }
+    if (margin <= 0) break;
+    if (margin === 1 || (moves & LANE[top(c)]!) === 0) continue;
+    const spare = asBad(c, hand, moves, rem, margin);
+    if (spare === 0) continue;
+    moves &= ~spare;
+    const d = widest(spare, c);
+    best = max ? Math.max(best, v + d) : Math.min(best, v - d);
   }
-  if (place === 0) bestLead = bestCard;
+  if ((row & 3) === 0) bestLead = bestCard ? top(bestCard) : 31;
   return best;
+}
+
+/** The same once card `c` has been played. */
+function playing(rem: number, lead: number, left: number, need: number, row: number, c: number): number {
+  lay(lead, row, c);
+  return (row & 3) < 2 ? trick(rem, lead, left, need, row + 1, 0) : goOn(rem, left, need, row + 1);
+}
+
+/** The finished trick of this row goes to its winner, who leads to the next one. */
+function goOn(rem: number, left: number, need: number, row: number): number {
+  const rest = rem & ~TABLE[row]!;
+  const winner = HOLDER[row]!;
+  const sum = WORTH[row]!;
+  const n = (row >> 2) - 1;
+  return winner === 0
+    ? sum + between(rest, 0, left - sum, need - sum, n)
+    : between(rest, winner, left - sum, need, n);
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -454,175 +484,181 @@ function watertight(rem: number): boolean {
   );
 }
 
-/** Null, between two tricks: can the defenders still make the declarer take one? */
-function falls(rem: number, lead: number): boolean {
+/** Null, between two tricks with `n` cards each: can the defenders still make the declarer take one? */
+function falls(rem: number, lead: number, n: number): boolean {
   if (rem === 0) return false;
   if (lead !== 0 && watertight(rem)) return false;
   stats.nodes++;
   const key = shape(rem) | (lead << 30);
   const slot = (Math.imul(key, 0x9e3779b1) >>> (32 - TT_BITS)) << 2;
   if (TT[slot] === key && TT[slot + 3]! >>> 19 === generation) return (TT[slot + 3]! & 1) === 1;
-  const v = nullTrick(rem, lead, 0, 0, 0, 0, 0);
+  const v = nullTrick(rem, lead, 4 * n);
   TT[slot] = key;
   TT[slot + 3] = (generation << 19) | (v ? 1 : 0);
   return v;
 }
 
-function nullTrick(
-  rem: number,
-  lead: number,
-  place: number,
-  led: number,
-  w: number,
-  ws: number,
-  table: number,
-): boolean {
-  const seat = (lead + place) % 3;
-  const hand = rem & own[seat]!;
-  const follow = hand & led;
-  let moves: number;
-  if (seat !== 0) moves = distinct(follow || hand, rem);
-  else if (place === 0) moves = distinct(hand, rem);
-  else if (follow) {
+/** Cards that make sense for the declarer of a Null. None at all if he cannot help taking the trick. */
+function escapes(hand: number, rem: number, row: number): number {
+  const place = row & 3;
+  if (place === 0) return distinct(hand, rem);
+  const follow = hand & LED[row]!;
+  if (follow) {
     // The highest card that stays below costs least. In the middle he may also go over and hope that the last player must.
-    const under = follow & (w - 1);
-    moves = (under ? 1 << top(under) : 0) | (place === 1 ? distinct(follow & ~(w - 1), rem) : 0);
-    if (moves === 0) return true;
-  } else {
-    // Free to throw something away: the highest card of some suit.
-    moves = 0;
-    for (let h = hand; h; h &= ~LANE[top(h)]!) moves |= 1 << top(h);
+    const lower = BEST[row]! - 1;
+    const under = follow & lower;
+    return (under ? 1 << top(under) : 0) | (place === 1 ? distinct(follow & ~lower, rem) : 0);
   }
+  // Free to throw something away: the highest card of some suit.
+  let highest = 0;
+  for (let h = hand; h; h &= ~LANE[top(h)]!) highest |= 1 << top(h);
+  return highest;
+}
+
+/** Null: one player adds a card to the trick of this row. Does the declarer have to take a trick, now or later? */
+function nullTrick(rem: number, lead: number, row: number): boolean {
+  const seat = after(lead, row & 3);
+  const mine = seat === 0;
+  const hand = rem & cardsOf(seat);
+  let moves = mine ? escapes(hand, rem, row) : distinct(hand & LED[row]! || hand, rem);
   // Defenders attack from below, the declarer gets rid of high cards first.
   while (moves) {
-    const c = seat === 0 ? 1 << top(moves) : moves & -moves;
+    const c = mine ? 1 << top(moves) : moves & -moves;
     moves &= ~c;
-    const wins = place === 0 || (c > w && (c & led) !== 0);
-    const nw = wins ? c : w;
-    const ns = wins ? seat : ws;
-    let v: boolean;
-    if (place < 2) v = nullTrick(rem, lead, place + 1, place === 0 ? LANE[top(c)]! : led, nw, ns, table | c);
-    else v = ns === 0 || falls(rem & ~(table | c), ns);
-    if (v !== (seat === 0)) return v;
+    if (nullAfter(rem, lead, row, c) !== mine) return !mine;
   }
-  return seat === 0;
+  return mine;
+}
+
+/** The same once card `c` has been played. */
+function nullAfter(rem: number, lead: number, row: number, c: number): boolean {
+  lay(lead, row, c);
+  if ((row & 3) < 2) return nullTrick(rem, lead, row + 1);
+  const winner = HOLDER[row + 1]!;
+  return winner === 0 || falls(rem & ~TABLE[row + 1]!, winner, (row >> 2) - 1);
 }
 
 // ---------------------------------------------------------------------------------------------------------------
 // Loading a position and asking questions about it
 
-/** All 32 cards per game: suits first, trumps last, weak to strong. */
-const SEQUENCE: readonly (readonly Card[])[] = ([0, 1, 2, 3, 4, 5] as Game[]).map((game) =>
-  Array.from({ length: 32 }, (_, c) => c).sort(
-    (a, b) => leadOf(a, game) - leadOf(b, game) || strength(a, game) - strength(b, game),
+/** The suits of every game and then the trumps, each from weak to strong. */
+const LANES: readonly (readonly (readonly Card[])[])[] = ([0, 1, 2, 3, 4, 5] as Game[]).map((game) =>
+  [0, 1, 2, 3, TRUMP].map((lead) =>
+    DECK.filter((c) => leadOf(c, game) === lead).sort((a, b) => strength(a, game) - strength(b, game)),
   ),
 );
+/** Kind of a card by its points: 1 queen, 2 king, 3 ten, 4 ace, 5 jack, 0 everything else. */
+const KIND_BY_POINTS = Int8Array.of(0, 0, 5, 1, 2, 0, 0, 0, 0, 0, 3, 4);
+/** Cards of each kind, and of each seat counted from the declarer (there with the cards on the table). */
+const ofKind = new Int32Array(6);
+const dealt = new Int32Array(3);
 
 let rootRem = 0;
 let rootLead = 0;
-let rootPlace = 0;
-let rootLed = 0;
-let rootBest = 0;
-let rootBestSeat = 0;
-let rootTable = 0;
-let rootTablePoints = 0;
+/** The row of the trick on the table, see ROWS. */
+let rootRow = 0;
 let rootLeft = 0;
 let rootPoints = 0;
-let rootCards = 0;
+
+/** Empties everything that a position fills. */
+function clear(): void {
+  if (++generation >= 8192) {
+    TT.fill(0);
+    generation = 1;
+  }
+  rootRem = rootLeft = trumps = same = 0;
+  below1 = below2 = below4 = below8 = 0;
+  own.fill(0);
+  ofKind.fill(0);
+  BIT_OF.fill(-1);
+  laneShift.fill(0);
+  laneBits.fill(0);
+  laneTable.fill(0);
+}
 
 /**
  * Sets up a position. With `countTricks` every card counts one point, so that "all remaining points" means "all
  * remaining tricks" (for Schwarz); `points` should then be 0.
  */
 export function load(pos: OpenPosition, countTricks = false): void {
-  if (++generation >= 8192) {
-    TT.fill(0);
-    generation = 1;
-  }
-  const { game, declarer, leader, trick: onTable } = pos;
+  clear();
+  const { game, declarer, leader, trick: table } = pos;
   isNull = game === NULL;
-  const seats = [declarer, (declarer + 1) % 3, (declarer + 2) % 3];
-  let handD = pos.hands[seats[0]!]!;
-  let handL = pos.hands[seats[1]!]!;
-  let handR = pos.hands[seats[2]!]!;
   rootLead = (leader - declarer + 3) % 3;
-  rootPlace = onTable.length;
-  for (let i = 0; i < rootPlace; i++) {
-    const s = (rootLead + i) % 3;
-    if (s === 0) handD |= 1 << onTable[i]!;
-    else if (s === 1) handL |= 1 << onTable[i]!;
-    else handR |= 1 << onTable[i]!;
-  }
-
-  ownD = ownL = ownR = 0;
-  trumps = same = aces = tens = kings = queens = jacks = 0;
-  below1 = below2 = below4 = below8 = 0;
-  rootRem = rootLeft = 0;
-  s0 = s1 = s2 = s3 = s4 = m0 = m1 = m2 = m3 = m4 = 0;
-  BIT_OF.fill(-1);
-  const all = handD | handL | handR;
+  rootPoints = pos.points;
+  for (let s = 0; s < 3; s++) dealt[s] = pos.hands[(declarer + s) % 3]!;
+  table.forEach((c, i) => {
+    dealt[(rootLead + i) % 3]! |= 1 << c;
+  });
   let n = 0;
-  let table = 1;
   let lanes = 0;
-  laneShift.fill(0);
-  laneBits.fill(0);
-  laneTable.fill(0);
-  SHAPE[0] = 0;
-  TIGHT[0] = 1;
-  const sequence = SEQUENCE[game]!;
-  for (let k = 0; k < 32; ) {
-    // One suit at a time: cards k … end-1 of the sequence.
-    const lead = leadOf(sequence[k]!, game);
+  let offset = 0;
+  LANES[game]!.forEach((cards, lead) => {
     const start = n;
-    for (; k < 32 && leadOf(sequence[k]!, game) === lead; k++) {
-      const c = sequence[k]!;
-      if (((all >>> c) & 1) === 0) continue;
-      const bit = 1 << n;
-      const p = isNull ? 0 : countTricks ? 1 : pointsOf(c);
-      CARD_AT[n] = c;
-      BIT_OF[c] = n;
-      PTS[n] = p;
-      rootRem |= bit;
-      rootLeft += p;
-      if ((handD >>> c) & 1) ownD |= bit;
-      else if ((handL >>> c) & 1) ownL |= bit;
-      else ownR |= bit;
-      const kind = p === 11 ? 4 : p === 10 ? 3 : p === 4 ? 2 : p === 3 ? 1 : p === 2 ? 5 : 0;
-      KIND[n] = kind;
-      if (kind === 4) aces |= bit;
-      else if (kind === 3) tens |= bit;
-      else if (kind === 2) kings |= bit;
-      else if (kind === 1) queens |= bit;
-      else if (kind === 5) jacks |= bit;
-      if (isTrump(c, game)) {
-        trumps |= bit;
-        KIND[n] = kind + 5;
-      }
-      if (n > start && PTS[n - 1] === p) same |= bit;
-      if (n - start >= 1) below1 |= bit;
-      if (n - start >= 2) below2 |= bit;
-      if (n - start >= 4) below4 |= bit;
-      if (n - start >= 8) below8 |= bit;
+    for (const c of cards) {
+      const seat = dealt.findIndex((h) => ((h >>> c) & 1) === 1);
+      if (seat < 0) continue;
+      addCard(c, n, seat, isNull ? 0 : countTricks ? 1 : pointsOf(c));
+      if (n > start && PTS[n - 1] === PTS[n]) same |= 1 << n;
       n++;
     }
-    if (n === start) continue;
-    const size = n - start;
-    for (let i = start; i < n; i++) LANE[i] = ((1 << size) - 1) << start;
-    laneShift[lanes] = start;
-    laneBits[lanes] = (1 << size) - 1;
-    // The first suit's table must start at 0, see `shape`.
-    laneTable[lanes] = lanes === 0 ? 0 : table;
-    buildShapes(lanes === 0 ? 0 : table, start, size);
-    table = (lanes === 0 ? 0 : table) + (1 << size);
-    lanes++;
+    if (n > start) {
+      addLane(lanes++, offset, start, n - start);
+      if (lead === TRUMP) raiseTrumps(start, n);
+      offset += 1 << (n - start);
+    }
+  });
+  nameMasks(lanes, offset);
+  layTable(table, Math.ceil(n / 3));
+}
+
+/** Gives a card its bit. */
+function addCard(c: Card, n: number, seat: number, worth: number): void {
+  const bit = 1 << n;
+  const kind = KIND_BY_POINTS[worth]!;
+  CARD_AT[n] = c;
+  BIT_OF[c] = n;
+  PTS[n] = worth;
+  KIND[n] = kind;
+  ofKind[kind]! |= bit;
+  own[seat]! |= bit;
+  rootRem |= bit;
+  rootLeft += worth;
+}
+
+/** Closes a suit of `size` cards whose lowest has bit `start`, with its table of shapes at `offset`. */
+function addLane(lane: number, offset: number, start: number, size: number): void {
+  const cards = ((1 << size) - 1) << start;
+  for (let i = start; i < start + size; i++) LANE[i] = cards;
+  below1 |= cards & (cards << 1);
+  below2 |= cards & (cards << 2);
+  below4 |= cards & (cards << 4);
+  below8 |= cards & (cards << 8);
+  laneShift[lane] = start;
+  laneBits[lane] = (1 << size) - 1;
+  laneTable[lane] = offset;
+  buildShapes(offset, start, size);
+}
+
+function raiseTrumps(start: number, end: number): void {
+  for (let i = start; i < end; i++) {
+    trumps |= 1 << i;
+    KIND[i]! += 5;
   }
-  own[0] = ownD;
-  own[1] = ownL;
-  own[2] = ownR;
+}
+
+/** Copies the masks into plain variables: the search reads them all the time, and that is faster than reading arrays. */
+function nameMasks(lanes: number, free: number): void {
+  [ownD, ownL, ownR] = own as unknown as [number, number, number];
+  aces = ofKind[4]!;
+  tens = ofKind[3]!;
+  kings = ofKind[2]!;
+  queens = ofKind[1]!;
+  jacks = ofKind[5]!;
   // Suits that nobody holds share a table entry that says "nothing here".
-  SHAPE[table] = 0;
-  TIGHT[table] = 1;
-  for (let i = lanes; i < 5; i++) laneTable[i] = table;
+  SHAPE[free] = 0;
+  TIGHT[free] = 1;
+  for (let i = lanes; i < 5; i++) laneTable[i] = free;
   s0 = laneShift[0]!;
   s1 = laneShift[1]!;
   s2 = laneShift[2]!;
@@ -637,27 +673,18 @@ export function load(pos: OpenPosition, countTricks = false): void {
   t2 = laneTable[2]!;
   t3 = laneTable[3]!;
   t4 = laneTable[4]!;
+}
 
-  rootCards = Math.ceil(n / 3);
-  rootPoints = pos.points;
-  rootLed = rootBest = rootBestSeat = rootTable = rootTablePoints = 0;
-  for (let i = 0; i < rootPlace; i++) {
-    const b = BIT_OF[onTable[i]!]!;
-    const c = 1 << b;
-    if (i === 0) rootLed = LANE[b]!;
-    if (i === 0 || (c > rootBest && c & (rootLed | trumps))) {
-      rootBest = c;
-      rootBestSeat = (rootLead + i) % 3;
-    }
-    rootTable |= c;
-    rootTablePoints += PTS[b]!;
-  }
+/** Lays out the trick in progress; `n` = cards per hand before it began. */
+function layTable(table: readonly Card[], n: number): void {
+  rootRow = 4 * n;
+  for (const c of table) lay(rootLead, rootRow++, 1 << BIT_OF[c]!);
 }
 
 function buildShapes(offset: number, start: number, size: number): void {
   SHAPE[offset] = 0;
   TIGHT[offset] = 1;
-  const holder = (b: number): number => ((ownD >> b) & 1 ? 0 : (ownL >> b) & 1 ? 1 : 2);
+  const holder = (b: number): number => ((own[0]! >> b) & 1 ? 0 : (own[1]! >> b) & 1 ? 1 : 2);
   for (let subset = 1; subset < 1 << size; subset++) {
     const highest = top(subset);
     const without = subset ^ (1 << highest);
@@ -670,7 +697,7 @@ function buildShapes(offset: number, start: number, size: number): void {
       // Below his k-th lowest card (k = 0, 1, …) at most k cards of the others may be missing from his hand.
       let ok = TIGHT[offset + without]!;
       if (who === 0) {
-        const mine = popcount(without & (ownD >> start));
+        const mine = popcount(without & (own[0]! >> start));
         if (popcount(without) - mine > mine) ok = 0;
       }
       TIGHT[offset + subset] = ok;
@@ -680,66 +707,24 @@ function buildShapes(offset: number, start: number, size: number): void {
 
 /** Bound on the declarer's future points in the loaded position. Null: 1 if he takes a trick, 0 if not. */
 function ask(need: number): number {
+  const atRest = (rootRow & 3) === 0;
   if (isNull) {
-    const v =
-      rootPlace === 0
-        ? falls(rootRem, rootLead)
-        : nullTrick(rootRem, rootLead, rootPlace, rootLed, rootBest, rootBestSeat, rootTable);
+    const v = atRest ? falls(rootRem, rootLead, rootRow >> 2) : nullTrick(rootRem, rootLead, rootRow);
     return v ? 1 : 0;
   }
   if (need <= 0) return 0;
   if (rootLeft < need) return rootLeft;
-  if (rootPlace === 0) return between(rootRem, rootLead, rootLeft, need, rootCards);
-  return trick(
-    rootRem,
-    rootLead,
-    rootPlace,
-    rootLed,
-    rootBest,
-    rootBestSeat,
-    rootTable,
-    rootTablePoints,
-    rootLeft,
-    need,
-    rootCards,
-    0,
-  );
+  return atRest
+    ? between(rootRem, rootLead, rootLeft, need, rootRow >> 2)
+    : trick(rootRem, rootLead, rootLeft, need, rootRow, 0);
 }
 
 /** The same after the player to move has played the card with bit `c`. */
 function askAfter(c: number, need: number): number {
-  const seat = (rootLead + rootPlace) % 3;
-  const wins = rootPlace === 0 || (c > rootBest && (c & (rootLed | trumps)) !== 0);
-  const w = wins ? c : rootBest;
-  const ws = wins ? seat : rootBestSeat;
-  const led = rootPlace === 0 ? LANE[top(c)]! : rootLed;
-  if (isNull) {
-    if (rootPlace < 2) return nullTrick(rootRem, rootLead, rootPlace + 1, led, w, ws, rootTable | c) ? 1 : 0;
-    return ws === 0 || falls(rootRem & ~(rootTable | c), ws) ? 1 : 0;
-  }
+  if (isNull) return nullAfter(rootRem, rootLead, rootRow, c) ? 1 : 0;
   if (need <= 0) return 0;
   if (rootLeft < need) return rootLeft;
-  const sum = rootTablePoints + PTS[top(c)]!;
-  if (rootPlace < 2)
-    return trick(
-      rootRem,
-      rootLead,
-      rootPlace + 1,
-      led,
-      w,
-      ws,
-      rootTable | c,
-      sum,
-      rootLeft,
-      need,
-      rootCards,
-      0,
-    );
-  const rest = rootRem & ~(rootTable | c);
-  if (rest === 0) return ws === 0 ? sum : 0;
-  return ws === 0
-    ? sum + between(rest, 0, rootLeft - sum, need - sum, rootCards - 1)
-    : between(rest, ws, rootLeft - sum, need, rootCards - 1);
+  return playing(rootRem, rootLead, rootLeft, need, rootRow, c);
 }
 
 /** Narrows a bound down to the exact number, starting from a guess. `c` = 0 asks about the position itself. */
@@ -768,15 +753,15 @@ export function reaches(target: number): boolean {
   return isNull ? ask(1) === 1 : need <= 0 || ask(need) >= need;
 }
 
+/** Cards of the player to move. */
+const rootHand = (): number => rootRem & cardsOf(after(rootLead, rootRow & 3));
+
 /** The legal cards of the player to move, one bit per group of equal cards. */
-function rootMoves(): number {
-  const hand = rootRem & own[(rootLead + rootPlace) % 3]!;
-  return distinct(hand & rootLed || hand, rootRem);
-}
+const rootMoves = (): number => distinct(rootHand() & LED[rootRow]! || rootHand(), rootRem);
 
 /** A card of the player to move together with all cards equal to it, as a mask of engine cards. */
 function twins(c: number): number {
-  const hand = rootRem & own[(rootLead + rootPlace) % 3]!;
+  const hand = rootHand();
   let cards = 1 << CARD_AT[top(c)]!;
   for (let b = c << 1; b & same && b & hand; b <<= 1) cards |= 1 << CARD_AT[top(b)]!;
   return cards;

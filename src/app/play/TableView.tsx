@@ -56,11 +56,10 @@ function useKeyboardFocus(yours: boolean, position: string): RefObject<HTMLEleme
   }, []);
   useEffect(() => {
     // The position is not used, but every new one is a new question.
-    void position;
     if (!yours || !byKey.current) return;
     if (document.activeElement && document.activeElement !== document.body) return;
     frame.current
-      ?.querySelector<HTMLElement>('.pl-row button:not([aria-disabled="true"]), .pl-big.yes')
+      ?.querySelector<HTMLElement>('.pl-row button:not([aria-disabled="true"]), .pl-big.yes:not(:disabled)')
       ?.focus({ preventScroll: true });
   }, [yours, position]);
   return frame;
@@ -80,17 +79,22 @@ export function TableView({ table, onLeave }: { table: Table; onLeave?: (() => v
   // A long silence on your side gets a comment now and then.
   const waiting = myTurn && !open && settings.chatter;
   useEffect(() => {
-    void position;
+    // The silence begins anew with every position.
     if (!waiting) return;
     const t = setTimeout(() => table.nudge(), LONG_SILENCE);
     return () => clearTimeout(t);
   }, [waiting, position, table]);
 
-  // Whatever was open belongs to a position that is gone.
+  // Whatever was open belongs to a position that is gone,
   useEffect(() => {
-    void position;
     setOpen((o) => (isOfTheMoment(o) ? null : o));
   }, [position]);
+  // to a deal that is over, or would lie on top of a question of the memory test.
+  const { over } = table;
+  const asked = s.quiz?.q;
+  useEffect(() => {
+    setOpen(null);
+  }, [over, deal?.base, asked]);
 
   const sheet = open?.what === 'sheet' && (
     <Panel title="Score sheet" de="Spielliste" onClose={() => setOpen(null)}>

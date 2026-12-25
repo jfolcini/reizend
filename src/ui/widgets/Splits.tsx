@@ -29,9 +29,9 @@ export function Splits() {
         <caption class="cap">{out} are out. They lie …</caption>
         <thead class="vh">
           <tr>
-            <th>Split</th>
-            <th>Chance</th>
-            <th>After pulling them all</th>
+            <th scope="col">Split</th>
+            <th scope="col">Chance</th>
+            <th scope="col">After pulling them all</th>
           </tr>
         </thead>
         <tbody>

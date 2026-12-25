@@ -246,7 +246,7 @@ const SWAPS: readonly ((hand: readonly Card[], better: Card, other: Card) => str
 ];
 
 /** Why one pair is better than another: the best argument for one of its cards against one of the others. */
-export function swapReason(hand: readonly Card[], better: Pair, other: Pair): string | null {
+function swapReason(hand: readonly Card[], better: Pair, other: Pair): string | null {
   const [mine, theirs] = [better.filter((c) => !other.includes(c)), other.filter((c) => !better.includes(c))];
   for (const swap of SWAPS)
     for (const b of mine)

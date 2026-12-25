@@ -242,7 +242,8 @@ function Frame({ id, lead, hero, toc, children }: LessonProps) {
           ))}
         </div>
       </nav>
-      <main>{children}</main>
+      {/* inside the trainer the screen around it is the main part already */}
+      {Head ? children : <main>{children}</main>}
       <Onward id={id} />
     </div>
   );
@@ -252,7 +253,8 @@ function Onward({ id }: { id: LevelId }) {
   const l = level(id);
   const next = LEVELS[l.n];
   const place = useContext(Where);
-  const practice = place.trainer(`train-${id}`);
+  // On a page of its own the trainer cannot see that the lesson has been read, so the way there says it.
+  const practice = place.trainer(`${place.Head ? 'train' : 'read'}-${id}`);
   return (
     <footer class="onward" id="onward">
       <Scope class="wrap">
@@ -386,6 +388,32 @@ export const Keep = ({ title, children }: { title: string; children: ComponentCh
     <h3>{title}</h3>
     <Glossed>{children}</Glossed>
   </div>
+);
+
+/** What one says at the table: in German, what it means, how it sounds, and a button that says it. */
+export const Sentences = ({
+  lines,
+}: {
+  lines: readonly (readonly [de: string, en: string, sound: string])[];
+}) => (
+  <table class="facts words">
+    <tbody>
+      {lines.map(([de, en, sound]) => (
+        <tr key={de}>
+          <td lang="de">
+            <b>{de}</b>
+          </td>
+          <td>
+            {en}
+            <small>{sound}</small>
+          </td>
+          <td class="r">
+            <SpeakButton text={de} />
+          </td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
 );
 
 /** Extra material that most readers may skip: closed until somebody wants it. */

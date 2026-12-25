@@ -36,7 +36,7 @@ export const Count = ({
   n,
   side = false,
   mark,
-}: Layout & { of: LabelText; n: number; mark?: string }) => (
+}: Layout & { of: LabelText; n: number | '?'; mark?: string }) => (
   <span>
     <Label en={of} side={side} /> <b class={mark}>{n}</b>
   </span>
@@ -55,7 +55,8 @@ export const Nth = ({
 /** "♣ clubs", "Kreuz". `plain` leaves the symbol in the color of the text, as on buttons. */
 export const SuitName = ({ suit, plain = false, side = false }: Layout & { suit: Suit; plain?: boolean }) => (
   <>
-    <SuitIcon suit={suit} plain={plain} /> <Both en={SUIT_NAME[suit]} de={SUIT_NAME_DE[suit]!} side={side} />
+    <SuitIcon suit={suit} plain={plain} silent />{' '}
+    <Both en={SUIT_NAME[suit]} de={SUIT_NAME_DE[suit]!} side={side} />
   </>
 );
 

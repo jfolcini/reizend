@@ -428,6 +428,39 @@ Win chance in per cent from which taking the game beats passing. Exact.
 | 72 | 66.7 | 65.7 | 64.7 | 61.4 |
 <!-- /lab -->
 
+### When does a Kontra pay? (`kontra.json`)
+
+16,000 deals with an auction, played to the last card by the players described above and sorted by what one defender held. If the declarer wins
+less than two in three, doubling pays; "earns" is what it adds per deal for the defenders as long as nobody plays differently because of it.
+
+<!-- lab:kontra -->
+| game | a defender holds | cases | declarer wins % | a Kontra earns |
+|---|---|---|---|---|
+| suit game | 0 trumps | 164 | 58 ± 3.8 | +4 |
+| suit game | 1 trump | 1566 | 73 ± 1.1 | -6 |
+| suit game | 2 trumps | 4490 | 84 ± 0.5 | -16 |
+| suit game | 3 trumps | 4607 | 85 ± 0.5 | -16 |
+| suit game | 4 trumps | 1896 | 61 ± 1.1 | +4 |
+| suit game | 5 or more trumps | 245 | 31 ± 2.9 | +32 |
+| Grand | 0 jacks | 6240 | 87 ± 0.4 | -48 |
+| Grand | 1 jack | 7765 | 91 ± 0.3 | -45 |
+| Grand | 2 jacks | 2141 | 67 ± 1.0 | -2 |
+| Grand | 2 jacks, no ace | 932 | 76 ± 1.4 | -16 |
+| Grand | 2 jacks and an ace | 965 | 65 ± 1.5 | +1 |
+| Grand | 2 jacks and two or more aces | 244 | 43 ± 3.2 | +38 |
+| Null, closed | no seven or eight | 69 | 75 ± 5.2 | -6 |
+| Null, closed | 1 or 2 sevens and eights | 520 | 49 ± 2.2 | +12 |
+| Null, closed | 3 or more sevens and eights | 187 | 42 ± 3.6 | +17 |
+<!-- /lab -->
+
+In suit games the number of trumps decides. With four of them the declarer is just below the line, with five far below. A single trump is
+better news than two or three: then the partner has the others. The kind of trumps matters less: four trumps with at most one, with two, and
+with three or more top ones (jacks, ace, ten) leave him 70, 63 and 57 %. Side aces hardly count before the third. Against a Grand two jacks are not enough by themselves, two jacks and two aces are. A closed Null at this level fails so often
+that doubling pays unless one has no low card at all.
+
+Hand games, open Nulls and overbid games are left out. Nobody in these deals played a Grand without a jack, so nothing is known about a
+defender with all four. The computer players use a finer version of this table, see docs/ai.md.
+
 ### What a bid gives away (`bidding-tells.json`)
 
 <!-- lab:tells -->
@@ -498,8 +531,10 @@ these runs (Grand, Null, a part of the suit hands) were made.
 | `exp.c`, `sim.c` | the experiments; whole deals with an auction |
 | `hand.c`, `pick.c`, `handgame.c`, `equal-suits.c`, `lesson-hands.sh` | the example hands of lesson 3: every discard, every suit, picking up against a hand game |
 | `hand-score.c`, `last-jack.c`, `lesson-grand.sh` | the example hands of lesson 6: one hand as suit game, Grand and Null with its average score, Nulls with one hole, keeping the last jack of a Grand |
+| `lesson-kontra.sh` | the hands of lesson 8 on which somebody may say Kontra or Re: `sim kontra --ten` deals one hand of a defender again and again, `hand` with `TRUMPS=4` puts the trumps on one side |
 | `ramsch-lesson.ts`, `ramsch-hands.ts` | the numbers of lesson 8: how a Ramsch goes, what each maxim is worth, two hands, the price of passing. They run the players of `src/ai/ramschPlay.ts` with Node, without the C programs |
 | `lost-tricks.c`, `lost_tricks.py` | games on normal hands, counted by the number of tricks the declarer lost |
 | `bootstrap.py`, `fit.py`, `refine.py`, `export_ts.py` | starting weights, fit on open cards, correction by played games, `weights.ts` |
+| `fit_defense.py`, `scripts/lab-kontra.ts` | the deals of `sim kontra` as weights for the computer players (`defenseWeights.ts`) and as tables (`kontra.json`) |
 | `tables.py`, `sayings.py`, `worth.py`, `report.py` | JSON files and the tables in this document |
 | `weights.txt` | the final weights; `weights-open.txt` before the correction, `weights-experiments.txt` as used in the comparison runs |

@@ -2,7 +2,14 @@ import { describe, expect, it } from 'vitest';
 import type { Ai } from '../src/ai/types.ts';
 import { openingText } from '../src/app/play/opening.ts';
 import { limitFor } from '../src/app/play/people.ts';
-import { actionCode, goalOf, positionBefore, type Saved, skipping, totals } from '../src/app/play/state.ts';
+import {
+  actionCode,
+  goalOf,
+  positionBefore,
+  priceOfGivingUp,
+  skipping,
+  totals,
+} from '../src/app/play/state.ts';
 import type { Table } from '../src/app/play/table.ts';
 import { sayingsFor } from '../src/content/sayings.ts';
 import {
@@ -11,6 +18,7 @@ import {
   type Card,
   canConcede,
   contract,
+  type GameState,
   GRAND,
   isFull,
   isTrump,
@@ -96,7 +104,6 @@ describe('taking back', () => {
         flips.set(JSON.stringify(before), after);
         checked++;
       }
-      expect(table.state.deal!.takenBack).toBe(table.state.deal!.moves.length);
     }
     expect(checked).toBeGreaterThan(60);
   });
@@ -400,7 +407,7 @@ describe('late, wrong and missing answers', () => {
   it('goes on with the rule-of-thumb player when the AI fails, cheats or falls asleep', async () => {
     const broken: Partial<Ai>[] = [
       { act: () => Promise.reject(new Error('worker died')), bid: () => Promise.reject(new Error('dead')) },
-      { act: async () => ({ type: 'play', card: 99 }) as Action },
+      { act: async () => ({ type: 'play', card: 99 }) },
       { act: () => new Promise(() => {}), play: () => new Promise(() => {}) },
     ];
     for (const [i, b] of broken.entries()) {
@@ -457,6 +464,80 @@ describe('a learner in a hurry', () => {
   });
 });
 
+describe('another tab of the app', () => {
+  it('does not turn a count that was cut short into a verdict', async () => {
+    // The first count of every position is cut short, the second one is complete.
+    const seen = new Set<string>();
+    const ai = fakeAi({
+      play: async (v) => {
+        const key = JSON.stringify([v.hand, v.trick]);
+        const samples = seen.has(key) ? 90 : 5;
+        seen.add(key);
+        return { ...(await simple.play(v)), samples };
+      },
+    });
+    const { table } = rig(6, { ai });
+    let g = strong(2);
+    while (g.phase !== 'play') g = apply(g, await simple.act(viewOf(g, toAct(g)!)));
+    table.playFrom(g);
+    // Played before the coach has said anything, so that his count was a hurried one.
+    table.act({ type: 'play', card: table.state.game!.hands[0][0]! });
+    await tick();
+    table.sleep();
+    table.wake();
+    await until(() => table.state.deal!.moves[0]!.advice !== null, 'the verdict');
+    expect(table.state.deal!.moves[0]!.advice).toMatchObject({ kind: 'play', data: { samples: 90 } });
+  });
+
+  it('can hand the table over to this one', async () => {
+    const here = rig(50);
+    await here.table.next({ seed: 555, dealer: 1 });
+    await ready(here.table);
+    here.table.sleep();
+    // The other window has the same cards and plays them to the end.
+    const there = rig(51, {}, here.saved());
+    there.table.wake();
+    await playOut(there.table);
+    let drawn = 0;
+    here.table.subscribe(() => drawn++);
+    here.table.reopen(there.saved());
+    expect(drawn).toBeGreaterThan(0);
+    expect(here.table.state.sheet).toEqual(there.table.state.sheet);
+    here.table.wake();
+    await tick();
+    expect(here.table.over).toBe(true);
+    expect(here.table.state.sheet).toHaveLength(1);
+  });
+});
+
+describe('giving up', () => {
+  it('is priced by the ten cards alone as long as nobody has seen the skat', () => {
+    const game = (skat: string): GameState => {
+      // ♣J and ♥J in the hand: with one, unless ♠J lies in the skat.
+      const hand = 'CJ HJ CA C10 CK C9 HA H10 DA D10';
+      const others = ['SJ DJ', 'S7 S8'].filter((x) => x !== skat).join(' ');
+      const rest = `CQ C8 C7 SA S10 SK SQ S9 HK HQ H9 H8 H7 DK DQ D9 D8 D7 ${others}`.split(' ');
+      const g = newGame(1, 2, {
+        hands: [
+          parseCards(hand),
+          parseCards(rest.slice(0, 10).join(' ')),
+          parseCards(rest.slice(10).join(' ')),
+        ],
+        skat: parseCards(skat) as [Card, Card],
+      });
+      return apply(
+        { ...g, phase: 'skat', declarer: 0, bid: 18 },
+        { type: 'declare', contract: contract(3, { hand: true }) },
+      );
+    };
+    const [jacks, sevens] = [game('SJ DJ'), game('S7 S8')];
+    const real = (g: GameState): number => -apply(g, { type: 'concede' }).result!.score;
+    expect(real(jacks)).toBeGreaterThan(real(sevens));
+    expect(priceOfGivingUp(jacks)).toBe(priceOfGivingUp(sevens));
+    expect(priceOfGivingUp(sevens)).toBe(real(sevens));
+  });
+});
+
 describe('reload', () => {
   it('goes on where the deal was left', async () => {
     const a = rig(30);
@@ -487,10 +568,7 @@ describe('reload', () => {
   });
 
   it('starts empty when the store holds nonsense', () => {
-    const bad = {
-      v: 1,
-      deal: { base: { dealt: null }, log: [{ type: 'pass' }], moves: [] },
-    } as unknown as Saved;
+    const bad = { v: 1, deal: { base: { dealt: null }, log: [{ type: 'pass' }], moves: [] } };
     expect(rig(1, {}, bad).table.state.deal).toBeNull();
   });
 });

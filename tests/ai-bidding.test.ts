@@ -14,6 +14,7 @@ import {
   isTrump,
   NULL,
   newGame,
+  nullHoles,
   parseCards,
   rng,
   type Seat,
@@ -71,9 +72,28 @@ describe('bidding', () => {
   });
 
   it('knows the fixed values of Null', () => {
-    const { limit, games } = bid('C7 C8 C9 S7 S8 H7 H9 D7 D8 DQ');
-    expect(games[0]!.game).toBe(NULL);
-    expect([23, 46]).toContain(limit);
+    const { limit, games, hand } = bid('C7 C8 C9 S7 S8 H7 H9 D7 D8 DQ');
+    expect(games[0]).toMatchObject({ game: NULL, value: 46 });
+    expect(hand).toMatchObject({ game: NULL, value: 59 });
+    expect(limit).toBe(59);
+  });
+
+  it('talks about a hidden Null where a hole makes open cards a gamble', () => {
+    // ♣Q and ♥8 can be caught. Open cards pay twice as much, but the defenders see where to go.
+    const { games } = bid('S10 SK S7 S8 C8 CQ C7 CK D7 H8');
+    expect(games[0]).toMatchObject({ game: NULL, value: 23, open: { value: 46 } });
+    expect(games[0]!.open!.win).toBeLessThan(games[0]!.win);
+  });
+
+  it('goes on for a hand game where the cards are strong enough as they are', () => {
+    // Diamonds are worth 18 with the skat and 27 without it.
+    const { limit, games, hand } = bid('CJ HJ D10 DQ D9 D7 HA H10 S8 SK');
+    expect(games[0]).toMatchObject({ game: 0, value: 18, limit: 18 });
+    expect(hand).toMatchObject({ game: 0, value: 27 });
+    expect(hand!.from).toBeGreaterThan(18);
+    expect(limit).toBe(27);
+    // Without the ace outside there is nothing to be proud of: this one needs the two cards.
+    expect(bid('CJ HJ D10 DQ D9 D7 HK H9 S8 SK').hand).toBeUndefined();
   });
 
   it('is careful with a bid "without": a jack in the skat can ruin it', () => {
@@ -150,7 +170,9 @@ describe('skat and discard', () => {
       options.forEach((o, i) => {
         expect(() => apply(g, { type: 'declare', contract: o.contract, discard: o.discard! })).not.toThrow();
         if (o.contract.game !== NULL) expect(o.value).toBe(gameValue(g.hands[2], o.contract).value);
-        if (o.value >= 27) expect(o.expected).toBeCloseTo(expected(o.value, o.win), 6);
+        const kept = g.hands[2].filter((c) => !o.discard!.includes(c));
+        const doubt = o.contract.ouvert && nullHoles(kept, o.discard!).length ? 8 : 0;
+        if (o.value >= 27) expect(o.expected).toBeCloseTo(expected(o.value, o.win) - doubt, 6);
         if (i > 0) expect(options[i - 1]!.expected).toBeGreaterThanOrEqual(o.expected);
       });
     }
@@ -172,7 +194,7 @@ describe('skat and discard', () => {
     expect(grands).toBeLessThan(5); // junk does not
   });
 
-  it('checks the favourites with the solver', () => {
+  it('checks the favorites with the solver', () => {
     const g = apply(won('CJ SJ CA C10 HA H10 DA D10 S9 S8', 2, 48, 'D7 C7'), { type: 'pickup' });
     const best = declare(g, { finalists: 4, layouts: 12, budget: 1e9 })[0]!;
     expect(best.contract.game).toBe(GRAND);
@@ -183,7 +205,7 @@ describe('skat and discard', () => {
     // Bid 60 on a hand worth 24 at most: every option has to admit that it is nearly lost.
     const g = apply(won('CJ HJ CA CK C9 C8 HA H8 S9 D7', 2, 60, 'S7 D8'), { type: 'pickup' });
     for (const o of declare(g)) {
-      expect(o.contract).toEqual(contract(o.contract.game as Game, { ouvert: o.contract.ouvert }));
+      expect(o.contract).toEqual(contract(o.contract.game, { ouvert: o.contract.ouvert }));
       if (o.value < 60) expect(o.expected).toBeLessThan(0);
     }
   });

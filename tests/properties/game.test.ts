@@ -188,7 +188,7 @@ describe('the score', () => {
     'is the one that somebody with pencil and paper would have worked out',
     [fc.boolean().chain((sense) => played({ stop: 'end', sense, jumps: !sense }))],
     ({ game, log }) => {
-      expect(rowScores(sheetRow(game, 0))).toEqual(pencil(game.dealt, game.dealer, log));
+      expect(rowScores(sheetRow(game))).toEqual(pencil(game.dealt, game.dealer, log));
     },
     { runs: 500 },
   );

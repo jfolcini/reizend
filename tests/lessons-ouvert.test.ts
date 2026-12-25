@@ -273,14 +273,14 @@ describe('the annotated game of level 7', () => {
     const v = new Map(openValues(mid).map((x) => [cardCode(x.card), x.declarerPoints]));
     for (const better of ['HJ', 'CK', 'SK', 'S9']) expect(v.get('CA')!).toBeLessThan(v.get(better)!);
     // ♣J was the only trump left in seat 1 when ♣Q already held the trick.
-    expect(g.hands[1].some((c) => isTrump(c, 3 as Game))).toBe(false);
+    expect(g.hands[1].some((c) => isTrump(c, 3))).toBe(false);
     expect(g.hands[0]).toContain(C('SJ'));
   });
 
   it('is right that three trumps, two voids and three spades are all the declarer can have', () => {
     const g = at(10);
     const table: Table = {
-      game: 3 as Game,
+      game: 3,
       declarer: 2,
       hands: at(3).hands.map((h) => h.map(cardCode).join(' ')) as [string, string, string],
       tricks: g.tricks.map((t) => [t.leader, t.cards.map(cardCode).join(' ')] as const),
@@ -301,13 +301,13 @@ describe('the annotated game of level 7', () => {
         const partner = rest.filter((c) => c !== a && c !== b);
         const has = pointsBySide(g).declarer + sumPoints([a, b]);
         const hands = [g.hands[0], partner, H('CK SA SK')];
-        expect(defendersGet(3 as Game, 2, hands, 2, g.trick, has).get('S10')!).toBeGreaterThanOrEqual(61);
+        expect(defendersGet(3, 2, hands, 2, g.trick, has).get('S10')!).toBeGreaterThanOrEqual(61);
         // ♠Q and the best card my partner can add
         const full = partner.reduce((x, y) => (pointsOf(y) > pointsOf(x) ? y : x));
         const have = 41 + 3 + pointsOf(full);
         expect(have).toBeLessThanOrEqual(55);
         const left = [H('S10 S8 H9'), partner.filter((c) => c !== full), H('CK SA SK')];
-        const next = defendersGet(3 as Game, 2, left, 0, [], 120 - have - sumPoints(left.flat()));
+        const next = defendersGet(3, 2, left, 0, [], 120 - have - sumPoints(left.flat()));
         expect(next.get('H9')!).toBeGreaterThanOrEqual(60);
         expect(Math.max(next.get('S10')!, next.get('S8')!)).toBeLessThan(60);
       }
@@ -319,7 +319,7 @@ describe('the x-ray at the top', () => {
   it('is a real deal with legal tricks and a sensible auction', () => {
     expect(codes([...XRAY.hands.flatMap(H), ...H(XRAY.skat)])).toEqual(codes(DECK));
     const [, left, right] = XRAY.hands;
-    playOut({ ...XRAY, game: XRAY.game as Game });
+    playOut({ ...XRAY, game: XRAY.game });
     // Left can go to 33 with spades, Right to 20 with hearts.
     expect(gameValue([...H(left), ...H(XRAY.skat)], contract(2)).value).toBe(33);
     expect(gameValue(H(right), contract(1)).value).toBe(20);
@@ -329,7 +329,7 @@ describe('the x-ray at the top', () => {
   it('counts what the clues say, and nothing else is possible', () => {
     const t = { ...XRAY, game: XRAY.game as Game };
     const { voids } = playOut(t);
-    expect([...voids[XRAY.declarer]!].sort()).toEqual([0, 1]);
+    expect(new Set(voids[XRAY.declarer])).toEqual(new Set([0, 1]));
     const now = xrayNow(XRAY.declarer);
     expect(codes(CLUES.flatMap((c) => (c.missing ? H(c.missing) : [])))).toEqual(codes(now));
     expect(possible(t).map(codes)).toEqual([codes(now)]);
@@ -337,19 +337,19 @@ describe('the x-ray at the top', () => {
     expect(codes(mayHold(t))).toEqual(codes(now));
     const played = XRAY.tricks.flatMap(([, c]) => H(c));
     const mine = xrayNow(0);
-    const trumps = (cs: readonly Card[]) => cs.filter((c) => isTrump(c, 2 as Game)).length;
-    const clubs = (cs: readonly Card[]) => cs.filter((c) => leadOf(c, 2 as Game) === 3).length;
+    const trumps = (cs: readonly Card[]) => cs.filter((c) => isTrump(c, 2)).length;
+    const clubs = (cs: readonly Card[]) => cs.filter((c) => leadOf(c, 2) === 3).length;
     expect([trumps(played), trumps(mine), trumps(now)]).toEqual([5, 2, 4]);
     expect([clubs(played), clubs(mine), clubs(now)]).toEqual([3, 2, 2]);
   });
 });
 
 describe('rebuild a hand', () => {
-  const asTable = (p: RebuildPuzzle): Table => ({ ...p, game: p.game as Game });
+  const asTable = (p: RebuildPuzzle): Table => ({ ...p, game: p.game });
   const results = (p: RebuildPuzzle): Map<string, number> => {
     const { hands, got, next } = playOut(asTable(p));
     expect(next).toBe(0);
-    return defendersGet(p.game as Game, p.declarer, hands, 0, [], got.declarer + sumPoints(H(p.skat)));
+    return defendersGet(p.game, p.declarer, hands, 0, [], got.declarer + sumPoints(H(p.skat)));
   };
 
   it.each(PUZZLES.map((p) => [p.title, p] as const))('%s: legal, countable, one solution', (_, p) => {
@@ -404,7 +404,7 @@ describe('assume what you need', () => {
       const partner = H(`${ASSUME.partnerHas} ${ASSUME.open[w]}`);
       const declarer = H(`${ASSUME.declarerHas} ${ASSUME.open[1 - w]}`);
       const hands = [H(ASSUME.you), declarer, partner];
-      const v = defendersGet(1 as Game, 1, hands, 0, [], 120 - ASSUME.have - sumPoints(hands.flat()));
+      const v = defendersGet(1, 1, hands, 0, [], 120 - ASSUME.have - sumPoints(hands.flat()));
       for (const l of ASSUME_LINES) expect([l.card, w, l.points[w]]).toEqual([l.card, w, v.get(l.card)]);
     }
   });
@@ -471,30 +471,30 @@ describe('the decision chart', () => {
     'king-ten': only('SK'),
     develop: (c) => S(c) && rankOf(c) <= 2,
     enough: only('CJ'),
-    'high-enough': (c) => S(c) && strength(c, 2 as Game) >= strength(C('SQ'), 2 as Game), // no jacks, none that ♠9 beats
+    'high-enough': (c) => S(c) && strength(c, 2) >= strength(C('SQ'), 2), // no jacks, none that ♠9 beats
     'middle-king': only('SA SK'),
     'fulls-home': (c) => HE(c) && full(c),
-    thin: (c) => !isTrump(c, 1 as Game) && rankOf(c) <= 2,
+    thin: (c) => !isTrump(c, 1) && rankOf(c) <= 2,
     finesse: only('SK'),
     long: S,
     short: CL,
-    'under-ace': (c) => !isTrump(c, 3 as Game) && !D(c),
+    'under-ace': (c) => !isTrump(c, 3) && !D(c),
     grand: (c) => rankOf(c) === RA,
     null: D,
     back: CL,
     'partner-void': CL,
     'third-suit': (c) => CL(c) || (D(c) && !full(c)),
     dead: (c) => CL(c) && full(c),
-    'only-trumps': (c) => !isTrump(c, 2 as Game),
+    'only-trumps': (c) => !isTrump(c, 2),
     'best-trump': only('DA'),
     'second-high': only('SK'),
     'partner-takes': full,
     'not-yet': (c) => pointsOf(c) === 0,
     lift: only('SA'),
-    'trump-in': (c) => isTrump(c, 1 as Game),
-    'keep-jack': (c) => !isTrump(c, 1 as Game),
+    'trump-in': (c) => isTrump(c, 1),
+    'keep-jack': (c) => !isTrump(c, 1),
     smear: only('S10'),
-    take: (c) => CL(c) && strength(c, 1 as Game) > strength(C('CQ'), 1 as Game),
+    take: (c) => CL(c) && strength(c, 1) > strength(C('CQ'), 1),
     lost: only('S8'),
     throw: only('S7'),
   };
@@ -597,7 +597,7 @@ describe('the decision chart', () => {
   it('trumps a ten and not a queen, and spends no jack on an empty trick', { timeout: 60_000 }, () => {
     const e = (id: string) => BOOK.find((x) => x.id === id)!;
     const second = (id: string, table: string, hand = e(id).hand): Map<string, number> =>
-      sampled(position(1 as Game, 2, 1, hand, table), 150);
+      sampled(position(1, 2, 1, hand, table), 150);
     const ten = second('trump-in', 'S10');
     expect(ten.get('H9')! - ten.get('C9')!).toBeGreaterThan(0.12);
     const queen = second('trump-in', 'SQ', 'HQ H8 CA CK C9 D10 DQ D9 D8 D7');
@@ -609,21 +609,21 @@ describe('the decision chart', () => {
   it('is right where it compares two cards', { timeout: 120_000 }, () => {
     const e = (id: string) => BOOK.find((x) => x.id === id)!;
     // ace or king in the middle: over 10,000 layouts the king is 2.6 games in 100 ahead
-    const m = sampled(position(1 as Game, 0, 1, e('middle-king').hand, 'S9', 'D10 D7'), 600);
+    const m = sampled(position(1, 0, 1, e('middle-king').hand, 'S9', 'D10 D7'), 600);
     expect(m.get('SK')! - m.get('SA')!).toBeGreaterThan(0);
     expect(m.get('SK')! - m.get('SA')!).toBeLessThan(0.055);
     // last to play: the king does better than the ace
-    const t = sampled(position(1 as Game, 1, 0, e('take').hand, 'CQ C7'), 600, 30_000);
+    const t = sampled(position(1, 1, 0, e('take').hand, 'CQ C7'), 600, 30_000);
     expect(t.get('CK')!).toBeGreaterThan(t.get('CA')! + 0.02);
     // weak trumps, three aces: ♥A, then a small trump, then ♣A
-    const w = sampled(position(2 as Game, 0, 2, e('villages').hand, '', 'D10 DK'), 250);
+    const w = sampled(position(2, 0, 2, e('villages').hand, '', 'D10 DK'), 250);
     expect(w.get('HA')!).toBeGreaterThan(w.get('S7')! + 0.05);
     expect(w.get('S7')!).toBeGreaterThan(w.get('CA')! + 0.03);
     // two losers, one of them the last card of its suit
-    const l = sampled(position(1 as Game, 0, 0, e('thin').hand, 'D8 D9', 'D10 D7'), 250);
+    const l = sampled(position(1, 0, 0, e('thin').hand, 'D8 D9', 'D10 D7'), 250);
     expect(l.get('C8')!).toBeGreaterThan(l.get('S8')!);
     // four spades, one as good as the other
-    const k = sampled(position(1 as Game, 1, 2, e('long').hand), 250);
+    const k = sampled(position(1, 1, 2, e('long').hand), 250);
     const four = H(e('long').pick!).map((c) => k.get(cardCode(c))!);
     expect(Math.max(...four) - Math.min(...four)).toBeLessThan(0.03);
   });
@@ -641,23 +641,14 @@ describe('the decision chart', () => {
     // ♦10 ♦8 is the best pair to put away
     const twelve = H(e('discard').hand);
     const chance = (away: Card[]): number =>
-      winLogit(
-        toMask(twelve.filter((c) => !away.includes(c))),
-        toMask(away),
-        1 as Game,
-        true,
-        sumPoints(away),
-      );
+      winLogit(toMask(twelve.filter((c) => !away.includes(c))), toMask(away), 1, true, sumPoints(away));
     const mine = chance(H(e('discard').pick!));
     for (const a of twelve)
       for (const b of twelve) if (a < b) expect(chance([a, b])).toBeLessThanOrEqual(mine);
     // only three cards beat ♠10, ♠K or ♠Q
     for (const played of H(e('high-enough').pick!)) {
       const over = DECK.filter(
-        (c) =>
-          !H(e('high-enough').hand).includes(c) &&
-          isTrump(c, 2 as Game) &&
-          strength(c, 2 as Game) > strength(played, 2 as Game),
+        (c) => !H(e('high-enough').hand).includes(c) && isTrump(c, 2) && strength(c, 2) > strength(played, 2),
       );
       expect(codes(over)).toEqual(['DJ', 'SA', 'SJ']);
     }
@@ -732,7 +723,7 @@ describe('final exam and the small questions', () => {
   });
 
   it('gives the answers the engine gives', () => {
-    expect(codes(legalCards(H('DJ D7 S9'), H('DK'), 2 as Game))).toEqual(['D7']);
+    expect(codes(legalCards(H('DJ D7 S9'), H('DK'), 2))).toEqual(['D7']);
     expect(right(1)).toBe('Only ♦7');
     expect(String(gameValue(H(q(2).cards!), contract(1, { hand: true })).value)).toBe(right(2));
     // 75 points are no Schneider, and with ♦J in the skat it would have been another game.
@@ -751,13 +742,7 @@ describe('final exam and the small questions', () => {
   it('puts the right two cards away', () => {
     const twelve = H(q(5).cards!);
     const chance = (away: Card[]): number =>
-      winLogit(
-        toMask(twelve.filter((c) => !away.includes(c))),
-        toMask(away),
-        3 as Game,
-        true,
-        sumPoints(away),
-      );
+      winLogit(toMask(twelve.filter((c) => !away.includes(c))), toMask(away), 3, true, sumPoints(away));
     const all = twelve.flatMap((a, i) =>
       twelve.slice(i + 1).map((b) => ({ away: [a, b], x: chance([a, b]) })),
     );
@@ -767,7 +752,7 @@ describe('final exam and the small questions', () => {
   });
 
   it('leads the right cards', () => {
-    const lead = sampled(position(3 as Game, 2, 2, q(7).cards!));
+    const lead = sampled(position(3, 2, 2, q(7).cards!));
     expect(lead.get('S8')!).toBeGreaterThanOrEqual(Math.max(...lead.values()) - 0.1);
     const nul = sampled(position(NULL, 1, 2, q(10).cards!));
     expect(nul.get('D8')!).toBeGreaterThanOrEqual(Math.max(...nul.values()) - 0.1);

@@ -15,10 +15,18 @@ export interface Hit {
   con?: readonly Card[];
   /** How strongly the rule speaks here, 0..1. */
   weight: number;
+  /**
+   * Cards outside `pro` that do what the rule says all the same, only not as well as others. Whoever played one of them has
+   * not broken the rule, and its reason is no argument against that card.
+   */
+  also?: (c: Card) => boolean;
   /** Why a favored card is right. */
   why: (c: Card) => string;
-  /** What is wrong with a card in `con` (or, if `con` is empty, with any card outside `pro`). */
-  but?: ((c: Card) => string) | undefined;
+  /**
+   * What is wrong with a card in `con` (or, if `con` is empty, with any card outside `pro`). `instead` is the card that is
+   * recommended in its place, so that one text does not recommend two.
+   */
+  but?: ((c: Card, instead?: Card) => string) | undefined;
   /** A few words after the card in the headline: "♥9, your short suit". */
   head?: (c: Card) => string;
   /** First person, one to three steps from the question to the card. */

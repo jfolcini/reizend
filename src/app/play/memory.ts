@@ -25,7 +25,7 @@ import {
 } from '../../engine/index.ts';
 import { nameOf } from './people.ts';
 
-export type MemoryKind =
+type MemoryKind =
   'memory-trumps' | 'memory-points' | 'memory-leader' | 'memory-fulls' | 'memory-voids' | 'memory-suits';
 
 export interface MemoryQuestion {
@@ -189,7 +189,7 @@ function suits(v: View, random: Random): MemoryQuestion | null {
   const mine = v.hand.filter((c) => leadOf(c, NULL) === s).length;
   const put = v.skat?.filter((c) => leadOf(c, NULL) === s).length ?? 0;
   const gone = played(v).filter((c) => leadOf(c, NULL) === s).length;
-  const out = k.suitOut[s]!;
+  const out = k.suitOut[s];
   return {
     id: 'memory-suits',
     text: `How many ${SUIT_SYMBOL[s]} ${SUIT_NAME[s]} are out?`,

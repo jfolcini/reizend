@@ -2,6 +2,7 @@
  * When does a Kontra pay? Turns simulated deals into data/lab/kontra.json.
  *
  *   lab/bin/sim kontra --n 16000 --skats 60 --seed 71 --out lab/out/kontra.csv     deals with an auction, played out (lab/sim.c)
+ *   python3 lab/fit_defense.py                                                     what our players make of them
  *   node scripts/lab-kontra.ts                                                     this file
  *
  * One row of the tables answers: I am a defender and hold this. How often does the declarer win, and what does doubling earn? A game of
@@ -9,6 +10,7 @@
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { declarerChance, EVEN, SAY_BELOW } from '../src/ai/defense.ts';
+import { sureTrumpTricks } from '../src/coach/kontra.ts';
 import {
   type Card,
   fromMask,
@@ -36,6 +38,8 @@ interface Holding {
   trumps: number;
   /** Jacks, trump ace, trump ten. */
   tops: number;
+  /** Tricks these trumps take whatever the others hold, as the coach counts them. */
+  sure: number;
   black: boolean;
   aces: number;
   low: number;
@@ -58,6 +62,7 @@ function holding(ten: number, game: Game, value: number, won: boolean, spoke: bo
     won,
     trumps: trumps.length,
     tops: trumps.filter(top).length,
+    sure: isSuitGame(game) ? sureTrumpTricks(trumps, game) : 0,
     black: trumps.some((c) => isJack(c) && suitOf(c) >= 2),
     aces: plain.filter((c) => rankOf(c) === RA).length,
     low: cards.filter((c) => rankOf(c) === R7 || rankOf(c) === R8).length,
@@ -130,6 +135,10 @@ const tables = {
       ...row('4 trumps, at most 1 top one', suit, (h) => h.trumps === 4 && h.tops <= 1),
       ...row('4 trumps, 2 top ones', suit, (h) => h.trumps === 4 && h.tops === 2),
       ...row('4 trumps, 3 or more top ones', suit, (h) => h.trumps === 4 && h.tops >= 3),
+    ],
+    fourTrumpsBySureTricks: [
+      ...row('4 trumps, 1 sure trick', suit, (h) => h.trumps === 4 && h.sure === 1),
+      ...row('4 trumps, 2 sure tricks', suit, (h) => h.trumps === 4 && h.sure === 2),
     ],
     fourTrumpsAndMore: [
       ...row('4 trumps, refused 18', suit, (h) => h.trumps === 4 && !h.spoke),

@@ -58,7 +58,7 @@ const JACKS: readonly BlackJacks[] = ['both', 'clubs', 'spades', 'neither'];
 
 function Stop({ run, q }: Props<StopQuestion>) {
   const done = run.outcome !== null;
-  const name = SEAT_NAME[q.who]!;
+  const name = SEAT_NAME[q.who];
   const said = BIDS.filter((b) => b <= q.stop);
   const calls = q.who === 2;
   return (

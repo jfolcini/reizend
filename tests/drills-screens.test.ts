@@ -45,6 +45,7 @@ describe('registry', () => {
       'first-lead',
       'smear-or-save',
       'who-is-void',
+      'lead-no-trump',
       'grand-or-suit',
       'watertight',
       'stops-at',
@@ -79,8 +80,11 @@ describe('screens', () => {
           expect(text).not.toMatch(/undefined|NaN|\[object/);
           expect(html).toContain('d-task');
           expect(html).toContain(`lv-${d.level}`);
-          // Whatever can be tapped has a name.
-          for (const [, tag] of html.matchAll(/<button([^>]*)><svg/g)) expect(tag).toContain('aria-label');
+          // Whatever can be tapped has a name: the words on it, or a label if there is only a picture.
+          for (const [, tag, inside] of html.matchAll(/<button([^>]*)>([\s\S]*?)<\/button>/g)) {
+            const words = inside!.replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/<[^>]+>/g, '');
+            if (!words.trim()) expect(tag).toContain('aria-label');
+          }
         }
     });
 });

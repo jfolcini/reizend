@@ -1,5 +1,3 @@
-/** One decision in detail: the position, what the coach thinks of it, and what else would have been possible. */
-import type { CSSProperties } from 'preact';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import type { Ai, OpenValue } from '../../ai/types.ts';
 import type { MoveReview } from '../../coach/index.ts';
@@ -24,7 +22,7 @@ import { TONE } from './Dot.tsx';
 import { Face } from './Face.tsx';
 import { nameOf } from './people.ts';
 import { wordFor } from './review.ts';
-import { type Advice, type Deal, declarerGoal, type Move, positionBefore } from './state.ts';
+import { type Advice, type Deal, declarerGoal, type Move, replayLog } from './state.ts';
 import { gameEn } from './words.ts';
 
 /** With all cards open and nobody erring: what each card would have led to. */
@@ -94,8 +92,10 @@ const bare = (s: string): string =>
     .trim();
 
 /** Cards that have left the hand with this decision: into the skat, or on to the next player. */
-const givenAway = (a: Action): readonly Card[] =>
-  a.type === 'push' ? a.cards : (a.type === 'declare' && a.discard) || [];
+function givenAway(a: Action): readonly Card[] {
+  if (a.type === 'push') return a.cards;
+  return a.type === 'declare' ? (a.discard ?? []) : [];
+}
 
 const DID = {
   push: <Both side en="you handed on" de="weitergegeben" />,
@@ -129,7 +129,7 @@ function Before({ g, a, better }: { g: GameState; a: Action; better: Card | null
           ))}
         </div>
       )}
-      <div class="pl-row marked" style={{ '--n': Math.max(2, g.hands[0].length) } as CSSProperties}>
+      <div class="pl-row marked" style={{ '--n': Math.max(2, g.hands[0].length) }}>
         {sortHand(g.hands[0], game).map((c) => (
           <span key={c} class={`card ${mark(c)}`}>
             <Face c={c} />
@@ -200,7 +200,10 @@ export function MoveDetail({
   onReplay?: (() => void) | undefined;
 }) {
   const { review: r, action: a, advice } = m;
-  const g = useMemo(() => positionBefore(d, m), [d, m]);
+  // Verdicts that arrive later change the deal, but not this position: it is solved once.
+  const { base, log } = d;
+  const { at } = m;
+  const g = useMemo(() => replayLog(base, log.slice(0, at)), [base, log, at]);
   const note = useMemo(() => advice && noteFor(g, advice), [g, advice]);
   const played = a.type === 'play' ? a.card : null;
   const better = r?.better !== undefined && r.better !== played ? r.better : null;

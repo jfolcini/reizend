@@ -15,16 +15,18 @@ import {
   type Pair,
   type Seat,
 } from '../../engine/index.ts';
-import {
-  type Deal,
-  type Move,
-  type Prefs,
-  passedOut,
-  replayLog,
-  type Saved,
-  type SheetRow,
-  WISHES,
-} from './state.ts';
+import { type Deal, type Move, type Prefs, passedOut, replayLog, type SheetRow, WISHES } from './state.ts';
+
+/** What has to survive a reload. */
+export interface Saved {
+  v: 1;
+  deal: Deal | null;
+  sheet: SheetRow[];
+  prefs: Prefs;
+  dealer: Seat;
+  recent: string[];
+  streaks: Record<string, number>;
+}
 
 /** Something that should be a T: each of its keys may be there, with anything at all behind it. */
 type Stored<T> = { readonly [K in keyof T]?: unknown };
@@ -159,7 +161,6 @@ function readDeal(x: unknown): Deal | null {
       scored: over && d.scored === true,
       recorded: over && d.scored === true && d.recorded === true,
       closed: over && d.closed === true,
-      takenBack: isCount(d.takenBack) ? d.takenBack : 0,
       talkLeft: isNumber(d.talkLeft) ? d.talkLeft : 0,
       heard: list(
         d.heard,
@@ -183,10 +184,8 @@ function readDeal(x: unknown): Deal | null {
 function readRow(x: unknown): SheetRow[] {
   if (!isObject(x)) return [];
   const r: Stored<SheetRow> = x;
-  const { seed, dealer, declarer, tops, won, score, factor, ramsch, points, takenBack } = r;
+  const { declarer, tops, won, score, factor, ramsch } = r;
   const ok =
-    isNumber(seed) &&
-    isSeat(dealer) &&
     (declarer === null || isSeat(declarer)) &&
     typeof won === 'boolean' &&
     isNumber(score) &&
@@ -195,8 +194,6 @@ function readRow(x: unknown): SheetRow[] {
   if (!ok) return [];
   return [
     {
-      seed,
-      dealer,
       declarer,
       contract: readContract(r.contract),
       tops: isText(tops) ? tops : '',
@@ -204,8 +201,6 @@ function readRow(x: unknown): SheetRow[] {
       score,
       ...(factor === undefined ? {} : { factor }),
       ...(ramsch === undefined ? {} : { ramsch: ramsch as NonNullable<SheetRow['ramsch']> }),
-      points: isNumber(points) ? points : 0,
-      takenBack: isCount(takenBack) ? takenBack : 0,
     },
   ];
 }

@@ -23,7 +23,7 @@ export interface Word {
   de: string;
   /** A rough respelling for English mouths: "kh" as in Scottish loch, "ch" as in huge, "ow" as in cow. */
   sound: string;
-  /** The first lesson that uses it. */
+  /** The lesson that has it in its list: where it is explained, or else where it comes up first. */
   level: LevelId;
   forms: Readonly<Record<string, string>>;
   /** More German that says the same, for labels and texts that choose their own words. */
@@ -201,7 +201,7 @@ const CARDS: readonly Word[] = [
     en: 'short suit',
     de: 'die kurze Farbe',
     sound: 'KOOR-tsuh FAR-buh',
-    level: 'pik',
+    level: 'kreuz',
     forms: { 'short suit': 'kurze Farbe', 'short suits': 'kurze Farben', 'shortest suit': 'kürzeste Farbe' },
   },
   {
@@ -302,7 +302,7 @@ const CARDS: readonly Word[] = [
     en: 'points on the score sheet',
     de: 'die Punkte',
     sound: 'POONK-tuh',
-    level: 'ouvert',
+    level: 'grand',
     forms: {
       'points (per deal|on the sheet|on your own sheet)': 'Punkte',
       '(win brings 50) points': 'Punkte',
@@ -344,7 +344,7 @@ const CARDS: readonly Word[] = [
     en: 'bare',
     de: 'blank',
     sound: 'blahnk',
-    level: 'kontra',
+    level: 'kreuz',
     forms: {
       bare: 'blank',
       singleton: 'blanke Karte',
@@ -452,7 +452,7 @@ const AUCTION: readonly Word[] = [
     en: 'to hold a number',
     de: 'halten',
     sound: 'HAHL-ten',
-    level: 'pik',
+    level: 'herz',
     forms: { 'hold (18|[234]\\d)': 'halten', 'held (18|[234]\\d)': 'gehalten' },
   },
   {
@@ -524,7 +524,7 @@ const AUCTION: readonly Word[] = [
     en: 'open cards',
     de: 'offene Karten',
     sound: 'OFF-en-uh KAR-ten',
-    level: 'pik',
+    level: 'herz',
     forms: { 'with open cards': 'mit offenen Karten', 'open cards': 'offene Karten' },
   },
   {
@@ -537,7 +537,7 @@ const AUCTION: readonly Word[] = [
   {
     en: 'overbid',
     de: 'überreizt',
-    sound: 'ee-ber-RITEST, round lips',
+    sound: 'ee-ber-RYTST, round lips',
     level: 'herz',
     forms: { overbid: 'überreizt' },
   },
@@ -642,7 +642,7 @@ const PLAYING: readonly Word[] = [
     en: 'to give up a trick',
     de: 'einen Stich abgeben',
     sound: 'INE-en shtich AHP-gay-ben',
-    level: 'pik',
+    level: 'kreuz',
     forms: {
       'give up a trick': 'einen Stich abgeben',
       'give away a trick': 'einen Stich abgeben',
@@ -760,7 +760,7 @@ const PLAYING: readonly Word[] = [
     en: 'to smear',
     de: 'schmieren',
     sound: 'SHMEE-ren',
-    level: 'karo',
+    level: 'kontra',
     forms: { smear: 'schmieren', smears: 'schmiert', smeared: 'geschmiert', smearing: 'schmieren' },
   },
   {

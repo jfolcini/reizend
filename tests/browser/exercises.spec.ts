@@ -3,7 +3,7 @@ import type { Locator } from '@playwright/test';
 import { INFO } from '../../src/app/drills/info.ts';
 import type { Scenario, ScenarioOption } from '../../src/content/scenario.ts';
 import { SCENARIOS } from '../../src/content/scenarios/index.ts';
-import { cardName, GAME_NAME_DE, parseCards } from '../../src/engine/index.ts';
+import { cardName, cardNameDe, GAME_NAME_DE, parseCards } from '../../src/engine/index.ts';
 import { LEVELS } from '../../src/lessons/levels.ts';
 import { type App, expect, test } from './app.ts';
 
@@ -50,6 +50,7 @@ for (const { id, title } of INFO) {
       for (let round = 0; round < 2; round++) {
         await answer(app, random);
         await expect(app.page.locator('.d-verdict')).not.toBeEmpty();
+        await app.speaksGerman(`${id}, step ${step + 1}, answered`);
         if (round === 0) await app.fits(`${id}, step ${step + 1}, answered`);
         await app.page.locator('.d-go').click();
         await expect(app.page.locator('.d-task')).not.toBeEmpty();
@@ -71,7 +72,7 @@ async function choose(app: App, s: Scenario, option: ScenarioOption): Promise<vo
     for (const c of parseCards(words.join(' '))) {
       // Aim at the corner that sticks out: that is what a finger does, too.
       await hand
-        .getByRole('button', { name: cardName(c), exact: true })
+        .getByRole('button', { name: `${cardName(c)}, ${cardNameDe(c)}`, exact: true })
         .click({ position: { x: 10, y: 20 } });
     }
     const games = page.locator('.pz-games');
@@ -110,6 +111,7 @@ for (const { id: level, n } of LEVELS) {
       const all = page.getByRole('button', { name: /^Next thought/ });
       while (await all.count()) await all.click();
       await page.getByRole('button', { name: /^Show all cards/ }).click();
+      await app.speaksGerman(`${s.id} with everything open`);
       const rest = page.getByRole('button', { name: /^Watch the rest/ });
       if (await rest.count()) {
         await rest.click();

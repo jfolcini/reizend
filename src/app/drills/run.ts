@@ -56,7 +56,7 @@ function create<Q, J>(spec: Spec<Q, J>, seed: number, step: number): Item<Q, J> 
   const item: Item<Q, J> = { seed, step, q, judged: null, wait: null };
   if (spec.judge) {
     item.wait = spec.judge(q);
-    item.wait.then((j) => {
+    void item.wait.then((j) => {
       item.judged = j;
     });
   }
@@ -96,22 +96,25 @@ export function useRun<Q, J = null>(spec: Spec<Q, J>, start: DrillProps = {}): R
   // between rendering and this effect, so ask again in any case.
   useEffect(() => {
     if (!item.wait) return;
-    item.wait.then(() => {
+    void item.wait.then(() => {
       if (alive.current && now.current === item) refresh((x) => x + 1);
     });
   }, [item]);
 
   /** Looks for the next question while the feedback is being read. */
-  const prepare = useCallback(async (seed: number, step: number): Promise<void> => {
-    for (let i = 0; i < (spec.tries ?? 3); i++) {
-      const found = create(spec, seed + i, step);
-      // Something to go on with at once, even if a better one may still turn up.
-      ahead.current = found;
-      if (!found.wait || !spec.worth) return;
-      const j = await found.wait;
-      if (!alive.current || ahead.current !== found || spec.worth(found.q, j, step)) return;
-    }
-  }, []);
+  const prepare = useCallback(
+    async (seed: number, step: number): Promise<void> => {
+      for (let i = 0; i < (spec.tries ?? 3); i++) {
+        const found = create(spec, seed + i, step);
+        // Something to go on with at once, even if a better one may still turn up.
+        ahead.current = found;
+        if (!found.wait || !spec.worth) return;
+        const j = await found.wait;
+        if (!alive.current || ahead.current !== found || spec.worth(found.q, j, step)) return;
+      }
+    },
+    [spec],
+  );
 
   const answer = (o: Outcome): void => {
     if (outcome) return;

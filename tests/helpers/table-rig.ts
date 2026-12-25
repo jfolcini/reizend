@@ -2,7 +2,8 @@
 import { expect } from 'vitest';
 import { SimpleAi } from '../../src/ai/index.ts';
 import type { Ai } from '../../src/ai/types.ts';
-import { owesAnswer, type Saved } from '../../src/app/play/state.ts';
+import { readSaved, type Saved } from '../../src/app/play/saved.ts';
+import { owesAnswer } from '../../src/app/play/state.ts';
 import { type Deps, Table } from '../../src/app/play/table.ts';
 import { DEFAULTS, type GameRecord } from '../../src/app/progress.ts';
 import { type Action, OFFICIAL_RULES, rng, viewOf } from '../../src/engine/index.ts';
@@ -20,7 +21,8 @@ export interface Rig {
 export function rig(
   seed = 1,
   over: Partial<Deps> = {},
-  saved: Saved | null = null,
+  /** What the store holds. */
+  stored: unknown = null,
   set: Partial<Rig['settings']> = {},
 ): Rig {
   const games: GameRecord[] = [];
@@ -33,7 +35,8 @@ export function rig(
     suitsOnly: false,
     ...set,
   };
-  let last: Saved | null = saved;
+  const kept = readSaved(stored);
+  let last = kept;
   const table = new Table(
     {
       ai: new SimpleAi(),
@@ -42,13 +45,13 @@ export function rig(
       pace: () => ({ word: 0, card: 0, trick: 0, sweep: 0 }),
       patience: 400,
       save: (s) => {
-        last = JSON.parse(JSON.stringify(s));
+        last = JSON.parse(JSON.stringify(s)) as Saved;
       },
       recordGame: (g) => games.push(g),
       recordDrill: (...x) => drills.push(x),
       ...over,
     },
-    saved,
+    kept,
   );
   return { table, games, drills, saved: () => last!, settings };
 }

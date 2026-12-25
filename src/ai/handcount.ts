@@ -5,7 +5,7 @@
 import { type Card, isJack, R9, R10, RA, RJ, RK, RQ, rankOf, suitOf } from '../engine/cards.ts';
 import { type Game, isTrump } from '../engine/rules.ts';
 
-export interface CountLine {
+interface CountLine {
   label: string;
   points: number;
 }

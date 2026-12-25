@@ -36,7 +36,7 @@ function extras(trumps: number, tops: number, aces: number): number {
 }
 
 /** `spoke`: this defender did not refuse 18 with the first word, so there is some strength of their own. */
-export function defenseLogit(ten: number, game: Game, spoke: boolean): number {
+function defenseLogit(ten: number, game: Game, spoke: boolean): number {
   if (game === NULL) return DEFENSE.null[Math.min(4, bits(ten & LOW))]!;
   const jacks = bits(ten & JACKS);
   const plain = ten & ~JACKS;
@@ -93,7 +93,7 @@ export const SAY_BELOW = 0.55;
 
 /**
  * How likely a defender with these cards says Kontra. People are not of one mind, so the line is soft: at 45 % seven in ten
- * say it, at 65 % one in four does.
+ * say it, at 65 % one in five still does.
  */
 export function doubles(ten: number, game: Game, spoke: boolean): number {
   const z = logit(declarerChance(ten, game, spoke));

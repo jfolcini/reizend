@@ -8,14 +8,14 @@ import { DirectAi } from './direct.ts';
 
 interface Scope {
   onmessage: ((e: { data: Request }) => void) | null;
-  postMessage(message: Reply): void;
+  postMessage: (message: Reply) => void;
 }
 const scope = globalThis as unknown as Scope;
 
 /** Hands control back for a moment, so that new messages are seen. */
 const channel = new MessageChannel();
-let wake: () => void = () => {};
-channel.port1.onmessage = () => wake();
+let wake: (() => void) | null = null;
+channel.port1.onmessage = () => wake?.();
 const pause = (): Promise<void> =>
   new Promise((resolve) => {
     wake = resolve;
@@ -28,7 +28,7 @@ let busy: Request | null = null;
 
 async function work(): Promise<void> {
   if (busy) return;
-  while ((busy = queue.shift() ?? null)) {
+  for (busy = queue.shift() ?? null; busy; busy = queue.shift() ?? null) {
     const { id, method, args } = busy;
     try {
       const run = ai[method] as (...a: unknown[]) => Promise<unknown>;

@@ -38,7 +38,7 @@ function reference(p: OpenPosition): (first?: Card) => number {
     }
     const seat = (leader + trick.length) % 3;
     if (hands[seat] === 0) return 0;
-    const key = trick.length === 0 ? `${hands} ${leader}` : '';
+    const key = trick.length === 0 ? `${hands.join(' ')} ${leader}` : '';
     const known = key ? memo.get(key) : undefined;
     if (known !== undefined) return known;
     const max = (seat === p.declarer) !== (p.game === NULL);

@@ -10,7 +10,7 @@ import {
   mayKontra,
   owesAnswer,
   rowScores,
-  type Saved,
+  type SheetRow,
   totals,
 } from '../src/app/play/state.ts';
 import type { Table } from '../src/app/play/table.ts';
@@ -113,6 +113,20 @@ describe('a Kontra against the learner', () => {
     await playOut(t);
     expect(t.state.game!.result!.factor).toBe(4);
     await until(() => t.state.deal!.moves.every((m) => m.review !== null), 'the verdicts');
+  });
+
+  it('is asked for as well if it was said before the position of a puzzle', async () => {
+    const said = apply(apply(named(clubs(0, 1, ANYONE), 0), grandHand), { type: 'kontra', seat: 1 });
+    const { table: t } = pub(4, ANYONE, silent);
+    t.playFrom(said);
+    await until(() => owesAnswer(t.state), 'the question');
+    expect(t.act({ type: 're' })).toBeNull();
+    t.takeBack();
+    expect(owesAnswer(t.state)).toBe(true);
+    t.playOn();
+    expect(owesAnswer(t.state)).toBe(false);
+    await playOut(t);
+    expect(t.state.game!.result!.factor).toBe(2);
   });
 
   it('is still waiting after a reload, and stays answered once it has been', async () => {
@@ -294,7 +308,7 @@ describe('Schieberamsch', () => {
       expect(justLifted(before)).toEqual([]);
       expect(t.act({ type: 'pickup' })).toBeNull();
       const lifted = t.state.game!;
-      expect(justLifted(lifted).sort()).toEqual([...before.skat].sort());
+      expect(new Set(justLifted(lifted))).toEqual(new Set(before.skat));
       const jack = lifted.hands[0].find(isJack);
       const plain = lifted.hands[0].filter((c) => !isJack(c));
       if (jack !== undefined) expect(t.act({ type: 'push', cards: [jack, plain[0]!] })).toMatch(/Jacks/);
@@ -332,17 +346,13 @@ describe('Schieberamsch', () => {
 describe('the sheet', () => {
   const row = (x: Partial<Deal> & Record<string, unknown>) =>
     ({
-      seed: 1,
-      dealer: 0,
       declarer: 1,
       contract: contract(3),
       tops: 'with 1',
       won: true,
       score: 24,
-      points: 70,
-      takenBack: 0,
       ...x,
-    }) as Saved['sheet'][number];
+    }) as SheetRow;
 
   it('writes down what the pub counts and keeps the tournament apart', () => {
     const rows = [

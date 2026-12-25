@@ -3,7 +3,7 @@
  * everywhere; the weekly run takes fresh ones and many more of them. Every failure is shrunk to a small example and
  * says how to repeat it.
  *
- *   PROPERTY_TIMES=20   twenty times as many values, with a fresh seed; 0.3 is enough to notice a mutant
+ *   PROPERTY_TIMES=20   twenty times as many values, with a fresh seed
  *   PROPERTY_SEED=7     this seed
  *   PROPERTY_PATH=3:1   straight to one example; seed and path are printed with every failure
  */
@@ -39,8 +39,8 @@ export function forAll<Ts extends [unknown, ...unknown[]]>(
   holds: (...values: Ts) => unknown,
   { runs = RUNS, examples = [] }: Extent<Ts> = {},
 ): void {
-  const numRuns = Math.ceil(runs * TIMES) + examples.length;
-  it(sentence, { timeout: 60_000 * Math.max(1, TIMES), meta: { runs: numRuns } }, async ({ task }) => {
+  const numRuns = runs * TIMES + examples.length;
+  it(sentence, { timeout: 60_000 * TIMES, meta: { runs: numRuns } }, async ({ task }) => {
     // What fast-check adds as a last argument is not for the property.
     const predicate = async (...values: [...Ts, fc.PredicateExecutionContext]): Promise<boolean> =>
       (await holds(...(values.slice(0, -1) as Ts))) !== false;

@@ -42,6 +42,8 @@ export class Judge {
   private considered = new Set<string>();
   /** Decisions made while the coach was still counting. */
   private rushed: { id: number; game: GameState }[] = [];
+  /** Decisions that will get their verdict without being asked about once more. */
+  private pending = new Set<number>();
   private reviewing: Promise<void> | null = null;
 
   constructor(desk: Desk, ai: Ai, patience: Patience) {
@@ -55,6 +57,7 @@ export class Judge {
     this.opinions = new Map();
     this.considered = new Set();
     this.rushed = [];
+    this.pending = new Set();
   }
 
   /** What the learner's cards are worth, before the auction. */
@@ -79,7 +82,7 @@ export class Judge {
     if (!p) {
       p = think();
       this.opinions.set(key, p);
-      p.then(() => considered.add(key));
+      void p.then(() => considered.add(key));
     }
     return p;
   }
@@ -131,6 +134,8 @@ export class Judge {
 
   /** Writes a verdict on this decision into the deal, now or when there is time for a full count. */
   async judge(move: Move, g: GameState, key: string): Promise<void> {
+    if (this.pending.has(move.id)) return;
+    this.pending.add(move.id);
     const base = this.desk.state.deal?.base;
     const doubling = isDoubling(move.action);
     const inHurry = !this.considered.has(doubling ? doublingKey(key) : key);
@@ -143,12 +148,13 @@ export class Judge {
   }
 
   private attach(id: number, g: GameState, advice: Advice): void {
+    this.pending.delete(id);
     const d = this.desk.state.deal;
     const move = d?.moves.find((m) => m.id === id);
     if (!d || !move) return;
     let review: MoveReview | null = null;
     try {
-      review = judgement(g, move.action, advice);
+      review = judgment(g, move.action, advice);
     } catch {
       /* the coach has nothing to say about this one */
     }
@@ -194,7 +200,7 @@ const doublingKey = (key: string): string => `${key} ?kontra`;
 const isDoubling = (a: Action): boolean => a.type === 'kontra' || a.type === 're';
 
 /** The coach's verdict on one decision. */
-export function judgement(g: GameState, a: Action, advice: Advice): MoveReview | null {
+function judgment(g: GameState, a: Action, advice: Advice): MoveReview | null {
   const v = viewOf(g, 0);
   switch (advice.kind) {
     case 'bid':

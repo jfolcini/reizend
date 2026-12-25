@@ -1,4 +1,7 @@
-/** Just enough of an HTML parser for what preact-render-to-string writes: well-formed, attributes in double quotes. */
+/**
+ * Just enough of an HTML parser for what preact-render-to-string writes, and a browser when it is asked for `outerHTML`:
+ * well-formed, attributes in double quotes.
+ */
 export interface Element {
   tag: string;
   attrs: Readonly<Record<string, string>>;
@@ -6,8 +9,9 @@ export interface Element {
 }
 
 const VOID = new Set(['input', 'br', 'hr', 'img', 'meta', 'link']);
-const ENTITIES: Readonly<Record<string, string>> = { amp: '&', lt: '<', gt: '>', quot: '"' };
-const decode = (s: string): string => s.replace(/&(amp|lt|gt|quot);/g, (_, name: string) => ENTITIES[name]!);
+const ENTITIES: Readonly<Record<string, string>> = { amp: '&', lt: '<', gt: '>', quot: '"', nbsp: '\u00a0' };
+const decode = (s: string): string =>
+  s.replace(/&(amp|lt|gt|quot|nbsp);/g, (_, name: string) => ENTITIES[name]!);
 
 export function parseHtml(html: string): Element {
   const root: Element = { tag: '#root', attrs: {}, children: [] };

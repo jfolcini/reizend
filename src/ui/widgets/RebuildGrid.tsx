@@ -208,7 +208,7 @@ export const PUZZLES: readonly RebuildPuzzle[] = [
   {
     id: 'the-small-trump',
     title: 'One loser left',
-    titleDe: 'Noch ein Verlierer',
+    titleDe: 'Einen gibt er noch ab',
     intro: 'Spades are trumps. Right plays alone. Six tricks are over, and you two have 49 points.',
     game: 2,
     declarer: 2,
@@ -293,7 +293,7 @@ export const PUZZLES: readonly RebuildPuzzle[] = [
   },
 ];
 
-export const puzzleTricks = (p: Pick<RebuildPuzzle, 'tricks'>): PlayedTrick[] =>
+const puzzleTricks = (p: Pick<RebuildPuzzle, 'tricks'>): PlayedTrick[] =>
   p.tricks.map(([leader, cards]) => ({ leader, cards: parseCards(cards) }));
 
 /** Everything the grid can show, counted from the cards. */
