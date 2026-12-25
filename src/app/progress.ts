@@ -99,6 +99,8 @@ export function clean(x: unknown): Progress {
   const p = isObject(x) ? x : {};
   const s = isObject(p.settings) ? p.settings : {};
   const d = DEFAULTS.settings;
+  // Before the auction could be skipped, "club" was written down for everybody, chosen or not.
+  const strength = s.strength === 'club' && !('auction' in s) ? null : s.strength;
   return {
     v: 1,
     at: time(p.at),
@@ -117,7 +119,7 @@ export function clean(x: unknown): Progress {
       .slice(-MAX_GAMES),
     settings: {
       germanLetters: flag(s.germanLetters, d.germanLetters),
-      strength: oneOf<Strength | null>(s.strength, ['beginner', 'club', 'master'], d.strength),
+      strength: oneOf<Strength | null>(strength, ['beginner', 'club', 'master'], d.strength),
       auction: oneOf<Settings['auction']>(s.auction, ['skip', 'bid'], d.auction),
       coach: oneOf(s.coach, ['always', 'mistakes', 'asked'], d.coach),
       tracker: flag(s.tracker, d.tracker),

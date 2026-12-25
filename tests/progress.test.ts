@@ -67,6 +67,14 @@ it('lets only through what it understands', () => {
   for (const x of [null, 0, 'x', []]) expect(clean(x)).toEqual(DEFAULTS);
 });
 
+it('takes a strength for a choice only if it was one', () => {
+  const strength = (settings: object): unknown => clean({ settings }).settings.strength;
+  // Older versions wrote the default down.
+  expect(strength({ strength: 'club' })).toBeNull();
+  expect(strength({ strength: 'master' })).toBe('master');
+  expect(strength({ strength: 'club', auction: null })).toBe('club');
+});
+
 it('joins what another tab has written instead of overwriting it', () => {
   const box = new Map<string, string>();
   vi.stubGlobal('localStorage', {
