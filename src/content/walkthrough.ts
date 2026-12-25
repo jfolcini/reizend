@@ -15,7 +15,7 @@ import {
   parseCards,
   type Seat,
 } from '../engine/index.ts';
-import type { LevelId } from '../lessons/levels.ts';
+import type { LevelId } from './levels.ts';
 
 export interface AskOption {
   text: string;
@@ -138,7 +138,7 @@ export function replay(w: Walkthrough): GameState[] {
     try {
       for (const a of s.do ? parseActions(s.do) : []) g = apply(g, a);
     } catch (e) {
-      throw new Error(`${w.id}, step ${i + 1} ("${s.do}"): ${(e as Error).message}`);
+      throw new Error(`${w.id}, step ${i + 1} ("${s.do}"): ${(e as Error).message}`, { cause: e });
     }
     states.push(g);
   });

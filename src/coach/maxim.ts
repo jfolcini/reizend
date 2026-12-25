@@ -3,8 +3,9 @@
  * which it warns against, with a reason that names the cards and people at the table. Maxims never look at the
  * simulation; `play.ts` brings the two together.
  */
+
+import type { LevelId } from '../content/levels.ts';
 import type { Card } from '../engine/index.ts';
-import type { LevelId } from '../lessons/levels.ts';
 import type { Pos } from './read.ts';
 
 export interface Hit {
@@ -15,13 +16,13 @@ export interface Hit {
   /** How strongly the rule speaks here, 0..1. */
   weight: number;
   /** Why a favored card is right. */
-  why(c: Card): string;
+  why: (c: Card) => string;
   /** What is wrong with a card in `con` (or, if `con` is empty, with any card outside `pro`). */
   but?: ((c: Card) => string) | undefined;
   /** A few words after the card in the headline: "♥9, your short suit". */
-  head?(c: Card): string;
+  head?: (c: Card) => string;
   /** First person, one to three steps from the question to the card. */
-  think?(c: Card): string[];
+  think?: (c: Card) => string[];
   /** Overrides the saying of the maxim. */
   saying?: string | undefined;
 }
@@ -34,5 +35,5 @@ export interface Maxim<P = Pos> {
   /** The level that teaches it. */
   level: LevelId;
   saying?: string;
-  look(p: P): Hit | null;
+  look: (p: P) => Hit | null;
 }

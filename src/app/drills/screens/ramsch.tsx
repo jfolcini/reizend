@@ -2,21 +2,14 @@
 import { useEffect, useState } from 'preact/hooks';
 import type { KontraAdvice, PlayAdvice } from '../../../ai/types.ts';
 import { explainKontra } from '../../../coach/index.ts';
-import {
-  forehand,
-  nextSeat,
-  RAMSCH,
-  type Seat,
-  SUIT_NAME,
-  seatTally,
-  sumPoints,
-} from '../../../engine/index.ts';
-import { Both } from '../../../ui/both.tsx';
+import { SEAT_NAME } from '../../../content/labels.ts';
+import { forehand, nextSeat, RAMSCH, SUIT_NAME, seatTally, sumPoints } from '../../../engine/index.ts';
+import { Both, Count, Label } from '../../../ui/both.tsx';
 import { SuitIcon } from '../../../ui/cards.tsx';
 import { rich } from '../../../ui/rich.tsx';
 import { Choices, Frame, Waiting } from '../frame.tsx';
-import { gameWord } from '../gen/common.ts';
-import { type CardQuestion, SEAT_NAME } from '../gen/kontra.ts';
+import { gameWord, gameWordDe } from '../gen/common.ts';
+import type { CardQuestion } from '../gen/kontra.ts';
 import { doubling, type KontraQuestion, kontraQuestion, stillOut, throwQuestion } from '../gen/ramsch.ts';
 import { kontraAdvice, playAdvice, stakes } from '../judge.ts';
 import { CardRows, CardTag, GameChip, OnTable } from '../parts.tsx';
@@ -27,7 +20,6 @@ interface Props<Q, J> {
   run: Run<Q, J>;
   q: Q;
 }
-const SEATS: readonly Seat[] = [0, 1, 2];
 
 // ------------------------------------------------------------------------------------ which card is the danger
 
@@ -68,20 +60,19 @@ function Throw({ run, q }: Props<CardQuestion, PlayAdvice>) {
       feedback={cardFeedback(run, j)}
     >
       <p class="d-info num">
-        <GameChip game={RAMSCH}>jacks only</GameChip>
+        <GameChip game={RAMSCH} />
         <span>
-          Trick {view.tricks.length + 1}, {pot === 0 ? 'nothing' : pot} in it.{' '}
-          {SEATS.map((s) => (
-            <span key={s}>
-              {SEAT_NAME[s]} <b>{points[s]}</b>
-              {s < 2 && ', '}
-            </span>
-          ))}
+          Trick {view.tricks.length + 1}, {pot === 0 ? 'nothing' : pot} in it.
         </span>
+        {SEAT_NAME.map((name, s) => (
+          <Count key={name} of={name} n={points[s]!} side />
+        ))}
       </p>
       <OnTable cards={view.trick} leader={view.leader} />
       <table class="d-out num">
-        <caption>Still out in your suits</caption>
+        <caption>
+          <Both en="Still out in your suits" de="Noch draußen in deinen Farben" side />
+        </caption>
         <tbody>
           {stillOut(view).map(({ suit, cards }) => (
             <tr key={suit}>
@@ -89,7 +80,13 @@ function Throw({ run, q }: Props<CardQuestion, PlayAdvice>) {
                 <SuitIcon suit={suit} />
                 <span class="vh">{SUIT_NAME[suit]}</span>
               </th>
-              <td>{cards.length ? cards.map((c) => <CardTag key={c} c={c} />) : 'none'}</td>
+              <td>
+                {cards.length ? (
+                  cards.map((c) => <CardTag key={c} c={c} />)
+                ) : (
+                  <Both en="none" de="keine" side />
+                )}
+              </td>
             </tr>
           ))}
         </tbody>
@@ -99,7 +96,12 @@ function Throw({ run, q }: Props<CardQuestion, PlayAdvice>) {
         run={run}
         hand={q.hand}
         legal={q.legal}
-        legend="How often you get away without paying, in 100 deals, against the best card"
+        legend={
+          <Both
+            en="How often you get away without paying, in 100 deals, against the best card"
+            de="Wie oft du ohne Zahlen davonkommst, in 100 Spielen"
+          />
+        }
       />
     </Frame>
   );
@@ -128,16 +130,28 @@ export function KontraOrNot(p: DrillProps) {
 function Order({ q }: { q: KontraQuestion }) {
   const { state } = q;
   const first = forehand(state.dealer);
-  const game = gameWord(state.contract!.game);
+  const { game } = state.contract!;
   return (
     <ol class="d-order">
       {[first, nextSeat(first), state.dealer].map((s, i) => (
         <li key={s} class={s === state.declarer ? 'is-decl' : undefined}>
-          <b>{SEAT_NAME[s]}</b>
+          <b>
+            <Label en={SEAT_NAME[s]} side />
+          </b>
           <span>
-            {s === state.declarer ? `plays ${game}` : s === 0 ? 'defend' : 'your partner'}
-            {i === 0 && (s === 0 ? ', lead' : ', leads')}
+            {s === state.declarer ? (
+              <Both en={`plays ${gameWord(game)}`} de={`spielt ${gameWordDe(game)}`} />
+            ) : s === 0 ? (
+              <Both en="defend" de="bist Gegenspieler" />
+            ) : (
+              <Both en="your partner" de="dein Partner" />
+            )}
           </span>
+          {i === 0 && (
+            <span>
+              <Label en={s === 0 ? 'lead' : 'leads'} />
+            </span>
+          )}
         </li>
       ))}
     </ol>
@@ -153,9 +167,11 @@ function Double({ run, q }: Props<KontraQuestion, KontraAdvice>) {
   const [said, setSaid] = useState<boolean | null>(null);
   const advice = run.judged;
   const judged = said !== null && advice ? doubling(said, advice) : null;
+  const outcome = judged?.outcome;
   useEffect(() => {
-    if (judged && !run.outcome) run.answer(judged.outcome);
-  }, [judged !== null, run.outcome]);
+    // The computer may have made up its mind long before the learner has, or only afterwards.
+    if (outcome && !run.outcome) run.answer(outcome);
+  }, [outcome, run]);
   const { contract: c, bid } = q.state;
   const won = Math.round(100 * (advice?.declarerWins ?? 0));
   const even = Math.round(100 * (advice?.even ?? 2 / 3));

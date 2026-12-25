@@ -188,6 +188,11 @@
 .d-choices .suit {
   flex: none;
 }
+/* "diamonds" with its symbol, in a third of a small phone */
+.d-choices button:has(.suit) {
+  gap: 4px;
+  font-size: 16px;
+}
 .d-choices i {
   font-weight: 600;
   color: var(--muted);
@@ -927,7 +932,7 @@
   background: #fff;
   color: #17130f;
 }
-.d-order span {
+.d-order li > span {
   display: block;
   font-size: 14.5px;
 }
@@ -1098,9 +1103,6 @@
   grid-template-columns: 1fr 1fr;
   gap: 16px;
 }
-.d-ends small {
-  font-size: 14px;
-}
 .d-ends .d-rows {
   --cw: min(56px, calc((50cqw - 20px) / 3));
   margin-top: 5px;
@@ -1108,6 +1110,10 @@
 .d-ends .d-rows > div {
   justify-content: flex-start;
   gap: 5px;
+}
+.d-ends p {
+  font-weight: 600;
+  line-height: 1.25;
 }
 .d-ends > :last-child {
   text-align: right;
@@ -1139,8 +1145,7 @@
   line-height: 1.25;
   white-space: nowrap;
 }
-.d-lead.is-mid small {
-  display: block;
+.d-lead.is-mid .tt-tag {
   font-size: 14px;
 }
 .d-facts {
@@ -1201,6 +1206,7 @@
 .d-out .d-tag {
   min-width: 2.7em;
   margin-right: 4px;
+}
 
 /* a phone on its side: the table on the left from top to bottom, nothing to spare above and below */
 @media (max-height: 480px) and (min-width: 600px) {

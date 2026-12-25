@@ -343,7 +343,9 @@ button.card {
   *,
   *::before,
   *::after {
+    /* biome-ignore lint/complexity/noImportantStyles: what the reader has asked for outranks every rule that moves something */
     animation: none !important;
+    /* biome-ignore lint/complexity/noImportantStyles: see above */
     transition: none !important;
   }
 }

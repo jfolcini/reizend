@@ -18,6 +18,7 @@ import {
   type Suit,
   suitOf,
 } from '../engine/cards.ts';
+import { type Stop, useRoving } from './roving.ts';
 
 /** Which letters are printed on the court cards: J Q K A or the B D K A of a German deck. */
 export const GermanLetters = createContext(false);
@@ -272,12 +273,11 @@ export const CardBackFace = () => (
     />
     <rect x="7" y="7" width="86" height="130" rx="5" fill="#1c4f9c" />
     <path
-      d={Array.from({ length: 5 }, (_, y) =>
-        Array.from(
-          { length: 3 },
-          (_, x) => `M${21.5 + x * 28.5} ${8.5 + y * 25.4}l10 12.700-10 12.700-10-12.700z`,
-        ).join(''),
-      ).join('')}
+      d={[0, 1, 2, 3, 4]
+        .flatMap((y) =>
+          [0, 1, 2].map((x) => `M${21.5 + x * 28.5} ${8.5 + y * 25.4}l10 12.700-10 12.700-10-12.700z`),
+        )
+        .join('')}
       fill="#fff"
       opacity=".22"
     />
@@ -296,6 +296,8 @@ export interface PlayingCardProps {
   german?: boolean;
   class?: string;
   style?: CSSProperties;
+  /** For the keyboard, if the card is a button in a hand. */
+  stop?: Stop;
 }
 
 /** One card. `null` shows the back. With `onClick` it is a button. Size it with the CSS variable --cw. */
@@ -310,6 +312,7 @@ export function PlayingCard({
   german,
   class: k,
   style,
+  stop,
 }: PlayingCardProps) {
   const cls = ['card', up && 'up', dim && 'dim', win && 'win', k].filter(Boolean).join(' ');
   const face =
@@ -325,6 +328,7 @@ export function PlayingCard({
         disabled={disabled}
         aria-label={name}
         aria-pressed={pressed}
+        {...stop}
       >
         {face}
       </button>
@@ -367,10 +371,12 @@ export function Hand({
   const cw = typeof size === 'number' ? `${size}px` : size;
   const flat = !onPick && picked.length === 0;
   const half = !flat && cards.length > ONE_ROW ? Math.ceil(cards.length / 2) : null;
+  const roving = useRoving(cards, (c) => c !== null && !dim.includes(c));
   return (
+    // biome-ignore lint/a11y/noNoninteractiveElementInteractions: the arrow keys come from the buttons inside
     <div
       class={`hand${flat ? ' flat' : ''}${half ? ' long' : ''}${align === 'left' ? ' left' : ''}`}
-      style={{ '--n': Math.max(cards.length, 2), '--half': half, '--cw': cw } as CSSProperties}
+      style={{ '--n': Math.max(cards.length, 2), '--half': half, '--cw': cw }}
       role="group"
       aria-label={label ?? 'hand of cards'}
     >
@@ -385,6 +391,7 @@ export function Hand({
           {...(half && i >= half ? { class: 'low' } : {})}
           disabled={disabled}
           onClick={onPick && c !== null ? () => onPick(c) : undefined}
+          {...(onPick && c !== null ? { stop: roving(c) } : {})}
         />
       ))}
     </div>
@@ -400,7 +407,7 @@ export interface TrickSlot {
 
 /** Up to three cards side by side with a caption each, for explanations. */
 export const TrickRow = ({ slots, size = 84 }: { slots: readonly TrickSlot[]; size?: number | string }) => (
-  <div class="trick" style={{ '--cw': typeof size === 'number' ? `${size}px` : size } as CSSProperties}>
+  <div class="trick" style={{ '--cw': typeof size === 'number' ? `${size}px` : size }}>
     {slots.map((s, i) => (
       <figure key={i}>
         <PlayingCard c={s.c} win={s.win} />

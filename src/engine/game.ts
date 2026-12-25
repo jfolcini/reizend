@@ -220,78 +220,102 @@ export function whyNotDeclare(g: GameState, c: Contract, discard?: readonly Card
   return null;
 }
 
+/** The state after an action. Throws if the rules do not allow it; the state before stays as it was. */
 export function apply(g: GameState, a: Action): GameState {
   switch (a.type) {
     case 'bid':
     case 'hold':
-    case 'pass': {
-      if (g.phase !== 'bidding') throw new Error('The auction is over.');
-      const bidding = applyBid(g.bidding, a, g.dealer);
-      if (bidding.stage !== 'done') return { ...g, bidding };
-      if (bidding.winner === null) return allPassed({ ...g, bidding });
-      return { ...g, bidding, phase: 'skat', declarer: bidding.winner, bid: bidding.value };
-    }
-    case 'pickup': {
-      const seat = toAct(g);
-      if ((g.phase !== 'skat' && g.phase !== 'push') || seat === null || g.skat.length === 0)
-        throw new Error('There is no skat to pick up now.');
-      const hands = copyHands(g);
-      hands[seat] = [...hands[seat], ...g.skat];
-      if (g.phase === 'push') return { ...g, hands, skat: [] };
-      return { ...g, hands, skat: [], pickedUp: true, phase: 'declare' };
-    }
-    case 'push': {
-      const seat = toAct(g);
-      if (g.phase !== 'push' || seat === null || g.skat.length > 0)
-        throw new Error('Pick up the skat before you pass two cards on.');
-      const problem = whyNotPush(g.hands[seat], a.cards);
-      if (problem) throw new Error(problem);
-      const hands = copyHands(g);
-      hands[seat] = hands[seat].filter((x) => !a.cards.includes(x));
-      const passed: Ramsch['passed'] = [...g.ramsch!.passed];
-      passed[seat] = [...a.cards];
-      return pushOn({ ...g, hands, skat: [...a.cards], ramsch: { ...g.ramsch!, passed } }, seat);
-    }
-    case 'shove': {
-      const seat = toAct(g);
-      if (g.phase !== 'push' || seat === null) throw new Error('There is nothing to pass on now.');
-      if (g.skat.length === 0)
-        throw new Error('You have looked at the skat, so you have to pass two cards on.');
-      return pushOn({ ...g, ramsch: { ...g.ramsch!, shoved: [...g.ramsch!.shoved, seat] } }, seat);
-    }
-    case 'kontra': {
-      const problem = whyNotKontra(viewOf(g, a.seat));
-      if (problem) throw new Error(problem);
-      return { ...g, kontra: { by: a.seat, re: false, left: g.hands[g.declarer!].length } };
-    }
-    case 're': {
-      if (g.declarer === null || !g.kontra) throw new Error('Re is the answer to a Kontra.');
-      const problem = whyNotRe(viewOf(g, g.declarer));
-      if (problem) throw new Error(problem);
-      return { ...g, kontra: { ...g.kontra, re: true } };
-    }
-    case 'declare': {
-      if ((g.phase !== 'skat' && g.phase !== 'declare') || g.declarer === null)
-        throw new Error('There is nothing to declare now.');
-      const c = contract(a.contract.game, { ...a.contract });
-      const problem = whyNotDeclare(g, c, a.discard);
-      if (problem) throw new Error(problem);
-      const hands = copyHands(g);
-      let skat = g.skat;
-      if (g.pickedUp) {
-        skat = [...a.discard!];
-        hands[g.declarer] = hands[g.declarer].filter((x) => !skat.includes(x));
-      }
-      return { ...g, hands, skat, contract: c, phase: 'play', leader: forehand(g.dealer) };
-    }
+    case 'pass':
+      return speak(g, a);
+    case 'pickup':
+      return pickUp(g);
+    case 'push':
+      return push(g, a.cards);
+    case 'shove':
+      return shove(g);
+    case 'kontra':
+      return sayKontra(g, a.seat);
+    case 're':
+      return sayRe(g);
+    case 'declare':
+      return declare(g, a.contract, a.discard);
     case 'play':
       return playCard(g, a.card);
-    case 'concede': {
-      if (g.phase !== 'play' || g.declarer === null) throw new Error('There is no game to concede.');
-      if (!canConcede(g)) throw new Error('You can only concede while you still hold at least nine cards.');
-      return finish(g, true);
-    }
+    case 'concede':
+      return concede(g);
   }
+}
+
+function speak(g: GameState, a: BidAction): GameState {
+  if (g.phase !== 'bidding') throw new Error('The auction is over.');
+  const bidding = applyBid(g.bidding, a, g.dealer);
+  if (bidding.stage !== 'done') return { ...g, bidding };
+  if (bidding.winner === null) return allPassed({ ...g, bidding });
+  return { ...g, bidding, phase: 'skat', declarer: bidding.winner, bid: bidding.value };
+}
+
+function pickUp(g: GameState): GameState {
+  const seat = toAct(g);
+  if ((g.phase !== 'skat' && g.phase !== 'push') || seat === null || g.skat.length === 0)
+    throw new Error('There is no skat to pick up now.');
+  const hands = copyHands(g);
+  hands[seat] = [...hands[seat], ...g.skat];
+  if (g.phase === 'push') return { ...g, hands, skat: [] };
+  return { ...g, hands, skat: [], pickedUp: true, phase: 'declare' };
+}
+
+function push(g: GameState, cards: Pair): GameState {
+  const seat = toAct(g);
+  if (g.phase !== 'push' || seat === null || g.skat.length > 0)
+    throw new Error('Pick up the skat before you pass two cards on.');
+  const problem = whyNotPush(g.hands[seat], cards);
+  if (problem) throw new Error(problem);
+  const hands = copyHands(g);
+  hands[seat] = hands[seat].filter((x) => !cards.includes(x));
+  const passed: Ramsch['passed'] = [...g.ramsch!.passed];
+  passed[seat] = [...cards];
+  return pushOn({ ...g, hands, skat: [...cards], ramsch: { ...g.ramsch!, passed } }, seat);
+}
+
+function shove(g: GameState): GameState {
+  const seat = toAct(g);
+  if (g.phase !== 'push' || seat === null) throw new Error('There is nothing to pass on now.');
+  if (g.skat.length === 0) throw new Error('You have looked at the skat, so you have to pass two cards on.');
+  return pushOn({ ...g, ramsch: { ...g.ramsch!, shoved: [...g.ramsch!.shoved, seat] } }, seat);
+}
+
+function sayKontra(g: GameState, seat: Seat): GameState {
+  const problem = whyNotKontra(viewOf(g, seat));
+  if (problem) throw new Error(problem);
+  return { ...g, kontra: { by: seat, re: false, left: g.hands[g.declarer!].length } };
+}
+
+function sayRe(g: GameState): GameState {
+  if (g.declarer === null || !g.kontra) throw new Error('Re is the answer to a Kontra.');
+  const problem = whyNotRe(viewOf(g, g.declarer));
+  if (problem) throw new Error(problem);
+  return { ...g, kontra: { ...g.kontra, re: true } };
+}
+
+function declare(g: GameState, wanted: Contract, discard?: Pair): GameState {
+  if ((g.phase !== 'skat' && g.phase !== 'declare') || g.declarer === null)
+    throw new Error('There is nothing to declare now.');
+  const c = contract(wanted.game, { ...wanted });
+  const problem = whyNotDeclare(g, c, discard);
+  if (problem) throw new Error(problem);
+  const hands = copyHands(g);
+  let skat = g.skat;
+  if (g.pickedUp) {
+    skat = [...discard!];
+    hands[g.declarer] = hands[g.declarer].filter((x) => !skat.includes(x));
+  }
+  return { ...g, hands, skat, contract: c, phase: 'play', leader: forehand(g.dealer) };
+}
+
+function concede(g: GameState): GameState {
+  if (g.phase !== 'play' || g.declarer === null) throw new Error('There is no game to concede.');
+  if (!canConcede(g)) throw new Error('You can only concede while you still hold at least nine cards.');
+  return finish(g, true);
 }
 
 /** Nobody wants the game: the cards are thrown in, or the house rules ask for a Ramsch. */

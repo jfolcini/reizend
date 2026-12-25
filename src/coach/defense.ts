@@ -1120,7 +1120,7 @@ const counterSuit: Maxim = {
   look(p) {
     if (!follows(p) || !isGrand(p) || p.mustFollow || p.discards.some((d) => d.seat === p.me)) return null;
     const pro = sidesOf(p).filter((c) => {
-      const want = p.suits[COUNTER[suitOf(c)]!];
+      const want = p.suits[COUNTER[suitOf(c)]];
       return pointsOf(c) < 10 && want.mine.length > 0 && rankOf(want.mine[0]!) === RA;
     });
     if (!pro.length || pro.length === p.legal.length) return null;
@@ -1128,12 +1128,12 @@ const counterSuit: Maxim = {
       pro,
       weight: 0.4,
       why: (c) => {
-        const want = COUNTER[suitOf(c)]!;
+        const want = COUNTER[suitOf(c)];
         return `Many tables read your first discard in a Grand as a wish for the other suit of the same color: ${t(c)} asks for ${suitName(want)}, where you hold ${t(p.suits[want].mine[0]!)}.`;
       },
-      head: (c) => `it asks for ${suitName(COUNTER[suitOf(c)]!)}`,
+      head: (c) => `it asks for ${suitName(COUNTER[suitOf(c)])}`,
       think: (c) => [
-        `My first discard speaks to my partner. I want ${suitName(COUNTER[suitOf(c)]!)}, so I throw ${suitName(suitOf(c))}.`,
+        `My first discard speaks to my partner. I want ${suitName(COUNTER[suitOf(c)])}, so I throw ${suitName(suitOf(c))}.`,
       ],
     };
   },

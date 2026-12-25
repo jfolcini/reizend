@@ -39,47 +39,21 @@ import {
   newGame,
   nullHoles,
   nullRank,
-  parseCard,
   type Seat,
-  SUIT_NAME,
   type Suit,
   sumPoints,
   toAct,
   type View,
   viewOf,
 } from '../src/engine/index.ts';
+import { amount, type Claim, Claims, cardsIn, sentences, suitNamed } from './helpers/coach.ts';
 import { played } from './properties/arbitraries.ts';
 import { forAll } from './properties/property.ts';
 
 const DEALS = Number(process.env['COACH_CLAIMS'] ?? 50);
 const TWO_THIRDS = 2 / 3;
 
-type Claim<T> = [pattern: RegExp, holds: (m: RegExpMatchArray, x: T, text: string) => boolean];
-const said = new Map<string, number>();
-const wrong = new Map<string, string[]>();
-
-/** Compares every sentence with every claim it matches. */
-function check<T>(texts: readonly string[], claims: readonly Claim<T>[], x: T, where: string): void {
-  for (const text of texts)
-    for (const [pattern, holds] of claims) {
-      const m = text.match(pattern);
-      if (!m) continue;
-      said.set(pattern.source, (said.get(pattern.source) ?? 0) + 1);
-      if (!holds(m, x, text))
-        wrong.set(pattern.source, [...(wrong.get(pattern.source) ?? []), `${where}: "${text}"`]);
-    }
-}
-/** Fails with two examples for each kind of sentence that was not true. */
-const allTrue = (): void =>
-  expect(
-    [...wrong].map(([k, all]) => `${all.length} of ${said.get(k)}: ${all.slice(0, 2).join(' | ')}`),
-  ).toEqual([]);
-const suitOf = (name: string): Suit =>
-  SUIT_NAME.findIndex((n) => n === name || n === `${name}s`) as unknown as Suit;
-const cardsIn = (text: string): Card[] =>
-  [...text.matchAll(/[♦♥♠♣](?:10|[789QKAJ])/gu)].map(([c]) =>
-    parseCard(`${'DHSC'['♦♥♠♣'.indexOf(c[0]!)]}${c.slice(1)}`),
-  );
+const claims = new Claims();
 
 // -- the auction --------------------------------------------------------------------------------------------
 
@@ -104,7 +78,7 @@ const tooHigh = (hand: readonly Card[], game: Game, bid: number): number => {
 const AUCTION: Claim<Auction>[] = [
   // The most important one: nobody is told that a hand worth 20 may go to 30.
   [/^Say .*up to (\d+)$/, (m, x) => Number(m[1]) <= x.plan.covers && Number(m[1]) > x.next],
-  [/^(Say|Play for) /, (_, x) => x.next <= x.plan.covers || /only if you dare/.test(x.headline)],
+  [/^(Say|Play for) /, (_, x) => x.next <= x.plan.covers || x.headline.includes('only if you dare')],
   [/only if you dare, .* covers (\d+)$/, (m, x) => Number(m[1]) === x.plan.covers && x.next > x.plan.covers],
   [/, no further$/, (_, x) => x.next === Math.min(x.a.limit, x.plan.covers)],
   [/covers no more$/, (_, x) => x.next === x.plan.covers && x.a.limit > x.plan.covers],
@@ -191,7 +165,7 @@ const NAMING: Claim<Naming>[] = [
     /^Only in (\w+) do the defenders still hold the highest card/,
     (m, x) =>
       sidesOf(x.game).every(
-        (s) => open({ ...x, game: x.game === GRAND ? GRAND : x.game }, s) === (s === suitOf(m[1]!)),
+        (s) => open({ ...x, game: x.game === GRAND ? GRAND : x.game }, s) === (s === suitNamed(m[1]!)),
       ),
   ],
   [
@@ -271,19 +245,19 @@ const PLAY: Claim<Pos>[] = [
   [/more now, but .* do more for you later/, () => false],
   [/low cards are your weapons|for the attack/, (_, p) => !isVoid(p.k, p.decl, p.lead!)],
   [/only hardly ever/, () => false],
-  [/^My shortest is (\w+):/, (m, p) => p.suits[suitOf(m[1]!)].mine.length === Math.min(...lengths(p))],
+  [/^My shortest is (\w+):/, (m, p) => p.suits[suitNamed(m[1]!)].mine.length === Math.min(...lengths(p))],
   [
     /The shortest suit nobody has touched is (\w+):/,
     (m, p) =>
-      p.suits[suitOf(m[1]!)].mine.length ===
+      p.suits[suitNamed(m[1]!)].mine.length ===
       Math.min(
         ...sideSuits(p)
           .filter((s) => s.mine.length && !s.rounds)
           .map((s) => s.mine.length),
       ),
   ],
-  [/your long suit, (\w+)/, (m, p) => p.suits[suitOf(m[1]!)].mine.length === Math.max(...lengths(p))],
-  [/your short suit, (\w+)/, (m, p) => p.suits[suitOf(m[1]!)].mine.length === Math.min(...lengths(p))],
+  [/your long suit, (\w+)/, (m, p) => p.suits[suitNamed(m[1]!)].mine.length === Math.max(...lengths(p))],
+  [/your short suit, (\w+)/, (m, p) => p.suits[suitNamed(m[1]!)].mine.length === Math.min(...lengths(p))],
   [/that makes 21 in one trick/, (_, p) => p.need <= 21],
   [/One full will not do/, () => false],
   [/like ([♦♥♠♣]\w+)\.$/u, (m, _p, text) => cardsIn(text)[0] !== cardsIn(m[1]!)[0]],
@@ -292,12 +266,10 @@ const PLAY: Claim<Pos>[] = [
 ];
 
 // Plain facts about the position, checked sentence by sentence.
-const WORDS = 'no one two three four five six seven eight nine ten eleven'.split(' ');
-const amount = (w: string): number => (/^\d+$/.test(w) ? Number(w) : WORDS.indexOf(w.toLowerCase()));
 const S = '(hearts?|spades?|clubs?|diamonds?)';
 const C = '([♦♥♠♣](?:10|[789QKAJ]))';
 const fact = (pattern: string, holds: Claim<Pos>[1]): Claim<Pos> => [new RegExp(pattern, 'u'), holds];
-const mine = (p: Pos, suit: string): number => p.suits[suitOf(suit)].mine.length;
+const mine = (p: Pos, suit: string): number => p.suits[suitNamed(suit)].mine.length;
 const alone = (p: Pos, card: string): boolean =>
   isTrump(cardsIn(card)[0]!, p.game) || p.suits[leadOf(cardsIn(card)[0]!, p.game) as Suit].mine.length === 1;
 const unseen = (p: Pos, text: string): boolean => cardsIn(text).every((c) => p.k.unseen.includes(c));
@@ -308,12 +280,12 @@ const FACTS: Claim<Pos>[] = [
     (m, p) => p.trumpsOut.length === amount(m[1]!) && isBoss(p, cardsIn(m[2]!)[0]!),
   ),
   fact('^(\\w+) trumps? (?:are|is) still out', (m, p) => p.trumpsOut.length === amount(m[1]!)),
-  fact(`^(\\w+) ${S} (?:are|is) still out`, (m, p) => p.suits[suitOf(m[2]!)].out.length === amount(m[1]!)),
+  fact(`^(\\w+) ${S} (?:are|is) still out`, (m, p) => p.suits[suitNamed(m[2]!)].out.length === amount(m[1]!)),
   fact('^(?:Only )?(\\w+) points? (?:are |is )?on the table', (m, p) => p.pot === amount(m[1]!)),
   fact(`^You are out of ${S}`, (m, p) => mine(p, m[1]!) === 0),
   fact(`and you are out of ${S}: trump it`, (m, p) => mine(p, m[1]!) === 0),
-  fact(`^The declarer (?:has no|is out of) ${S}`, (m, p) => isVoid(p.k, p.decl, suitOf(m[1]!))),
-  fact(`^Your partner (?:has no|is out of) ${S}`, (m, p) => isVoid(p.k, p.partner!, suitOf(m[1]!))),
+  fact(`^The declarer (?:has no|is out of) ${S}`, (m, p) => isVoid(p.k, p.decl, suitNamed(m[1]!))),
+  fact(`^Your partner (?:has no|is out of) ${S}`, (m, p) => isVoid(p.k, p.partner!, suitNamed(m[1]!))),
   fact(`${C} is (?:your|my) (?:only|last) ${S}`, (m, p) => alone(p, m[1]!)),
   fact(`I hold (\\w+) ${S}`, (m, p) => mine(p, m[2]!) === amount(m[1]!)),
   fact(`[Yy]ou hold (?:only )?(\\w+) ${S}`, (m, p) => mine(p, m[2]!) === amount(m[1]!)),
@@ -323,7 +295,7 @@ const FACTS: Claim<Pos>[] = [
   fact('^((?:[♦♥♠♣]\\w+(?:, | and )?)+) (?:is|are) still out', (m, p) => unseen(p, m[1]!)),
   fact(`^Nobody has a higher ${S} than ${C}`, (m, p) => {
     const c = cardsIn(m[2]!)[0]!;
-    return !p.k.unseen.some((x) => leadOf(x, p.game) === suitOf(m[1]!) && x > c);
+    return !p.k.unseen.some((x) => leadOf(x, p.game) === suitNamed(m[1]!) && x > c);
   }),
   fact('^(?:I|You) play last', (_, p) => p.last),
   fact('^The declarer plays last', (_, p) => lastSeat(p) === p.decl),
@@ -347,7 +319,6 @@ const FACTS: Claim<Pos>[] = [
 ];
 const foesDry = (p: Pos): boolean =>
   ([0, 1, 2] as Seat[]).every((s) => s === p.me || s === p.partner || isVoid(p.k, s, 4));
-const sentences = (texts: readonly string[]): string[] => texts.flatMap((t) => t.split(/(?<=[.?:]) /));
 
 /** Rules whose condition is part of what they teach. */
 function conditions(p: Pos, id: string, pro: readonly Card[]): void {
@@ -357,6 +328,10 @@ function conditions(p: Pos, id: string, pro: readonly Card[]): void {
 }
 
 describe('what the coach says is true', () => {
+  afterAll(() => {
+    if (process.env['COACH_CLAIMS']) console.log(claims.report());
+  });
+
   it(`in the auction and before the first card, ${DEALS * 2} deals`, { timeout: 3_600_000 }, () => {
     for (let i = 0; i < DEALS * 2; i++) {
       const seed = 40000 + i;
@@ -365,20 +340,21 @@ describe('what the coach says is true', () => {
         const v = viewOf(g, toAct(g)!);
         const a = adviseBid(v);
         const note = explainBid(v, a);
-        const next = inQuestion(v);
-        const plan = bidPlan(v, a, next)!;
+        const number = inQuestion(v);
+        const plan = bidPlan(v, a, number)!;
         const texts = [note.headline, ...note.reasons.map((r) => r.text), ...note.thinking];
-        check(texts, AUCTION, { v, a, plan, next, headline: note.headline }, `auction ${seed}`);
+        const said: Auction = { v, a, plan, next: number, headline: note.headline };
+        claims.check(texts, AUCTION, said, `auction ${seed}`);
         g = apply(g, bidAction(v, a.limit));
       }
       if (g.phase !== 'skat') continue;
       const v0 = viewOf(g, toAct(g)!);
       const hand = adviseSkat(v0);
       const skatText = explainSkat(v0, { ...hand, pickup: !hand.hand }).reasons[0]!.text;
-      const counted = Number(skatText.match(/counts \*\*(\d+)/)?.[1]);
-      if (/From eleven on/.test(skatText)) expect(counted).toBeGreaterThanOrEqual(11);
-      if (/start thinking about a hand game at nine/.test(skatText)) expect([9, 10]).toContain(counted);
-      if (/Nine is the usual mark/.test(skatText)) expect(counted).toBeLessThan(9);
+      const counted = Number(/counts \*\*(\d+)/.exec(skatText)?.[1]);
+      if (skatText.includes('From eleven on')) expect(counted).toBeGreaterThanOrEqual(11);
+      if (skatText.includes('start thinking about a hand game at nine')) expect([9, 10]).toContain(counted);
+      if (skatText.includes('Nine is the usual mark')) expect(counted).toBeLessThan(9);
       g = apply(g, { type: 'pickup' });
       const v = viewOf(g, toAct(g)!);
       const a = adviseDeclare(v, { finalists: 6, layouts: 0, budget: 0 });
@@ -386,7 +362,7 @@ describe('what the coach says is true', () => {
       const { game } = best.contract;
       const note = explainDeclare(v, a);
       const x: Naming = { v, a, game, put: best.discard ?? [] };
-      check([...note.reasons.map((r) => r.text), ...note.thinking], NAMING, x, `declaring ${seed}`);
+      claims.check([...note.reasons.map((r) => r.text), ...note.thinking], NAMING, x, `declaring ${seed}`);
       // Other games and other pairs, as a learner would try them.
       for (let k = 0; k < 6; k++) {
         const c = contract(((game + k) % 6) as Game);
@@ -394,11 +370,11 @@ describe('what the coach says is true', () => {
         if (pair[0] === pair[1]) continue;
         const r = reviewDeclare(v, { contract: c, discard: pair }, a);
         const at = `review ${seed}/${k}`;
-        check([r.text], REVIEWED, { v, c, best }, at);
-        check([r.text], NAMING, { v, a, game: c.game, put: pair }, at);
+        claims.check([r.text], REVIEWED, { v, c, best }, at);
+        claims.check([r.text], NAMING, { v, a, game: c.game, put: pair }, at);
       }
     }
-    allTrue();
+    expect(claims.problems()).toEqual([]);
   });
 
   it(`during the play, ${DEALS} deals`, { timeout: 3_600_000 }, async () => {
@@ -411,7 +387,7 @@ describe('what the coach says is true', () => {
         if (g.phase === 'play') {
           const p = read(v);
           const where = `deal ${seed}, trick ${g.tricks.length + 1}, seat ${v.seat}`;
-          check(situation(v), PLAY, p, where);
+          claims.check(situation(v), PLAY, p, where);
           if (p.legal.length > 1)
             for (const f of consult(p)) {
               conditions(p, f.maxim.id, f.hit.con);
@@ -419,19 +395,19 @@ describe('what the coach says is true', () => {
               for (const c of f.hit.pro)
                 texts.push(f.hit.why(c), ...(f.hit.think?.(c) ?? []), f.hit.head?.(c) ?? '');
               for (const c of f.hit.con) texts.push(f.hit.but?.(c) ?? '');
-              check(texts, PLAY, p, `${where}, ${f.maxim.id}`);
-              check(sentences(texts), FACTS, p, `${where}, ${f.maxim.id}`);
+              claims.check(texts, PLAY, p, `${where}, ${f.maxim.id}`);
+              claims.check(sentences(texts), FACTS, p, `${where}, ${f.maxim.id}`);
             }
           // And the whole note, as the table shows it.
           const note = explainPlay(v, { ...(await ai.play(v)), samples: 0 });
           const all = [...note.reasons.map((r) => r.text), ...note.thinking];
-          check(all, PLAY, p, `${where}, note`);
-          check(sentences(all), FACTS, p, `${where}, note`);
+          claims.check(all, PLAY, p, `${where}, note`);
+          claims.check(sentences(all), FACTS, p, `${where}, note`);
         }
         g = apply(g, await ai.act(v));
       }
     }
-    allTrue();
+    expect(claims.problems()).toEqual([]);
   });
 
   // Nobody at a table plays like this, but the same rules look at these positions, and find other things to say.
@@ -439,31 +415,21 @@ describe('what the coach says is true', () => {
     'in any position, however oddly it has come about',
     [played({ auction: 'alone', stop: 'play', jumps: false })],
     ({ game }) => {
-      wrong.clear();
+      const found = new Claims();
       const v = viewOf(game, toAct(game)!);
       const p = read(v);
-      check(situation(v), PLAY, p, 'facts');
+      found.check(situation(v), PLAY, p, 'facts');
       for (const { maxim, hit } of p.legal.length > 1 ? consult(p) : []) {
         conditions(p, maxim.id, hit.con);
         const texts = [
           ...hit.pro.flatMap((c) => [hit.why(c), ...(hit.think?.(c) ?? []), hit.head?.(c) ?? '']),
           ...hit.con.map((c) => hit.but?.(c) ?? ''),
         ];
-        check(texts, PLAY, p, maxim.id);
-        check(sentences(texts), FACTS, p, maxim.id);
+        found.check(texts, PLAY, p, maxim.id);
+        found.check(sentences(texts), FACTS, p, maxim.id);
       }
-      allTrue();
+      expect(found.problems()).toEqual([]);
     },
     { runs: 200 },
   );
-
-  afterAll(() => {
-    if (process.env['COACH_CLAIMS'])
-      console.log(
-        [...said]
-          .sort((a, b) => a[1] - b[1])
-          .map(([k, n]) => `${String(n).padStart(6)}  ${k}`)
-          .join('\n'),
-      );
-  });
 });

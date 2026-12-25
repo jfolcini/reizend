@@ -13,6 +13,7 @@ import {
 } from '../src/coach/index.ts';
 import { consult, maxim } from '../src/coach/play.ts';
 import { read } from '../src/coach/read.ts';
+import type { LevelId } from '../src/content/levels.ts';
 import { parseActions, startOf } from '../src/content/walkthrough.ts';
 import {
   apply,
@@ -26,7 +27,6 @@ import {
   type View,
   viewOf,
 } from '../src/engine/index.ts';
-import type { LevelId } from '../src/lessons/levels.ts';
 
 /** Plays the actions and returns what the player to move sees. */
 function position(hands: [string, string, string], skat: string, dealer: Seat, before: string): GameState {
@@ -287,7 +287,7 @@ describe('before the first card', () => {
     const note = explainBid(v, outlook(30, [0.8, 20], [0.4, 0]));
     expect(note.headline).toBe('Say 18, up to 20');
     expect(JSON.stringify(note)).not.toMatch(/30/);
-    expect(note.reasons.some((r) => /Hearts covers 20 and no more/.test(r.text))).toBe(true);
+    expect(note.reasons.some((r) => r.text.includes('Hearts covers 20 and no more'))).toBe(true);
     expect(note.saying).toBe('nicht-auf-den-skat');
   });
 

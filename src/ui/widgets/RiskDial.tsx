@@ -97,7 +97,7 @@ export function RiskDial() {
       <p class="cap">
         {s === 'pub'
           ? 'A won game brings its value, a lost one costs twice that.'
-          : `Plus or minus 50 for the declarer, and ${s === 'tournament3' ? '40 for each of the two opponents' : '30 for each of the three opponents'} if the game is lost. Compared with the average of the opponents, so their points count as your loss.`}
+          : `Won: ${value} and 50 on top. Lost: ${2 * value}, 50 more for the lost game, and each of the ${s === 'tournament3' ? 'two' : 'three'} opponents gets ${k.lose - 2 * value - 50}, which puts you as far behind. ${2 * value} + 50 + ${k.lose - 2 * value - 50} = ${k.lose}.`}
       </p>
     </div>,
   );

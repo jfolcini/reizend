@@ -1,5 +1,5 @@
 /** Names of the exercises, in course order. The ids are used in links; keep them. */
-import type { LevelId } from '../../lessons/levels.ts';
+import type { LevelId } from '../../content/levels.ts';
 
 export interface DrillInfo {
   id: string;

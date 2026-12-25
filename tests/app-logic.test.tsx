@@ -12,7 +12,7 @@ import {
 import { DEFAULTS, type Progress } from '../src/app/progress.ts';
 import { hashOf, isInner, PARTS, parseRoute, type Route, tabOf } from '../src/app/shell-route.ts';
 import { MIXED_SIZE, mixedTen } from '../src/app/train-select.ts';
-import { LEVELS } from '../src/lessons/levels.ts';
+import { LEVELS } from '../src/content/levels.ts';
 
 const NOW = 1_800_000_000_000;
 const HOUR = 3600_000;
@@ -25,6 +25,7 @@ const content: Content = {
       id: `${l.id}-drill-${x}`,
       level: l.id,
       title: `Drill ${x}`,
+      titleDe: `Übung ${x}`,
       blurb: 'Trains something.',
     })),
   ) satisfies Omit<Drill, 'Component'>[],

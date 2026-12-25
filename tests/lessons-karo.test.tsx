@@ -103,7 +103,7 @@ describe('questions inside the annotated games', () => {
       });
     }
     const limit = GAMES.find((w) => w.id === 'kreuz-limit')!;
-    const i = limit.steps.findIndex((s) => s.do === 'S9 S10 S7');
-    expect(yourCard(replay(limit)[i]!, limit.steps[i]!)).toBe(parseCard('S9'));
+    const at = limit.steps.findIndex((s) => s.do === 'S9 S10 S7');
+    expect(yourCard(replay(limit)[at]!, limit.steps[at]!)).toBe(parseCard('S9'));
   });
 });

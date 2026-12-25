@@ -20,7 +20,11 @@ export function positionOf(seat: Seat, dealer: Seat): Position {
   return seat === middlehand(dealer) ? 'middlehand' : 'rearhand';
 }
 
-export type BidEvent = { seat: Seat; kind: 'bid' | 'hold' | 'pass'; value: number };
+export interface BidEvent {
+  seat: Seat;
+  kind: 'bid' | 'hold' | 'pass';
+  value: number;
+}
 
 /**
  * The auction. One player calls numbers ("sagen"), the other listens ("hören") and answers

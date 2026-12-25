@@ -3,7 +3,7 @@
  * watched, drill trained and puzzle solved.
  */
 import type { ComponentChildren } from 'preact';
-import { LEVELS, type LevelId } from '../lessons/levels.ts';
+import { LEVELS, type LevelId } from '../content/levels.ts';
 import { SUIT_PATH } from '../ui/cards.tsx';
 
 /** A little unsteadiness, the same every time: -1 … 1. */
