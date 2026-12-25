@@ -4,14 +4,13 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { GAMES } from '../content/games/index.ts';
 import type { Scenario } from '../content/scenario.ts';
 import { SCENARIOS } from '../content/scenarios/index.ts';
-import { links } from '../ui/links.ts';
 import { DRILLS } from './drills/index.tsx';
 import type { Content } from './learn-next.ts';
 import { Icon } from './shell-icons.tsx';
 import { hashOf, isInner, parseRoute, type Route, type Tab, tabOf } from './shell-route.ts';
 
 /** Everything there is to learn, in course order. */
-export const CONTENT: Content = { scenarios: SCENARIOS, games: GAMES, drills: DRILLS, links };
+export const CONTENT: Content = { scenarios: SCENARIOS, games: GAMES, drills: DRILLS };
 export const scenarioById = (id: string): Scenario | undefined => SCENARIOS.find((s) => s.id === id);
 
 export function useRoute(): Route {
@@ -50,7 +49,9 @@ export const placeBefore = (): string => earlier;
 export function Shell({ route, children }: { route: Route; children: ComponentChildren }) {
   const main = useRef<HTMLElement>(null);
   const moved = useRef(false);
-  const key = hashOf(route);
+  // A lesson finds its own place, whatever section its address names.
+  const reading = route.at === 'lesson';
+  const key = hashOf(reading ? { at: 'lesson', level: route.level } : route);
   const tab = tabOf(route);
   const inner = isInner(route);
   // The table of a puzzle is gone once it is left; the tab leads back to the real one.
@@ -63,11 +64,11 @@ export function Shell({ route, children }: { route: Route; children: ComponentCh
   useLayoutEffect(() => {
     const el = main.current;
     if (!el) return;
-    el.scrollTop = inner ? 0 : (scrolls.get(key) ?? 0);
+    if (!reading) el.scrollTop = inner ? 0 : (scrolls.get(key) ?? 0);
     // Keyboard and screen reader follow to the new screen; the first one is left alone.
     if (moved.current) el.focus({ preventScroll: true });
     moved.current = true;
-  }, [key, inner]);
+  }, [key, inner, reading]);
 
   return (
     <div class={`app${inner ? ' inner' : ''}`} data-at={route.at}>
@@ -163,7 +164,7 @@ interface NetProps {
 /** Catches an error inside one screen, so that the rest of the app stays usable. */
 export class Net extends Component<NetProps, { error: Error | null; name: string }> {
   override state = { error: null as Error | null, name: this.props.name };
-  static getDerivedStateFromProps(
+  static override getDerivedStateFromProps(
     p: NetProps,
     s: { error: Error | null; name: string },
   ): { error: Error | null; name: string } | null {

@@ -2,10 +2,6 @@
    tells what bids say, as assume, pb decision chart, risk break-even */
 
 /* the level has the color of the table, so marks on the page need a tone of their own in the dark */
-.lv-ouvert {
-  --bar: light-dark(#7a4a24, #a86d3c);
-  --bar-low: light-dark(#c9ac93, #6b4a30);
-}
 .lv-ouvert .mat {
   box-shadow:
     inset 0 0 0 9px #17130f,

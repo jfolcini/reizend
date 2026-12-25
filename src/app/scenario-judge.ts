@@ -15,12 +15,15 @@ import {
   leadOf,
   NULL,
   pointsOf,
+  RAMSCH,
+  type RamschResult,
   rng,
   type Seat,
   shuffled,
   spokenBid,
   strength,
   type Trick,
+  toAct,
   viewOf,
 } from '../engine/index.ts';
 import { gameDe } from './play/words.ts';
@@ -28,9 +31,9 @@ import type { Verdict } from './train-select.ts';
 
 export type Answer =
   | { kind: 'play'; card: Card }
-  /** `game` is null when the question already fixes it. */
+  /** Two cards put away, or handed on in a Schieberamsch. `game` is null when the question already fixes it. */
   | { kind: 'discard'; cards: readonly [Card, Card]; game: Game | null }
-  /** A bid or one of the written options, by its `pick`. */
+  /** A bid, a word like Kontra or one of the written options, by its `pick`. */
   | { kind: 'say'; pick: string };
 
 export interface Judged {
@@ -44,7 +47,8 @@ export interface Judged {
 
 /**
  * The order of the buttons. The authors write the best option first, so the order in the file must not show:
- * a bid goes yes, numbers, pass; numbers go up; everything else is shuffled, the same way every time.
+ * a bid goes yes, numbers, pass; a word comes before silence; numbers go up; everything else is shuffled, the same
+ * way every time.
  */
 export function optionOrder(s: Scenario): ScenarioOption[] {
   const n = (o: ScenarioOption): number => Number(o.pick);
@@ -52,6 +56,8 @@ export function optionOrder(s: Scenario): ScenarioOption[] {
     const rank = (o: ScenarioOption): number => (o.pick === 'hold' ? 0 : o.pick === 'pass' ? 1e6 : n(o));
     return [...s.options].sort((a, b) => rank(a) - rank(b));
   }
+  if (s.kind === 'kontra')
+    return [...s.options].sort((a, b) => Number(a.pick === 'silent') - Number(b.pick === 'silent'));
   if (s.options.every((o) => Number.isFinite(n(o)))) return [...s.options].sort((a, b) => n(a) - n(b));
   const seed = [...s.id].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619), 2166136261);
   return shuffled(
@@ -133,13 +139,22 @@ export function judge(s: Scenario, g: GameState, a: Answer): Judged {
   const rightCards = s.options.some((o) => o.verdict === 'best' && sameTwo(cardsOf(o), a.cards));
   const rightGame =
     a.game !== null && s.options.some((o) => o.verdict === 'best' && gameOf(o.pick) === a.game);
+  if (s.kind === 'push') return miss(s.otherwise ?? 'There is a better pair to hand on.');
   if (rightCards) return miss('The two cards are right, the game is not.');
   if (rightGame) return miss(`${s.otherwise ?? 'The game is right, the two cards are not.'}`);
   return miss(s.otherwise ?? 'Neither the cards nor the game are what a club player would choose here.');
 }
 
-/** What a bid option looks like on its button. */
+/** What can be said about a game that has been named, and what is said by saying nothing. */
+const WORDS: Record<string, { en: string; de: string }> = {
+  kontra: { en: 'Double', de: 'Kontra' },
+  re: { en: 'Double again', de: 'Re' },
+  silent: { en: 'Play on', de: 'Weiter' },
+};
+
+/** What a bid or a word looks like on its button. */
 export function sayLabel(pick: string, g: GameState): { en: string; de: string } {
+  if (WORDS[pick]) return WORDS[pick];
   if (pick === 'pass') return { en: 'Pass', de: 'Weg' };
   if (pick === 'hold') return { en: `Yes to ${g.bidding.value}`, de: 'Ja' };
   const n = Number(pick);
@@ -184,10 +199,23 @@ export function trickText(t: Trick, game: Game, declarer: Seat | null): string {
   });
   const said = `${cap(parts.join(', '))}.`;
   if (game === NULL) return `${said} ${t.winner === 0 ? 'You take' : `${WHO[t.winner]} takes`} the trick.`;
+  const points = t.points === 0 ? 'No points' : t.points === 1 ? '1 point' : `${t.points} points`;
+  if (game === RAMSCH) return `${said} ${points} for ${WHO[t.winner]}.`;
   const ours = declarer === 0 ? t.winner === 0 : t.winner !== declarer;
-  return `${said} ${t.points === 0 ? 'No points' : t.points === 1 ? '1 point' : `${t.points} points`} for ${
+  return `${said} ${points} for ${
     declarer === 0 ? (ours ? 'you' : 'them') : ours ? 'your side' : 'the declarer'
   }.`;
+}
+
+/** How a Ramsch has ended: "Final count, with the skat: you 24, Left 61, Right 35. Left pays 61." */
+export function ramschText({ points, losers, march, factor, scores }: RamschResult): string {
+  const count = `Final count, with the skat: ${points.map((p, s) => `${WHO[s]} ${p}`).join(', ')}.`;
+  if (march !== null)
+    return `${count} ${cap(WHO[march])} ${march === 0 ? 'have' : 'has'} all ten tricks: plus ${scores[march]}.`;
+  if (!losers.length) return `${count} All level, nobody pays.`;
+  const pays = losers.length > 1 || losers[0] === 0 ? 'pay' : 'pays';
+  const twice = factor > 1 ? `, times ${factor}` : '';
+  return `${count} ${cap(losers.map((s) => WHO[s]).join(' and '))} ${pays} ${points[losers[0]!]}${twice}.`;
 }
 
 /** How the deal goes on after the best choice: the auction or announcement in one step, then trick by trick. */
@@ -197,13 +225,21 @@ export function framesAfter(s: Scenario, from: GameState): Frame[] {
   let g = from;
   let talk: string[] = [];
   const say = (a: Action, before: GameState): void => {
-    const seat = before.phase === 'bidding' ? before.bidding.turn : (before.declarer ?? 0);
+    const seat = a.type === 'kontra' ? a.seat : (toAct(before) ?? before.declarer ?? 0);
     const who = cap(WHO[seat]);
     const v = (you: string, they: string): string => (seat === 0 ? you : they);
     if (a.type === 'bid') talk.push(`${who} ${v('say', 'says')} ${a.value}.`);
     else if (a.type === 'hold') talk.push(`${who} ${v('say', 'says')} yes.`);
     else if (a.type === 'pass') talk.push(`${who} ${v('pass', 'passes')}.`);
     else if (a.type === 'pickup') talk.push(`${who} ${v('pick', 'picks')} up the skat.`);
+    else if (a.type === 'kontra') talk.push(`${who} ${v('say', 'says')} *Kontra*.`);
+    else if (a.type === 're')
+      talk.push(`${cap(WHO[before.declarer ?? 0])} ${before.declarer === 0 ? 'say' : 'says'} *Re*.`);
+    else if (a.type === 'shove') talk.push(`${who} ${v('hand', 'hands')} the skat on unseen.`);
+    else if (a.type === 'push')
+      talk.push(
+        `${who} ${v('hand', 'hands')} on ${seat === 0 ? a.cards.map((c) => cardText(c)).join(' ') : 'two cards'}.`,
+      );
     else if (a.type === 'declare') {
       const away =
         a.discard && seat === 0 ? `put ${a.discard.map((c) => cardText(c)).join(' ')} away and ` : '';
@@ -232,6 +268,8 @@ export function framesAfter(s: Scenario, from: GameState): Frame[] {
   // A deal that stops in the middle of a trick still shows its last cards.
   if (g.trick.length) frames.push({ state: g, text: '', trick: null });
   const last = frames.at(-1);
+  const ramsch = g.ramsch?.result;
+  if (last && ramsch) last.text = `${last.text} ${ramschText(ramsch)}`.trim();
   if (last && g.result) {
     const r = g.result;
     const score =

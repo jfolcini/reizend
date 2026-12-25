@@ -1,35 +1,86 @@
 # Puts the trainer and the lessons on GitHub Pages. Runs only when started by hand (Actions → Pages → Run workflow);
 # first set Settings → Pages → Source to "GitHub Actions".
+#
+# Three jobs, so that the one that runs code from npm holds no rights, and the ones that hold rights run no code from npm. No cache
+# anywhere: what is published comes from the registry and from main, never from what a pull request left behind.
 name: Pages
 
 on:
   workflow_dispatch:
 
-permissions:
-  contents: read
-  pages: write
-  id-token: write
+permissions: {}
 
 concurrency:
   group: pages
+  cancel-in-progress: false
 
 jobs:
+  build:
+    name: Build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read # to check out
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - name: Install packages, without running their scripts
+        run: npm ci --ignore-scripts
+      - name: Test, build, and look at the pages once more
+        run: node scripts/check.ts test
+      - name: Hand the pages to the next jobs
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: site
+          path: dist
+          if-no-files-found: error
+          retention-days: 1
+      - name: Pack them for GitHub Pages
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: dist
+
+  provenance:
+    name: Sign where the pages come from
+    needs: build
+    # Attestations are for public repositories. Until this one is, the job is skipped.
+    if: github.event.repository.visibility == 'public'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      id-token: write # to prove to Sigstore who is signing
+      attestations: write # to store the signature
+    steps:
+      - name: Fetch the pages
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: site
+          path: dist
+      - name: Sign
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: dist/*.html
+
   deploy:
-    runs-on: ubuntu-latest
+    name: Publish
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write # to publish
+      id-token: write # to prove to GitHub Pages that this workflow does it
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npm run build
-      - uses: actions/configure-pages@v6
-      - uses: actions/upload-pages-artifact@v5
-        with:
-          path: dist
-      - id: deploy
-        uses: actions/deploy-pages@v5
+      - name: Publish
+        id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

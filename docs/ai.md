@@ -157,7 +157,7 @@ The caveat is "against these defenders": ours do not signal to each other, and g
 
 ## Reproducing the numbers
 
-```
+```text
 node scripts/bench-solver.ts 100               speed of the solver
 node scripts/bench-ai.ts time 14               time per decision (add 5 for "five times slower")
 node scripts/bench-ai.ts self 300 master 30    self-play: win rates, calibration

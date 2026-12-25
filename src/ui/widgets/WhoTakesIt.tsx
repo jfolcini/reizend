@@ -1,18 +1,11 @@
 /** Endless "who takes the trick?" – the first skill anybody needs. */
 import { useState } from 'preact/hooks';
-import {
-  type Card,
-  DECK,
-  isJack,
-  isTrump,
-  leadOf,
-  rng,
-  SUIT_NAME,
-  winningIndex,
-} from '../../engine/index.ts';
+import { type Card, DECK, isJack, isTrump, leadOf, rng, winningIndex } from '../../engine/index.ts';
 import { type Game, GRAND } from '../../engine/rules.ts';
-import { PlayingCard, SuitIcon } from '../cards.tsx';
+import { Label, TrumpIs } from '../both.tsx';
+import { PlayingCard } from '../cards.tsx';
 import { useFocusOn } from '../focus.ts';
+import { glossed } from '../gloss.tsx';
 import { rich } from '../rich.tsx';
 import { whyWins } from './explain.ts';
 
@@ -40,7 +33,7 @@ export function trickQuestion(seed: number): TrickQuestion {
   }
 }
 
-const SEATS = ['leads', 'second', 'last'];
+const SEATS = ['leads', 'second', 'last'] as const;
 
 export function WhoTakesIt({ first = 1, onAnswer }: { first?: number; onAnswer?: (right: boolean) => void }) {
   const [seed, setSeed] = useState(first);
@@ -50,19 +43,12 @@ export function WhoTakesIt({ first = 1, onAnswer }: { first?: number; onAnswer?:
   const w = winningIndex(cards, game);
   const right = picked === w;
   const head = useFocusOn<HTMLParagraphElement>(seed, true, true);
-  return (
+  return glossed(
     <div class="table who">
       <p class="whohead" ref={head} tabIndex={-1}>
-        <span>
-          Trump:{' '}
-          {game === GRAND ? (
-            <strong>only the jacks</strong>
-          ) : (
-            <strong class="chip on-card">
-              <SuitIcon suit={game as 0 | 1 | 2 | 3} /> {SUIT_NAME[game]}
-            </strong>
-          )}
-        </span>
+        <strong class="chip on-card">
+          <TrumpIs game={game} />
+        </strong>
         {streak > 1 && <span class="num">{streak} in a row</span>}
       </p>
       <div class="trick" style={{ '--cw': 'clamp(78px, 24vw, 104px)' }}>
@@ -79,7 +65,9 @@ export function WhoTakesIt({ first = 1, onAnswer }: { first?: number; onAnswer?:
               win={picked !== null && i === w}
               dim={picked !== null && i !== w}
             />
-            <figcaption>{SEATS[i]}</figcaption>
+            <figcaption>
+              <Label en={SEATS[i]!} />
+            </figcaption>
           </figure>
         ))}
       </div>
@@ -96,7 +84,10 @@ export function WhoTakesIt({ first = 1, onAnswer }: { first?: number; onAnswer?:
         ) : (
           <>
             <p>
-              <strong>{right ? 'Right.' : 'No.'}</strong> {rich(whyWins(cards, game))}
+              <strong>
+                <Label en={right ? 'Right.' : 'No.'} side />
+              </strong>{' '}
+              {rich(whyWins(cards, game))}
             </p>
             <button
               type="button"
@@ -106,11 +97,11 @@ export function WhoTakesIt({ first = 1, onAnswer }: { first?: number; onAnswer?:
                 setPicked(null);
               }}
             >
-              Next trick
+              <Label en="Next trick" />
             </button>
           </>
         )}
       </div>
-    </div>
+    </div>,
   );
 }

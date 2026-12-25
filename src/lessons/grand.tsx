@@ -1,6 +1,3 @@
-import '../ui/table.css';
-import '../ui/widgets/widgets.css';
-import './grand.css';
 import { LAST_JACK, SEVEN_OF_SPADES } from '../content/games/grand.ts';
 import { parseCards } from '../engine/cards.ts';
 import { Hand } from '../ui/cards.tsx';
@@ -126,15 +123,15 @@ export default function Grand() {
       }
       toc={[
         ['jacks', 'Tempo'],
-        ['five', 'Grand or not'],
-        ['play', 'Playing a Grand'],
-        ['aces', 'Against a Grand'],
+        ['five', 'Grand or not', 'Grand oder nicht'],
+        ['play', 'Playing a Grand', 'Einen Grand spielen'],
+        ['aces', 'Against a Grand', 'Gegen einen Grand'],
         ['null', 'Null'],
-        ['wall', 'Watertight'],
-        ['holes', 'Holes'],
-        ['attack', 'Against a Null'],
-        ['open', 'Open'],
-        ['mat', 'Beer mat'],
+        ['wall', 'Watertight', 'Sicher'],
+        ['holes', 'Holes', 'Lücken'],
+        ['attack', 'Against a Null', 'Gegen einen Null'],
+        ['open', 'Open', 'Ouvert'],
+        ['mat', 'Beer mat', 'Bierdeckel'],
         ['quiz', 'Quiz'],
       ]}
     >
@@ -220,8 +217,8 @@ export default function Grand() {
           </li>
         </ul>
         <p>
-          The second case is where Grands are thrown away, because it feels like drawing trumps. We took the
-          hand from the game below and dealt the other cards {KEEP_JACK.deals} times. In {KEEP_JACK.split}{' '}
+          The second case is where Grands are lost for nothing, because it feels like drawing trumps. We took
+          the hand from the game below and dealt the other cards {KEEP_JACK.deals} times. In {KEEP_JACK.split}{' '}
           deals one defender had both missing jacks, so {rich('♣J')} caught only one of them. This is how
           those deals ended:
         </p>
@@ -252,7 +249,7 @@ export default function Grand() {
           cost about the same: somebody always has a full to add. Regulars reckon fourteen points each. Four
           of them make 56 and fit under 60. Five make 70 and do not.
         </p>
-        <Think title="On lead, with the skat put away">
+        <Think title="Thinking before the first card">
           <p>
             <T>
               Which cards bring me back in? ♣J, ♥A, and ♦J once the higher ones are gone. What do they lead
@@ -529,7 +526,7 @@ export default function Grand() {
         <div class="wide">
           <GameStepper game={SEVEN_OF_SPADES} />
         </div>
-        <Keep title="Two games, two other things to count">
+        <Keep title="Grand and Null: two other things to count">
           <p>
             <b>In a Grand</b> forget the eleven. Count the four jacks down, then follow one suit: the longest
             one in the declarer’s hand. It has seven cards. How many are still out, and who can follow?
@@ -545,9 +542,9 @@ export default function Grand() {
       <Section id="open" title="With open cards everybody can count">
         <p>
           <i lang="de">Null ouvert</i> means that the declarer’s cards lie on the table for all to see. The
-          defenders may look as long as they like and still may not talk. It pays 46, or 59 without the skat,
-          and it needs a better hand: the lone eight that loses 7 games in 100 with hidden cards loses 28 when
-          everybody sees everything.
+          defenders may look at the open cards as long as they like and still may not talk. It pays 46, or 59
+          without the skat, and it needs a better hand: the lone eight that loses 7 games in 100 with hidden
+          cards loses 28 when everybody sees everything.
         </p>
         <Say id="hosen-runter" />
         <PickCard

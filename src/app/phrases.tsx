@@ -20,7 +20,7 @@ import { Icon } from './shell-icons.tsx';
 import type { Part } from './shell-route.ts';
 import { text } from './shell-text.tsx';
 
-export type SayGroup = 'table' | 'auction' | 'naming' | 'alone' | 'defense' | 'result';
+export type SayGroup = 'table' | 'auction' | 'naming' | 'alone' | 'defense' | 'result' | 'pub';
 export const SAY_GROUPS: readonly { id: SayGroup; title: string; short: string }[] = [
   { id: 'table', title: 'Dealing, waiting, wondering', short: 'Dealing' },
   { id: 'auction', title: 'Bidding and the skat', short: 'Bidding' },
@@ -28,6 +28,7 @@ export const SAY_GROUPS: readonly { id: SayGroup; title: string; short: string }
   { id: 'alone', title: 'Playing alone', short: 'Playing alone' },
   { id: 'defense', title: 'Defending', short: 'Defending' },
   { id: 'result', title: 'The result', short: 'The result' },
+  { id: 'pub', title: 'Kontra, Re and Ramsch', short: 'Kontra, Ramsch' },
 ];
 
 const BY_CUE: Record<Cue, SayGroup> = {
@@ -65,6 +66,12 @@ const BY_CUE: Record<Cue, SayGroup> = {
   'just-made-it': 'result',
   lost: 'result',
   score: 'result',
+  kontra: 'pub',
+  re: 'pub',
+  ramsch: 'pub',
+  'ramsch-trick': 'pub',
+  'ramsch-lost': 'pub',
+  march: 'pub',
 };
 /** Where the first cue would put a saying in the wrong drawer, or where it has none. */
 const BY_ID: Readonly<Record<string, SayGroup>> = {

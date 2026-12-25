@@ -1,9 +1,9 @@
 /** Will my ace go round? One dot per deal out of a hundred, for every length of the suit. */
-import '../../lessons/kreuz.css';
 import { useState } from 'preact/hooks';
 import { goesRound, percent } from '../../content/odds.ts';
 import { parseCards, SPADES } from '../../engine/index.ts';
 import { PlayingCard } from '../cards.tsx';
+import { glossed } from '../gloss.tsx';
 
 export interface AceHolding {
   label: string;
@@ -51,7 +51,7 @@ export function AceOdds() {
   const mine = parseCards(h.cards);
   const p = aceChance(h);
   const n = Math.round(p * 100);
-  return (
+  return glossed(
     <div class="table aceodds">
       <fieldset class="seg" aria-label="What you hold in the suit">
         {ACE_HOLDINGS.map((x, i) => (
@@ -96,6 +96,6 @@ export function AceOdds() {
         </p>
         <p class="ao-note">{h.note}</p>
       </div>
-    </div>
+    </div>,
   );
 }

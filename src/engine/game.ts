@@ -33,7 +33,7 @@ import {
   whyIllegal,
   winningIndex,
 } from './rules.ts';
-import { type Contract, contract, nullValue, type Settlement, settle } from './value.ts';
+import { BASE_VALUE, type Contract, contract, nullValue, type Settlement, settle } from './value.ts';
 
 /** Small seeded generator (mulberry32), so that every deal has a number and can be replayed or shared. */
 export function rng(seed: number): () => number {
@@ -205,6 +205,8 @@ export function pointsBySide(g: GameState): { declarer: number; defenders: numbe
 
 /** Is this contract allowed for this declarer right now? Returns the reason if not. */
 export function whyNotDeclare(g: GameState, c: Contract, discard?: readonly Card[]): string | null {
+  if (c.game !== NULL && BASE_VALUE[c.game] === undefined)
+    return 'Whoever plays alone names a suit, Grand or Null. A Ramsch begins when everybody has passed.';
   if (g.pickedUp) {
     if (c.hand || c.schneiderAnnounced || c.schwarzAnnounced)
       return 'After picking up the skat you can no longer announce hand, Schneider or Schwarz.';
@@ -394,11 +396,19 @@ export interface View {
   open: Card[] | null;
 }
 
+/** What a player hands on before a Ramsch is the skat, unless somebody behind them has looked and handed on two others. */
+function exchangedBehind(g: GameState, seat: Seat): boolean {
+  for (let s = seat; s !== g.dealer; ) {
+    s = nextSeat(s);
+    if (g.ramsch?.passed[s]) return true;
+  }
+  return false;
+}
+
 export function viewOf(g: GameState, seat: Seat): View {
   const mine = seat === g.declarer;
   const passed = g.ramsch?.passed[seat] ?? null;
-  // The dealer is the last to exchange cards before a Ramsch, so what the dealer hands on is the skat.
-  const buried = mine ? g.pickedUp : passed !== null && seat === g.dealer;
+  const buried = mine ? g.pickedUp : passed !== null && !exchangedBehind(g, seat);
   return {
     seat,
     dealer: g.dealer,

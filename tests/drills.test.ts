@@ -21,6 +21,7 @@ import {
   BIDS,
   beats,
   type Card,
+  cardText,
   contract,
   DECK,
   type Deal,
@@ -655,6 +656,21 @@ describe('level 7', () => {
     expect(kinds['2jacks']! > 40 && kinds['2game']! > 40).toBe(true);
   });
 
+  it('stop questions: nobody has bid on fewer than five trumps, or on a Grand with one jack', () => {
+    each(3, 400, (s, step) => {
+      const q = ouvert.stopQuestion(s, step);
+      for (const x of q.readings) {
+        if (x.game === NULL) continue;
+        const could = trumpOrder(x.game).filter((c) => !q.hand.includes(c) && !x.lacks.includes(c));
+        expect(could.length, `${step}/${s}`).toBeGreaterThanOrEqual(x.game === GRAND ? 2 : 5);
+      }
+    });
+    // The question that a learner did not believe: 33 in spades with ♠J ♦J ♠10 ♠K ♠Q ♠7 in his own hand.
+    const mine = parseCards('SJ DJ S10 SK SQ S7 HA H9 D8 D7');
+    const spades = ouvert.readings(33, mine).filter((x) => x.game === 2);
+    expect(spades.map((x) => ouvert.believable(x, mine))).toEqual([false]);
+  });
+
   it('rebuild: a card is certain if and only if it is his in every layout', () => {
     each(3, 25, (s, step) => {
       const q = ouvert.rebuildQuestion(s, step);
@@ -680,8 +696,34 @@ describe('level 7', () => {
       expect(count).toBeGreaterThan(0);
       expect(sorted(q.must)).toEqual(sorted(q.unseen.filter((_, x) => (common >> x) & 1)));
       for (const c of q.must) expect(q.truth).toContain(c);
+      for (const [c, at] of ouvert.placesOf(q))
+        expect(at.length > 0 && !(at.length === 1 && at[0] === 'declarer')).toBe(!q.must.includes(c));
       if (step === 1) expect(q.trumps).toBe(q.truth.filter((c) => isTrump(c, q.game)).length);
     });
+  });
+
+  it('rebuild: a wrong answer hears about its own cards first, and only what is possible', () => {
+    let partner = 0;
+    each(3, 60, (s, step) => {
+      const q = ouvert.rebuildQuestion(s, step);
+      const places = ouvert.placesOf(q);
+      const name = ['You', 'Left', 'Right'][q.partner]!;
+      for (const c of q.unseen) {
+        const text = ouvert.aboutRebuilt(q, [...q.must, c]);
+        expect(text).not.toMatch(/undefined|NaN|\bnull\b|\[object| {2}|\.\./);
+        if (q.must.includes(c)) expect(text).toMatch(/^(Left|Right) has shown out of trumps/);
+        else if (places.get(c)!.includes('partner')) {
+          partner++;
+          expect(text.startsWith(`${cardText(c)} may be with ${name}, who has not run out of `)).toBe(true);
+        } else expect(text).toMatch(new RegExp(`^[^.]*${cardText(c)}[^.]* may just as well lie in the skat`));
+      }
+      const [first, ...rest] = q.must;
+      if (rest.length === 1)
+        expect(ouvert.aboutRebuilt(q, [first!])).toContain(`${cardText(rest[0]!)} is missing.`);
+      // The skat is spoken of once at most.
+      expect(ouvert.aboutRebuilt(q, q.unseen).split('lie in the skat').length).toBeLessThanOrEqual(2);
+    });
+    expect(partner).toBeGreaterThan(100);
   });
 
   /** A second, naive minimax that only knows the engine: plays every line to the end with real game states. */

@@ -1,0 +1,83 @@
+/* What only the rules of the pub bring to the table: Kontra, Re and Ramsch. */
+
+/* a word that doubles the game has to be seen from across the table */
+.pl-contract small.doubled {
+  padding: 1px 9px 2px;
+  border-radius: 99px;
+  background: var(--gold);
+  color: #17130f;
+  font-weight: 600;
+}
+.pl-act.kontra {
+  background: var(--paper);
+  color: #c8102e;
+  line-height: 1.05;
+}
+
+/* in a Ramsch everybody counts for himself: points on the pictures, the one in front stands out */
+.pl-own {
+  min-width: 30px;
+  padding: 1px 7px 2px;
+  border-radius: 99px;
+  background: var(--paper);
+  color: #17130f;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 19px;
+  text-align: center;
+}
+.pl-own.most {
+  background: var(--gold);
+}
+.pl-photo .pl-own {
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  translate: -50% 0;
+}
+.pl-you .pl-own {
+  margin-top: 3px;
+}
+
+/* the result: three piles of points */
+.pl-three {
+  display: grid;
+  gap: 7px;
+  margin: 16px 0 14px;
+  padding: 0;
+  list-style: none;
+}
+.pl-three li {
+  display: grid;
+  grid-template-columns: 4.4rem minmax(0, 1fr) 2.6rem;
+  align-items: center;
+  gap: 10px;
+  line-height: 1.2;
+}
+.pl-three b {
+  font-size: 23px;
+  line-height: 1;
+  text-align: right;
+}
+.pl-three .track {
+  height: 14px;
+  border-radius: 5px;
+  background: #17130f1f;
+}
+.pl-three .track > span {
+  display: block;
+  height: 100%;
+  border-radius: 5px;
+  background: #17130f73;
+}
+.pl-three .most .track > span {
+  background: var(--field);
+}
+.pl-three .most {
+  font-weight: 700;
+}
+
+/* a fold inside the form, one step smaller than the ones around it */
+.pl-fold.inner {
+  margin-top: -6px;
+}

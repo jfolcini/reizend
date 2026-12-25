@@ -2,8 +2,10 @@
 import { useMemo, useState } from 'preact/hooks';
 import { winLogit } from '../../ai/handEval.ts';
 import { type Card, cardText, NULL, nullHoles, parseCards, sortHand, toMask } from '../../engine/index.ts';
+import { Label, Nth } from '../both.tsx';
 import { Hand } from '../cards.tsx';
 import { useFocusOn } from '../focus.ts';
+import { Scope } from '../gloss.tsx';
 import { rich } from '../rich.tsx';
 
 export interface NullHand {
@@ -75,12 +77,13 @@ export function NullDiscard() {
   const good = mine !== undefined && best.win - mine.win < 0.015;
   const head = useFocusOn<HTMLParagraphElement>(k, true, true);
   return (
-    <div class="quiz nd">
+    <Scope class="quiz nd" page={k}>
       <p class="count num">
-        Hand {k + 1} of {NULL_HANDS.length}, after picking up the skat
+        <Nth what="Hand" n={k + 1} of={NULL_HANDS.length} side />
       </p>
       <p class="q" ref={head} tabIndex={-1}>
-        You are going to play Null and somebody else leads. Which two cards go into the skat?
+        You have picked up the skat, you are going to play Null, and somebody else leads. Which two cards go
+        into the skat?
       </p>
       <div class="cards">
         <Hand
@@ -102,7 +105,9 @@ export function NullDiscard() {
         {mine ? (
           <>
             <p class="fb">
-              <b class={good ? '' : 'no'}>{good ? 'Yes.' : 'Not the best.'}</b>{' '}
+              <b class={good ? '' : 'no'}>
+                <Label en={good ? 'Yes.' : 'Not the best.'} side />
+              </b>{' '}
               {rich(
                 mine.holes.length === 0
                   ? 'What is left is watertight.'
@@ -132,7 +137,7 @@ export function NullDiscard() {
             disabled={picked.length !== 2}
             onClick={() => setShown(true)}
           >
-            Put them away
+            <Label en="Put them away" />
           </button>
         ) : (
           <>
@@ -144,7 +149,7 @@ export function NullDiscard() {
                 setPicked([]);
               }}
             >
-              Try again
+              <Label en="Try again" />
             </button>
             <button
               type="button"
@@ -155,11 +160,11 @@ export function NullDiscard() {
                 setPicked([]);
               }}
             >
-              {k + 1 < NULL_HANDS.length ? 'Next hand' : 'From the start'}
+              <Label en={k + 1 < NULL_HANDS.length ? 'Next hand' : 'From the start'} />
             </button>
           </>
         )}
       </div>
-    </div>
+    </Scope>
   );
 }

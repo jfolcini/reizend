@@ -137,7 +137,7 @@ async function self(deals: number, strength: Strength, layouts: number): Promise
         `  ${label} ${k.padEnd(12)} ${String(r.length).padStart(4)} games   won ${show(
           r.map((x) => x.won),
           100,
-        ).padStart(11)} %` + `${estimate}   score ${show(r.map((x) => x.score))}`,
+        ).padStart(11)} %${estimate}   score ${show(r.map((x) => x.score))}`,
       );
     }
   };

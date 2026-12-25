@@ -1,6 +1,6 @@
 /** Everything lesson 7 claims about cards, points and odds is recomputed here. */
 import { describe, expect, it } from 'vitest';
-import breakeven from '../data/lab/breakeven.json';
+import breakeven from '../data/lab/breakeven.json' with { type: 'json' };
 import { openValues } from '../src/ai/direct.ts';
 import { countGrand, countSuitGame } from '../src/ai/handcount.ts';
 import { winLogit } from '../src/ai/handEval.ts';
@@ -383,7 +383,7 @@ describe('rebuild a hand', () => {
     // ♦A, ♥A and at least ♦K
     expect(sumPoints(H('DA HA DK'))).toBe(26);
     expect(PUZZLES[1]!.done).toContain('37 points and need 23 more');
-    expect(PUZZLES[1]!.answers.DA!.text).toContain(`${37 + 26} together`);
+    expect(PUZZLES[1]!.answers['DA']!.text).toContain(`${37 + 26} together`);
     // The third hand is certain without a rule of thumb: four cards that can be there, four places.
     expect(codes(mayHold(asTable(PUZZLES[2]!)))).toEqual(codes(countGrid(PUZZLES[2]!).theirs));
     expect(two!.hands[2]).toContain(C('HA'));
@@ -761,8 +761,8 @@ describe('final exam and the small questions', () => {
 
   it('knows its own page and drills', () => {
     expect(page.description.length).toBeLessThan(500);
-    const known = new Map<string, string>(INFO.map((d) => [d.id, d.title]));
-    for (const w of WEEKS) for (const [id, title] of w.drills) expect(known.get(id)).toBe(title);
+    const known = INFO.map((d) => [d.id, d.title, d.titleDe]);
+    for (const w of WEEKS) for (const drill of w.drills) expect(known).toContainEqual(drill);
     expect(GRAND).toBe(4);
   });
 });

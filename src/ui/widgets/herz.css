@@ -207,6 +207,15 @@
 .mat-word {
   font-weight: 600;
 }
+@media (max-width: 380px) {
+  .mat-row {
+    grid-template-columns: 3.5rem repeat(5, minmax(0, 1fr));
+    gap: 5px;
+  }
+  .mat-word {
+    font-size: 15px;
+  }
+}
 .mat-row button {
   position: relative;
   min-height: 48px;

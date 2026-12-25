@@ -1,6 +1,4 @@
 /** What are the chances that the skat helps? Tap the cards that would, and read off the exact odds. */
-import './widgets.css';
-import '../../lessons/pik.css';
 import { useContext, useState } from 'preact/hooks';
 import { percent, skatHolds } from '../../content/odds.ts';
 import {
@@ -14,7 +12,9 @@ import {
   type Suit,
   sortHand,
 } from '../../engine/index.ts';
+import { Both } from '../both.tsx';
 import { GermanLetters, Hand, SuitIcon } from '../cards.tsx';
+import { glossed } from '../gloss.tsx';
 
 const COLS: readonly Suit[] = [3, 2, 1, 0];
 const ROWS = [7, 6, 5, 4, 3, 2, 1, 0];
@@ -42,6 +42,7 @@ export function inWords(p: number): string {
 
 export interface Preset {
   label: string;
+  de: string;
   cards: string;
 }
 
@@ -56,7 +57,7 @@ export function SkatOdds({ hand, game, presets }: { hand: string; game: Game; pr
     const cards = parseCards(p.cards);
     return cards.length === n && cards.every((c) => useful.includes(c));
   };
-  return (
+  return glossed(
     <div class="table odds">
       <div class="odds-hand">
         <Hand
@@ -77,7 +78,7 @@ export function SkatOdds({ hand, game, presets }: { hand: string; game: Game; pr
               aria-pressed={same(p)}
               onClick={() => setUseful(parseCards(p.cards))}
             >
-              {p.label}
+              <Both en={p.label} de={p.de} />
             </button>
           ))}
         </fieldset>
@@ -141,7 +142,7 @@ export function SkatOdds({ hand, game, presets }: { hand: string; game: Game; pr
         </p>
       </div>
       <p class="vh">Marked as useful: {useful.map((c) => cardText(c)).join(' ') || 'none'}</p>
-    </div>
+    </div>,
   );
 }
 

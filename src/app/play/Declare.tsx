@@ -19,7 +19,9 @@ import {
   sumPoints,
   whyNotDeclare,
 } from '../../engine/index.ts';
+import { Both } from '../../ui/both.tsx';
 import { PlayingCard, SuitIcon } from '../../ui/cards.tsx';
+import { Glossed, Scope } from '../../ui/gloss.tsx';
 import { Face } from './Face.tsx';
 import { chantEn, gameDe, gameEn } from './words.ts';
 
@@ -47,16 +49,19 @@ const EMPTY: Declaration = {
 export interface Declaring extends Declaration {
   contract: Contract | null;
   /** Why it cannot be announced yet, or null. */
-  missing: string | null;
+  missing: { en: string; de: string } | null;
   set(p: Partial<Declaration>): void;
   toggle(c: Card): void;
   action(): Action | null;
 }
 
+/** Phases in which the learner has something to choose before the first card. */
+const CHOOSING: readonly GameState['phase'][] = ['skat', 'declare', 'push'];
+
 /** The learner's unfinished declaration. Starts over with every new position before the first card. */
 export function useDeclaration(g: GameState | null): Declaring {
   const [d, setD] = useState<Declaration>(EMPTY);
-  const key = g && (g.phase === 'skat' || g.phase === 'declare') ? `${g.phase}${g.hands[0].join()}` : '';
+  const key = g && CHOOSING.includes(g.phase) ? `${g.phase}${g.hands[0].join()}` : '';
   useEffect(() => setD(EMPTY), [key]);
   const c =
     d.game === null
@@ -66,10 +71,16 @@ export function useDeclaration(g: GameState | null): Declaring {
           ouvert: d.ouvert,
           ...(d.game === NULL ? {} : { schneiderAnnounced: d.schneider, schwarzAnnounced: d.schwarz }),
         });
-  let missing: string | null = null;
-  if (!d.hand && d.put.length < 2) missing = d.put.length ? 'Put one more card away' : 'Put two cards away';
-  else if (!c) missing = 'Choose a game';
-  else if (g) missing = whyNotDeclare(g, c, d.hand ? undefined : d.put);
+  let missing: Declaring['missing'] = null;
+  if (!d.hand && d.put.length < 2)
+    missing = d.put.length
+      ? { en: 'Put one more card away', de: 'noch eine Karte drücken' }
+      : { en: 'Put two cards away', de: 'zwei Karten drücken' };
+  else if (!c) missing = { en: 'Choose a game', de: 'Spiel ansagen' };
+  else if (g) {
+    const why = whyNotDeclare(g, c, d.hand ? undefined : d.put);
+    missing = why ? { en: why, de: 'geht nicht' } : null;
+  }
   return {
     ...d,
     contract: c,
@@ -181,11 +192,13 @@ function Extras({ g, d }: { g: GameState; d: Declaring }) {
     return (
       <div class="pl-extras">
         <Toggle on={!d.ouvert} onClick={() => d.set({ ouvert: false })}>
-          closed {shut}
-          {shut < g.bid ? ', too little' : ''}
+          <Both
+            en={`closed ${shut}${shut < g.bid ? ', too little' : ''}`}
+            de={shut < g.bid ? 'zu, das reicht nicht' : 'zu'}
+          />
         </Toggle>
         <Toggle on={d.ouvert} onClick={() => d.set({ ouvert: true })}>
-          open {open}
+          <Both en={`open ${open}`} de="ouvert" />
         </Toggle>
       </div>
     );
@@ -193,7 +206,9 @@ function Extras({ g, d }: { g: GameState; d: Declaring }) {
   if (!d.hand || d.game === null) return null;
   return (
     <details class="pl-more">
-      <summary>Announce more</summary>
+      <summary>
+        <Both side en="Announce more" de="mehr ansagen" />
+      </summary>
       <div class="pl-extras">
         <Toggle
           on={d.schneider || d.schwarz || d.ouvert}
@@ -210,7 +225,7 @@ function Extras({ g, d }: { g: GameState; d: Declaring }) {
           Schwarz
         </Toggle>
         <Toggle on={d.ouvert} onClick={() => d.set({ ouvert: !d.ouvert, schwarz: true, schneider: true })}>
-          open cards
+          <Both en="open cards" de="ouvert" />
         </Toggle>
       </div>
     </details>
@@ -249,19 +264,19 @@ export function DeclareMiddle({
               </button>
             );
           })}
-          <p>
+          <Scope as="p" page={d.put.length === 0}>
             {d.put.length === 0 ? (
-              <>
-                Tap two cards for the skat.
+              <Glossed>
+                Tap two cards to put them away.
                 <small>They count for you, and nobody can catch them there.</small>
-              </>
+              </Glossed>
             ) : (
-              <>
+              <Glossed>
                 <b class="num">{points}</b> {points === 1 ? 'point' : 'points'} safe in the skat
                 {d.put.length === 1 && <small>One more card.</small>}
-              </>
+              </Glossed>
             )}
-          </p>
+          </Scope>
         </div>
       )}
       <GameChips g={g} d={d} />
@@ -298,7 +313,7 @@ export function DeclareButton({ d, onGo }: { d: Declaring; onGo: (a: Action) => 
           <span>announce {gameEn(d.contract)}</span>
         </>
       ) : (
-        <span>{d.missing}</span>
+        d.missing && <Both en={d.missing.en} de={d.missing.de} />
       )}
     </button>
   );

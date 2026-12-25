@@ -86,11 +86,14 @@ export function JudgedHand({
   run,
   hand,
   legal,
+  legend = 'Wins in 100 deals, against the best card',
 }: {
   j: CardJudgment;
   run: Run<unknown, PlayAdvice>;
   hand: readonly Card[];
   legal: readonly Card[];
+  /** What the small numbers on the cards count. */
+  legend?: string;
 }) {
   const done = run.outcome !== null && j.opinion !== null;
   const marks = new Map(
@@ -111,7 +114,7 @@ export function JudgedHand({
         glow={(c) => done && c === j.opinion!.best}
         dim={(c) => !legal.includes(c)}
       />
-      {tags.size > 0 && <p class="cap d-legend">Wins in 100 deals, against the best card</p>}
+      {tags.size > 0 && <p class="cap d-legend">{legend}</p>}
     </div>
   );
 }

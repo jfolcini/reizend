@@ -411,11 +411,6 @@ body {
   padding-inline: 16px;
   border-color: #ffffff99;
 }
-.path-soon {
-  order: 1;
-  font-size: 14.5px;
-  opacity: 0.86;
-}
 @media (hover: hover) {
   .path-go .btn:not(:disabled):hover {
     background: #fff;
@@ -588,9 +583,6 @@ body {
 .a-rows .lvmat {
   width: 58px;
 }
-.a-item.is-off {
-  color: var(--muted);
-}
 @media (hover: hover) {
   a.a-item:hover b {
     text-decoration: underline;
@@ -709,8 +701,11 @@ body {
   color: var(--on-field);
 }
 .lvl-strip {
+  position: relative;
+  z-index: 1;
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   max-width: 30rem;
   padding-inline: calc(var(--gut) - 8px);
 }
@@ -774,7 +769,7 @@ body {
   .lvl-strip {
     max-width: none;
     padding-inline: calc(var(--edge) - 14px);
-    grid-template-columns: repeat(7, 52px);
+    grid-auto-columns: 52px;
   }
 }
 

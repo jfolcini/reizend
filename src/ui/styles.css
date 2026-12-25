@@ -1,0 +1,17 @@
+/*
+ * Everything a lesson can be made of, in the one order that decides which rule wins. Lessons are read on pages of their
+ * own and inside the trainer, and they have to look the same in both places: import this file first, and nothing from it
+ * one by one.
+ */
+@import "./base.css";
+@import "./german.css";
+@import "./kit.css";
+@import "./table.css";
+@import "./widgets/widgets.css";
+@import "./widgets/herz.css";
+@import "./widgets/pik.css";
+@import "./widgets/kreuz.css";
+@import "./widgets/kontra.css";
+@import "./widgets/grand.css";
+@import "./widgets/ouvert.css";
+@import "./widgets/ramsch.css";

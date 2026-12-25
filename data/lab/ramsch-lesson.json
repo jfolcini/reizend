@@ -1,0 +1,634 @@
+{
+  "about": {
+    "method": "Random deals on which all three computer players pass, played by three sampling players who see only their own cards (src/ai/ramschPlay.ts, 40 imagined deals per card). Maxims: both cards judged on the same 100 imagined deals.",
+    "n": 3000,
+    "seed": 1000000,
+    "date": "2026-12-25",
+    "caveat": "Computer players, not people. Trust differences more than levels."
+  },
+  "course": {
+    "passedIn": 0.093,
+    "loserPoints": {
+      "mean": 66.9,
+      "lowerQuarter": 55,
+      "median": 65,
+      "upperQuarter": 76
+    },
+    "maiden": 0.159,
+    "march": 0,
+    "tie": 0.02,
+    "seatPays": [
+      0.334,
+      0.337,
+      0.348
+    ],
+    "trickPoints": [
+      10.7,
+      10.9,
+      10.6,
+      10.7,
+      10.5,
+      10,
+      9.8,
+      9.6,
+      11.5,
+      17.5
+    ],
+    "skatPoints": 8,
+    "lastTakerPays": 0.702,
+    "leaderPays": [
+      0.334,
+      0.4,
+      0.389,
+      0.392,
+      0.393,
+      0.428,
+      0.443,
+      0.532,
+      0.625,
+      0.726
+    ],
+    "byOwnPoints": [
+      {
+        "from": 0,
+        "n": 4875,
+        "pays": 0,
+        "se": 0
+      },
+      {
+        "from": 41,
+        "n": 713,
+        "pays": 0.21,
+        "se": 0.015
+      },
+      {
+        "from": 46,
+        "n": 605,
+        "pays": 0.476,
+        "se": 0.02
+      },
+      {
+        "from": 51,
+        "n": 530,
+        "pays": 0.74,
+        "se": 0.019
+      },
+      {
+        "from": 56,
+        "n": 367,
+        "pays": 0.869,
+        "se": 0.018
+      },
+      {
+        "from": 60,
+        "n": 1910,
+        "pays": 1,
+        "se": 0
+      }
+    ],
+    "aheadPays": [
+      {
+        "after": 3,
+        "n": 2916,
+        "pays": 0.416,
+        "se": 0.009
+      },
+      {
+        "after": 5,
+        "n": 2938,
+        "pays": 0.449,
+        "se": 0.009
+      },
+      {
+        "after": 7,
+        "n": 2944,
+        "pays": 0.519,
+        "se": 0.009
+      }
+    ],
+    "halftime": [
+      {
+        "from": 0,
+        "n": 2927,
+        "pays": 0.238,
+        "se": 0.008
+      },
+      {
+        "from": 10,
+        "n": 2164,
+        "pays": 0.327,
+        "se": 0.01
+      },
+      {
+        "from": 20,
+        "n": 1917,
+        "pays": 0.362,
+        "se": 0.011
+      },
+      {
+        "from": 30,
+        "n": 1274,
+        "pays": 0.411,
+        "se": 0.014
+      },
+      {
+        "from": 40,
+        "n": 718,
+        "pays": 0.61,
+        "se": 0.018
+      }
+    ]
+  },
+  "hands": {
+    "cards": [
+      {
+        "rank": 0,
+        "n": 11433,
+        "pays": 0.284,
+        "se": 0.004
+      },
+      {
+        "rank": 1,
+        "n": 11414,
+        "pays": 0.323,
+        "se": 0.004
+      },
+      {
+        "rank": 2,
+        "n": 11520,
+        "pays": 0.321,
+        "se": 0.004
+      },
+      {
+        "rank": 3,
+        "n": 11458,
+        "pays": 0.339,
+        "se": 0.004
+      },
+      {
+        "rank": 4,
+        "n": 11473,
+        "pays": 0.346,
+        "se": 0.004
+      },
+      {
+        "rank": 5,
+        "n": 11352,
+        "pays": 0.389,
+        "se": 0.005
+      },
+      {
+        "rank": 6,
+        "n": 11045,
+        "pays": 0.345,
+        "se": 0.005
+      },
+      {
+        "rank": 7,
+        "n": 10305,
+        "pays": 0.377,
+        "se": 0.005
+      }
+    ],
+    "duds": [
+      {
+        "count": 0,
+        "n": 11,
+        "pays": 0.909,
+        "se": 0.087
+      },
+      {
+        "count": 1,
+        "n": 141,
+        "pays": 0.638,
+        "se": 0.04
+      },
+      {
+        "count": 2,
+        "n": 838,
+        "pays": 0.527,
+        "se": 0.017
+      },
+      {
+        "count": 3,
+        "n": 2471,
+        "pays": 0.413,
+        "se": 0.01
+      },
+      {
+        "count": 4,
+        "n": 3144,
+        "pays": 0.313,
+        "se": 0.008
+      },
+      {
+        "count": 5,
+        "n": 1859,
+        "pays": 0.229,
+        "se": 0.01
+      },
+      {
+        "count": 6,
+        "n": 487,
+        "pays": 0.16,
+        "se": 0.017
+      },
+      {
+        "count": 7,
+        "n": 48,
+        "pays": 0.188,
+        "se": 0.056
+      },
+      {
+        "count": 8,
+        "n": 1,
+        "pays": 0,
+        "se": 0
+      }
+    ],
+    "sevens": [
+      {
+        "count": 0,
+        "n": 1685,
+        "pays": 0.472,
+        "se": 0.012
+      },
+      {
+        "count": 1,
+        "n": 3877,
+        "pays": 0.362,
+        "se": 0.008
+      },
+      {
+        "count": 2,
+        "n": 2786,
+        "pays": 0.268,
+        "se": 0.008
+      },
+      {
+        "count": 3,
+        "n": 624,
+        "pays": 0.176,
+        "se": 0.015
+      },
+      {
+        "count": 4,
+        "n": 28,
+        "pays": 0.143,
+        "se": 0.066
+      }
+    ],
+    "jacks": [
+      {
+        "count": 0,
+        "n": 1181,
+        "pays": 0.204,
+        "se": 0.012
+      },
+      {
+        "count": 1,
+        "n": 5347,
+        "pays": 0.329,
+        "se": 0.006
+      },
+      {
+        "count": 2,
+        "n": 2458,
+        "pays": 0.428,
+        "se": 0.01
+      },
+      {
+        "count": 3,
+        "n": 14,
+        "pays": 0.429,
+        "se": 0.132
+      }
+    ],
+    "aces": [
+      {
+        "count": 0,
+        "n": 1858,
+        "pays": 0.345,
+        "se": 0.011
+      },
+      {
+        "count": 1,
+        "n": 3820,
+        "pays": 0.326,
+        "se": 0.008
+      },
+      {
+        "count": 2,
+        "n": 2789,
+        "pays": 0.35,
+        "se": 0.009
+      },
+      {
+        "count": 3,
+        "n": 485,
+        "pays": 0.361,
+        "se": 0.022
+      },
+      {
+        "count": 4,
+        "n": 48,
+        "pays": 0.479,
+        "se": 0.072
+      }
+    ],
+    "tens": [
+      {
+        "count": 0,
+        "n": 1937,
+        "pays": 0.255,
+        "se": 0.01
+      },
+      {
+        "count": 1,
+        "n": 3659,
+        "pays": 0.32,
+        "se": 0.008
+      },
+      {
+        "count": 2,
+        "n": 2583,
+        "pays": 0.379,
+        "se": 0.01
+      },
+      {
+        "count": 3,
+        "n": 757,
+        "pays": 0.493,
+        "se": 0.018
+      },
+      {
+        "count": 4,
+        "n": 64,
+        "pays": 0.641,
+        "se": 0.06
+      }
+    ],
+    "shapes": [
+      {
+        "shape": "ace with a dud",
+        "n": 7623,
+        "pays": 0.312,
+        "se": 0.005
+      },
+      {
+        "shape": "ace without a dud",
+        "n": 2760,
+        "pays": 0.447,
+        "se": 0.009
+      },
+      {
+        "shape": "bare ace",
+        "n": 662,
+        "pays": 0.304,
+        "se": 0.018
+      },
+      {
+        "shape": "bare ten",
+        "n": 953,
+        "pays": 0.36,
+        "se": 0.016
+      },
+      {
+        "shape": "four or more with the seven",
+        "n": 1114,
+        "pays": 0.159,
+        "se": 0.011
+      },
+      {
+        "shape": "four or more without the seven",
+        "n": 1064,
+        "pays": 0.266,
+        "se": 0.014
+      },
+      {
+        "shape": "no card of a suit",
+        "n": 508,
+        "pays": 0.175,
+        "se": 0.017
+      },
+      {
+        "shape": "single dud",
+        "n": 3099,
+        "pays": 0.265,
+        "se": 0.008
+      },
+      {
+        "shape": "single picture",
+        "n": 1883,
+        "pays": 0.305,
+        "se": 0.011
+      },
+      {
+        "shape": "ten with a dud",
+        "n": 5686,
+        "pays": 0.364,
+        "se": 0.006
+      },
+      {
+        "shape": "ten without a dud",
+        "n": 1951,
+        "pays": 0.468,
+        "se": 0.011
+      }
+    ]
+  },
+  "maxims": [
+    {
+      "id": "duck-thin-early",
+      "a": "stay under",
+      "b": "take it",
+      "tricks": "1 to 3",
+      "n": 800,
+      "sheet": 0.9,
+      "se": 0.38,
+      "pays": -0.001,
+      "better": 0.601,
+      "same": 0
+    },
+    {
+      "id": "duck-thin-middle",
+      "a": "stay under",
+      "b": "take it",
+      "tricks": "4 to 7",
+      "n": 800,
+      "sheet": 5.4,
+      "se": 0.55,
+      "pays": -0.07,
+      "better": 0.744,
+      "same": 0
+    },
+    {
+      "id": "duck-fat",
+      "a": "stay under",
+      "b": "take it",
+      "tricks": "1 to 7",
+      "n": 800,
+      "sheet": 17.4,
+      "se": 0.64,
+      "pays": -0.215,
+      "better": 0.936,
+      "same": 0
+    },
+    {
+      "id": "jack-early",
+      "a": "lead a jack",
+      "b": "lead something else",
+      "tricks": "1 to 3",
+      "n": 800,
+      "sheet": -5.5,
+      "se": 0.24,
+      "pays": 0.042,
+      "better": 0.22,
+      "same": 0.019
+    },
+    {
+      "id": "jack-diamonds-early",
+      "a": "lead the jack of diamonds",
+      "b": "lead something else",
+      "tricks": "1 to 3",
+      "n": 800,
+      "sheet": -7.7,
+      "se": 0.24,
+      "pays": 0.065,
+      "better": 0.139,
+      "same": 0
+    },
+    {
+      "id": "lead-short",
+      "a": "from one or two cards",
+      "b": "from three or more",
+      "tricks": "1 to 3",
+      "n": 800,
+      "sheet": 2.7,
+      "se": 0.24,
+      "pays": -0.028,
+      "better": 0.665,
+      "same": 0
+    },
+    {
+      "id": "lead-dud-early",
+      "a": "lead a dud",
+      "b": "lead a higher card",
+      "tricks": "1 to 3",
+      "n": 800,
+      "sheet": -4,
+      "se": 0.26,
+      "pays": 0.043,
+      "better": 0.269,
+      "same": 0
+    },
+    {
+      "id": "lead-dud-late",
+      "a": "lead a dud",
+      "b": "lead a higher card",
+      "tricks": "8 to 9",
+      "n": 800,
+      "sheet": 18.9,
+      "se": 1.02,
+      "pays": -0.204,
+      "better": 0.775,
+      "same": 0.036
+    },
+    {
+      "id": "keep-seven",
+      "a": "give the eight or nine",
+      "b": "give the seven",
+      "tricks": "1 to 7",
+      "n": 800,
+      "sheet": 1.7,
+      "se": 0.15,
+      "pays": -0.021,
+      "better": 0.305,
+      "same": 0.638
+    },
+    {
+      "id": "must-take-last",
+      "a": "with the highest card",
+      "b": "with the lowest card",
+      "tricks": "1 to 7",
+      "n": 800,
+      "sheet": 1.6,
+      "se": 0.35,
+      "pays": -0.009,
+      "better": 0.376,
+      "same": 0.001
+    },
+    {
+      "id": "must-take-second",
+      "a": "with the highest card",
+      "b": "with the lowest card",
+      "tricks": "1 to 7",
+      "n": 800,
+      "sheet": -0.6,
+      "se": 0.28,
+      "pays": 0.006,
+      "better": 0.39,
+      "same": 0.003
+    },
+    {
+      "id": "throw-full",
+      "a": "throw an ace or a ten",
+      "b": "throw a smaller card",
+      "tricks": "1 to 7",
+      "n": 800,
+      "sheet": 7.1,
+      "se": 0.38,
+      "pays": -0.091,
+      "better": 0.731,
+      "same": 0
+    },
+    {
+      "id": "full-on-most",
+      "a": "throw an ace or a ten",
+      "b": "throw a smaller card",
+      "tricks": "3 to 7",
+      "n": 800,
+      "sheet": 7.4,
+      "se": 0.44,
+      "pays": -0.089,
+      "better": 0.776,
+      "same": 0
+    },
+    {
+      "id": "full-on-less",
+      "a": "throw an ace or a ten",
+      "b": "throw a smaller card",
+      "tricks": "3 to 7",
+      "n": 800,
+      "sheet": 6.1,
+      "se": 0.38,
+      "pays": -0.085,
+      "better": 0.628,
+      "same": 0.001
+    },
+    {
+      "id": "throw-ace-first",
+      "a": "throw the ace",
+      "b": "throw the ten",
+      "tricks": "1 to 7",
+      "n": 800,
+      "sheet": 1.7,
+      "se": 0.28,
+      "pays": -0.023,
+      "better": 0.61,
+      "same": 0
+    },
+    {
+      "id": "jack-in",
+      "a": "take it with a jack",
+      "b": "throw something away",
+      "tricks": "1 to 7",
+      "n": 800,
+      "sheet": -5.2,
+      "se": 0.53,
+      "pays": 0.052,
+      "better": 0.339,
+      "same": 0.02
+    }
+  ]
+}

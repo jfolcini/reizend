@@ -509,7 +509,7 @@ const lowFromLength: Maxim = {
       head: () => 'low from the long suit',
       think: (c) => [
         `Which suit can we run against this Grand? I hold ${num(lineOf(p, c).mine.length)} ${suitName(suitOf(c))}.`,
-        `A small one asks my partner: do you have something there?`,
+        'A small one asks my partner: do you have something there?',
       ],
     };
   },
@@ -944,7 +944,7 @@ const cheapOnLikelyLost: Maxim = {
       head: () => 'keep your points',
       think: () => [
         tenWithAce(p)
-          ? `Who leads a ten while the ace is out? Somebody who holds the ace. My partner will not get this one.`
+          ? 'Who leads a ten while the ace is out? Somebody who holds the ace. My partner will not get this one.'
           : `The declarer’s ${t(p.top!)} is on top. Can my partner beat it? ${onlyTrump ? `Only with a trump, ${odds(up)}` : cap(odds(up))}.`,
         'So I give as little as I can.',
       ],

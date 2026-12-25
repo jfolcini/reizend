@@ -1,14 +1,15 @@
-import '../ui/table.css';
-import './pik.css';
-import handcount from '../../data/lab/handcount.json';
-import sayingsLab from '../../data/lab/sayings.json';
-import seats from '../../data/lab/seats.json';
-import worth from '../../data/lab/worth.json';
+import type { ComponentChildren } from 'preact';
+import handcount from '../../data/lab/handcount.json' with { type: 'json' };
+import sayingsLab from '../../data/lab/sayings.json' with { type: 'json' };
+import seats from '../../data/lab/seats.json' with { type: 'json' };
+import worth from '../../data/lab/worth.json' with { type: 'json' };
 import { FORTY_FIVE } from '../content/games/pik.ts';
 import { saying } from '../content/sayings.ts';
 import { parseCards, SPADES } from '../engine/index.ts';
+import { Both } from '../ui/both.tsx';
 import { Hand } from '../ui/cards.tsx';
 import { GameStepper } from '../ui/GameStepper.tsx';
+import { glossed } from '../ui/gloss.tsx';
 import { rich } from '../ui/rich.tsx';
 import { SpeakButton } from '../ui/speak.tsx';
 import { type DiscardHand, DiscardTable } from '../ui/widgets/DiscardTable.tsx';
@@ -107,9 +108,9 @@ export const TWO_SUITS = { hands: 700, gain: 14, se: 2 };
 /** Eight points by the club count: which cards in the skat would help? */
 export const ODDS_HAND = 'CJ S10 SQ S9 S8 C10 HK DK DQ D7';
 export const PRESETS: Preset[] = [
-  { label: 'Trumps and aces', cards: 'SJ HJ DJ SA SK S7 CA HA DA' },
-  { label: 'Only an ace', cards: 'CA HA DA' },
-  { label: 'Only ♠A', cards: 'SA' },
+  { label: 'Trumps and aces', de: 'Trümpfe und Asse', cards: 'SJ HJ DJ SA SK S7 CA HA DA' },
+  { label: 'Only an ace', de: 'Nur ein Ass', cards: 'CA HA DA' },
+  { label: 'Only ♠A', de: 'Nur das Pik-Ass', cards: 'SA' },
 ];
 /** Wins out of 100 with none, one or two of the nine useful cards in the skat, from `ODDS_GAMES` played deals. */
 export const ODDS_WINS = [9, 51, 82];
@@ -407,9 +408,13 @@ const effect = (id: string): { diff: number; se: number; n: number; clear: boole
 const pct = (p: number): number => Math.round(100 * p);
 const seat = (name: string) => seats.seats.find((s) => s.seat === name)!;
 
+const HowWeKnow = ({ children }: { children: ComponentChildren }) => (
+  <Fold title={<Both en="How we know" de="Woher wir das wissen" side />}>{children}</Fold>
+);
+
 const Name = ({ id, cards, text }: { id: string; cards: string; text: string }) => {
   const s = saying(id);
-  return (
+  return glossed(
     <details class="name">
       <summary>
         <Hand cards={parseCards(cards)} size="clamp(56px, 16vw, 72px)" align="left" />
@@ -422,7 +427,7 @@ const Name = ({ id, cards, text }: { id: string; cards: string; text: string }) 
       <p>
         <b>{s.en}</b> {text}
       </p>
-    </details>
+    </details>,
   );
 };
 
@@ -437,17 +442,17 @@ export default function Pik() {
       lead="Regulars sort ten cards and know: game or no game, which one, and what goes into the skat. This page shows what they are looking at."
       hero={<HandJudge hands={HANDS} />}
       toc={[
-        ['wins', 'What wins'],
-        ['count', 'The count'],
-        ['suit', 'Which suit'],
-        ['skat', 'The skat'],
-        ['seat', 'Your chair'],
-        ['hand', 'Hand game'],
-        ['discard', 'Two away'],
-        ['plan', 'The plan'],
-        ['names', 'Names'],
-        ['game', 'A whole game'],
-        ['mat', 'Beer mat'],
+        ['wins', 'What wins', 'Was gewinnt'],
+        ['count', 'The count', 'Das Blatt bewerten'],
+        ['suit', 'Which suit', 'Welche Farbe'],
+        ['skat', 'The skat', 'Der Skat'],
+        ['seat', 'Your chair', 'Dein Platz'],
+        ['hand', 'Hand game', 'Handspiel'],
+        ['discard', 'Two away', 'Drücken'],
+        ['plan', 'The plan', 'Der Spielplan'],
+        ['names', 'Names', 'Namen'],
+        ['game', 'A whole game', 'Ein ganzes Spiel'],
+        ['mat', 'Beer mat', 'Bierdeckel'],
         ['quiz', 'Quiz'],
       ]}
     >
@@ -482,14 +487,14 @@ export default function Pik() {
           Pictures are missing from the table on purpose. They look nice, but king, queen and a small card win
           next to nothing. The one useful king is the one that guards a ten.
         </p>
-        <Fold title="How we know">
+        <HowWeKnow>
           <p>
             Three computer players, who do not see each other’s cards, played{' '}
             {cellGames.toLocaleString('en-US')} suit games for the table, with random hands and the skat
             picked up. Each of the five hands at the top was played about 500 times, with random cards around
             it. King, queen and a small card together were worth nothing that this could measure.
           </p>
-        </Fold>
+        </HowWeKnow>
       </Section>
 
       <Section id="count" title="Count to eight and a half">
@@ -570,13 +575,13 @@ export default function Pik() {
             our own games, so your friends will not know it. Use one of the two, not both.
           </p>
         </Fold>
-        <Fold title="How we know">
+        <HowWeKnow>
           <p>
             We dealt {countGames.toLocaleString('en-US')} hands, and three computer players played each of
             them out. Every bar is good to ± 2 to 5. All hands from 8½ up together won {pct(from(8.5).win)} of
             100.
           </p>
-        </Fold>
+        </HowWeKnow>
       </Section>
 
       <Section id="suit" title="The long suit is trump, and the poor one if two are equal">
@@ -593,13 +598,13 @@ export default function Pik() {
         <p>And if it is to be spades, the suit of this level, this is one way to say so:</p>
         <Say id="waldspecht" />
         <p>If the two suits are really equal, take the dearer one. Clubs pay more than hearts.</p>
-        <Fold title="How we know">
+        <HowWeKnow>
           <p>
             The computer played {TWO_SUITS.hands} random hands with two equally long suits, one with the ace,
             the other without ace and ten. It tried both suits on the same deals. The poorer one won{' '}
             {TWO_SUITS.gain} ± {TWO_SUITS.se} more games in a hundred.
           </p>
-        </Fold>
+        </HowWeKnow>
       </Section>
 
       <Section id="skat" title="What two unknown cards can do for you">
@@ -621,12 +626,12 @@ export default function Pik() {
           So ask how many good cards you need. If one makes the hand a game, look round the table and decide.
           If it takes two, say <i lang="de">weg</i>.
         </p>
-        <Fold title="How we know">
+        <HowWeKnow>
           <p>
             The odds are exact. The hand was played {ODDS_GAMES} times by the computer, with random cards
             around it.
           </p>
-        </Fold>
+        </HowWeKnow>
       </Section>
 
       <Section id="seat" title="Your chair, and what the others said">
@@ -680,14 +685,14 @@ export default function Pik() {
             a half was a close call without that. <i lang="de">Weg.</i>
           </p>
         </Think>
-        <Fold title="How we know">
+        <HowWeKnow>
           <p>
             {seats.about.n.toLocaleString('en-US')} simulated deals, each with a whole auction. What the lead
             of forehand is worth stays open: with open cards about ten games in a hundred, in the games played
             out with closed cards nothing that we could measure. The half in the club count lies between the
             two.
           </p>
-        </Fold>
+        </HowWeKnow>
       </Section>
 
       <Section id="hand" title="Look, or leave it closed">
@@ -707,14 +712,14 @@ export default function Pik() {
           What you miss most is a bed for a lonely ten. So ask yourself what you would put away. If the answer
           is a ten, pick up.
         </p>
-        <Fold title="How we know">
+        <HowWeKnow>
           <p>
             The two hands above were played out at least {LOOK_GAMES} times each way, with random cards around
             them. For the rule we dealt {HAND_OR_SKAT.hands.toLocaleString('en-US')} hands and played each of
             them both ways. Five hands with two lonely tens lost eight to eighteen more games in a hundred
             without the skat.
           </p>
-        </Fold>
+        </HowWeKnow>
       </Section>
 
       <Section id="discard" title="Two cards away, in this order">
@@ -743,7 +748,7 @@ export default function Pik() {
           {ten.diff.toFixed(0)} more games in a hundred. Emptying a suit brings less on average. On a single
           hand it can be the whole game.
         </p>
-        <Fold title="How we know">
+        <HowWeKnow>
           <p>
             Every pair you can choose above was played out in the same {DISCARDS[0]!.deals} random deals. Duds
             of the same suit share a number. Over many hands, the badly guarded ten in the skat brought{' '}
@@ -751,7 +756,7 @@ export default function Pik() {
             from each of two, brought {n1(empty.diff)} ± {n1(empty.se)}
             {empty.clear ? '' : ', which is less than we could measure for certain'}.
           </p>
-        </Fold>
+        </HowWeKnow>
       </Section>
 
       <Section id="plan" title="From twelve cards to a plan">
@@ -792,7 +797,7 @@ export default function Pik() {
           That is the careful way, card by card. If it has to go faster, count <b>ten for each lost trick</b>.
           That is the average, because some of them are thin. Level 4 starts with this shortcut.
         </p>
-        <Keep title="Say your skat before you lead">
+        <Keep title="Say your skat before the first card">
           <p>
             One sentence, silently: <b>“Fourteen points away, no clubs.”</b> It tells you where your own count
             begins, at fourteen and not at zero, and which suit you are going to trump.

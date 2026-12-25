@@ -1,7 +1,7 @@
 /** Level 3: is it a game, and what goes into the skat? */
 import { useEffect, useMemo, useState } from 'preact/hooks';
-import lab from '../../../../data/lab/handcount.json';
-import hands from '../../../../data/lab/hands.json';
+import lab from '../../../../data/lab/handcount.json' with { type: 'json' };
+import hands from '../../../../data/lab/hands.json' with { type: 'json' };
 import { countSuitGame } from '../../../ai/handcount.ts';
 import type { BidAdvice, DeclareAdvice } from '../../../ai/types.ts';
 import {

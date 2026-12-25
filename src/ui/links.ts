@@ -2,7 +2,7 @@
 export const links: Record<string, string> =
   typeof __LINKS__ === 'undefined'
     ? Object.fromEntries(
-        ['index', 'karo', 'herz', 'pik', 'kreuz', 'kontra', 'grand', 'ouvert'].map((id) => [
+        ['index', 'karo', 'herz', 'pik', 'kreuz', 'kontra', 'grand', 'ouvert', 'ramsch'].map((id) => [
           id,
           `./${id}.html`,
         ]),

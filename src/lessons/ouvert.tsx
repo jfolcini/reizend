@@ -1,9 +1,6 @@
-import '../ui/table.css';
-import '../ui/widgets/widgets.css';
-import './ouvert.css';
 import { SIX_TRICKS } from '../content/games/ouvert.ts';
+import { Both } from '../ui/both.tsx';
 import { GameStepper } from '../ui/GameStepper.tsx';
-import { links } from '../ui/links.ts';
 import { rich, T } from '../ui/rich.tsx';
 import { SpeakButton } from '../ui/speak.tsx';
 import { AssumeTable } from '../ui/widgets/AssumeTable.tsx';
@@ -12,7 +9,18 @@ import { Playbook } from '../ui/widgets/Playbook.tsx';
 import { RebuildGrid } from '../ui/widgets/RebuildGrid.tsx';
 import { RiskDial, range } from '../ui/widgets/RiskDial.tsx';
 import { XRay } from '../ui/widgets/XRay.tsx';
-import { Keep, Lesson, Mat, type Question, Quiz, Say, Section, Think } from './kit.tsx';
+import {
+  Keep,
+  Lesson,
+  LevelLink,
+  Mat,
+  type Question,
+  Quiz,
+  Say,
+  Section,
+  Think,
+  TrainerLink,
+} from './kit.tsx';
 
 export const page = {
   title: 'Skat level 7: reading the table',
@@ -21,13 +29,19 @@ export const page = {
 };
 
 /** Where a hand shows through. The last word says how far to trust it. */
-export const HINTS: readonly { title: string; lines: readonly [string, string, string][] }[] = [
+export const HINTS: readonly {
+  title: string;
+  de: string;
+  lines: readonly [string, string, string][];
+}[] = [
   {
     title: 'The bidding',
+    de: 'Das Reizen',
     lines: [['Right goes along to 20 and drops out at 22.', 'Hearts, with one or without one.', 'likely']],
   },
   {
     title: 'The first lead',
+    de: 'Das erste Ausspiel',
     lines: [
       ['The declarer opens with a small trump.', 'High jacks are missing.', 'likely'],
       ['Your partner leads ♣8, and you play next.', 'A short suit, perhaps the only club.', 'likely'],
@@ -35,6 +49,7 @@ export const HINTS: readonly { title: string; lines: readonly [string, string, s
   },
   {
     title: 'Who follows',
+    de: 'Wer bedient',
     lines: [
       ['You lead a diamond, and the declarer trumps.', 'No diamonds.', 'certain'],
       ['The declarer’s ♦Q falls under your partner’s ♦10.', 'No smaller diamond over there.', 'likely'],
@@ -42,10 +57,12 @@ export const HINTS: readonly { title: string; lines: readonly [string, string, s
   },
   {
     title: 'What is thrown away',
+    de: 'Was abgeworfen wird',
     lines: [['On your diamond the declarer throws a club.', 'Strong in the third suit.', 'players say']],
   },
   {
     title: 'Where the points fall',
+    de: 'Wo die Augen hinfallen',
     lines: [
       ['Somebody gives a king to the other side.', 'There was no cheaper card.', 'likely'],
       ['The last player lets fourteen points go.', 'Could not take them.', 'likely'],
@@ -124,19 +141,6 @@ const MESSAGES: readonly [string, string][] = [
   ['You smear an ace', 'The ten is there too, or the ace was going to be trumped.'],
   ['A full on a trick that is not safe', 'Please take it.'],
   ['Partner’s suit does not come back', 'There is a reason. It is dead, or you have none.'],
-];
-
-const HOUSE_RULES: readonly [string, string][] = [
-  [
-    'Kontra, Re',
-    'A defender does not believe in the game and says so: it counts double. The declarer may answer with *Re*, and it doubles again.',
-  ],
-  [
-    'Ramsch',
-    'Everybody has passed. Now everybody plays alone, only the jacks are trumps, and whoever takes the most points loses.',
-  ],
-  ['Schieberamsch', 'The same, but first the skat is pushed round the table.'],
-  ['Bock', 'A round in which everything counts double, for example after a 60 to 60 or a *Kontra*.'],
 ];
 
 const EVENING: readonly [string, string][] = [
@@ -237,48 +241,56 @@ export const EXAM: Question[] = [
 
 export interface Week {
   title: string;
+  de: string;
   text: string;
-  drills: [string, string][];
+  /** Exercises of the trainer: [id, title, German title]. */
+  drills: readonly (readonly [string, string, string])[];
 }
 export const WEEKS: readonly Week[] = [
   {
     title: 'Trumps out',
+    de: 'Trümpfe draußen',
     text: 'Say the number after every trump trick. Nothing else. Leave the memory aid at the table on “Shown” and check yourself.',
-    drills: [['trump-countdown', 'Trump countdown']],
+    drills: [['trump-countdown', 'Trump countdown', 'Trümpfe zählen']],
   },
   {
     title: 'Points, and a plan for 61',
+    de: 'Augen, und ein Plan für 61',
     text: 'Ask for cards to play alone. Before the first lead: trumps out, points in the skat, losers, their price.',
     drills: [
-      ['running-points', 'Keep the running count'],
-      ['plan-61', 'Make a plan for 61'],
+      ['running-points', 'Keep the running count', 'Augen mitzählen'],
+      ['plan-61', 'Make a plan for 61', 'Ein Plan für 61'],
     ],
   },
   {
     title: 'Fulls and empty suits',
+    de: 'Volle und leere Farben',
     text: 'Set the memory aid to “Test me”. Twice a deal the table asks what you remember.',
-    drills: [['who-is-void', 'Who has none left?']],
+    drills: [['who-is-void', 'Who has none left?', 'Wer hat keine mehr?']],
   },
   {
     title: 'Defending',
+    de: 'Gegenspiel',
     text: 'Ask for cards to defend. Before every card: who is winning this trick, and who still has to play?',
     drills: [
-      ['first-lead', 'Your first lead'],
-      ['smear-or-save', 'Smear or save?'],
+      ['first-lead', 'Your first lead', 'Dein erstes Ausspiel'],
+      ['smear-or-save', 'Smear or save?', 'Schmieren oder sparen?'],
     ],
   },
   {
     title: 'The declarer’s hand',
+    de: 'Das Blatt des Alleinspielers',
     text: 'After every deal name the ten cards before you look. That is the whole week.',
     drills: [
-      ['stops-at', 'What the bid gives away'],
-      ['rebuild-the-hand', 'Rebuild the hand'],
+      ['stops-at', 'What the bid gives away', 'Was das Reizen verrät'],
+      ['rebuild-the-hand', 'Rebuild the hand', 'Das Blatt zusammensetzen'],
     ],
   },
   {
     title: 'Without a net',
+    de: 'Ohne Netz',
     text: 'Memory aid hidden, the coach only when asked, and the two others on “Master”. Then go and lose to your friends in person.',
-    drills: [['last-three', 'The last three cards']],
+    drills: [['last-three', 'The last three cards', 'Die letzten drei Karten']],
   },
 ];
 
@@ -294,25 +306,25 @@ export default function Ouvert() {
       lead="Every bid, every lead and every card thrown away tells you something about the hands you cannot see. After this page you put the pieces together and play closed cards as if they were open."
       hero={<XRay />}
       toc={[
-        ['hints', 'Five hints'],
-        ['bids', 'Bids'],
-        ['places', 'Places'],
-        ['rebuild', 'Rebuild a hand'],
-        ['assume', 'Assume'],
-        ['chart', 'What to play'],
+        ['hints', 'Five hints', 'Fünf Hinweise'],
+        ['bids', 'Bids', 'Reizwerte'],
+        ['places', 'Places', 'Plätze'],
+        ['rebuild', 'Rebuild a hand', 'Ein Blatt zusammensetzen'],
+        ['assume', 'Assume', 'Annehmen'],
+        ['chart', 'What to play', 'Was man spielt'],
         ['partner', 'Partner'],
-        ['risk', 'Risk'],
-        ['game', 'A game'],
-        ['evening', 'Evening'],
-        ['mat', 'Beer mat'],
-        ['exam', 'Final exam'],
-        ['plan', 'Six weeks'],
+        ['risk', 'Risk', 'Risiko'],
+        ['game', 'A game', 'Ein Spiel'],
+        ['evening', 'Evening', 'Der Abend'],
+        ['mat', 'Beer mat', 'Bierdeckel'],
+        ['exam', 'Final exam', 'Abschlussprüfung'],
+        ['plan', 'Six weeks', 'Sechs Wochen'],
       ]}
     >
       <Section id="hints" title="Five places where a hand shows through">
         <p>
           When the first card is led you see twelve of thirty-two cards if you play alone, and ten if you
-          defend. The rest comes out bit by bit, and always in the same places.
+          defend. The other hands come out bit by bit, and always in the same places.
         </p>
         <Say id="wer-spielt-was">
           The question that comes up around one in the morning. Good players ask it at every card, silently.
@@ -320,7 +332,9 @@ export default function Ouvert() {
         <ol class="hints">
           {HINTS.map((h) => (
             <li key={h.title}>
-              <h3>{h.title}</h3>
+              <h3>
+                <Both en={h.title} de={h.de} side />
+              </h3>
               {h.lines.map(([see, says, sure]) => (
                 <p key={see}>
                   <span>{rich(see)}</span> <b>{rich(says)}</b>{' '}
@@ -353,8 +367,9 @@ export default function Ouvert() {
         <h3>Your own jacks finish the sentence</h3>
         <p>
           Take the last number apart. 27 is three times nine, so diamonds. One of the three steps is the game
-          itself, which leaves with two or without two. Which of them it is you can often see in your own
-          hand. (Somebody who plans a hand game has one step more and one matador fewer. That is rare.)
+          itself, which leaves with two or without two. Which of them it is you can often see from the jacks
+          in your own hand. (Somebody who plans a hand game has one step more and one matador fewer. That is
+          rare.)
         </p>
         <Quiz questions={JACK_QUESTIONS} title="Auction" />
         <Think title="Thinking when the auction is over">
@@ -550,24 +565,10 @@ export default function Ouvert() {
 
       <Section id="evening" title="House rules, and how to learn from an evening">
         <p>
-          Tournaments know none of the following. Private tables like them, each in its own way, so ask before
-          the first deal. Ask as well what a point costs, if you play for money.
-        </p>
-        <table class="facts">
-          <tbody>
-            {HOUSE_RULES.map(([de, en]) => (
-              <tr key={de}>
-                <td lang="de">
-                  <b>{de}</b>
-                </td>
-                <td>{rich(en)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        <p>
-          <i lang="de">Kontra</i> changes the arithmetic. If every game you lose gets doubled and none of
-          those you win, two out of three becomes four out of five.
+          Tournaments know neither <i lang="de">Kontra</i> nor <i lang="de">Ramsch</i> nor{' '}
+          <i lang="de">Bock</i>. Private tables like them, each in its own way, so ask before the first deal.
+          Ask as well what a point costs, if you play for money. What the words mean, and how to play when
+          they are said, is in <LevelLink to="ramsch">level 8, the rules of the pub</LevelLink>.
         </p>
         <h3>Ask after the last trick, not during it</h3>
         <p>
@@ -630,24 +631,23 @@ export default function Ouvert() {
         <ol class="weeks">
           {WEEKS.map((w) => (
             <li key={w.title}>
-              <h3>{w.title}</h3>
+              <h3>
+                <Both en={w.title} de={w.de} side />
+              </h3>
               <p>{w.text}</p>
-              {links.index && (
-                <p class="weeks-go">
-                  {w.drills.map(([id, name]) => (
-                    <a key={id} href={`${links.index}#drill-${id}`}>
-                      {name}
-                    </a>
-                  ))}
-                </p>
-              )}
+              <p class="weeks-go">
+                {w.drills.map(([id, name, de]) => (
+                  <TrainerLink key={id} to={`drill-${id}`}>
+                    <Both en={name} de={de} />
+                  </TrainerLink>
+                ))}
+              </p>
             </li>
           ))}
         </ol>
         <p>
-          After that, {links.index ? <a href={`${links.index}#mixed`}>the mixed set</a> : 'the mixed set'}{' '}
-          once a week: puzzles from all levels in no particular order. At the table nobody tells you the topic
-          either.
+          After that, <TrainerLink to="mixed">the mixed set</TrainerLink> once a week: puzzles from all levels
+          in no particular order. At the table nobody tells you the topic either.
         </p>
       </Section>
     </Lesson>

@@ -5,6 +5,7 @@
  */
 import { useEffect, useState } from 'preact/hooks';
 import type { Strength } from '../ai/types.ts';
+import { type HouseRules, PUB_RULES } from '../engine/index.ts';
 
 export interface Settings {
   /** B D K A instead of J Q K A on the cards. */
@@ -13,6 +14,10 @@ export interface Settings {
   strength: Strength | null;
   /** Who bids for the learner. Null until the learner chooses: skipped before level 2 (`skipsAuction`). */
   auction: 'skip' | 'bid' | null;
+  /** By the book, or as in the pub. Null until the learner chooses: by the book before level 8 (`rulesOf`). */
+  rules: 'official' | 'pub' | null;
+  /** What the learner's pub has agreed on. Remembered also while the rules are official. */
+  pub: HouseRules;
   /** Coach speaks after every card, only after mistakes, or only when asked. */
   coach: 'always' | 'mistakes' | 'asked';
   /** Show the memory aid (trumps out, points, fulls) during play. */
@@ -40,8 +45,10 @@ export interface GameRecord {
   /** Was the learner declarer? null = everybody passed. */
   declarer: 0 | 1 | 2 | null;
   won: boolean;
-  /** Score on the sheet for each seat, tournament style. */
+  /** Score on the sheet for each seat, tournament style: a Kontra counts once, a Ramsch not at all. */
   scores: [number, number, number];
+  /** The same as the pub writes it down, if a house rule has changed it. */
+  pub?: [number, number, number];
   /** Moves of the learner by verdict of the coach. */
   verdicts?: { best: number; good: number; slip: number; mistake: number; blunder: number };
 }
@@ -58,7 +65,17 @@ export interface Progress {
   missed: Record<string, number>;
   drills: Record<string, DrillRecord>;
   games: GameRecord[];
+  /** Level id → the bookmark in its lesson. An empty part means that the lesson has been read to the end. */
+  reading: Record<string, Bookmark>;
   settings: Settings;
+  /** Time of the last change of the settings. `at` moves with everything that is done, so it says nothing about them. */
+  chosen: number;
+}
+
+export interface Bookmark {
+  /** Anchor of the section. */
+  part: string;
+  at: number;
 }
 
 export const DEFAULTS: Progress = {
@@ -69,16 +86,20 @@ export const DEFAULTS: Progress = {
   missed: {},
   drills: {},
   games: [],
+  reading: {},
   settings: {
     germanLetters: false,
     strength: null,
     auction: null,
+    rules: null,
+    pub: PUB_RULES,
     coach: 'mistakes',
     tracker: true,
     coarse: true,
     chatter: true,
     speed: 'normal',
   },
+  chosen: 0,
 };
 
 const KEY = 'reizend.progress';
@@ -88,16 +109,58 @@ const isObject = (x: unknown): x is Record<string, unknown> =>
   !!x && typeof x === 'object' && !Array.isArray(x);
 const oneOf = <V>(x: unknown, all: readonly V[], or: V): V => (all.includes(x as V) ? (x as V) : or);
 const flag = (x: unknown, or: boolean): boolean => (typeof x === 'boolean' ? x : or);
-const time = (x: unknown): number => (Number.isFinite(x) ? (x as number) : 0);
+/** A moment, or a number of things: finite, and not less than nothing. */
+const isCount = (x: unknown): x is number => Number.isFinite(x) && (x as number) >= 0;
+const time = (x: unknown): number => (isCount(x) ? x : 0);
 const times = (x: unknown): Record<string, number> =>
   isObject(x)
-    ? Object.fromEntries(Object.entries(x).filter((e): e is [string, number] => Number.isFinite(e[1])))
+    ? Object.fromEntries(Object.entries(x).filter((e): e is [string, number] => isCount(e[1])))
     : {};
+
+const bookmarks = (x: unknown): Record<string, Bookmark> =>
+  isObject(x)
+    ? Object.fromEntries(
+        Object.entries(x).flatMap(([id, b]) =>
+          isObject(b) && typeof b['part'] === 'string' && isCount(b['at'])
+            ? [[id, { part: b['part'], at: b['at'] }]]
+            : [],
+        ),
+      )
+    : {};
+
+/** Something that should be a T: each of its keys may be there, with anything at all behind it. */
+type Stored<T> = { readonly [K in keyof T]?: unknown };
+
+const isDrillRecord = (x: unknown): x is DrillRecord => {
+  if (!isObject(x)) return false;
+  const r: Stored<DrillRecord> = x;
+  return isCount(r.right) && isCount(r.total) && isCount(r.best) && isCount(r.last);
+};
+
+const isSeat = (x: unknown): boolean => x === 0 || x === 1 || x === 2;
+const isTriple = (x: unknown): boolean => Array.isArray(x) && x.length === 3 && x.every(Number.isFinite);
+const VERDICTS = ['best', 'good', 'slip', 'mistake', 'blunder'];
+const isGameRecord = (x: unknown): x is GameRecord => {
+  if (!isObject(x)) return false;
+  const g: Stored<GameRecord> = x;
+  const v = g.verdicts;
+  return (
+    Number.isFinite(g.seed) &&
+    isCount(g.at) &&
+    isSeat(g.dealer) &&
+    (g.declarer === null || isSeat(g.declarer)) &&
+    typeof g.won === 'boolean' &&
+    isTriple(g.scores) &&
+    (g.pub === undefined || isTriple(g.pub)) &&
+    (v === undefined || (isObject(v) && VERDICTS.every((k) => isCount(v[k]))))
+  );
+};
 
 /** Whatever was stored, by an older or a newer version or by accident: only what this version understands gets through. */
 export function clean(x: unknown): Progress {
-  const p = isObject(x) ? x : {};
-  const s = isObject(p.settings) ? p.settings : {};
+  const p: Stored<Progress> = isObject(x) ? x : {};
+  const s: Stored<Settings> = isObject(p.settings) ? p.settings : {};
+  const pub: Stored<HouseRules> = isObject(s.pub) ? s.pub : {};
   const d = DEFAULTS.settings;
   // Before the auction could be skipped, "club" was written down for everybody, chosen or not.
   const strength = s.strength === 'club' && !('auction' in s) ? null : s.strength;
@@ -108,25 +171,29 @@ export function clean(x: unknown): Progress {
     done: times(p.done),
     missed: times(p.missed),
     drills: isObject(p.drills)
-      ? (Object.fromEntries(
-          Object.entries(p.drills).filter(
-            ([, r]) => isObject(r) && ['right', 'total', 'best', 'last'].every((k) => Number.isFinite(r[k])),
-          ),
-        ) as unknown as Record<string, DrillRecord>)
+      ? Object.fromEntries(
+          Object.entries(p.drills).filter((e): e is [string, DrillRecord] => isDrillRecord(e[1])),
+        )
       : {},
-    games: (Array.isArray(p.games) ? p.games : [])
-      .filter((g): g is GameRecord => isObject(g) && Number.isFinite(g.seed) && Number.isFinite(g.at))
-      .slice(-MAX_GAMES),
+    games: (Array.isArray(p.games) ? p.games : []).filter(isGameRecord).slice(-MAX_GAMES),
+    reading: bookmarks(p.reading),
     settings: {
       germanLetters: flag(s.germanLetters, d.germanLetters),
       strength: oneOf<Strength | null>(strength, ['beginner', 'club', 'master'], d.strength),
       auction: oneOf<Settings['auction']>(s.auction, ['skip', 'bid'], d.auction),
+      rules: oneOf<Settings['rules']>(s.rules, ['official', 'pub'], d.rules),
+      pub: {
+        kontra: oneOf(pub.kontra, ['off', 'bidders', 'anyone'], d.pub.kontra),
+        ramsch: oneOf(pub.ramsch, ['off', 'plain', 'push'], d.pub.ramsch),
+      },
       coach: oneOf(s.coach, ['always', 'mistakes', 'asked'], d.coach),
       tracker: flag(s.tracker, d.tracker),
       coarse: flag(s.coarse, d.coarse),
       chatter: flag(s.chatter, d.chatter),
       speed: oneOf(s.speed, ['slow', 'normal', 'fast'], d.speed),
     },
+    // Older versions did not note it. What they did last is the best guess.
+    chosen: time('chosen' in p ? p.chosen : p.at),
   };
 }
 
@@ -139,36 +206,73 @@ function readLocal(): Progress {
 }
 
 /**
+ * Of two entries for the same thing the one with the higher first number, if these are equal the second one, and so on. If all
+ * are equal any rule will do, as long as every device follows the same one: otherwise they would never agree.
+ */
+function better<T>(x: T, y: T, rank: (x: T) => readonly number[]): T {
+  const [a, b] = [rank(x), rank(y)];
+  const i = a.findIndex((n, k) => n !== b[k]);
+  if (i >= 0) return a[i]! > b[i]! ? x : y;
+  return JSON.stringify(sorted(x)) >= JSON.stringify(sorted(y)) ? x : y;
+}
+
+/** Everything that either side has and that is worth keeping, and one entry where both have something. */
+function join<T>(
+  a: Record<string, T>,
+  b: Record<string, T>,
+  keep: (x: T) => boolean,
+  choose: (x: T, y: T) => T,
+): Record<string, T> {
+  const out = new Map<string, T>();
+  for (const [k, x] of [...Object.entries(a), ...Object.entries(b)]) {
+    const y = out.get(k);
+    if (keep(x)) out.set(k, y === undefined ? x : choose(x, y));
+  }
+  return Object.fromEntries(out);
+}
+
+/**
  * Joins two histories: what was solved or played on either device stays, the newer settings win, a clean slate stays
  * clean. Of two records of the same drill the longer one counts, because nobody can say how much they have in common.
+ * It does not matter who asks, how often, or in which order more than two meet. (One exception: a long drill record from
+ * before a clean slate can hide a short one from after it, if the two meet before either has heard of the slate.)
  */
 export function merge(a: Progress, b: Progress): Progress {
   const since = Math.max(a.since, b.since);
-  const later = (x: Record<string, number>, y: Record<string, number>): Record<string, number> => {
-    const out: Record<string, number> = {};
-    for (const [k, t] of [...Object.entries(x), ...Object.entries(y)])
-      if (t >= since) out[k] = Math.max(out[k] ?? 0, t);
-    return out;
-  };
-  const done = later(a.done, b.done);
-  const missed = later(a.missed, b.missed);
-  // Solved on one device after it went wrong on the other.
-  for (const k of Object.keys(missed)) if ((done[k] ?? 0) >= missed[k]!) delete missed[k];
-  const drills: Record<string, DrillRecord> = {};
-  for (const [k, d] of [...Object.entries(a.drills), ...Object.entries(b.drills)])
-    if (d.last >= since && (!drills[k] || d.total > drills[k].total)) drills[k] = d;
-  const games = new Map(
-    [...a.games, ...b.games].filter((g) => g.at >= since).map((g) => [`${g.at}-${g.seed}`, g]),
+  const fresh = (t: number): boolean => t >= since;
+  const done = join(a.done, b.done, fresh, Math.max);
+  const missed = join(a.missed, b.missed, fresh, Math.max);
+  // Solved on one device after it went wrong on the other: then it is solved.
+  const solvedSince = (k: string, t: number): boolean => Object.hasOwn(done, k) && done[k]! >= t;
+  const byDeal = (games: readonly GameRecord[]): Record<string, GameRecord> =>
+    Object.fromEntries(games.map((g) => [`${g.at}-${g.seed}`, g]));
+  const games = join(
+    byDeal(a.games),
+    byDeal(b.games),
+    (g) => fresh(g.at),
+    (x, y) => better(x, y, () => []),
   );
+  const chosen = ({ chosen, settings }: Progress) => ({ chosen, settings });
   return clean({
     v: 1,
     at: Math.max(a.at, b.at),
     since,
     done,
-    missed,
-    drills,
-    games: [...games.values()].sort((x, y) => x.at - y.at),
-    settings: (a.at >= b.at ? a : b).settings,
+    missed: Object.fromEntries(Object.entries(missed).filter(([k, t]) => !solvedSince(k, t))),
+    drills: join(
+      a.drills,
+      b.drills,
+      (d) => fresh(d.last),
+      (x, y) => better(x, y, (d) => [d.total, d.last]),
+    ),
+    games: Object.values(games).sort((x, y) => x.at - y.at || x.seed - y.seed),
+    reading: join(
+      a.reading,
+      b.reading,
+      (m) => fresh(m.at),
+      (x, y) => better(x, y, (m) => [m.at]),
+    ),
+    ...better(chosen(a), chosen(b), (x) => [x.chosen]),
   });
 }
 
@@ -269,7 +373,7 @@ export function useProgress(): Progress {
 }
 
 export const setSettings = (s: Partial<Settings>): void =>
-  update((p) => ({ ...p, settings: { ...p.settings, ...s } }));
+  update((p) => ({ ...p, settings: { ...p.settings, ...s }, chosen: Date.now() }));
 
 export const markDone = (id: string): void =>
   update((p) => {
@@ -281,9 +385,13 @@ export const markDone = (id: string): void =>
 export const markMissed = (id: string): void =>
   update((p) => ({ ...p, missed: { ...p.missed, [id]: Date.now() } }));
 
+/** Puts the bookmark into a lesson. */
+export const markReading = (id: string, part: string): void =>
+  update((p) => ({ ...p, reading: { ...p.reading, [id]: { part, at: Date.now() } } }));
+
 /** Wipes everything but the settings, here and at the next visit on every other device. */
 export const cleanSlate = (): void =>
-  update((p) => ({ ...DEFAULTS, since: Date.now(), settings: p.settings }));
+  update((p) => ({ ...DEFAULTS, since: Date.now(), settings: p.settings, chosen: p.chosen }));
 
 export const recordDrill = (id: string, right: boolean, streak: number): void =>
   update((p) => {

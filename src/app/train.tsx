@@ -19,8 +19,8 @@ import { CardFace } from '../ui/cards.tsx';
 import { rich } from '../ui/rich.tsx';
 import { DRILLS, type Drill } from './drills/index.tsx';
 import { progressText, promise } from './learn.tsx';
-import { countWord, DRILL_GOAL, lessonKey, levelSteps, type Step } from './learn-next.ts';
-import { markDone, type Progress, useProgress } from './progress.ts';
+import { countWord, DRILL_GOAL, lessonHref, levelSteps, type Step } from './learn-next.ts';
+import { type Progress, useProgress } from './progress.ts';
 import { CONTENT, go, OptionsLink } from './shell.tsx';
 import { Icon } from './shell-icons.tsx';
 import { Coaster, LevelMat, Tally } from './shell-tally.tsx';
@@ -98,7 +98,7 @@ export function TrainScreen() {
                       <small>{l.title}</small>
                     </span>
                     <span class="a-item-s num">
-                      {steps.length ? `${done} of ${steps.length}` : 'soon'}
+                      {`${done} of ${steps.length}`}
                       <Icon name="next" />
                     </span>
                   </a>
@@ -129,7 +129,7 @@ export function TrainScreen() {
   );
 }
 
-/** Links to the seven levels, the way the lessons have them. */
+/** Links to all levels, the way the lessons have them. */
 const LevelStrip = ({ id }: { id: LevelId }) => (
   <nav class="lvl-strip" aria-label="Levels">
     {LEVELS.map((x) => (
@@ -145,12 +145,11 @@ const LevelStrip = ({ id }: { id: LevelId }) => (
   </nav>
 );
 
-const STATE: Record<Step['state'], string> = { new: '', done: 'solved', missed: 'try again' };
+const STATE: Record<Step['state'], string> = { new: '', begun: 'begun', done: 'solved', missed: 'try again' };
 
 const State = ({ state, done = STATE.done }: { state: Step['state']; done?: string }) => (
   <span class={`a-item-s is-${state}`}>
-    {state === 'done' && done}
-    {state === 'missed' && STATE.missed}
+    {state === 'done' ? done : STATE[state]}
     <Icon name={state === 'done' ? 'done' : state === 'missed' ? 'again' : 'next'} />
   </span>
 );
@@ -188,7 +187,6 @@ export function LevelScreen({ id }: { id: LevelId }) {
   const steps = levelSteps(id, p, CONTENT);
   const state = (kind: Step['kind'], key: string): Step['state'] =>
     steps.find((s) => s.kind === kind && s.id === key)?.state ?? 'new';
-  const lesson = CONTENT.links[id];
   const games = GAMES.filter((g) => g.level === id);
   const drills = DRILLS.filter((d) => d.level === id);
   const puzzles = SCENARIOS.filter((s) => s.level === id);
@@ -212,35 +210,17 @@ export function LevelScreen({ id }: { id: LevelId }) {
         <section>
           <h2 class="a-h">Read and watch</h2>
           <ul class="a-rows two">
-            {lesson ? (
-              <Row
-                href={lesson}
-                onClick={() => markDone(lessonKey(id))}
-                pic={
-                  <span class="a-corner is-field" aria-hidden="true">
-                    <LevelMark id={id} />
-                  </span>
-                }
-                title="The lesson"
-                sub={`${l.minutes} minutes, with things to try`}
-                side={
-                  <span class={`a-item-s is-${state('lesson', id)}`}>
-                    {state('lesson', id) === 'done' && 'opened'}
-                    <Icon name={state('lesson', id) === 'done' ? 'done' : 'out'} />
-                  </span>
-                }
-              />
-            ) : (
-              <li class="a-item is-off">
+            <Row
+              href={lessonHref(id)}
+              pic={
                 <span class="a-corner is-field" aria-hidden="true">
                   <LevelMark id={id} />
                 </span>
-                <span class="a-item-t">
-                  <b>The lesson</b>
-                  <small>Not published yet</small>
-                </span>
-              </li>
-            )}
+              }
+              title="The lesson"
+              sub={`${l.minutes} minutes, with things to try`}
+              side={<State state={state('lesson', id)} done="read" />}
+            />
             {games.map((g) => (
               <Row
                 key={g.id}
@@ -329,6 +309,8 @@ export function roleLine(s: Scenario, g: GameState): string {
   const seat = seatOf(0, g.dealer);
   if (g.phase === 'bidding') return `The auction, you sit in ${seat}`;
   if (g.phase === 'skat') return 'You have won the auction';
+  if (g.phase === 'push') return 'Schieberamsch, the skat is with you';
+  if (g.ramsch) return 'Ramsch, everybody plays alone';
   if (g.phase === 'declare' || s.kind === 'discard') return 'Twelve cards, two have to go';
   if (g.declarer === 0) return `You play ${TRUMP_WORD(g)} alone`;
   return `You defend against ${TRUMP_WORD(g)}`;

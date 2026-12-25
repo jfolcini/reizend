@@ -2,8 +2,10 @@
 import { useMemo, useState } from 'preact/hooks';
 import { countGrand } from '../../ai/handcount.ts';
 import { type Card, isJack, parseCards, RA, rankOf } from '../../engine/index.ts';
+import { Both, Label, Nth } from '../both.tsx';
 import { Hand } from '../cards.tsx';
 import { useFocusOn } from '../focus.ts';
+import { Scope } from '../gloss.tsx';
 import { rich } from '../rich.tsx';
 
 export interface FiveHand {
@@ -65,9 +67,9 @@ export function RuleOfFive() {
     setFore(FIVE_HANDS[n]!.forehand);
   };
   return (
-    <div class="quiz rf">
+    <Scope class="quiz rf" page={k}>
       <p class="count num">
-        Hand {k + 1} of {FIVE_HANDS.length}
+        <Nth what="Hand" n={k + 1} of={FIVE_HANDS.length} side />
       </p>
       <p class="q" ref={head} tabIndex={-1}>
         {h.forehand ? 'You are in forehand and lead.' : 'You are in middlehand, somebody else leads.'} Is this
@@ -82,7 +84,7 @@ export function RuleOfFive() {
             Grand
           </button>
           <button type="button" class="btn" onClick={() => setSaid(false)}>
-            Not a Grand
+            <Both en="Not a Grand" de="Kein Grand" />
           </button>
         </div>
       ) : (
@@ -105,7 +107,9 @@ export function RuleOfFive() {
             </tbody>
           </table>
           <p class="fb">
-            <b class={said === h.play ? '' : 'no'}>{said === h.play ? 'Agreed.' : 'I would not.'}</b>{' '}
+            <b class={said === h.play ? '' : 'no'}>
+              <Label en={said === h.play ? 'Yes.' : 'Think again.'} side />
+            </b>{' '}
             {rich(h.why)}
           </p>
           <p class="rf-win num">
@@ -114,14 +118,18 @@ export function RuleOfFive() {
           </p>
           <div class="rf-ask">
             <button type="button" class="btn" aria-pressed={!fore} onClick={() => setFore(!fore)}>
-              {fore ? 'Take the lead away' : 'Give me the lead'}
+              {fore ? (
+                <Both en="Take the lead away" de="Ohne Ausspiel" />
+              ) : (
+                <Both en="Give me the lead" de="Mit Ausspiel" />
+              )}
             </button>
             <button type="button" class="btn primary" onClick={next}>
-              {k + 1 < FIVE_HANDS.length ? 'Next hand' : 'From the start'}
+              <Label en={k + 1 < FIVE_HANDS.length ? 'Next hand' : 'From the start'} />
             </button>
           </div>
         </div>
       )}
-    </div>
+    </Scope>
   );
 }

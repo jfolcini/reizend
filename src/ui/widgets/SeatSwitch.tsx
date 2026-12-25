@@ -1,9 +1,9 @@
 /** The same decision from two seats: last to play you know everything, in the middle you have to guess. */
-import '../../lessons/kreuz.css';
-import '../table.css';
 import { useState } from 'preact/hooks';
 import { type Card, CLUBS, cardText, parseCards, sortHand } from '../../engine/index.ts';
+import { Both } from '../both.tsx';
 import { Hand } from '../cards.tsx';
+import { glossed } from '../gloss.tsx';
 import { rich } from '../rich.tsx';
 import { TrickTable } from '../TrickTable.tsx';
 import { TrumpChip } from './Spot.tsx';
@@ -41,12 +41,10 @@ export function SeatSwitch() {
   const last = where === 'last';
   const code = pick === king ? 'SK' : 'SA';
   const hand = sortHand(parseCards(SEAT_HAND), CLUBS);
-  return (
+  return glossed(
     <div class="table seats">
       <p class="gs-info num">
-        <span>
-          Trump: <TrumpChip game={CLUBS} />
-        </span>
+        <TrumpChip game={CLUBS} />
         <span>
           You have <b>{SEAT_HAS}</b>
         </span>
@@ -62,7 +60,11 @@ export function SeatSwitch() {
               setPick(null);
             }}
           >
-            {w === 'last' ? 'You play last' : 'You sit in the middle'}
+            {w === 'last' ? (
+              <Both en="You play last" de="Du sitzt hinten" />
+            ) : (
+              <Both en="You sit in the middle" de="Du sitzt in der Mitte" />
+            )}
           </button>
         ))}
       </div>
@@ -93,6 +95,6 @@ export function SeatSwitch() {
           </p>
         )}
       </div>
-    </div>
+    </div>,
   );
 }

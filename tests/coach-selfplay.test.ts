@@ -40,8 +40,8 @@ import {
   winningIndex,
 } from '../src/engine/index.ts';
 
-const DEALS = Number(process.env.COACH_DEALS ?? 14);
-const SAMPLES = Number(process.env.COACH_SAMPLES ?? 8);
+const DEALS = Number(process.env['COACH_DEALS'] ?? 14);
+const SAMPLES = Number(process.env['COACH_SAMPLES'] ?? 8);
 
 /** A small sampling player, enough to have realistic numbers to talk about. */
 function advise(v: View, n: number): PlayAdvice {

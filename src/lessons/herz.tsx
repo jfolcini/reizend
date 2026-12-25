@@ -1,8 +1,7 @@
-import '../ui/table.css';
-import './herz.css';
 import { LISTENING } from '../content/games/herz.ts';
 import { saying } from '../content/sayings.ts';
 import { contract, type Game, matadors, parseCards } from '../engine/index.ts';
+import { Both } from '../ui/both.tsx';
 import { Hand, SuitIcon } from '../ui/cards.tsx';
 import { GameStepper } from '../ui/GameStepper.tsx';
 import { rich, T } from '../ui/rich.tsx';
@@ -213,18 +212,18 @@ export default function Herz() {
       lead="Three people want to play alone and only one can. After this page you can work out what your game is worth, say it in German and stop at the right number."
       hero={<ValueCalculator />}
       toc={[
-        ['idea', 'The idea'],
-        ['value', 'Value'],
-        ['matadors', 'With, without'],
-        ['ladder', 'The ladder'],
-        ['talk', 'Say it'],
-        ['auction', 'The auction'],
-        ['limit', 'Your limit'],
-        ['trap', 'The trap'],
-        ['cost', 'What it costs'],
-        ['listen', 'Listening'],
-        ['game', 'A whole game'],
-        ['mat', 'Beer mat'],
+        ['idea', 'The idea', 'Worum es geht'],
+        ['value', 'Value', 'Spielwert'],
+        ['matadors', 'With, without', 'Mit, ohne'],
+        ['ladder', 'The ladder', 'Reizwerte'],
+        ['talk', 'Say it', 'So sagt man es'],
+        ['auction', 'The auction', 'Das Reizen'],
+        ['limit', 'Your limit', 'Deine Grenze'],
+        ['trap', 'The trap', 'Die Falle'],
+        ['cost', 'What it costs', 'Was es kostet'],
+        ['listen', 'Listening', 'Hinhören'],
+        ['game', 'A whole game', 'Ein ganzes Spiel'],
+        ['mat', 'Beer mat', 'Bierdeckel'],
         ['quiz', 'Quiz'],
       ]}
     >
@@ -242,8 +241,12 @@ export default function Herz() {
           <thead>
             <tr>
               <th aria-label="Compared" />
-              <th>Bid and value</th>
-              <th>Card points</th>
+              <th>
+                <Both en="Bid and value" de="Reizwert, Spielwert" />
+              </th>
+              <th>
+                <Both en="Card points" de="Augen" />
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -373,7 +376,11 @@ export default function Herz() {
                   <div class="run-line">
                     <RunPicture trumps={trumps} game={1} show={4} />
                     <h4>
-                      {m.with ? 'with' : 'without'} {m.count}
+                      <Both
+                        en={`${m.with ? 'with' : 'without'} ${m.count}`}
+                        de={`${m.with ? 'mit' : 'ohne'} ${m.count}`}
+                        side
+                      />
                     </h4>
                   </div>
                   <p>{rich(note)}</p>
@@ -391,9 +398,9 @@ export default function Herz() {
 
       <Section id="ladder" title="Every bid is the value of some game">
         <p>
-          Why 18, 20, 22, 23, 24 and never 19 or 21? Because no game is worth 19. The legal bids are the times
-          tables of 9, 10, 11, 12 and 24, from two steps up, plus the four fixed numbers of Null. Sort them,
-          and you have the ladder.
+          Why 18, 20, 22, 23, 24 and never 19 or 21? Because 19 is not the value of any game. The legal bids
+          are the times tables of 9, 10, 11, 12 and 24, from two steps up, plus the four fixed numbers of
+          Null. Sort them, and you have the ladder.
         </p>
         <div class="wide">
           <BidLadder />
@@ -510,13 +517,13 @@ export default function Herz() {
             </li>
           </ol>
           <p style={{ marginTop: '12px' }}>
-            Hearts, up to twenty. Now I can put the calculator away and listen to the other two.
+            Hearts, up to twenty. Now I can stop calculating and listen to the other two.
           </p>
         </Think>
         <Keep title="Keep one sentence: suit and number">
           <p>
-            Learn four numbers: <b>9, 10, 11, 12</b>. One more step is one more base value: hearts 20, 30, 40;
-            spades 22, 33, 44; clubs 24, 36, 48.
+            Learn four numbers, one for each suit: <b>9, 10, 11, 12</b>. One more step is one more base value:
+            hearts 20, 30, 40; spades 22, 33, 44; clubs 24, 36, 48.
           </p>
           <p>
             Do the sum once, before the auction, and put it into a sentence: “Hearts, up to thirty.” After
@@ -567,13 +574,19 @@ export default function Herz() {
           That is the most useful number in bidding: <b>two out of three</b>. A game you win less often than
           that costs you money in a pub, however pretty it looks.
         </p>
-        <Fold title="And in a tournament?">
+        <Fold title={<Both en="And in a tournament?" de="Und im Turnier?" side />}>
           <table class="facts">
             <thead>
               <tr>
-                <th>Spades with one, 22</th>
-                <th class="r">In the pub</th>
-                <th class="r">In a tournament</th>
+                <th>
+                  <Both en="Spades with one, 22" de="Pik mit einem, 22" />
+                </th>
+                <th class="r">
+                  <Both en="In the pub" de="In der Kneipe" />
+                </th>
+                <th class="r">
+                  <Both en="In a tournament" de="Im Turnier" />
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -600,7 +613,7 @@ export default function Herz() {
 
       <Section id="listen" title="Listen to where they stop">
         <p>
-          The auction is the only time anybody may talk about cards, so use it. What counts is the last number
+          The auction is the only time anybody may talk about cards, so listen. What counts is the last number
           a player was good for. From 27 on the row starts again, one step higher.
         </p>
         <table class="facts">

@@ -1,8 +1,8 @@
-/** The path: seven beer mats on the table, and one clear suggestion what to do next. */
+/** The path: one beer mat per level on the table, and one clear suggestion what to do next. */
 import { inlineTitle, LEVELS, type Level } from '../lessons/levels.ts';
 import { PlayingCard } from '../ui/cards.tsx';
-import { type Content, lessonKey, levelSteps, nextStep, type Step } from './learn-next.ts';
-import { markDone, type Progress, useProgress } from './progress.ts';
+import { type Content, countWord, lessonHref, levelSteps, nextStep, type Step } from './learn-next.ts';
+import { type Progress, useProgress } from './progress.ts';
 import { CONTENT, OptionsLink } from './shell.tsx';
 import { Icon } from './shell-icons.tsx';
 import { Coaster, LevelMat } from './shell-tally.tsx';
@@ -14,10 +14,13 @@ const german = (s: string) => text(s.replace(/"([^"]+)"/g, '*$1*'));
 /** What you can do after a level. */
 export const promise = (l: Level) => german(l.promise);
 
+const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
+
 const nothingYet = (p: Progress): boolean =>
   Object.keys(p.done).length +
     Object.keys(p.missed).length +
     Object.keys(p.drills).length +
+    Object.keys(p.reading).length +
     p.games.length ===
   0;
 
@@ -49,26 +52,24 @@ export function PathScreen({ content = CONTENT, now = Date.now() }: { content?: 
               class="btn primary"
               href={next.href}
               onClick={() => {
-                // Only after the browser has followed the link: marking redraws this card with the next address.
-                if (next.kind === 'lesson') setTimeout(() => markDone(lessonKey(next.level)));
                 if (next.href === '#mixed') startOver();
               }}
             >
               {next.action}
             </a>
-            {next.kind === 'lesson' && l.n === 1 && <span class="path-min">{l.minutes} minutes</span>}
+            {first && next.kind === 'lesson' && <span class="path-min">{l.minutes} minutes</span>}
           </Coaster>
         </section>
         {first && (
           <p class="path-legend">
-            Seven levels, seven beer mats. Every lesson, game, drill and puzzle you finish is one stroke on
-            its mat.
+            {cap(countWord(LEVELS.length))} levels, {countWord(LEVELS.length)} beer mats. Every lesson, game,
+            drill and puzzle you finish is one stroke on its mat.
           </p>
         )}
       </div>
-      <ol class="path-stops" aria-label="The seven levels">
+      <ol class="path-stops" aria-label="All levels">
         {LEVELS.map((x) => (
-          <Stop key={x.id} l={x} steps={levelSteps(x.id, p, content)} href={content.links[x.id] ?? ''} />
+          <Stop key={x.id} l={x} steps={levelSteps(x.id, p, content)} />
         ))}
       </ol>
     </div>
@@ -93,18 +94,21 @@ export function progressText(steps: readonly Step[]): string {
     .join(', ');
 }
 
-function Stop({ l, steps, href }: { l: Level; steps: readonly Step[]; href: string }) {
+const READ: Record<Step['state'], string> = {
+  new: 'Read',
+  begun: 'Go on',
+  missed: 'Read',
+  done: 'Read again',
+};
+
+function Stop({ l, steps }: { l: Level; steps: readonly Step[] }) {
   const done = steps.filter((s) => s.state === 'done').length;
   const missed = steps.filter((s) => s.state === 'missed').length;
   const text = progressText(steps);
-  const read = steps.some((s) => s.kind === 'lesson' && s.state === 'done');
+  const lesson = steps.find((s) => s.kind === 'lesson')?.state ?? 'new';
   return (
     <li class={`path-stop lv-${l.id}`}>
-      <LevelMat
-        id={l.id}
-        steps={steps}
-        label={steps.length ? `${done} of ${steps.length} strokes on the mat` : `Level ${l.n}`}
-      />
+      <LevelMat id={l.id} steps={steps} label={`${done} of ${steps.length} strokes on the mat`} />
       <div class="path-text">
         <h2>
           <span lang="de">{l.de}</span>
@@ -115,20 +119,16 @@ function Stop({ l, steps, href }: { l: Level; steps: readonly Step[]; href: stri
         <p>{promise(l)}</p>
         {text && (
           <p class="path-count num">
-            {steps.length > 0 && done === steps.length ? `A full mat: ${done} strokes` : text}
+            {done === steps.length ? `A full mat: ${done} strokes` : text}
             {missed > 0 && `, ${missed} to win back`}
           </p>
         )}
       </div>
       <div class="path-go">
-        {href ? (
-          <a class="btn" href={href} onClick={() => markDone(lessonKey(l.id))}>
-            {read ? 'Read again' : 'Read'}
-            <span class="vh"> level {l.n}</span>
-          </a>
-        ) : (
-          <span class="path-soon">Lesson not published yet</span>
-        )}
+        <a class="btn" href={lessonHref(l.id)}>
+          {READ[lesson]}
+          <span class="vh"> level {l.n}</span>
+        </a>
         <a class="btn" href={`#train-${l.id}`}>
           Practice<span class="vh"> level {l.n}</span>
           <Icon name="next" />

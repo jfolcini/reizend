@@ -118,8 +118,8 @@ static int sample_defender(const Table *t, const Skill *k, Rng *r, int want, u32
       if (left - c < 0 || left - c > ns) continue;
       sum += exp(LCH[nh][z] + LCH[nt][c] + LCH[ns][left - c] - tilt * c);
       cum[cases] = sum;
-      cz[cases] = z;
-      cc[cases++] = c;
+      cz[cases] = (u8)z;
+      cc[cases++] = (u8)c;
     }
   }
   if (!cases) return 0;
@@ -162,17 +162,18 @@ static int sample_defender(const Table *t, const Skill *k, Rng *r, int want, u32
     if (fit <= 0) { /* everything he could have put away has been played: the rest are trumps */
       cm[i] = m;
       cs[i] = rng_subset(r, rest, 2) | must;
-      while (POP(cs[i]) > 2) cs[i] &= ~(rng_subset(r, cs[i] & ~must, 1));
+      while (POP(cs[i]) > 2) cs[i] &= ~rng_subset(r, cs[i] & ~must, 1);
       cw[i] = 1e-12;
       total += cw[i];
       continue;
     }
     double y = rng_unit(r) * fit;
-    int pick = -1;
+    int pick = 0;
     for (int j = 0; j < n; j++)
       if (e[j] > 0) {
         pick = j;
-        if ((y -= e[j]) <= 0) break;
+        y -= e[j];
+        if (y <= 0) break;
       }
     cm[i] = m;
     cs[i] = d[pick];
@@ -236,6 +237,7 @@ static double habit(const Table *t, int c) {
   return -p - (trump ? 5 : 0) - 0.1 * (c % 7);
 }
 
+/* NOLINTNEXTLINE(readability-function-cognitive-complexity): one decision from the layouts to the card, step by step */
 int choose_card(Solver *s, const Table *t, const Skill *k, Rng *r, u32 only, Choice *info) {
   int g = t->game, me = pos_turn(&t->pos);
   /* interchangeable from this player's point of view: cards he cannot see are assumed to be in play */
@@ -299,7 +301,8 @@ int choose_card(Solver *s, const Table *t, const Skill *k, Rng *r, u32 only, Cho
   for (int j = 0; j < m; j++) tied += win[j] >= best - 1e-9;
   if (tied > 1 && g != NULLGAME) {
     int harder = me == 0 ? 9 : -9;
-    int shift[2] = {harder, -harder}, from = best <= 0.15 * tot, to = best >= 0.85 * tot ? 1 : 2;
+    const int shift[2] = {harder, -harder};
+    int from = best <= 0.15 * tot, to = best >= 0.85 * tot ? 1 : 2;
     int some = info || n < 4 ? n : 4;
     for (int i = 0; i < some; i++) {
       solver_layout(s, g, &lay[i]);

@@ -1,8 +1,9 @@
-import '../ui/table.css';
 import { FIRST_GAME } from '../content/games/first-game.ts';
 import { parseCard } from '../engine/cards.ts';
+import { Both, Label } from '../ui/both.tsx';
 import { Hand, SuitIcon, TrickRow } from '../ui/cards.tsx';
 import { GameStepper } from '../ui/GameStepper.tsx';
+import { glossed } from '../ui/gloss.tsx';
 import { rich } from '../ui/rich.tsx';
 import { SpeakButton } from '../ui/speak.tsx';
 import { ScoreBar, TrumpLadder, WhoTakesIt } from '../ui/widgets/index.ts';
@@ -151,25 +152,26 @@ function SeatMap() {
   );
 }
 
-const DeckNames = () => (
-  <figure>
-    <div class="table">
-      <Hand
-        cards={['CA', 'CK', 'CQ', 'CJ', 'C10', 'C9', 'C8', 'C7'].map(C)}
-        size="clamp(62px, 18vw, 88px)"
-        align="left"
-      />
-      <div style={{ marginTop: '18px' }}>
-        <LettersSwitch />
+const DeckNames = () =>
+  glossed(
+    <figure>
+      <div class="table">
+        <Hand
+          cards={['CA', 'CK', 'CQ', 'CJ', 'C10', 'C9', 'C8', 'C7'].map(C)}
+          size="clamp(62px, 18vw, 88px)"
+          align="left"
+        />
+        <div style={{ marginTop: '18px' }}>
+          <LettersSwitch />
+        </div>
       </div>
-    </div>
-    <figcaption style={{ marginTop: '10px' }}>
-      A German deck prints B for <i lang="de">Bube</i> (jack), D for <i lang="de">Dame</i> (queen), K for{' '}
-      <i lang="de">König</i> and A for <i lang="de">Ass</i>. The switch changes every card on this page. You
-      find it again at the end of each level.
-    </figcaption>
-  </figure>
-);
+      <figcaption style={{ marginTop: '10px' }}>
+        A German deck prints B for <i lang="de">Bube</i> (jack), D for <i lang="de">Dame</i> (queen), K for{' '}
+        <i lang="de">König</i> and A for <i lang="de">Ass</i>. The switch changes every card on this page. You
+        find it again at the end of each level.
+      </figcaption>
+    </figure>,
+  );
 
 const SUITS_TABLE: [0 | 1 | 2 | 3, string, string, string][] = [
   [3, 'clubs', 'Kreuz', 'Eichel'],
@@ -185,17 +187,17 @@ export default function Karo() {
       lead="Three players, 32 cards, one against two. After this page you can sit down at a table, follow what happens and take your first tricks without breaking a rule."
       hero={<WhoTakesIt first={3} />}
       toc={[
-        ['idea', 'The idea'],
-        ['cards', 'Cards'],
-        ['points', 'Points'],
-        ['trumps', 'Trumps'],
-        ['tricks', 'Tricks'],
+        ['idea', 'The idea', 'Worum es geht'],
+        ['cards', 'Cards', 'Karten'],
+        ['points', 'Points', 'Augen'],
+        ['trumps', 'Trumps', 'Trümpfe'],
+        ['tricks', 'Tricks', 'Stiche'],
         ['goal', '61'],
-        ['deal', 'A deal'],
-        ['game', 'A whole game'],
-        ['think', 'Thinking'],
-        ['table', 'At the table'],
-        ['mat', 'Beer mat'],
+        ['deal', 'A deal', 'Ein Spiel'],
+        ['game', 'A whole game', 'Ein ganzes Spiel'],
+        ['think', 'Thinking', 'Überlegen'],
+        ['table', 'At the table', 'Am Tisch'],
+        ['mat', 'Beer mat', 'Bierdeckel'],
         ['quiz', 'Quiz'],
       ]}
     >
@@ -229,7 +231,9 @@ export default function Karo() {
         <table class="facts">
           <thead>
             <tr>
-              <th>Suit</th>
+              <th>
+                <Both en="Suit" de="Farbe" side />
+              </th>
               <th>In German</th>
               <th>On German-suited cards</th>
             </tr>
@@ -237,7 +241,7 @@ export default function Karo() {
           <tbody>
             {SUITS_TABLE.map(([s, en, de, alt]) => (
               <tr key={s}>
-                <td>
+                <td class="nobr">
                   <SuitIcon suit={s} /> {en}
                 </td>
                 <td lang="de">{de}</td>
@@ -261,16 +265,16 @@ export default function Karo() {
         <ul class="values">
           {(
             [
-              ['Ace', 11],
-              ['Ten', 10],
-              ['King', 4],
-              ['Queen', 3],
-              ['Jack', 2],
-              ['9 8 7', 0],
-            ] as [string, number][]
-          ).map(([name, p]) => (
+              ['Ace', 'Ass', 11],
+              ['Ten', 'Zehn', 10],
+              ['King', 'König', 4],
+              ['Queen', 'Dame', 3],
+              ['Jack', 'Bube', 2],
+              ['9 8 7', '', 0],
+            ] as const
+          ).map(([name, de, p]) => (
             <li key={name}>
-              <span>{name}</span>
+              {de ? <Both en={name} de={de} side /> : <span>{name}</span>}
               <span
                 class={`bar2 num${p === 0 ? ' zero' : ''}`}
                 style={{ width: p === 0 ? '2.2rem' : `${(p / 11) * 100}%` }}
@@ -300,7 +304,7 @@ export default function Karo() {
         </p>
         <Table
           wide
-          caption="Try another trump suit: the jacks stay on top, only the seven below them change."
+          caption="Try another trump suit: the jacks stay on top, only the seven cards below them change."
         >
           <TrumpLadder />
         </Table>
@@ -335,9 +339,9 @@ export default function Karo() {
         <Table caption="A small trump beats two full cards. Twenty-one points for the seven of hearts.">
           <TrickRow
             slots={[
-              { c: C('CA'), who: 'leads' },
-              { c: C('C10'), who: 'has to follow' },
-              { c: C('H7'), who: 'has no clubs', win: true },
+              { c: C('CA'), who: <Label en="leads" /> },
+              { c: C('C10'), who: <Label en="has to follow" /> },
+              { c: C('H7'), who: <Both en="has no clubs" de="hat kein Kreuz" />, win: true },
             ]}
           />
         </Table>
@@ -346,9 +350,9 @@ export default function Karo() {
         >
           <TrickRow
             slots={[
-              { c: C('C10'), who: 'leads' },
-              { c: C('C9'), who: 'follows' },
-              { c: C('CJ'), who: 'trumps', win: true },
+              { c: C('C10'), who: <Label en="leads" /> },
+              { c: C('C9'), who: <Label en="follows" /> },
+              { c: C('CJ'), who: <Label en="trumps" />, win: true },
             ]}
           />
         </Table>
@@ -359,9 +363,9 @@ export default function Karo() {
         >
           <TrickRow
             slots={[
-              { c: C('C7'), who: 'leads' },
-              { c: C('DA'), who: 'throws away' },
-              { c: C('C8'), who: 'follows', win: true },
+              { c: C('C7'), who: <Label en="leads" /> },
+              { c: C('DA'), who: <Label en="throws away" /> },
+              { c: C('C8'), who: <Label en="follows" />, win: true },
             ]}
           />
         </Table>
@@ -384,8 +388,8 @@ export default function Karo() {
         />
         <h3>Two games are different</h3>
         <p>
-          All of this is for the four suit games. There are two more, and you will meet both of them on your
-          first evening:
+          All of this is for the four suit games. There are two more games, and you will meet both of them on
+          your first evening:
         </p>
         <ul>
           <li>
@@ -441,16 +445,16 @@ export default function Karo() {
           </li>
         </ol>
         <p>
-          With four at the table the dealer sits out, fetches the drinks and is allowed to look but not to
-          talk.
+          With four at the table the dealer sits the deal out, fetches the drinks and is allowed to look but
+          not to talk.
         </p>
         <Say id="totgemischt" />
       </Section>
 
       <Section id="game" title="Watch a whole game">
         <p>
-          Read the thoughts more than the cards. You are the declarer, diamonds are going to be trumps, and
-          the numbers above the table are the ones a player keeps in mind.
+          Read the thoughts more than the cards. In this game you are the declarer, diamonds are going to be
+          trumps, and the numbers above the table are the ones a player keeps in mind.
         </p>
         <div class="wide">
           <GameStepper game={FIRST_GAME} />

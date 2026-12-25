@@ -7,7 +7,7 @@
 #include "skat.h"
 
 typedef struct {
-  u32 h[3];  /* cards still in the hands (cards on the table already removed) */
+  u32 h[3];   /* cards still in the hands (cards on the table already removed) */
   int leader; /* who led the current trick */
   int n;      /* cards on the table: 0, 1 or 2 */
   int c[2];   /* those cards, in order */

@@ -2,7 +2,6 @@
  * Tricks that go by one after another, at the pace of the learner, seen from their chair. Afterwards the cards are
  * turned over and the question comes. "Show again" starts from the beginning, as often as you like.
  */
-import '../../ui/table.css';
 import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import { type Card, type Game, type Seat, sortHand, type Trick } from '../../engine/index.ts';
