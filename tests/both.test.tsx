@@ -49,7 +49,7 @@ describe('a label', () => {
     expect(read(<Both en="Partner and Null" de="Partner oder Null" />)).toBe(
       'Partner and Null [Partner oder Null]',
     );
-    expect(read(<Both en="Band and Ton" de="Bund und Ton" />)).toBe('Band and Ton [Bund und Ton]');
+    expect(read(<Both en="Band and Ton" de="Hand und Ton" />)).toBe('Band and Ton [Hand und Ton]');
   });
 
   it('puts the German below, or beside it where there is no height', () => {
