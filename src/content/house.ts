@@ -207,3 +207,7 @@ export const SAID: readonly SpokenHand[] = [
     why: 'Without the Kontra it wins 76 of 100. With four trumps or more on one side it is a coin toss. One doubling is enough, so play on.',
   },
 ];
+
+/** One rule for all jacks in a Ramsch. Lesson, coach and drills use these words. */
+export const JACKS_IN_A_RAMSCH =
+  'The highest jack that is still out takes a trick in any case. Let it be an empty one, as long as you keep a small card to get out afterwards. Every other jack waits until a higher one falls. None of them may be your last card.';
