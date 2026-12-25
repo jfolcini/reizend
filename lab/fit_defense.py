@@ -12,13 +12,71 @@ from pathlib import Path
 from typing import NamedTuple
 
 import numpy as np
-from cards import Floats
+from cards import SURE, Floats
 from numpy.typing import NDArray
 from output import OUT, ROOT
 from scipy.optimize import minimize
 
 TARGET = ROOT.parent / "src" / "ai" / "defenseWeights.ts"
 GRAND, NULL = 4, 5
+# Every number that can be said, as far as anybody goes here.
+NUMBERS = (
+    18,
+    20,
+    22,
+    23,
+    24,
+    27,
+    30,
+    33,
+    35,
+    36,
+    40,
+    44,
+    45,
+    46,
+    48,
+    50,
+    54,
+    55,
+    59,
+    60,
+    63,
+    66,
+    70,
+    72,
+    77,
+    80,
+    81,
+    84,
+)
+NUMBERS += (
+    88,
+    90,
+    96,
+    99,
+    100,
+    108,
+    110,
+    117,
+    120,
+    121,
+    126,
+    130,
+    132,
+    135,
+    140,
+    143,
+    144,
+    150,
+    153,
+    154,
+    156,
+    160,
+    162,
+)
+# The steps that numbers fall into: 18, up to 24, up to 46, and from 48, where somebody has a Grand in mind.
+STEPS = ((18, 20), (20, 27), (27, 48), (48, 999))
 JACK, ACE, TEN = 7, 6, 5
 # How strongly a weight is pulled to zero. LEVEL is for the levels by trumps or jacks, which rest on plenty of games.
 LEVEL, EXTRA = 0.3, 1.0
@@ -30,7 +88,28 @@ class Defenders(NamedTuple):
     game: NDArray[np.int64]
     won: Floats  # by the declarer
     hand: NDArray[np.int64]
-    spoke: Floats  # did not refuse 18 with the first word
+    bid: NDArray[np.int64]  # what the game was played for
+    partner: NDArray[np.int64]  # the highest number the other defender has said or held, 0 if none
+
+
+def after(number: int) -> int:
+    return next((n for n in NUMBERS if n > number), 999)
+
+
+def spoken(limits: list[int]) -> list[int]:
+    """The highest number each seat has said or held, from how far everybody was ready to go: the auction of sim.c."""
+    fore, middle, rear = limits
+    said = [0, 0, 0]
+    who, bid = 0, 0
+    if middle and fore >= middle:
+        bid = said[0] = said[1] = middle
+    elif middle:
+        who, bid = 1, after(fore)
+        said[0], said[1] = fore, bid
+    if rear >= after(bid):
+        said[who] = max(said[who], min(limits[who], rear))
+        said[2] = rear if limits[who] >= rear else after(max(limits[who], bid))
+    return said
 
 
 def read(path: Path) -> Defenders:
@@ -40,9 +119,11 @@ def read(path: Path) -> Defenders:
         f = line.split(",")
         if len(f) != 19 or f[2] == "-1" or f[8] == "1" or int(f[3]) > NULL:
             continue  # thrown in, overbid, or an open Null
-        rows += [(int(f[3]), int(f[7]), int(f[i]), int(f[i + 1] == "0")) for i in (15, 17)]
-    game, won, hand, spoke = np.array(rows, dtype=np.int64).T
-    return Defenders(game, won.astype(float), hand, spoke.astype(float))
+        declarer, said = int(f[2]), spoken([int(x) for x in f[9:12]])
+        for i, partner in ((15, declarer + 2), (17, declarer + 1)):
+            rows.append((int(f[3]), int(f[7]), int(f[i]), int(f[5]), said[partner % 3]))
+    game, won, hand, bid, partner = np.array(rows, dtype=np.int64).T
+    return Defenders(game, won.astype(float), hand, bid, partner)
 
 
 def held(d: Defenders, rank: int, suit: int) -> Floats:
@@ -65,6 +146,13 @@ def empty_suits(d: Defenders) -> Floats:
 
 def jacks(d: Defenders) -> Floats:
     return np.sum([held(d, JACK, s) for s in range(4)], axis=0)
+
+
+def heard(d: Defenders) -> dict[str, tuple[Floats, float]]:
+    """What the auction adds. A game played for 18, with a partner who has said nothing, is the starting point."""
+    partner = {f"partner{low}": ((d.partner >= low) & (d.partner < end)).astype(float) for low, end in STEPS}
+    bid = {f"bid{low}": ((d.bid >= low) & (d.bid < end)).astype(float) for low, end in STEPS[1:]}
+    return {name: (column, EXTRA) for name, column in (partner | bid).items()}
 
 
 def fit(won: Floats, columns: dict[str, tuple[Floats, float]]) -> dict[str, float]:
@@ -97,23 +185,26 @@ def suit_games(d: Defenders) -> dict[str, float]:
             "acesFour": (np.where(four, aces - 1, 0), EXTRA),
             "voids": (empty_suits(d), EXTRA),
             "tens": (side(d, TEN), EXTRA),
-            "spoke": (d.spoke, EXTRA),
+            **heard(d),
         },
     )
 
 
 def grands(d: Defenders) -> dict[str, float]:
     n, aces = jacks(d), side(d, ACE)
+    pattern = np.sum([held(d, JACK, s) * (1 << s) for s in range(4)], axis=0).astype(int)
+    trick_and_aces = (n >= 2) & (aces >= 2) & (SURE[pattern] >= 1)
     return fit(
         d.won,
         {
             **{f"jacks{k}": ((n == k).astype(float), LEVEL) for k in range(4)},
             "aces": (np.where(n <= 1, aces - 1, 0), EXTRA),
             "acesWithTwo": (np.where(n >= 2, aces - 1, 0), EXTRA),
+            "trickAndAces": (trick_and_aces.astype(float), EXTRA),
             "jackOfClubs": (held(d, JACK, 3), EXTRA),
             "voids": (empty_suits(d), EXTRA),
             "tens": (side(d, TEN), EXTRA),
-            "spoke": (d.spoke, EXTRA),
+            **heard(d),
         },
     )
 
@@ -126,7 +217,13 @@ def nulls(d: Defenders) -> list[float]:
 
 
 def pick(d: Defenders, rows: NDArray[np.bool_]) -> Defenders:
-    return Defenders(d.game[rows], d.won[rows], d.hand[rows], d.spoke[rows])
+    return Defenders(d.game[rows], d.won[rows], d.hand[rows], d.bid[rows], d.partner[rows])
+
+
+def auction(w: dict[str, float]) -> str:
+    partner = ", ".join(str(w[f"partner{low}"]) for low, _ in STEPS)
+    bid = ", ".join(str(w[f"bid{low}"]) for low, _ in STEPS[1:])
+    return f"partner: [0, {partner}],\n    bid: [0, 0, {bid}],"
 
 
 def write(n: int, s: dict[str, float], g: dict[str, float], null: list[float]) -> str:
@@ -147,7 +244,8 @@ export const DEFENSE = {{
     acesFour: {s["acesFour"]},
     voids: {s["voids"]},
     tens: {s["tens"]},
-    spoke: {s["spoke"]},
+    /** What the partner has said, and what the game is played for: nothing, 18, up to 24, up to 46, 48 and more. */
+    {auction(s)}
   }},
   grand: {{
     /**
@@ -157,10 +255,12 @@ export const DEFENSE = {{
     jacks: [{", ".join(str(g[f"jacks{k}"]) for k in range(4))}, -1],
     aces: {g["aces"]},
     acesWithTwo: {g["acesWithTwo"]},
+    /** A jack that is sure to win (clubs, or spades and hearts together) and two aces waiting for it. */
+    trickAndAces: {g["trickAndAces"]},
     jackOfClubs: {g["jackOfClubs"]},
     voids: {g["voids"]},
     tens: {g["tens"]},
-    spoke: {g["spoke"]},
+    {auction(g)}
   }},
   /** Closed Null, by the number of sevens and eights: 0 to 4 or more. Without any of them nobody gets under him. */
   null: [{", ".join(str(x) for x in null)}],
