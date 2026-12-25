@@ -281,7 +281,8 @@ trainer plays as "Pub". Checked against pagat.com, German Wikipedia, skat.eu, sk
 - Certain by arithmetic: up to 40 points you never pay, from 60 on you always do.
 - Measured with players who see only their own cards (`data/lab/ramsch-lesson.json`, 3,000 deals): the loser has 67 points on average. 16 of
   100 deals have a maiden, none had a march. Whoever takes the last trick pays in 70 of 100, because it is the fattest one and brings the skat.
-  With 41 to 45 points you pay 21 times in 100, with 46 to 50 48, with 51 to 55 74.
+  With 41 to 45 points you pay 21 times in 100, with 46 to 50 48, with 51 to 55 74. This run and the table below are from 25 December 2026, before
+  the last two improvements of the player, which made it about 7 points per deal better (`docs/ai.md`). Trust the order more than the levels.
 - What helps: sevens. What hurts: jacks (none 20 of 100, one 33, two 43), then tens (26, 32, 38). Eights and nines help when there are many:
   with one dud a hand pays 64 times in 100, with three 41, with six 16.
 - Maxims, each tried against its opposite in the same positions, in points on the own sheet:
@@ -294,9 +295,15 @@ trainer plays as "Pub". Checked against pagat.com, German Wikipedia, skat.eu, sk
 | Stay under the trick | +1 early and cheap, +5 later, +17 with a full in it | half true |
 | If you must take it, take it with the highest card | +2 as last player, −1 as second | half true: only if nothing that is still out beats it |
 | Lead your smallest card first | −4 | wrong |
-| Get rid of the jacks early | −5, ♦J −8 | wrong: wait for a higher jack |
-| Take a cheap trick with a jack | −5 | wrong |
+| Get rid of the jacks early | −5, ♦J −8 | wrong: wait for a higher jack (again −3.9 ± 0.2 in `docs/coach.md`) |
+| Take a cheap trick with a jack | −5 | half true, see the rule below |
 
+- One rule for jacks, the same words in lesson, coach and drills (`src/content/said-alike.ts`): the highest jack that is still
+  out takes a trick in any case. Let it be an empty one, as long as you keep a small card to get out afterwards. Every other jack waits until a
+  higher one falls. None of them may be your last card.
+- Measured for a trick of at most four points in a suit you do not have, the jack against the best other card (`data/lab/ramsch-hands.json`, 264
+  deals, 209 positions, points on the own sheet). The highest jack with a small card left to get out: 0 ± 3, right in 63 of 100. Without one:
+  −23 ± 7, right in 30. A jack with a higher one still out: −11 ± 4 and −16 ± 5. So the small card decides.
 - If one player has every trick, somebody has to take one. Even a fat one is cheap against 120.
 
 ### Schieberamsch
