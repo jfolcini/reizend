@@ -1,83 +1,41 @@
-/** Before the first card: what the hand is worth, how far to go, what to put away. Sections 2 to 4 of docs/knowledge.md. */
+/** The auction and the skat: what the hand is worth, how far to go, and whether to look. Sections 2 and 3 of docs/knowledge.md. */
 
-import { countGrand, countSuitGame, type HandCount } from '../ai/handcount.ts';
-import { estimateWin } from '../ai/handEval.ts';
-import type { BidAdvice, DeclareAdvice, GameEstimate, SkatAdvice } from '../ai/types.ts';
+import type { BidAdvice, SkatAdvice } from '../ai/types.ts';
 import {
   type Card,
-  type Contract,
   contract,
   DECK,
   type Game,
   GRAND,
   gameValue,
   highestBidOf,
-  isTrump,
-  leadOf,
   legalBidActions,
   matadors,
   minimumCall,
   NULL,
-  nextSeat,
   nullHoles,
-  nullRank,
   R10,
   RA,
   RK,
-  rankOf,
   type Seat,
   type Suit,
-  sumPoints,
   type View,
 } from '../engine/index.ts';
-import type { CoachNote, MoveReview, Names, Reason, Verdict } from './types.ts';
-import { cap, cards, count, gameName, list, nameOf, num, pts, suitName, t, vary } from './words.ts';
-
-/** Losing costs double, so a game has to win two times out of three. */
-export const BREAK_EVEN = 2 / 3;
-
-/** Never "0%" or "100%": these are estimates. */
-const percent = (x: number): number => Math.min(99, Math.max(1, Math.round(100 * x)));
-const pct = (x: number): string => `${percent(x)}%`;
-const half = (n: number): string => {
-  const w = Math.floor(n);
-  return n === w ? String(w) : `${w || ''}½`;
-};
-const isForehand = (v: View): boolean => v.seat === nextSeat(v.dealer);
-const salted = (v: View): { salt: number } => ({
-  salt: v.hand.reduce((h, c) => Math.imul(h ^ (c + 1), 0x01000193) >>> 0, 17 + v.dealer),
-});
-const trumpsIn = (hand: readonly Card[], game: Game): Card[] => hand.filter((c) => isTrump(c, game));
-const suitIn = (hand: readonly Card[], game: Game, s: Suit): Card[] =>
-  hand
-    .filter((c) => leadOf(c, game) === s)
-    .sort((a, b) => (game === NULL ? nullRank(b) - nullRank(a) : rankOf(b) - rankOf(a)));
-
-export const handCount = (hand: readonly Card[], game: Game, forehand: boolean): HandCount | null =>
-  game === NULL ? null : game === GRAND ? countGrand(hand, forehand) : countSuitGame(hand, game, forehand);
-
-/** "in clubs", "as a Grand" */
-const asGame = (g: Game): string => (g < GRAND ? `in ${gameName(g)}` : `as a ${gameName(g)}`);
-
-/** "6 for the trumps, 1 more for the trump ace, 1 for hearts" */
-function countText(c: HandCount): string {
-  return list(
-    c.lines.map((l) => {
-      const n = half(l.points);
-      const side = /^side strength in (\w+)/.exec(l.label);
-      if (side) return `${n} for ${side[1]}`;
-      if (l.label.startsWith('trump ace')) return `${n} more for the trump ace`;
-      if (l.label.startsWith('trump ten')) return `${n} more for the trump ten`;
-      if (l.label.startsWith('jack of clubs')) return `${n} more for ♣J`;
-      if (l.label.startsWith('forehand')) return `${n} for the lead`;
-      if (l.label.includes('sure jack'))
-        return `${n} for ${l.points === 1 ? 'a sure jack trick' : 'sure jack tricks'}`;
-      if (l.label.includes('ace')) return `${n} for ${l.points === 1 ? 'the ace' : 'the aces'}`;
-      if (l.label.includes('jack')) return `${n} for ${l.points === 1 ? 'the jack' : 'the jacks'}`;
-      return `${n} for the ${l.label.replace(/^\d+ /, '')}`;
-    }),
-  );
-}
+import {
+  asGame,
+  BREAK_EVEN,
+  countText,
+  half,
+  handCount,
+  isForehand,
+  pct,
+  salted,
+  shape,
+  suitIn,
+  valueReason,
+} from './hands.ts';
+import type { CoachNote, Names, Reason } from './types.ts';
+import { cap, cards, gameName, list, nameOf, num, t, vary } from './words.ts';
 
 /** A game that pays by itself, a bid that needs the choice after the skat, or a hand that passes. */
 type Stand = 'sound' | 'thin' | 'pass';
@@ -139,18 +97,6 @@ function countReason(v: View, game: Game, stand: Stand): Reason | null {
             : `8½ is the mark, so by itself it is not ${c.total > 7 ? 'quite a game' : 'a game yet'}.`
     }`,
     weight: 0.8,
-  };
-}
-
-function valueReason(cardsKnown: readonly Card[], c: Contract, after = ''): Reason {
-  const val = gameValue(cardsKnown, c);
-  return {
-    id: 'value',
-    text:
-      c.game === NULL
-        ? `*${val.spoken}*. The value is fixed, the skat cannot change it.${after}`
-        : `*${val.spoken}*.${after}`,
-    weight: 0.6,
   };
 }
 
@@ -421,18 +367,6 @@ export function explainBid(v: View, advice: BidAdvice, names?: Names): CoachNote
 const bestLength = (hand: readonly Card[]): number =>
   Math.max(...([0, 1, 2, 3] as Suit[]).map((s) => suitIn(hand, s === 0 ? 1 : 0, s).length));
 
-/** "Six trumps in clubs with ♣J ♠J, and ♥A outside." */
-function shape(hand: readonly Card[], game: Game): string {
-  if (game === NULL) return 'Null: my cards are more low than high.';
-  const trumps = trumpsIn(hand, game).sort((a, b) => b - a);
-  const jacks = trumps.filter((c) => c % 8 === 7);
-  const aces = hand.filter((c) => rankOf(c) === RA && !isTrump(c, game));
-  const outside = aces.length ? `${cards(aces)} outside` : 'no ace outside';
-  if (game === GRAND)
-    return `Grand: ${jacks.length ? cards(jacks) : 'no jack'}, ${aces.length ? `plus ${cards(aces)}` : 'no ace'}.`;
-  return `${cap(gameName(game))}: ${count(trumps.length, 'trump')}${jacks.length ? ` with ${cards(jacks)}` : ', no jack'}, ${outside}.`;
-}
-
 /** Hand game or pick up? */
 export function explainSkat(v: View, advice: SkatAdvice): CoachNote {
   const hand = advice.hand;
@@ -487,372 +421,5 @@ export function explainSkat(v: View, advice: SkatAdvice): CoachNote {
       'So I take the extra step and leave the two cards where they are.',
     ],
     saying: 'hand-allerhand',
-  };
-}
-
-// ---------------------------------------------------------------------------------------------------------
-// Putting two cards away
-
-interface Put {
-  id: string;
-  text: string;
-  weight: number;
-}
-
-/** The cards of a Null hand on which the declarer can still be caught, in a sentence. */
-export function whatLeaks(hand: readonly Card[], put: readonly Card[] = []): string {
-  const holes = nullHoles(hand, put).sort((a, b) => b - a);
-  if (!holes.length) return 'What stays can go under in every suit.';
-  return `The weak ${holes.length === 1 ? 'spot that stays is' : 'spots that stay are'} ${list(holes.map(t))}.`;
-}
-
-/** Side suits I still hold in which the defenders have the highest card. An ace in my own skat is out of their reach. */
-const openSuits = (ten: readonly Card[], game: Game, put: readonly Card[]): Suit[] =>
-  ([3, 2, 1, 0] as Suit[]).filter((s) => {
-    if (s === game) return false;
-    const top = suitIn(ten, game, s)[0];
-    return top !== undefined && DECK.some((c) => leadOf(c, game) === s && c > top && !put.includes(c));
-  });
-
-/** What a discard achieves, in the order of thought of the knowledge base. */
-export function discardPoints(twelve: readonly Card[], game: Game, put: readonly Card[]): Put[] {
-  const out: Put[] = [];
-  const ten = twelve.filter((c) => !put.includes(c));
-  if (game === NULL) {
-    const high = [...put].sort((a, b) => nullRank(b) - nullRank(a));
-    out.push({
-      id: 'null-discard-high',
-      text: `${cards(high)} ${high.length === 1 ? 'was' : 'were'} hard to duck with. ${whatLeaks(ten, put)}`,
-      weight: 0.7,
-    });
-    return out;
-  }
-  const suits = ([3, 2, 1, 0] as Suit[]).filter((s) => game === GRAND || s !== game);
-  const voids = suits.filter((s) => suitIn(twelve, game, s).length > 0 && suitIn(ten, game, s).length === 0);
-  const tens = put.filter(
-    (c) => rankOf(c) === R10 && !isTrump(c, game) && !twelve.includes((c >> 3) * 8 + RA),
-  );
-  if (tens.length)
-    out.push({
-      id: 'save-the-ten',
-      text: `${cards(tens)} ${tens.length === 1 ? 'is' : 'are'} safe in the skat. In your hand ${cards(tens.map((c) => (c >> 3) * 8 + RA))} would catch ${tens.length === 1 ? 'it' : 'them'}.`,
-      weight: 0.75,
-    });
-  // The ace goes and the ten stays: eleven points safe, and the ten does the ace's job.
-  const traded = put.filter((c) => rankOf(c) === RA && !isTrump(c, game) && ten.includes(c - 1));
-  if (traded.length) {
-    const one = traded.length === 1;
-    out.push({
-      id: 'ace-away',
-      text: `${cards(traded)} ${one ? 'is' : 'are'} safe in the skat, and ${cards(traded.map((c) => c - 1))} ${one ? 'does its job in your hand: it is the highest one left' : 'do their job in your hand: they are the highest ones left'}.`,
-      weight: 0.72,
-    });
-  }
-  if (voids.length) {
-    const gone = voids.flatMap((s) => suitIn(twelve, game, s));
-    out.push({
-      id: 'empty-a-suit',
-      text: `${cards(gone)} ${gone.length === 1 ? 'goes' : 'go'}, and you have no ${list(voids.map(suitName), 'and no')} left: as soon as somebody leads one, you can trump or throw a loser.`,
-      weight: 0.8,
-    });
-  }
-  const aces = suits
-    .map((s) => suitIn(ten, game, s))
-    .filter((x) => x.length && rankOf(x[0]!) === RA)
-    .map((x) => x.filter((c, i) => rankOf(c) === RA || (i === 1 && rankOf(c) === R10)));
-  if (aces.length)
-    out.push({
-      id: 'keep-aces',
-      text: `${cards(aces.flat())} ${aces.flat().length === 1 ? 'stays' : 'stay'}: ${aces.flat().length === 1 ? 'it wins a trick by itself' : 'they win tricks by themselves'}.`,
-      weight: 0.55,
-    });
-  const sum = sumPoints(put);
-  if (sum >= 7)
-    out.push({
-      id: 'points-in-the-skat',
-      text: `${sum} points are safe in the skat.`,
-      weight: 0.5,
-    });
-  const open = openSuits(ten, game, put);
-  if (open.length === 1)
-    out.push({
-      id: 'one-open-suit',
-      text: `Only in ${suitName(open[0]!)} do the defenders still hold the highest card. A suit like that usually costs a trick, often a fat one.`,
-      weight: 0.45,
-    });
-  return out.sort((a, b) => b.weight - a.weight);
-}
-
-/** What is wrong with a discard. */
-function discardFaults(
-  twelve: readonly Card[],
-  game: Game,
-  put: readonly Card[],
-  better: readonly Card[],
-): Put[] {
-  const out: Put[] = [];
-  if (game === NULL) return out;
-  for (const c of put) {
-    if (better.includes(c)) continue;
-    if (isTrump(c, game))
-      out.push({
-        id: 'never-a-trump',
-        text:
-          game === GRAND
-            ? `${t(c)} is one of four trumps in a Grand. Jacks stay in your hand.`
-            : `${t(c)} is a trump. Length is what wins suit games, so trumps stay in your hand.`,
-        weight: 0.9,
-      });
-    // With the ten still in hand the ace may go: the ten takes over its job.
-    else if (rankOf(c) === RA && (put.includes(c - 1) || !twelve.includes(c - 1)))
-      out.push({
-        id: 'keep-aces',
-        text: `${t(c)} usually wins a trick by itself, with points from both defenders on it.`,
-        weight: 0.85,
-      });
-  }
-  const ten = twelve.filter((c) => !put.includes(c));
-  const suits = ([3, 2, 1, 0] as Suit[]).filter((s) => game === GRAND || s !== game);
-  for (const s of suits) {
-    const x = suitIn(ten, game, s);
-    const ace = s * 8 + RA;
-    if (x.length && rankOf(x[0]!) === R10 && x.length <= 2 && better.includes(x[0]!) && !put.includes(ace))
-      out.push({
-        id: 'save-the-ten',
-        text: `${t(x[0]!)} is still in your hand${x.length === 1 ? ' on its own' : ''} with ${t(ace)} out. In the skat its ten points were safe.`,
-        weight: 0.75,
-      });
-  }
-  const voidsOf = (p: readonly Card[]): Suit[] =>
-    suits.filter(
-      (s) =>
-        suitIn(twelve, game, s).length > 0 && twelve.every((c) => leadOf(c, game) !== s || p.includes(c)),
-    );
-  const emptied = voidsOf(better);
-  if (!voidsOf(put).length && emptied.length) {
-    const gone = better.filter((c) => !isTrump(c, game) && emptied.includes((c >> 3) as Suit));
-    out.push({
-      id: 'empty-a-suit',
-      text: `You could have emptied ${list(emptied.map(suitName))} with ${cards(gone)}. A suit you are out of can be trumped.`,
-      weight: 0.7,
-    });
-  }
-  return out.sort((a, b) => b.weight - a.weight);
-}
-
-const contractName = (c: Contract): string =>
-  `${gameName(c.game)}${c.ouvert && c.game === NULL ? ' *ouvert*' : ''}${c.hand ? ' hand' : ''}`;
-
-/** Does the game cover the bid, would Schneider make it cover, or not even that? */
-const cover = (known: readonly Card[], c: Contract, bid: number): 'yes' | 'schneider' | 'no' =>
-  gameValue(known, c).value >= bid
-    ? 'yes'
-    : gameValue(known, c, { schneider: true }).value >= bid
-      ? 'schneider'
-      : 'no';
-
-/** Takes the names like the others. So far nothing in these texts speaks of a single player. */
-export function explainDeclare(v: View, advice: DeclareAdvice, _names?: Names): CoachNote {
-  const best = advice.options[0];
-  if (!best) return { headline: 'Nothing to declare', reasons: [], thinking: [] };
-  const { game } = best.contract;
-  const put = best.discard ?? [];
-  const reasons: Reason[] = put.length ? discardPoints(v.hand, game, put) : [];
-  const covers = cover(v.hand, best.contract, v.bid);
-  const name = contractName(best.contract);
-  reasons.push(
-    valueReason(
-      v.hand,
-      best.contract,
-      covers === 'yes'
-        ? v.bid
-          ? ` Enough for your ${v.bid}.`
-          : ''
-        : ` Not enough for your ${v.bid}${covers === 'schneider' ? ': only Schneider can save it' : ', and not even Schneider would save it. It is the one that loses least'}.`,
-    ),
-  );
-  const other = advice.options.find((o) => o.contract.game !== game);
-  if (other && covers === 'yes' && other.value > best.value) {
-    const rival = cap(contractName(other.contract));
-    if (Math.round(100 * other.win) < Math.round(100 * best.win))
-      reasons.push({
-        id: 'safe-before-dear',
-        text: `${rival} would be worth ${other.value}, but it wins ${pct(other.win)} of the time instead of ${pct(best.win)}. A lost game costs double, so on average ${name} brings more.`,
-        weight: 0.6,
-      });
-    // A dearer game that wins as often can only come second if both lose money.
-    else if (other.win < BREAK_EVEN)
-      reasons.push({
-        id: 'safe-before-dear',
-        text: `${rival} would be worth ${other.value}, but nothing here wins two times out of three. A lost game costs double, so the cheaper one loses less: ${name}.`,
-        weight: 0.6,
-      });
-  }
-  reasons.push({
-    id: 'two-of-three',
-    text: `It wins about ${pct(best.win)} of the time. ${best.win >= BREAK_EVEN ? 'Two out of three is the line.' : 'That is below two out of three, but the least bad choice.'}`,
-    weight: 0.4,
-  });
-  reasons.sort((a, b) => b.weight - a.weight);
-  const thinking = [
-    `What do I play? ${game === NULL ? 'Null. High cards count nothing there, low ones everything.' : shape(v.hand, game)}`,
-  ];
-  if (put.length && game !== NULL) {
-    const suits = ([3, 2, 1, 0] as Suit[]).filter((s) => s !== game && suitIn(v.hand, game, s).length > 0);
-    const weak = suits.filter((s) => rankOf(suitIn(v.hand, game, s)[0]!) !== RA);
-    // Behind an ace only the ten is as good as the ace itself.
-    const behind = suits
-      .filter((s) => !weak.includes(s))
-      .flatMap((s) => suitIn(v.hand, game, s).slice(1))
-      .filter((c) => rankOf(c) !== R10);
-    thinking.push(
-      weak.length
-        ? `Which suits have no ace? ${cap(list(weak.map(suitName)))}: ${cards(weak.flatMap((s) => suitIn(v.hand, game, s)))}. That is where I lose first.`
-        : behind.length
-          ? `Every side suit I hold has its ace. What can lose is what stands behind the aces: ${cards(behind)}.`
-          : suits.length
-            ? 'Every side suit I hold has its ace, and nothing small stands behind one.'
-            : 'I hold nothing but trumps.',
-    );
-    thinking.push(
-      `What goes? ${cards(put)}. ${sumPoints(put) ? `That puts ${pts(sumPoints(put))} into the skat for good` : 'They carry no points, and I will not miss them'}.`,
-    );
-  }
-  thinking.push(
-    game === NULL
-      ? 'Can they catch me anywhere? I look at the low cards of every suit, not at the high ones.'
-      : covers === 'yes'
-        ? `Then I need ${61 - sumPoints(put)} more from ten tricks.`
-        : covers === 'schneider'
-          ? `Only Schneider covers my bid, so I need ${90 - sumPoints(put)} more from ten tricks.`
-          : 'I have bid too high, and no number of points repairs that. The next time I stop earlier.',
-  );
-  return {
-    headline: `${cap(name)}${put.length ? `, put ${cards(put)} away` : ''}`,
-    reasons: reasons.slice(0, 4),
-    thinking,
-    ...(put.length ? { saying: 'soldat' } : {}),
-  };
-}
-
-const samePut = (a: readonly Card[] | null, b: readonly Card[] | null): boolean =>
-  (a === null && b === null) || (!!a && !!b && a.length === b.length && a.every((c) => b.includes(c)));
-const sameContract = (a: Contract, b: Contract): boolean =>
-  a.game === b.game &&
-  a.hand === b.hand &&
-  a.ouvert === b.ouvert &&
-  a.schneiderAnnounced === b.schneiderAnnounced &&
-  a.schwarzAnnounced === b.schwarzAnnounced;
-
-function guess(v: View, c: Contract, put: readonly Card[] | null): number {
-  const ten = put ? v.hand.filter((x) => !put.includes(x)) : v.hand;
-  return estimateWin(ten, c.game, {
-    forehand: isForehand(v),
-    skatPoints: put ? sumPoints(put) : 8,
-    ...(put ? { skat: put } : {}),
-    open: c.ouvert,
-  });
-}
-
-/** Why one game was better than another: it wins more often, or it is worth more, or it loses less. */
-function betterGame(
-  hand: readonly Card[],
-  chosen: Contract,
-  mine: Pick<GameEstimate, 'win' | 'value'>,
-  best: GameEstimate,
-): string {
-  const [a, b] = [contractName(chosen), cap(contractName(best.contract))];
-  const [x, y] = [pct(mine.win), pct(best.win)];
-  const gap = percent(best.win) - percent(mine.win);
-  const [n, m] = [trumpsIn(hand, chosen.game).length, trumpsIn(hand, best.contract.game).length];
-  if (gap > 0 && chosen.game < GRAND && best.contract.game < GRAND && n < m)
-    return `${b} gives you ${num(m)} trumps, ${a} only ${num(n)}. Length wins suit games.`;
-  const worth = `it is worth ${best.value} instead of ${mine.value}`;
-  if (best.value > mine.value && gap >= 0 && gap < 4)
-    return `${b} was the better game: it wins just as often, and ${worth}.`;
-  if (gap > 0)
-    return `${b} was the better game: it wins about ${y} of the time, ${a} ${x}${best.value >= 1.5 * mine.value ? `, and ${worth}` : ''}.`;
-  if (best.value > mine.value)
-    return `${b} was the better game: it wins ${gap > -12 ? 'a little ' : ''}less often, ${y} against ${x}, but ${worth}.`;
-  return `Neither game wins two times out of three here, and a lost game costs double. ${b} is the cheaper one, so it loses less.`;
-}
-
-export function reviewDeclare(
-  v: View,
-  chosen: { contract: Contract; discard: [Card, Card] | null },
-  advice: DeclareAdvice,
-): MoveReview {
-  const best = advice.options[0]!;
-  const val = gameValue(v.hand, chosen.contract).value;
-  const listed = advice.options.find(
-    (o) => sameContract(o.contract, chosen.contract) && samePut(o.discard, chosen.discard),
-  );
-  const isBest = listed === best;
-  // Compare on one scale: with the numbers of the computer player if it looked at this choice, else with the quick estimate.
-  const win =
-    listed?.win ??
-    Math.min(
-      best.win,
-      best.win - guess(v, best.contract, best.discard) + guess(v, chosen.contract, chosen.discard),
-    );
-  const over = val < v.bid;
-  const worth = (g: Pick<GameEstimate, 'win' | 'value'>): number => g.value * (3 * g.win - 2);
-  const mine: Pick<GameEstimate, 'win' | 'value'> = { win: over ? Math.min(win, 0.05) : win, value: val };
-  // Points on the sheet given away, expressed as win chance of the best game.
-  const lost = isBest ? 0 : Math.max(0, (worth(best) - worth(mine)) / (3 * Math.max(best.value, 18)));
-  const verdict: Verdict = isBest
-    ? 'best'
-    : lost <= 0.03
-      ? 'good'
-      : lost <= 0.09
-        ? 'slip'
-        : lost <= 0.22
-          ? 'mistake'
-          : 'blunder';
-  const put = chosen.discard ?? [];
-  const bestPut = best.discard ?? [];
-  const praise = put.length ? discardPoints(v.hand, chosen.contract.game, put) : [];
-  const better = bestPut.length ? discardPoints(v.hand, best.contract.game, bestPut) : [];
-  const toReasons = (x: Put[]): Reason[] => x.slice(0, 3);
-  if (verdict === 'best' || verdict === 'good') {
-    const lead = verdict === 'best' ? 'Exactly that.' : 'Good.';
-    return {
-      verdict,
-      lost: Math.max(0, best.win - win),
-      lostPoints: 0,
-      text: `${lead} ${praise[0]?.text ?? `${cap(contractName(chosen.contract))} is the game for this hand.`}`,
-      reasons: toReasons(praise),
-    };
-  }
-  const parts: string[] = [];
-  const broke: string[] = [];
-  if (over) {
-    parts.push(
-      `${cap(contractName(chosen.contract))} is worth ${val} on these cards, and you have bid ${v.bid}. That is *überreizt*: ${cover(v.hand, chosen.contract, v.bid) === 'schneider' ? 'lost unless Schneider saves you' : 'lost, and not even Schneider would save it'}.`,
-    );
-    broke.push('overbid');
-  } else if (chosen.contract.game !== best.contract.game) {
-    parts.push(betterGame(v.hand, chosen.contract, mine, best));
-    broke.push('choice-of-game');
-  }
-  const faults =
-    chosen.contract.game === NULL ? [] : discardFaults(v.hand, chosen.contract.game, put, bestPut);
-  if (faults[0]) parts.push(faults[0].text);
-  broke.push(...faults.map((f) => f.id));
-  if (!over && chosen.contract.game === best.contract.game && bestPut.length)
-    parts.push(
-      `Better: put ${cards(bestPut)} away.${!faults.length && better[0] ? ` ${better[0].text}` : ''}`,
-    );
-  const cost = Math.round(100 * Math.max(0, best.win - mine.win));
-  if (cost >= 3 && !over) parts.push(`That costs about ${cost} wins in 100.`);
-  return {
-    verdict,
-    lost: Math.max(0, best.win - mine.win),
-    lostPoints: 0,
-    text:
-      parts.join(' ') ||
-      `${cap(contractName(best.contract))} with ${cards(bestPut)} in the skat was stronger.`,
-    reasons: toReasons(better),
-    broke: [...new Set(broke)],
   };
 }

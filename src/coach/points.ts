@@ -53,43 +53,76 @@ const decides: Maxim = {
   },
 };
 
+/** Cards with which the trick goes to the other side and ends the game, and those with which it does not. */
+function fatal(p: Pos): { con: Card[]; pro: Card[]; must: boolean } | null {
+  if (isNull(p) || p.turn === 0 || p.legal.length < 2 || decided(p)) return null;
+  const lose = (c: Card): boolean => {
+    const a = after(p, c);
+    return a.lost && p.theirs + a.pot >= p.theirTarget;
+  };
+  const con = p.legal.filter(lose);
+  const pro = p.legal.filter((c) => !lose(c));
+  if (!con.length || !pro.length) return null;
+  // Is there no way to let it go cheaply? Then it has to be won, whatever the card.
+  return { con, pro, must: pro.every((c) => !after(p, c).lost) };
+}
+/** "the defenders", "have", and what a defender cannot count. */
+const them = (p: Pos): { them: string; have: string; skat: string } =>
+  p.solo
+    ? { them: 'the defenders', have: 'have', skat: '' }
+    : { them: 'the declarer', have: 'has', skat: ', without counting the skat' };
+const fatalText = (p: Pos, c: Card): string => {
+  const w = them(p);
+  return `${t(c)} took ${w.them} to ${p.theirs + after(p, c).pot}${w.skat}. That was the game.`;
+};
+
 const mustStop: Maxim = {
   id: 'must-stop-them',
   rule: 'If letting the trick go loses the game, do not let it go.',
   level: 'kreuz',
   look(p) {
-    if (isNull(p) || p.turn === 0 || p.legal.length < 2 || decided(p)) return null;
-    const lose = (c: Card): boolean => {
-      const a = after(p, c);
-      return a.lost && p.theirs + a.pot >= p.theirTarget;
-    };
-    const con = p.legal.filter(lose);
-    const pro = p.legal.filter((c) => !lose(c));
-    if (!con.length || !pro.length) return null;
-    // Is there no way to let it go cheaply? Then it has to be won, whatever the card.
-    const must = pro.every((c) => !after(p, c).lost);
-    const them = p.solo ? 'the defenders' : 'the declarer';
-    const have = p.solo ? 'have' : 'has';
-    const skat = p.solo ? '' : ', without counting the skat';
+    const f = fatal(p);
+    if (!f?.must) return null;
+    const w = them(p);
     // What they reach at least if they get it: the points on the table and the cheapest card I could give.
-    const least = Math.min(...con.map((x) => p.theirs + after(p, x).pot));
+    const least = Math.min(...f.con.map((x) => p.theirs + after(p, x).pot));
     return {
-      pro,
-      con,
+      pro: f.pro,
+      con: f.con,
+      weight: 0.97,
+      why: () =>
+        `If this trick goes to ${w.them}, they have at least ${least}${w.skat}, and the game is over. You have to take it.`,
+      but: (c) => fatalText(p, c),
+      head: () => 'you have to take this one',
+      think: () => [
+        `${cap(w.them)} ${w.have} ${p.theirs}, with ${pts(p.pot)} on the table.`,
+        'If this one goes, it is over.',
+      ],
+    };
+  },
+};
+
+const notOneMore: Maxim = {
+  id: 'not-one-point-more',
+  rule: 'Count what the other side has. If a few points more win it for them, keep yours.',
+  level: 'kreuz',
+  look(p) {
+    const f = fatal(p);
+    if (!f || f.must) return null;
+    const w = them(p);
+    return {
+      pro: f.pro,
+      con: f.con,
       weight: 0.97,
       why: (c) =>
-        must
-          ? `If this trick goes to ${them}, they have at least ${least}${skat}, and the game is over. You have to take it.`
-          : `A few more points on this trick and ${them} ${have} the game. ${t(c)} ${after(p, c).lost ? 'keeps it open' : 'does not give them any'}.`,
-      but: (c) => `${t(c)} took ${them} to ${p.theirs + after(p, c).pot}${skat}. That was the game.`,
-      head: () => (must ? 'you have to take this one' : 'not one point more'),
+        `A few more points on this trick and ${w.them} ${w.have} the game. ${t(c)} ${after(p, c).lost ? 'keeps it open' : 'does not give them any'}.`,
+      but: (c) => fatalText(p, c),
+      head: () => 'not one point more',
       think: (c) => [
-        `${cap(them)} ${have} ${p.theirs}, with ${pts(p.pot)} on the table.`,
-        must
-          ? 'If this one goes, it is over.'
-          : after(p, c).lost
-            ? 'This one goes. But a few points more on it, and it is over.'
-            : 'With a fat card on it this trick would be the last one that counts.',
+        `${cap(w.them)} ${w.have} ${p.theirs}, with ${pts(p.pot)} on the table.`,
+        after(p, c).lost
+          ? 'This one goes. But a few points more on it, and it is over.'
+          : 'With a fat card on it this trick would be the last one that counts.',
       ],
     };
   },
@@ -135,7 +168,7 @@ const keepSchneider: Maxim = {
     const con = p.legal.filter(out);
     const pro = p.legal.filter((c) => !out(c));
     if (!con.length || !pro.length) return null;
-    const them = p.solo ? 'the defenders' : 'the declarer';
+    const { them: others } = them(p);
     return {
       pro,
       con,
@@ -145,8 +178,8 @@ const keepSchneider: Maxim = {
         p.solo
           ? `The game is won. ${t(c)} keeps the defenders below 31, and Schneider is worth a step more.`
           : `The game is won. ${t(c)} keeps the declarer below 31 in tricks. If the skat is thin too, they are Schneider, and that is worth a step more.`,
-      but: (c) => `${t(c)} let ${them} out of Schneider: ${p.theirs + after(p, c).pot} points.`,
-      head: () => `keep ${them} below 31`,
+      but: (c) => `${t(c)} let ${others} out of Schneider: ${p.theirs + after(p, c).pot} points.`,
+      head: () => `keep ${others} below 31`,
       think: () => [
         p.solo
           ? `The game is won. They have ${p.theirs}: can I keep them below 31?`
@@ -156,4 +189,4 @@ const keepSchneider: Maxim = {
   },
 };
 
-export const POINTS: readonly Maxim[] = [decides, mustStop, thirtyOne, keepSchneider];
+export const POINTS: readonly Maxim[] = [decides, mustStop, notOneMore, thirtyOne, keepSchneider];

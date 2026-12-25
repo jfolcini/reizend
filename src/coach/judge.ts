@@ -5,6 +5,7 @@ import {
   isFull,
   isJack,
   isVoid,
+  type Lead,
   pointsOf,
   R10,
   RA,
@@ -18,6 +19,7 @@ import {
   handBeats,
   higherOut,
   isBoss,
+  isNull,
   isSuitGame,
   isTrumpCard,
   mayHold,
@@ -25,6 +27,11 @@ import {
   type SuitView,
   sideSuits,
 } from './read.ts';
+
+/** A defender with a choice to make. */
+export const defends = (p: Pos): boolean => !p.solo && !isNull(p) && p.legal.length > 1;
+export const declVoid = (p: Pos, s: Lead): boolean => isVoid(p.k, p.decl, s);
+export const declMayRuff = (p: Pos): boolean => mayHold(p, p.decl, TRUMP);
 
 export const held = (p: Pos): SuitView[] => sideSuits(p).filter((s) => s.mine.length > 0);
 export const sidesOf = (p: Pos): Card[] => p.legal.filter((c) => !isTrumpCard(p, c));

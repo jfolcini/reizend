@@ -26,6 +26,7 @@ import {
   isGrand,
   isNull,
   isSuitGame,
+  isTrumpCard,
   mayHold,
   mineOf,
   outOf,
@@ -77,6 +78,7 @@ const drawTop: Maxim = {
     const two = !foes(p).some((f) => isVoid(p.k, f, TRUMP));
     return {
       pro: run,
+      also: (c) => isTrumpCard(p, c),
       weight,
       saying: run.length >= 2 && run.every(isJack) ? 'grosse-kleine' : 'trumpf-seele',
       why: (c) =>
@@ -94,6 +96,27 @@ const drawTop: Maxim = {
         `How many trumps are out? ${cap(num(out))}: ${isGrand(p) ? 'four jacks' : 'eleven'} minus mine and the ones that fell.`,
         `${t(c)} beats ${out === 1 ? 'it' : 'all of them'}, so drawing costs me nothing.`,
       ],
+    };
+  },
+};
+
+/** A trump from the middle while the highest are mine. */
+const drawHigh: Maxim = {
+  id: 'draw-from-the-top',
+  rule: 'Draw from the top as long as the highest trumps are yours.',
+  level: 'kreuz',
+  look(p) {
+    if (!leads(p) || !foesMayTrump(p)) return null;
+    const run = topRun(p);
+    const con = p.trumps.filter((c) => !run.includes(c));
+    if (run.length < 2 || !con.length) return null;
+    return {
+      pro: [],
+      con,
+      weight: 0.4,
+      why: () => '',
+      but: (c) =>
+        `${t(c)} can be beaten by ${cards(higherOut(p, c).slice(0, 3), 'or')}. ${t(run[0]!)} would have pulled trumps and kept you on lead.`,
     };
   },
 };
@@ -208,32 +231,32 @@ const stopDrawing: Maxim = {
   },
 };
 
-const villages: Maxim = {
-  id: 'villages',
-  rule: 'With four trumps or fewer, cash your side aces first.',
-  level: 'kreuz',
-  saying: 'doerfer',
-  look(p) {
-    if (!leads(p) || !foesMayTrump(p)) return null;
-    const pro = held(p)
-      .map((s) => s.mine[0]!)
-      .filter(
-        (c) =>
-          isFull(c) &&
-          isBoss(p, c) &&
-          foes(p).every((f) => !isVoid(p.k, f, suitOf(c)) || !mayHold(p, f, TRUMP)) &&
-          // An ace that is trumped more often than not is no reason to cash it.
-          foeTakes(p, c) < 0.45,
-      );
+/** Highest cards of my side suits that are worth cashing while trumps are out. */
+const sideTops = (p: Pos): Card[] =>
+  held(p)
+    .map((s) => s.mine[0]!)
+    .filter(
+      (c) =>
+        isFull(c) &&
+        isBoss(p, c) &&
+        foes(p).every((f) => !isVoid(p.k, f, suitOf(c)) || !mayHold(p, f, TRUMP)) &&
+        // An ace that is trumped more often than not is no reason to cash it.
+        foeTakes(p, c) < 0.45,
+    );
+/** From five trumps on, trumps come first, as a rule. */
+const fewTrumps = (p: Pos): boolean => isSuitGame(p) && p.trumps.length <= 4;
+
+const sideAce = (weak: boolean): Maxim['look'] =>
+  function look(p) {
+    if (!leads(p) || !foesMayTrump(p) || fewTrumps(p) !== weak) return null;
+    const pro = sideTops(p);
     if (!pro.length) return null;
     const out = p.trumpsOut.length;
-    // From five trumps on, trumps come first, as a rule. The ace may still be the better card, so it keeps its reason.
-    const weak = isSuitGame(p) && p.trumps.length <= 4;
     const short = weak && out > p.trumps.length;
     return {
       pro,
+      also: (c) => !isTrumpCard(p, c) && isFull(c) && isBoss(p, c),
       weight: weak ? 0.62 : 0.3,
-      saying: weak ? 'doerfer' : undefined,
       why(c) {
         const name = suitName(suitOf(c));
         const top = rankOf(c) === RA ? '' : `${t(c)} is the highest ${suitOne(suitOf(c))} left. `;
@@ -260,7 +283,20 @@ const villages: Maxim = {
         `${t(c)} is safest early. ${cap(count(lineOf(p, c).out.length, suitOne(suitOf(c))))} ${lineOf(p, c).out.length === 1 ? 'is' : 'are'} still out.`,
       ],
     };
-  },
+  };
+const villages: Maxim = {
+  id: 'villages',
+  rule: 'With four trumps or fewer, cash your side aces first.',
+  level: 'kreuz',
+  saying: 'doerfer',
+  look: sideAce(true),
+};
+/** With more trumps the ace may still be the better card, so it keeps its reason. */
+const aceOnTheWay: Maxim = {
+  id: 'side-ace-in-time',
+  rule: 'Cash a side ace while everybody still has to follow.',
+  level: 'kreuz',
+  look: sideAce(false),
 };
 
 const longSuit: Maxim = {
@@ -343,6 +379,7 @@ const giveUpLoser: Maxim = {
     if (!pro.length) return null;
     return {
       pro,
+      also: (c) => !isTrumpCard(p, c) && !isBoss(p, c) && pointsOf(c) <= 4,
       weight: 0.25,
       why: (c) =>
         `${t(c)} is a loser and your only ${suitOne(suitOf(c))}. Give it up while you still have ${count(p.trumps.length, 'trump')}, and trump every ${suitOne(suitOf(c))} after that.`,
@@ -409,6 +446,7 @@ const throwLoser: Maxim = {
     if (!pro.length) return null;
     return {
       pro,
+      also: (c) => losers.includes(c),
       weight: single.length ? 0.6 : 0.4,
       why: (c) =>
         `${p.pot ? `Only ${pts(p.pot)} on the table` : 'No points on the table yet'}: throw ${t(c)} and keep your trump.${single.includes(c) ? ` That was your last ${suitOne(suitOf(c))}, so you can trump the suit from now on.` : ''}`,
@@ -472,6 +510,7 @@ const trumpIn: Maxim = {
     return {
       pro,
       con,
+      also: (c) => winners.includes(c) && !isFull(c) && !isJack(c) && risk.get(c)! <= 0.12,
       weight: con.length ? 0.55 : p.pot >= 3 ? 0.45 : 0.3,
       why: (c) => {
         const h = higherOut(p, c);
@@ -493,8 +532,8 @@ const trumpIn: Maxim = {
       head: (c) => (higherOut(p, c).length && of(c) > 0.12 ? 'trump high enough' : 'trump it'),
       think: (c) => [
         higherOut(p, c).length
-          ? `One defender still plays behind me${out ? `, and they are out of ${suit} as well` : `. Are they out of ${suit} as well`}${out ? '.' : '?'} ${t(c)} ${howOften(of(c), 'gets', 'beaten')}.`
-          : `One defender still plays behind me, but nothing they can hold beats ${t(c)}.`,
+          ? `One defender still plays behind me${out ? ` and is out of ${suit} as well.` : `. Out of ${suit} as well?`} ${t(c)} ${howOften(of(c), 'gets', 'beaten')}.`
+          : `One defender still plays behind me, but nothing that is out beats ${t(c)}.`,
       ],
     };
   },
@@ -546,23 +585,50 @@ const takeInSuit: Maxim = {
     const danger = (c: Card): number => risk.get(c) ?? foeTakes(p, c);
     const least = Math.min(...risk.values());
     if (least > 0.45) return null;
-    const pro = winners.filter((c) => risk.get(c)! <= least + 0.05);
-    const con = p.legal.filter((c) => risk.get(c)! >= least + 0.35);
     return {
-      pro,
-      con,
+      pro: winners.filter((c) => risk.get(c)! <= least + 0.05),
+      con: p.legal.filter((c) => !after(p, c).mine),
+      also: (c) => after(p, c).mine,
       weight: p.last ? 0.6 : 0.55,
       why: (c) =>
         p.last
           ? `You play last and ${t(c)} takes it: ${p.pot + pointsOf(c)} points.`
           : `${t(c)} takes it now. ${behind(p)} can ${howOften(danger(c), 'stop', 'it', onlyOdds(danger(c)))}.`,
-      but: () => `${cards(pro, 'or')} would ${p.last ? 'have taken' : 'probably have taken'} this trick.`,
+      but: () =>
+        `${cards(
+          winners.filter((c) => risk.get(c)! <= least + 0.05),
+          'or',
+        )} would ${p.last ? 'have taken' : 'probably have taken'} this trick.`,
       head: () => 'take it',
       think: (c) => [
         p.last
           ? `I play last and can win. ${cap(pts(p.pot))} on the table plus ${pointsOf(c)} of mine.`
           : `I am in the middle. Does ${t(c)} hold? ${danger(c) <= 0.02 ? 'Nearly always.' : `Somebody beats or trumps it ${odds(danger(c))}.`}`,
       ],
+    };
+  },
+};
+
+/** On top, but not for long. */
+const holdInTheMiddle: Maxim = {
+  id: 'high-enough-in-the-middle',
+  rule: 'With a defender still behind you, go up with a card that is hard to beat.',
+  level: 'kreuz',
+  look(p) {
+    if (!follows(p) || p.turn !== 1 || !p.mustFollow || p.ours || p.lead === TRUMP) return null;
+    const winners = winnersOf(p);
+    const risk = new Map(winners.map((c) => [c, foeTakes(p, c)]));
+    const [best] = [...winners].sort((x, y) => risk.get(x)! - risk.get(y)!);
+    if (best === undefined) return null;
+    const con = winners.filter((c) => risk.get(c)! >= risk.get(best)! + 0.35);
+    if (!con.length) return null;
+    return {
+      pro: [],
+      con,
+      weight: 0.5,
+      why: () => '',
+      but: (c) =>
+        `${behind(p)} still had to play and could ${howOften(risk.get(c)!, 'beat', t(c))}. ${t(best)} was much harder to beat.`,
     };
   },
 };
@@ -589,10 +655,12 @@ const soloTake: Maxim = {
 
 export const DECLARER: readonly Maxim[] = [
   drawTop,
+  drawHigh,
   drawLow,
   forceJack,
   stopDrawing,
   villages,
+  aceOnTheWay,
   longSuit,
   develop,
   giveUpLoser,
@@ -603,5 +671,6 @@ export const DECLARER: readonly Maxim[] = [
   trumpIn,
   finesse,
   takeInSuit,
+  holdInTheMiddle,
   soloTake,
 ];
