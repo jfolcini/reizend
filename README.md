@@ -7,9 +7,10 @@ up. This is a course in seven levels and a trainer with puzzles, drills, annotat
 sit down at a German table and know what they are supposed to play, what everybody is muttering, and why.
 
 <p>
-  <img src="docs/img/trainer.png" width="270" alt="Start screen of the trainer: seven levels as seven beer mats">
-  <img src="docs/img/table.png" width="270" alt="A deal against Renate and Jupp, with the coach's advice open">
-  <img src="docs/img/lesson.png" width="270" alt="Lesson 3: would you play this hand alone?">
+  <img src="docs/img/trainer.png" width="200" alt="Start screen of the trainer: the seven levels as beer mats, every exercise a stroke">
+  <img src="docs/img/table.png" width="200" alt="A deal against Renate and Jupp: hearts are trumps, a memory aid counts trumps and points">
+  <img src="docs/img/coach.png" width="200" alt="The coach: what to have in mind, the card, the saying that goes with it, and how a player gets there">
+  <img src="docs/img/lesson.png" width="200" alt="Lesson 3: would you play this hand alone? The count that regulars do in their heads">
 </p>
 
 ## The course
@@ -65,11 +66,11 @@ Some of what came out ([all of it, with methods and error bars](docs/lab.md)):
 
 | Players say | The simulation says |
 |---|---|
-| From 8½ points a hand is a game (Kinback's count) | 8½ is the edge: exactly 8½ won 61 %, exactly 9 won 81 % |
+| From 8½ points a hand is a game (Kinback's count) | 8½ is the edge: exactly 8½ won 61%, exactly 9 won 81% |
 | Trumps are the soul of the game | Yes. Drawing trumps first won 10 ± 3 more games in 100 than cashing side aces first |
 | As a defender, never lead trumps | Yes. It cost 7 ± 3 games in 100 |
 | Put a lonely ten into the skat | Yes. 8 ± 3 more games in 100 |
-| 70 % of lost games are lost from middlehand | No. 30 %, about as many as middlehand plays |
+| 70% of lost games are lost from middlehand | No. 30%, about as many as middlehand plays |
 | Long suit to the enemy, short suit to the friend | No measurable difference, but your partner reads it |
 
 The players in the simulation are not people. Levels are softer than differences, and conventions that tell your partner something cannot show up

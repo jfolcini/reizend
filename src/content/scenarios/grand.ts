@@ -227,7 +227,7 @@ export const GRAND_SCENARIOS: Scenario[] = [
       {
         pick: 'HA',
         verdict: 'best',
-        why: '♥J will win one trick, whatever you do. Every full that is home before that is safe. Here ♥A, ♥10 and ♣A take you to 64 before anybody trumps.',
+        why: '♥J will win one trick, whatever you do. Every full you bring home before then is safe. Here ♥A, ♥10 and ♣A take you to 64 before anybody trumps.',
       },
       {
         pick: 'H10',
@@ -247,7 +247,7 @@ export const GRAND_SCENARIOS: Scenario[] = [
       {
         pick: 'CK',
         verdict: 'bad',
-        why: '♣10 is still out and takes the king. Then ♥J pulls your ♦J, the spades run, and you end with 29.',
+        why: '♣10 is still out and takes the king. In this deal ♥J then pulls your ♦J, the spades run, and you end with 29.',
       },
     ],
     otherwise:
