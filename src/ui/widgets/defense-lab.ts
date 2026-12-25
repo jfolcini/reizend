@@ -12,17 +12,14 @@ export interface Compared {
 interface Rule extends Compared {
   groups?: readonly (Compared & { group: string })[];
 }
-/** Both cards judged on the real deal, or the deal played to the end by three players who do not see each other's cards. */
-export type Method = 'openCards' | 'played';
 
 export const DEALS = data.about.n;
 
-/** One rule, or a group of its positions. */
-export function rule(id: string, group?: string, method: Method = 'openCards'): Compared {
-  const test = data.tests.find((t) => t.id === id) as { [m in Method]?: Rule } | undefined;
-  const all = test?.[method];
+/** One rule, or a group of its positions. Both cards are judged on the real deal, with open cards after them. */
+export function rule(id: string, group?: string): Compared {
+  const all: Rule | undefined = data.tests.find((t) => t.id === id)?.openCards;
   const found = group === undefined ? all : all?.groups?.find((g) => g.group === group);
-  if (!found) throw new Error(`The lab has no "${id}"${group ? `, ${group}` : ''}, ${method}`);
+  if (!found) throw new Error(`The lab has no "${id}"${group ? `, ${group}` : ''}`);
   return found;
 }
 
@@ -37,21 +34,23 @@ export type LeaderSeat = 'he plays next' | 'he plays last';
 /** All leads, one of the seats, or one of the two cases in which people lead trumps after all. */
 type LeadGroup = keyof typeof data.firstCards.openCards;
 
-export const firstCards = (group: LeadGroup, method: Method = 'openCards'): readonly FirstCard[] =>
-  data.firstCards[method][group].leads;
+export const firstCards = (group: LeadGroup): readonly FirstCard[] => data.firstCards.openCards[group].leads;
+
+/** 0.226 -> 23: a win rate in games of a hundred. */
+export const per100 = (x: number): number => Math.round(100 * x);
 
 /** 0.057 -> "+6", in wins of a hundred. */
 export function signed(x: number): string {
-  const n = Math.round(100 * x);
+  const n = per100(x);
   return n === 0 ? '0' : `${n > 0 ? '+' : '−'}${Math.abs(n)}`;
 }
 
 /** 0.057 -> 6: a difference in words, "6 games of a hundred". */
-export const wins = (x: number): number => Math.abs(Math.round(100 * x));
+export const wins = (x: number): number => Math.abs(per100(x));
 
 /** In how many of a hundred deals the declarer has none of the suit in which you hold the ace and at most two more cards. */
 export function outOf(trick: string): number {
   const found = data.declarerOutOfTheAceSuit.upToThreeCards.find((x) => x.group === trick);
   if (!found) throw new Error(`The lab has no "${trick}"`);
-  return Math.round(100 * found.out);
+  return per100(found.out);
 }

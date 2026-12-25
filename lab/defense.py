@@ -306,18 +306,18 @@ def test_of(rule: Rule, r: Ints) -> Row:
 LONG = "small from a long suit"
 # What the lesson calls a first card, and the kinds of bin/defense that belong to it, by number.
 ROWS: dict[str, tuple[int, ...]] = {
-    "single card": (0, 1, 2),
-    "ace from one or two cards": (3,),
-    "ace from three or four": (4,),
-    "ace from five or more": (5,),
-    "king with the ten": (6,),
-    "king or queen": (7, 8),
-    LONG: (9, 10, 12),
-    "small from two": (11,),
-    "small beside an ace or a ten": (13, 14),
-    "small with five or more and the ace": (15,),
-    "ten without the ace": (16,),
-    "trump": (17,),
+    "single card": (0, 1, 2, 3),
+    "ace from two": (4,),
+    "ace from three or four": (5,),
+    "ace from five or more": (6,),
+    "king with the ten": (7,),
+    "king or queen": (8, 9),
+    LONG: (10, 11, 13),
+    "small from two": (12,),
+    "small beside an ace or a ten": (14, 15),
+    "small with five or more and the ace": (16,),
+    "ten without the ace": (17,),
+    "trump": (18,),
 }
 
 
@@ -337,10 +337,12 @@ def by_row(have: Bools, won: Floats) -> tuple[list[str], Bools, Floats]:
     return names, held[useful], rate[useful]
 
 
-def first_cards(have: Bools, won: Floats) -> Row:
+def first_cards(have: Bools, won: Floats) -> Row | None:
     """Every kind of first card against a small one from a long suit, on the same deals: least squares with one level
     per deal. The standard errors allow for deals that differ in how much hangs on the first card."""
     names, held, rate = by_row(have, won)
+    if LONG not in names:
+        return None
     n = held.sum(1, keepdims=True)
     y = np.where(held, rate - (rate * held).sum(1, keepdims=True) / n, 0)
     x = held[:, :, None] * np.eye(len(names))[None]
@@ -370,9 +372,15 @@ def leads_by_seat(leads: Ints) -> Row:
         "four or more trumps in the leader's hand": leads[:, LEAD_TRUMPS] >= 4,
         "the declarer has four or five trumps": leads[:, LEAD_HIS_TRUMPS] <= 5,
     }
+
+    def by_group(have: Bools, win: Floats) -> Row:
+        """The groups with enough deals to say something."""
+        found = {name: first_cards(have[g], win[g]) for name, g in groups.items()}
+        return {name: row for name, row in found.items() if row}
+
     return {
-        "openCards": {name: first_cards(points[g] >= 0, (points[g] >= 60).astype(float)) for name, g in groups.items()},
-        "played": {name: first_cards(won[g] >= 0, won[g].astype(float)) for name, g in groups.items()},
+        "openCards": by_group(points >= 0, (points >= 60).astype(float)),
+        "played": by_group(won >= 0, won.astype(float)),
     }
 
 
