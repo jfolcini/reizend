@@ -336,7 +336,7 @@ function BidRow({ n }: { n: number }) {
         {full !== short && <small>{full}</small>}
         {SOUNDS[short] && <small lang="en">{SOUNDS[short]}</small>}
       </span>
-      <span class="ph-bid-is">{BID_MEANS[n] ? text(BID_MEANS[n]!) : ''}</span>
+      <span class="ph-bid-is">{BID_MEANS[n] ? text(BID_MEANS[n]) : ''}</span>
       <SpeakButton text={short} label={`Hear ${n} in German`} />
     </li>
   );

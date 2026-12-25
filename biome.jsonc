@@ -79,6 +79,11 @@
             "noProcessGlobal": "off",
             // The compiler and the bundler resolve every import; Biome does not find Preact's namespaces.
             "noUnresolvedImports": "off",
+            // A dependency that is not used says "again, whenever this changes".
+            "useExhaustiveDependencies": {
+              "level": "error",
+              "options": { "reportUnnecessaryDependencies": false }
+            },
             // Ids are the addresses of sections: "#auction" has to be written down.
             "useUniqueElementIds": "off"
           },

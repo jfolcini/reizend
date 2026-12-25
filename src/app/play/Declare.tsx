@@ -67,7 +67,7 @@ export function useDeclaration(g: GameState | null): Declaring {
   const [d, setD] = useState<Declaration>(EMPTY);
   const key = g && CHOOSING.includes(g.phase) ? `${g.phase}${g.hands[0].join()}` : '';
   useEffect(() => {
-    void key;
+    // A new question starts with nothing chosen.
     setD(EMPTY);
   }, [key]);
   const c =

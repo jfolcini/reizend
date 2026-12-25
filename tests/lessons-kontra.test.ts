@@ -13,7 +13,6 @@ import {
   SIXTY_GAME,
 } from '../src/content/games/kontra.ts';
 import type { Spot } from '../src/content/games/kreuz.ts';
-import { saying } from '../src/content/sayings.ts';
 import { parseActions, replay, startOf } from '../src/content/walkthrough.ts';
 import {
   apply,
@@ -42,6 +41,7 @@ import { type FirstCard, firstCards, outOf, rule, signed, wins } from '../src/ui
 import { leadOutcome, ORDER } from '../src/ui/widgets/LeadBySeat.tsx';
 import { playLine, spotGame } from '../src/ui/widgets/Spot.tsx';
 import { proofs, voidState } from '../src/ui/widgets/VoidDrill.tsx';
+import { expectQuestionsAboutCards } from './helpers/annotated.ts';
 
 const H = parseCards;
 const SAMPLES: PlaySettings = { layouts: 40, budget: 20_000, atLeast: 40, deals: 600, exact: 6 };
@@ -53,9 +53,9 @@ const MANY: PlaySettings = { layouts: 400, budget: 600_000, atLeast: 400, deals:
 function openSpot(s: Spot): Map<string, number> {
   load({
     game: spotGame(s),
-    declarer: s.declarer as Seat,
+    declarer: s.declarer,
     hands: s.hands.map((h) => toMask(H(h))) as unknown as [number, number, number],
-    leader: s.leader as Seat,
+    leader: s.leader,
     trick: H(s.trick),
     points: s.declarerHas,
   });
@@ -120,7 +120,7 @@ type Known = keyof typeof HISTORY;
 const stateOf = (id: Known): GameState => {
   const h = HISTORY[id];
   let g = startOf({
-    dealer: h.dealer as Seat,
+    dealer: h.dealer,
     hands: [...h.hands] as [string, string, string],
     skat: h.skat,
   });
@@ -173,15 +173,7 @@ describe('the annotated game', () => {
   });
 
   it('asks three times, and each time the card played is the right answer', () => {
-    const asks = SIXTY_GAME.steps.filter((s) => s.ask);
-    expect(asks).toHaveLength(3);
-    for (const s of asks) {
-      const right = s.ask!.options.filter((o) => o.right);
-      expect(right).toHaveLength(1);
-      const card = parseCard(s.do!.split(' ')[0]!);
-      expect(right[0]!.text).toContain(['♦', '♥', '♠', '♣'][card >> 3]! + cardCode(card).slice(1));
-    }
-    for (const s of SIXTY_GAME.steps) if (s.say) saying(s.say);
+    expectQuestionsAboutCards(SIXTY_GAME, 3);
   });
 
   it('loses the last three tricks if the ten of clubs goes on the heart ace', () => {
@@ -257,7 +249,7 @@ describe('positions', () => {
       expect(g.leader, id).toBe(s.leader);
       expect(g.trick.map(cardCode).join(' '), id).toBe(s.trick);
       for (const p of [0, 1, 2] as Seat[])
-        expect(codes(g.hands[p]), `${id} ${p}`).toEqual(codes(H(s.hands[p]!)));
+        expect(codes(g.hands[p]), `${id} ${p}`).toEqual(codes(H(s.hands[p])));
       expect(codes(g.skat), id).toEqual(codes(H(s.skat)));
       expect(pointsBySide(g).declarer + sumPoints(g.skat), id).toBe(s.declarerHas);
     }
@@ -631,7 +623,7 @@ describe('page and quiz', () => {
       // Cards named in the options are in the hand shown.
       if (q.cards)
         for (const o of q.options) {
-          const c = o.match(/^[♦♥♠♣](?:10|[789QKAJ])/)?.[0];
+          const c = /^[♦♥♠♣](?:10|[789QKAJ])/.exec(o)?.[0];
           if (c) expect(H(q.cards), o).toContain(parseCard(c));
         }
     }

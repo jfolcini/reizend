@@ -311,7 +311,7 @@ const Fan = ({ g, s, title }: { g: GameState; s: Seat; title?: ComponentChildren
         cards={sortHand(g.hands[s], sortGame(g))}
         size={46}
         align="left"
-        label={`cards of the player on your ${SEAT_NAME[s]!.toLowerCase()}`}
+        label={`cards of the player on your ${SEAT_NAME[s].toLowerCase()}`}
       />
     ) : (
       <p class="cap">

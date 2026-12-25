@@ -97,7 +97,7 @@ export function waterQuestion(seed: number, step: number): WaterQuestion {
     const sizes = SUITS.map(() => int(r, 0, 5));
     if (sizes.reduce((a, b) => a + b, 0) !== 10 || sizes.filter((n) => n > 0).length < 3) continue;
     if (leaks && (sizes[bad] === 0 || sizes[bad]! > 4)) continue;
-    const hand = SUITS.flatMap((s) => (sizes[s] ? oneSuit(r, s, sizes[s]!, !(leaks && s === bad)) : []));
+    const hand = SUITS.flatMap((s) => (sizes[s] ? oneSuit(r, s, sizes[s], !(leaks && s === bad)) : []));
     return {
       hand: sortHand(hand, NULL),
       suits: [3, 2, 1, 0].filter((s) => sizes[s]! > 0) as Suit[],

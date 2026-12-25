@@ -123,7 +123,7 @@ function TrickList({
         const at = (s: Seat): Card => t.cards[(s - t.leader + 3) % 3]!;
         const m = d.moves.find((x) => x.action.type === 'play' && x.action.card === at(0)) ?? null;
         const mine = g.ramsch ? t.winner === 0 : (t.winner === g.declarer) === (g.declarer === 0);
-        const on = m !== null && open === m.id;
+        const on = open === m?.id;
         return (
           <li key={i} class={on ? 'on' : ''}>
             <button

@@ -1,5 +1,5 @@
 /** Things that lie on the table in more than one exercise. */
-import type { ComponentChildren, CSSProperties } from 'preact';
+import type { ComponentChildren } from 'preact';
 import { type LabelText, SEAT_NAME } from '../../content/labels.ts';
 import {
   type Card,
@@ -152,7 +152,7 @@ export function CardRows({
     );
   };
   return (
-    <div class="d-rows" style={{ '--cols': cols } as CSSProperties} role="group" aria-label={label}>
+    <div class="d-rows" style={{ '--cols': cols }} role="group" aria-label={label}>
       {rows.map((row) => (
         <div key={row[0]}>{row.map(one)}</div>
       ))}
@@ -183,7 +183,7 @@ export const OnTable = ({
       const seat = ((leader + i) % 3) as Seat;
       return (
         <figure key={c}>
-          <CardRows cards={[c]} label={SEAT_NAME[seat]!} />
+          <CardRows cards={[c]} label={SEAT_NAME[seat]} />
           <figcaption>
             <Player seat={seat} tags={[i === 0 && 'led', roles?.[seat] ?? false]} />
           </figcaption>
@@ -276,7 +276,7 @@ export function TrickList({
             })}
             {head !== undefined && (
               <td class="r">
-                {lines[i]?.change && <small>{lines[i]!.change} </small>}
+                {lines[i]?.change && <small>{lines[i].change} </small>}
                 <b>{lines[i]?.after}</b>
               </td>
             )}

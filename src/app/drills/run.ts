@@ -56,7 +56,7 @@ function create<Q, J>(spec: Spec<Q, J>, seed: number, step: number): Item<Q, J> 
   const item: Item<Q, J> = { seed, step, q, judged: null, wait: null };
   if (spec.judge) {
     item.wait = spec.judge(q);
-    item.wait.then((j) => {
+    void item.wait.then((j) => {
       item.judged = j;
     });
   }
@@ -96,7 +96,7 @@ export function useRun<Q, J = null>(spec: Spec<Q, J>, start: DrillProps = {}): R
   // between rendering and this effect, so ask again in any case.
   useEffect(() => {
     if (!item.wait) return;
-    item.wait.then(() => {
+    void item.wait.then(() => {
       if (alive.current && now.current === item) refresh((x) => x + 1);
     });
   }, [item]);

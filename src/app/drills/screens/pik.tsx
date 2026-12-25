@@ -229,7 +229,7 @@ function TenCards({ run, q }: Props<HandQuestion, BidAdvice>) {
             key: l.label,
           }))}
           total={{
-            text: `${byFive ? 'Five is the least, six is a Grand' : 'The mark is 8½'}`,
+            text: byFive ? 'Five is the least, six is a Grand' : 'The mark is 8½',
             value: half(count.total),
           }}
         />

@@ -99,7 +99,7 @@ describe('advice for a card', () => {
       [[0, 1], 4],
       [[0, 1, 2], 8],
     ] as const) {
-      const more = adviseRamsch({ ...v, shoved: [...shoved] } as View, PATIENT).options;
+      const more = adviseRamsch({ ...v, shoved: [...shoved] }, PATIENT).options;
       once.forEach((o, i) => {
         expect(more[i]).toEqual({ ...o, expected: more[i]!.expected });
         expect(more[i]!.expected).toBeCloseTo(factor * o.expected!, 9);

@@ -299,7 +299,7 @@ function keep(): void {
   }
 }
 
-const plain = (p: Progress): Progress => JSON.parse(JSON.stringify(p));
+const plain = (p: Progress): Progress => JSON.parse(JSON.stringify(p)) as Progress;
 const same = (a: Progress, b: Progress): boolean => JSON.stringify(sorted(a)) === JSON.stringify(sorted(b));
 /** Key order must not matter when two histories are compared. */
 function sorted(x: unknown): unknown {

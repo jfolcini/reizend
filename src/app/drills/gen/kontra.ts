@@ -218,7 +218,7 @@ export function voidQuestion(seed: number, step: number): VoidQuestion {
     const k = knowledge(viewOf(end, 0));
     // Leave out what follows from counting alone (all cards of a suit seen): this is about watching.
     const counted = (l: Lead): boolean =>
-      l === TRUMP ? k.trumpsOut.length === 0 : k.suitOut[l as 0 | 1 | 2 | 3]!.length === 0;
+      l === TRUMP ? k.trumpsOut.length === 0 : k.suitOut[l as 0 | 1 | 2 | 3].length === 0;
     const base = { game, declarer: end.declarer!, hand: sortHand(g.hands[0], game), tricks, misses };
     if (step >= 3) {
       const player = pick(r, [1, 2] as const);

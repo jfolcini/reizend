@@ -130,7 +130,7 @@ describe('questions the computer player judges', () => {
         for (let s = 0; s < 3; s++) {
           const q = make(s, step);
           const advice = await playAdvice(q.view);
-          expect([...advice.options.map((o) => o.card)].sort()).toEqual([...q.legal].sort());
+          expect(new Set(advice.options.map((o) => o.card))).toEqual(new Set(q.legal));
           for (const c of q.legal) {
             const o = opinionOn(q.view, c, advice);
             expect(['right', 'close', 'wrong']).toContain(o.outcome);

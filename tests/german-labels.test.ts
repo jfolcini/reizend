@@ -71,7 +71,7 @@ describe('labels in both languages', () => {
   it('are found in every corner of the sources', () => {
     expect(ALL.length).toBeGreaterThan(600);
     const places = new Set(ALL.map(({ at }) => at.split(path.sep)[0]));
-    expect([...places].sort()).toEqual(['app', 'content', 'lessons', 'ui']);
+    expect(places).toEqual(new Set(['app', 'content', 'lessons', 'ui']));
   });
 
   it('are never empty, and never without German', () => {

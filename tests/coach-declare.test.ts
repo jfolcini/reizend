@@ -115,7 +115,7 @@ describe('the review of a declaration', () => {
     };
     const r = reviewDeclare(v, { contract: contract(NULL), discard: parseCards('S7 D7') as Pair }, advice);
     expect(['mistake', 'blunder', 'slip', 'good']).toContain(r.verdict);
-    expect(cardsIn(r.text.match(/Better: put ([^.]*) away/)?.[1] ?? '')).not.toEqual(parseCards('S7 D7'));
+    expect(cardsIn(/Better: put ([^.]*) away/.exec(r.text)?.[1] ?? '')).not.toEqual(parseCards('S7 D7'));
   });
 
   it('knows that Schneider has to be made once it is announced', () => {
@@ -143,8 +143,8 @@ describe('the review of a declaration', () => {
     ],
     ({ states }, k, n, wins) => {
       const g = states.find((s) => s.phase === 'declare');
-      fc.pre(g !== undefined && g.hands[g.declarer!].length === 12);
-      const seen = viewOf(g!, g!.declarer!);
+      fc.pre(g?.hands[g.declarer!].length === 12);
+      const seen = viewOf(g, g.declarer!);
       const pairs = pairsOf(seen.hand);
       const contracts = [...DECLARED.map((x) => contract(x)), contract(NULL, OPEN)];
       const options = wins
@@ -168,9 +168,10 @@ describe('the review of a declaration', () => {
           const game = /^(\w+).* was the better game/.exec(r.text)?.[1];
           if (game === 'Grand') expect(c.game, r.text).not.toBe(GRAND);
           if (game === 'Null') expect(c.game, r.text).not.toBe(NULL);
-          if (/play it open/.test(r.text)) expect(c.ouvert, r.text).toBe(false);
-          if (/not with open cards/.test(r.text)) expect(c.ouvert, r.text).toBe(true);
-          if (/The right two cards/.test(r.text)) expect(sorted(discard!)).toBe(sorted(options[0]!.discard!));
+          if (r.text.includes('play it open')) expect(c.ouvert, r.text).toBe(false);
+          if (r.text.includes('not with open cards')) expect(c.ouvert, r.text).toBe(true);
+          if (r.text.includes('The right two cards'))
+            expect(sorted(discard!)).toBe(sorted(options[0]!.discard!));
         }
     },
     { runs: 60 },
