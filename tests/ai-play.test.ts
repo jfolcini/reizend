@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { convention } from '../src/ai/conventions.ts';
 import { DirectAi, openValues, slip } from '../src/ai/direct.ts';
 import { bidRange, dealLayouts, drawLayouts, plausibility, runLength } from '../src/ai/layouts.ts';
@@ -297,6 +297,25 @@ describe('card play', () => {
     expect(a.samples).toBeGreaterThan(25);
     for (let i = 1; i < a.options.length; i++)
       expect(a.options[i - 1]!.score).toBeGreaterThanOrEqual(a.options[i]!.score);
+  });
+
+  it('gives the same answer on a slow machine if it has the time', () => {
+    const views = [
+      table({ hand: 'CJ C9 SA S10 HK HQ D7 D8 D9 H8', seat: 1, declarer: 0, game: 3 }),
+      // Only one card may be played.
+      table({ hand: 'S9 HA H10 HQ H9 H8 D10 DK D9 D8', seat: 0, declarer: 2, game: 3, plays: 'S7 SA' }),
+    ];
+    const answers = views.map((v) => advisePlay(v, QUICK));
+    let now = 0;
+    const clock = vi.spyOn(performance, 'now').mockImplementation(() => {
+      now += 60_000;
+      return now;
+    });
+    try {
+      expect(views.map((v) => advisePlay(v, QUICK))).toEqual(answers);
+    } finally {
+      clock.mockRestore();
+    }
   });
 
   it('slips like a human: never a full on a lost trick, never something much worse', () => {

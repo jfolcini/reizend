@@ -14,7 +14,7 @@ import { CONTENT } from '../src/app/shell.tsx';
 import { PARTS } from '../src/app/shell-route.ts';
 import { LevelScreen, roleLine, TrainScreen } from '../src/app/train.tsx';
 import { MixedScreen, resultText } from '../src/app/train-mixed.tsx';
-import { saveRun } from '../src/app/train-select.ts';
+import { saveRun, type Verdict } from '../src/app/train-select.ts';
 import { GameScreen } from '../src/app/walk.tsx';
 import { GAMES } from '../src/content/games/index.ts';
 import { BID_MEANS, SENTENCES, TERM_GROUPS, TERMS } from '../src/content/glossary.ts';
@@ -46,7 +46,7 @@ beforeEach(() => {
 
 describe('first paint', () => {
   it('needs no window and starts with level 1', () => {
-    expect(typeof window).toBe('undefined');
+    expect(globalThis).not.toHaveProperty('window');
     const html = renderToString(<App />);
     const t = text(html);
     expect(t).toContain('Start with the basics');
@@ -135,12 +135,9 @@ describe('helpers', () => {
     expect(count(p({}), 'pik')).toEqual({ en: '', de: '' });
   });
   it('has an honest word for every result', () => {
+    const times = (n: number, v: Verdict): Verdict[] => Array.from({ length: n }, () => v);
     const r = (best: number, fine: number, bad: number) =>
-      resultText([
-        ...Array<'best'>(best).fill('best'),
-        ...Array<'fine'>(fine).fill('fine'),
-        ...Array<'bad'>(bad).fill('bad'),
-      ]);
+      resultText([...times(best, 'best'), ...times(fine, 'fine'), ...times(bad, 'bad')]);
     expect(r(10, 0, 0)).toContain('Every single one');
     expect(r(9, 1, 0)).toContain('One was playable');
     expect(r(9, 0, 1)).toContain('The one you missed comes back');

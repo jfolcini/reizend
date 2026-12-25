@@ -41,7 +41,6 @@ describe('out in time', () => {
             layouts: 150,
             budget: 60_000,
             atLeast: 150,
-            deals: 1500,
           });
           const cost = options[0]!.score - options.find((o) => o.card === a.card)!.score;
           expect(cost, `trick ${g.tricks.length + 1}: ${cardText(a.card)}`).toBeLessThan(9);
@@ -59,7 +58,6 @@ describe('out in time', () => {
         layouts: 400,
         budget: 60_000,
         atLeast: 400,
-        deals: 4000,
       });
       const cost = (text: string): number => {
         const card = parseCards(

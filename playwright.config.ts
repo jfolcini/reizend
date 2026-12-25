@@ -1,7 +1,8 @@
 import process from 'node:process';
 import { defineConfig, devices } from '@playwright/test';
 
-const PORT = 4173;
+/** Two runs at the same time need two ports: TEST_PORT=4174 npm run test:browser */
+const port = Number(process.env['TEST_PORT'] ?? 4173);
 const ci = !!process.env['CI'];
 /** A browser that is there already, under whatever name: CHROME_PATH=/usr/bin/chromium npm run test:browser */
 const { CHROME_PATH } = process.env;
@@ -34,14 +35,15 @@ export default defineConfig({
   expect: { timeout: 10_000 },
   reporter: ci ? [['github'], ['html', { open: 'never' }]] : 'list',
   use: {
-    baseURL: `http://127.0.0.1:${PORT}/`,
+    baseURL: `http://127.0.0.1:${port}/`,
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },
   webServer: {
-    command: `node tests/browser/server.ts ${PORT}`,
-    url: `http://127.0.0.1:${PORT}/index.html`,
-    reuseExistingServer: !ci,
+    command: `node tests/browser/server.ts ${port}`,
+    url: `http://127.0.0.1:${port}/index.html`,
+    // A server that is still running from somewhere else would show pages that nobody has just built.
+    reuseExistingServer: false,
   },
   projects: [
     { name: 'phone', use: android(412, 780) },

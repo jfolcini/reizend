@@ -266,8 +266,15 @@ export function playSteps(
 ): Generator<void, PlayAdvice> {
   if (!v.contract) throw new Error('No game is being played.');
   const forced = legalCards(v.hand, v.trick, v.contract.game).length === 1;
+  // A share of the budget and not a number of milliseconds, so that somebody with all the time in the world always gets the same answer.
   const s = forced
-    ? { ...settings, layouts: Math.min(settings.layouts, 12), budget: 40, atLeast: 2, exact: 1 }
+    ? {
+        ...settings,
+        layouts: Math.min(settings.layouts, 12),
+        budget: settings.budget / 20,
+        atLeast: 2,
+        exact: 1,
+      }
     : settings;
   return new PlayThinker(v, s, random).run(patience);
 }

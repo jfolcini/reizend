@@ -303,7 +303,7 @@ export default function Ouvert() {
   return (
     <Lesson
       id="ouvert"
-      lead="Every bid, every lead and every card thrown away tells you something about the hands you cannot see. After this page you put the pieces together and play closed cards as if they were open."
+      lead="Every bid, every lead and every card thrown away tells you something about the hands you cannot see. After this page you put the pieces together, and after six tricks you can often name the cards the others still hold."
       hero={<Xray />}
       toc={[
         ['hints', 'Five hints', 'Fünf Hinweise'],

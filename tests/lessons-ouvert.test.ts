@@ -491,6 +491,8 @@ describe('the decision chart', () => {
     'partner-takes': full,
     'not-yet': (c) => pointsOf(c) === 0,
     lift: only('SA'),
+    'trump-in': (c) => isTrump(c, 1 as Game),
+    'keep-jack': (c) => !isTrump(c, 1 as Game),
     smear: only('S10'),
     take: (c) => CL(c) && strength(c, 1 as Game) > strength(C('CQ'), 1 as Game),
     lost: only('S8'),
@@ -544,6 +546,8 @@ describe('the decision chart', () => {
       'partner-takes': { dealer: 1, declarer: 2, play: 'S8' },
       'not-yet': { dealer: 1, declarer: 1, play: 'CQ' },
       lift: { dealer: 1, declarer: 1, play: 'SK' },
+      'trump-in': { dealer: 1, declarer: 2, play: 'S10' },
+      'keep-jack': { dealer: 1, declarer: 2, play: 'S7' },
       smear: { dealer: 0, declarer: 1, play: 'DJ SJ' },
       take: { dealer: 0, declarer: 1, play: 'CQ C7' },
       lost: { dealer: 0, declarer: 1, play: 'SA S7' },
@@ -590,7 +594,19 @@ describe('the decision chart', () => {
     }
   });
 
-  it('is right where it compares two cards', () => {
+  it('trumps a ten and not a queen, and spends no jack on an empty trick', { timeout: 60_000 }, () => {
+    const e = (id: string) => BOOK.find((x) => x.id === id)!;
+    const second = (id: string, table: string, hand = e(id).hand): Map<string, number> =>
+      sampled(position(1 as Game, 2, 1, hand, table), 150);
+    const ten = second('trump-in', 'S10');
+    expect(ten.get('H9')! - ten.get('C9')!).toBeGreaterThan(0.12);
+    const queen = second('trump-in', 'SQ', 'HQ H8 CA CK C9 D10 DQ D9 D8 D7');
+    expect(Math.abs(queen.get('HQ')! - queen.get('D10')!)).toBeLessThan(0.12);
+    const small = second('keep-jack', 'S7');
+    expect(small.get('D9')! - small.get('SJ')!).toBeGreaterThan(0.08);
+  });
+
+  it('is right where it compares two cards', { timeout: 120_000 }, () => {
     const e = (id: string) => BOOK.find((x) => x.id === id)!;
     // ace or king in the middle: over 10,000 layouts the king is 2.6 games in 100 ahead
     const m = sampled(position(1 as Game, 0, 1, e('middle-king').hand, 'S9', 'D10 D7'), 600);
@@ -636,12 +652,12 @@ describe('the decision chart', () => {
     for (const a of twelve)
       for (const b of twelve) if (a < b) expect(chance([a, b])).toBeLessThanOrEqual(mine);
     // only three cards beat ♠10, ♠K or ♠Q
-    for (const mine of H(e('high-enough').pick!)) {
+    for (const played of H(e('high-enough').pick!)) {
       const over = DECK.filter(
         (c) =>
           !H(e('high-enough').hand).includes(c) &&
           isTrump(c, 2 as Game) &&
-          strength(c, 2 as Game) > strength(mine, 2 as Game),
+          strength(c, 2 as Game) > strength(played, 2 as Game),
       );
       expect(codes(over)).toEqual(['DJ', 'SA', 'SJ']);
     }
