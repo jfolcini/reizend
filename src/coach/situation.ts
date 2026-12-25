@@ -15,6 +15,7 @@ import {
   TRUMP,
   type View,
 } from '../engine/index.ts';
+import { kontraFact } from './kontra.ts';
 import { decided } from './points.ts';
 import { pushFacts } from './push.ts';
 import { ramschFacts } from './ramsch.ts';
@@ -37,7 +38,14 @@ export function situation(v: View, names?: Names): string[] {
 }
 
 const trumpFacts = (p: Pos): string[] =>
-  [trumpsOutFact(p), pointsFact(p), trickFact(p), fullsFact(p), ...voidFacts(p)].filter((x) => x !== null);
+  [
+    trumpsOutFact(p),
+    pointsFact(p),
+    trickFact(p),
+    kontraFact(p.v, p.names),
+    fullsFact(p),
+    ...voidFacts(p),
+  ].filter((x) => x !== null);
 
 function trumpsOutFact(p: Pos): string {
   const n = p.trumpsOut.length;
@@ -109,6 +117,8 @@ function nullFacts(p: Pos): string[] {
   );
   const trick = trickFact(p);
   if (trick) out.push(trick.replace(/, (?:no|\d+) points? on the table/, ''));
+  const word = kontraFact(p.v, p.names);
+  if (word) out.push(word);
   if (p.solo) {
     for (const s of sideSuits(p)) {
       if (!s.mine.length || out.length >= 5) continue;
