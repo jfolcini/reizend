@@ -28,6 +28,7 @@ import { reached } from '../learn-next.ts';
 import { useProgress } from '../progress.ts';
 import { Verdict } from './Board.tsx';
 import { Bars, factsFor, Note, noteFor, playRows, QUESTIONS, rowsFor, SayingLine } from './Coach.tsx';
+import { dealNumber } from './deal-number.ts';
 import { Face } from './Face.tsx';
 import { Icon } from './icons.tsx';
 import { NAMES, nameOf, PEOPLE, type Regular } from './people.ts';
@@ -710,7 +711,7 @@ export function Result({
           </div>
           {g.seed > 0 && (
             <p class="pl-dealno num">
-              <Both side en={`Deal number ${g.seed}`} de="Spielnummer" />, you in{' '}
+              <Both side en={`Deal number ${dealNumber(g.seed, g.dealer)}`} de="Spielnummer" />, you in{' '}
               <span lang="de">{POSITION_DE[positionOf(0, g.dealer)]}</span>
             </p>
           )}

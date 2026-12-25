@@ -31,6 +31,7 @@ import { rich } from '../../ui/rich.tsx';
 import { SpeakButton, useSpeech } from '../../ui/speak.tsx';
 import { skipsAuction, strengthOf } from '../learn-next.ts';
 import { type Settings, setSettings, useProgress } from '../progress.ts';
+import { dealNumber } from './deal-number.ts';
 import { Portrait } from './Face.tsx';
 import { nameOf, PEOPLE, type Regular } from './people.ts';
 import { AIDS, AUCTIONS, aidOf, Choose, COACHES, RulesChoice, STRENGTHS, setAid } from './Setup.tsx';
@@ -201,7 +202,7 @@ export function MenuBody({
       )}
       {g && g.seed > 0 && (
         <p class="pl-small num">
-          <Both side en={`Deal number ${g.seed}`} de="Spielnummer" />
+          <Both side en={`Deal number ${dealNumber(g.seed, g.dealer)}`} de="Spielnummer" />
         </p>
       )}
     </div>
