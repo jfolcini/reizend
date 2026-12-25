@@ -54,9 +54,9 @@ export interface Declaring extends Declaration {
   contract: Contract | null;
   /** Why it cannot be announced yet, or null. */
   missing: { en: string; de: string } | null;
-  set(p: Partial<Declaration>): void;
-  toggle(c: Card): void;
-  action(): Action | null;
+  set: (p: Partial<Declaration>) => void;
+  toggle: (c: Card) => void;
+  action: () => Action | null;
 }
 
 /** Phases in which the learner has something to choose before the first card. */
@@ -66,7 +66,10 @@ const CHOOSING: readonly GameState['phase'][] = ['skat', 'declare', 'push'];
 export function useDeclaration(g: GameState | null): Declaring {
   const [d, setD] = useState<Declaration>(EMPTY);
   const key = g && CHOOSING.includes(g.phase) ? `${g.phase}${g.hands[0].join()}` : '';
-  useEffect(() => setD(EMPTY), [key]);
+  useEffect(() => {
+    void key;
+    setD(EMPTY);
+  }, [key]);
   const c =
     d.game === null
       ? null

@@ -63,7 +63,7 @@ export function matadorQuestion(seed: number): MatadorQuestion {
       const c = pick(rest);
       if (!suit.includes(c)) suit.push(c);
     }
-    const trumps = sortHand([...jacks, ...suit], game as Game);
+    const trumps = sortHand([...jacks, ...suit], game);
     if (matadors(trumps, game).count <= 5) return { game, trumps };
   }
 }

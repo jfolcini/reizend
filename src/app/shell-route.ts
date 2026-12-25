@@ -39,11 +39,11 @@ export function parseRoute(hash: string): Route {
     case 'train':
       return isLevel(rest) ? { at: 'level', level: rest } : { at: 'train' };
     case 'lesson': {
-      const [name = '', ...part] = rest.split('-');
-      if (!isLevel(name)) return { at: 'path' };
+      const [id = '', ...part] = rest.split('-');
+      if (!isLevel(id)) return { at: 'path' };
       return part.some(Boolean)
-        ? { at: 'lesson', level: name, part: part.join('-') }
-        : { at: 'lesson', level: name };
+        ? { at: 'lesson', level: id, part: part.join('-') }
+        : { at: 'lesson', level: id };
     }
     case 'mixed':
       return { at: 'mixed' };

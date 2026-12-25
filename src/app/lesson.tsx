@@ -1,6 +1,6 @@
 /** The lessons inside the trainer: the same pages, with a way back, a list of sections, and a bookmark. */
 import { type ComponentType, createContext } from 'preact';
-import { useContext, useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { inlineTitle, type LevelId, level } from '../content/levels.ts';
 import { SetGermanWords, SetLetters } from '../lessons/kit.tsx';
 import { type Contents, type Place, Where } from '../lessons/place.ts';
@@ -32,7 +32,7 @@ interface Reading {
   part: string;
   jump: (anchor: string) => void;
 }
-const Now = createContext<Reading>({ id: 'karo', part: '', jump: () => {} });
+const Now = createContext<Reading>({ id: 'karo', part: '', jump: () => undefined });
 
 /** Every address of the lesson, as long as it is read inside the trainer. */
 export const inTrainer = (id: LevelId, jump: (anchor: string) => void): Place => ({
@@ -59,13 +59,16 @@ export function LessonScreen({ id, part }: { id: LevelId; part?: string | undefi
     };
   }, [id]);
 
-  const jump = (anchor: string): void => {
-    // Replaced, not added: the way back leads out of the lesson, not through its sections.
-    location.replace(sectionHref(id, anchor));
-    box.current?.querySelector(`#${anchor}`)?.scrollIntoView();
-  };
+  const jump = useCallback(
+    (anchor: string): void => {
+      // Replaced, not added: the way back leads out of the lesson, not through its sections.
+      location.replace(sectionHref(id, anchor));
+      box.current?.querySelector(`#${anchor}`)?.scrollIntoView();
+    },
+    [id],
+  );
   const now = useReader(box, id, part, Page !== null);
-  const place = useMemo(() => inTrainer(id, jump), [id]);
+  const place = useMemo(() => inTrainer(id, jump), [id, jump]);
 
   return (
     <div class={`ipage reading lv-${id}`} ref={box}>

@@ -7,6 +7,10 @@ import { type Element, hasClass } from './html-tree.ts';
 const INLINE = new Set(['b', 'i', 'strong', 'em', 'span', 'small', 'a', 's']);
 const SUITS: Readonly<Record<string, string>> = { clubs: '♣', spades: '♠', hearts: '♥', diamonds: '♦' };
 
+/** Without German on purpose, or not for reading. */
+const silent = (e: Element): boolean =>
+  e.attrs['data-plain'] !== undefined || e.attrs['aria-hidden'] === 'true';
+
 /** A stretch of English that is read as one, and the element it stands in. */
 interface Run {
   text: string;
@@ -53,8 +57,10 @@ function regions(root: Element, alone: (e: Element) => boolean): Region[] {
         region.german.push(textOf(x));
         // A word that the author puts between English ones interrupts the sentence, a gloss does not.
         if (!hasClass(x, 'gl')) run += ' ¤ ';
-      } else if (x.tag === 'svg') run += SUITS[x.attrs['aria-label'] ?? ''] ?? '';
-      else if (x.attrs['data-plain'] !== undefined || x.attrs['aria-hidden'] === 'true') return;
+        return;
+      }
+      if (silent(x)) return;
+      if (x.tag === 'svg') run += SUITS[x.attrs['aria-label'] ?? ''] ?? '';
       else if (x.attrs['data-scope'] !== undefined) read(x, begin(x));
       else if (INLINE.has(x.tag) && !alone(x)) x.children.forEach(add);
       else {

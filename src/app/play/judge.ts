@@ -25,7 +25,7 @@ export interface Desk {
   /** Raised by everything that happens at the table. */
   readonly turn: number;
   readonly over: boolean;
-  set(patch: Partial<TableState>): void;
+  set: (patch: Partial<TableState>) => void;
 }
 
 /** Fewer layouts than this, and only because somebody was in a hurry, are not enough to judge a card. */

@@ -1,5 +1,5 @@
 /** The screen: before the deal, the running game, or the result, and whatever panel is open. */
-import type { ComponentChildren, Ref } from 'preact';
+import type { ComponentChildren, RefObject } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { saying } from '../../content/sayings.ts';
 import { Both } from '../../ui/both.tsx';
@@ -37,9 +37,23 @@ function useVoice(table: Table): void {
 }
 
 /** Whoever plays with the keyboard finds the focus in his hand when the turn comes round. */
-function useKeyboardFocus(yours: boolean, position: string): FrameInput {
+function useKeyboardFocus(yours: boolean, position: string): RefObject<HTMLElement | null> {
   const frame = useRef<HTMLElement>(null);
   const byKey = useRef(false);
+  useEffect(() => {
+    const onKey = (): void => {
+      byKey.current = true;
+    };
+    const onPointer = (): void => {
+      byKey.current = false;
+    };
+    document.addEventListener('keydown', onKey);
+    document.addEventListener('pointerdown', onPointer);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.removeEventListener('pointerdown', onPointer);
+    };
+  }, []);
   useEffect(() => {
     // The position is not used, but every new one is a new question.
     void position;
@@ -49,15 +63,7 @@ function useKeyboardFocus(yours: boolean, position: string): FrameInput {
       ?.querySelector<HTMLElement>('.pl-row button:not([aria-disabled="true"]), .pl-big.yes')
       ?.focus({ preventScroll: true });
   }, [yours, position]);
-  return {
-    frame,
-    onKeyDown: () => {
-      byKey.current = true;
-    },
-    onPointerDown: () => {
-      byKey.current = false;
-    },
-  };
+  return frame;
 }
 
 /** Everything on and around one table. Has to be drawn again whenever the table changes. */
@@ -68,7 +74,7 @@ export function TableView({ table, onLeave }: { table: Table; onLeave?: (() => v
   const [open, setOpen] = useState<Open>(null);
   const position = deal ? `${deal.base.seed}/${deal.log.map(actionCode).join(' ')}` : '';
   const { myTurn } = table;
-  const input = useKeyboardFocus(myTurn && !open, position);
+  const frame = useKeyboardFocus(myTurn && !open, position);
   useVoice(table);
 
   // A long silence on your side gets a comment now and then.
@@ -95,7 +101,7 @@ export function TableView({ table, onLeave }: { table: Table; onLeave?: (() => v
 
   if (s.shuffling || skipping(s))
     return (
-      <Frame input={input} live={s.event}>
+      <Frame frame={frame} live={s.event}>
         <div class="pl-shuffle" aria-live="polite">
           <SkatBacks
             note={
@@ -109,7 +115,7 @@ export function TableView({ table, onLeave }: { table: Table; onLeave?: (() => v
     );
   if (!g || !deal)
     return (
-      <Frame input={input}>
+      <Frame frame={frame}>
         <Setup table={table}>
           {s.sheet.length > 0 && (
             <button type="button" class="btn" onClick={openSheet}>
@@ -121,10 +127,10 @@ export function TableView({ table, onLeave }: { table: Table; onLeave?: (() => v
       </Frame>
     );
   return (
-    <Frame german={settings.germanLetters} input={input} live={s.event}>
+    <Frame german={settings.germanLetters} frame={frame} live={s.event}>
       {table.over ? (
         <>
-          <Result table={table} ai={ai} onSheet={openSheet} onLeave={onLeave} />
+          <Result table={table} g={g} d={deal} ai={ai} onSheet={openSheet} onLeave={onLeave} />
           {sheet}
         </>
       ) : (
@@ -143,33 +149,21 @@ export function TableView({ table, onLeave }: { table: Table; onLeave?: (() => v
   );
 }
 
-interface FrameInput {
-  frame: Ref<HTMLElement> & { current: HTMLElement | null };
-  onKeyDown: () => void;
-  onPointerDown: () => void;
-}
-
 function Frame({
   children,
   german = false,
-  input,
+  frame,
   live,
 }: {
   children: ComponentChildren;
   german?: boolean;
-  input: FrameInput;
+  frame: RefObject<HTMLElement | null>;
   /** What just happened, for screen readers. The region stays the same on every screen, or nobody would hear the change. */
   live?: string;
 }) {
   return (
     <GermanLetters.Provider value={german}>
-      <section
-        class="pl"
-        aria-label="Skat table"
-        ref={input.frame}
-        onKeyDown={input.onKeyDown}
-        onPointerDown={input.onPointerDown}
-      >
+      <section class="pl" aria-label="Skat table" ref={frame}>
         <p class="vh" aria-live="polite">
           {live}
         </p>

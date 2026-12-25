@@ -2,6 +2,7 @@
  * Whole deals with an auction.
  *
  *   sim deals --n N   three players bid, the winner picks up the skat, declares and the hand is played out
+ *   sim kontra --n N  the same deals; every line also says what the defenders held and whether they refused 18
  *   sim tells --n N   how far does a hand bid, and what was behind it (no card play)
  *
  * Bidding model: for every possible skat (or a sample) the player looks up the best discard for every game with
@@ -156,6 +157,7 @@ typedef struct {
   int skats;
   Skill skill;
   Solver *s[MAX_THREADS];
+  int defenders; /* also write down what the defenders held */
   FILE *out;
   pthread_mutex_t lock;
 } Sim;
@@ -208,8 +210,15 @@ static void item_deal(void *ctx, int th, long i) {
   table_init(&t, g, hands, c->skat, (3 - who) % 3);
   t.open = c->game == OPEN_NULL;
   int win = over ? 0 : play_out(e->s[th], &t, &e->skill, e->seed * 1000003ull + i);
-  snprintf(line, sizeof line, "deal,%ld,%d,%d,%d,%d,%.4f,%d,%d,%d,%d,%d,%u,%u,%d\n", i, who, c->game, c->value, bid,
-           c->p, win, over, lim[0], lim[1], lim[2], twelve & ~c->skat, c->skat, t.first);
+  int len = snprintf(line, sizeof line, "deal,%ld,%d,%d,%d,%d,%.4f,%d,%d,%d,%d,%d,%u,%u,%d", i, who, c->game, c->value,
+                     bid, c->p, win, over, lim[0], lim[1], lim[2], twelve & ~c->skat, c->skat, t.first);
+  if (e->defenders) {
+    /* Forehand and middlehand speak about 18 first. Rearhand does so only if middlehand has passed. */
+    int refused[3] = {lim[0] < 18, lim[1] < 18, lim[2] < 18 && lim[1] < 18};
+    int a = (who + 1) % 3, b = (who + 2) % 3;
+    len += snprintf(line + len, sizeof line - (size_t)len, ",%u,%d,%u,%d", h[a], refused[a], h[b], refused[b]);
+  }
+  snprintf(line + len, sizeof line - (size_t)len, "\n");
   pthread_mutex_lock(&e->lock);
   fputs(line, e->out);
   pthread_mutex_unlock(&e->lock);
@@ -241,7 +250,7 @@ static void item_tell(void *ctx, int th, long i) {
 }
 
 int main(int argc, char **argv) {
-  if (argc < 2) return fprintf(stderr, "usage: sim deals|tells --n N --out file.csv\n"), 1;
+  if (argc < 2) return fprintf(stderr, "usage: sim deals|kontra|tells --n N --out file.csv\n"), 1;
   int threads = arg_threads(argc, argv, 2);
   Sim e = {0};
   init_bids();
@@ -258,7 +267,8 @@ int main(int argc, char **argv) {
   for (int i = 0; i < threads; i++) e.s[i] = solver_new(14);
   long n = arg_int(argc, argv, "--n", 100);
   double t0 = now(), c0 = cpu();
-  int deals = !strcmp(argv[1], "deals");
+  e.defenders = !strcmp(argv[1], "kontra");
+  int deals = e.defenders || !strcmp(argv[1], "deals");
   parallel(n, threads, deals ? 2 : 32, deals ? item_deal : item_tell, &e);
   fprintf(stderr, "%s: %ld items, %.0f s, %.0f s CPU\n", argv[1], n, now() - t0, cpu() - c0);
   if (out) fclose(e.out);

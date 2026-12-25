@@ -224,13 +224,13 @@ function better<T>(x: T, y: T, rank: (x: T) => readonly number[]): T {
 function join<T>(
   a: Record<string, T>,
   b: Record<string, T>,
-  keep: (x: T) => boolean,
+  worthKeeping: (x: T) => boolean,
   choose: (x: T, y: T) => T,
 ): Record<string, T> {
   const out = new Map<string, T>();
   for (const [k, x] of [...Object.entries(a), ...Object.entries(b)]) {
     const y = out.get(k);
-    if (keep(x)) out.set(k, y === undefined ? x : choose(x, y));
+    if (worthKeeping(x)) out.set(k, y === undefined ? x : choose(x, y));
   }
   return Object.fromEntries(out);
 }
@@ -248,15 +248,15 @@ export function merge(a: Progress, b: Progress): Progress {
   const missed = join(a.missed, b.missed, fresh, Math.max);
   // Solved on one device after it went wrong on the other: then it is solved.
   const solvedSince = (k: string, t: number): boolean => Object.hasOwn(done, k) && done[k]! >= t;
-  const byDeal = (games: readonly GameRecord[]): Record<string, GameRecord> =>
-    Object.fromEntries(games.map((g) => [`${g.at}-${g.seed}`, g]));
+  const byDeal = (p: Progress): Record<string, GameRecord> =>
+    Object.fromEntries(p.games.map((g) => [`${g.at}-${g.seed}`, g]));
   const games = join(
-    byDeal(a.games),
-    byDeal(b.games),
+    byDeal(a),
+    byDeal(b),
     (g) => fresh(g.at),
     (x, y) => better(x, y, () => []),
   );
-  const chosen = ({ chosen, settings }: Progress) => ({ chosen, settings });
+  const choice = ({ chosen, settings }: Progress) => ({ chosen, settings });
   return clean({
     v: 1,
     at: Math.max(a.at, b.at),
@@ -276,7 +276,7 @@ export function merge(a: Progress, b: Progress): Progress {
       (m) => fresh(m.at),
       (x, y) => better(x, y, (m) => [m.at]),
     ),
-    ...better(chosen(a), chosen(b), (x) => [x.chosen]),
+    ...better(choice(a), choice(b), (x) => [x.chosen]),
   });
 }
 
@@ -284,8 +284,8 @@ let state: Progress = readLocal();
 const listeners = new Set<() => void>();
 
 interface DocRef {
-  get(): Promise<{ exists: boolean; data(): unknown; metadata?: { fromCache?: boolean } }>;
-  set(x: unknown): Promise<void>;
+  get: () => Promise<{ exists: boolean; data: () => unknown; metadata?: { fromCache?: boolean } }>;
+  set: (x: unknown) => Promise<void>;
 }
 let remote: DocRef | null = null;
 let timer: ReturnType<typeof setTimeout> | null = null;
@@ -418,12 +418,12 @@ export const recordGame = (g: GameRecord): void => update((p) => ({ ...p, games:
 
 /** Connects to the artifact's private storage if there is one. Call once after the first render. */
 export async function connectStore(): Promise<void> {
-  const claude = (globalThis as { claude?: { use?(n: string): Promise<unknown> } }).claude;
+  const { claude } = globalThis as { claude?: { use?: (n: string) => Promise<unknown> } };
   if (!claude?.use) return;
   try {
     const [db, user] = (await Promise.all([claude.use('db'), claude.use('user')])) as [
-      { doc(path: string): DocRef } | null,
-      { id(): Promise<string | null> } | null,
+      { doc: (path: string) => DocRef } | null,
+      { id: () => Promise<string | null> } | null,
     ];
     const id = await user?.id();
     if (!db || !id) return;

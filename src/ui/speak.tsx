@@ -5,36 +5,40 @@
 import { useEffect, useState } from 'preact/hooks';
 
 interface ClaudeTts {
-  speak(text: string, opts?: { language?: string; rate?: number }): Promise<void>;
-  stop(): void;
+  speak: (text: string, opts?: { language?: string; rate?: number }) => Promise<void>;
 }
 interface ClaudeHost {
-  use?(name: string): Promise<unknown>;
+  use?: (name: string) => Promise<unknown>;
 }
 
 let hostVoice: ClaudeTts | null = null;
 let ready: Promise<boolean> | null = null;
+/** Buttons that have not found a voice yet. */
+const listeners = new Set<() => void>();
 
 const germanVoice = (): SpeechSynthesisVoice | undefined =>
   typeof speechSynthesis === 'undefined'
     ? undefined
     : speechSynthesis.getVoices().find((v) => v.lang.toLowerCase().startsWith('de'));
 
+/** Asks the platform for its voice, and tells the buttons if they may use it. */
+async function askHost(): Promise<void> {
+  const { claude } = globalThis as { claude?: ClaudeHost };
+  try {
+    hostVoice = ((await claude?.use?.('tts')) as ClaudeTts | null | undefined) ?? null;
+  } catch {
+    // Not on this page, then: the voice of the browser it is.
+    hostVoice = null;
+  }
+  if (hostVoice) for (const tell of listeners) tell();
+}
+
 function prepare(): Promise<boolean> {
   ready ??= (async () => {
-    const claude = (globalThis as { claude?: ClaudeHost }).claude;
-    if (claude?.use) {
-      claude
-        .use('tts')
-        .then((t) => {
-          hostVoice = t as ClaudeTts | null;
-          if (t) for (const f of listeners) f();
-        })
-        .catch(() => {});
-    }
+    void askHost();
     if (typeof speechSynthesis === 'undefined') return false;
     if (germanVoice()) return true;
-    return await new Promise<boolean>((resolve) => {
+    return new Promise<boolean>((resolve) => {
       const done = (): void => resolve(!!germanVoice());
       speechSynthesis.addEventListener?.('voiceschanged', done, { once: true });
       setTimeout(done, 1500);
@@ -42,7 +46,6 @@ function prepare(): Promise<boolean> {
   })();
   return ready;
 }
-const listeners = new Set<() => void>();
 
 /** "Weg" alone means "gone, I pass", with a short e. Voices take the capital for the noun, the way, with a long one. */
 export const forVoice = (text: string): string => text.replace(/(^|[.!?,] )Weg(?=[.!?,]|$)/g, '$1weg');
@@ -54,7 +57,7 @@ export async function speakGerman(words: string, rate = 0.92): Promise<void> {
       await hostVoice.speak(text, { language: 'de', rate });
       return;
     } catch {
-      /* fall through to the browser voice */
+      // On to the voice of the browser.
     }
   }
   const voice = germanVoice();
@@ -72,7 +75,7 @@ export function useSpeech(): boolean {
   useEffect(() => {
     const on = (): void => setCan(true);
     listeners.add(on);
-    prepare().then((ok) => ok && setCan(true));
+    void prepare().then((ok) => ok && setCan(true));
     if (hostVoice) setCan(true);
     return () => {
       listeners.delete(on);

@@ -115,11 +115,13 @@ export function theTable(): Table {
   return shared;
 }
 
+const ignore = (): void => undefined;
+
 /** A table for one puzzle. It borrows the preferences and leaves sheet and store alone. */
 export function puzzleTable(from: GameState): Table {
   const { prefs, recent } = theTable().snapshot();
   const t = new Table(
-    { ...deps, save: () => {}, recordGame: () => {} },
+    { ...deps, save: ignore, recordGame: ignore },
     { v: 1, deal: null, sheet: [], prefs, dealer: 0, recent, streaks: {} },
   );
   t.playFrom(from, false);

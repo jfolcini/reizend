@@ -16,6 +16,14 @@ const read = (node: ComponentChild): string =>
     .replace(/<[^>]+>/g, '')
     .replaceAll('\u00a0', ' ');
 
+/** Two components with a text: one that asks for its German, and one that does not. */
+const Note = () => (
+  <Glossed>
+    <p>A trick.</p>
+  </Glossed>
+);
+const Bare = () => <p>A trump.</p>;
+
 describe('a scope', () => {
   it('says each word once, where it comes up first', () => {
     const page = (
@@ -49,7 +57,7 @@ describe('a scope', () => {
         <button type="button">Next trick</button>
         <a href="#tricks">Tricks</a>
         <svg>
-          <text>trick</text>
+          <title>trick</title>
         </svg>
         <p>A trick.</p>
       </Scope>
@@ -85,12 +93,6 @@ describe('a scope', () => {
   });
 
   it('reaches into components that say so, and stays out of <Plain>', () => {
-    const Note = () => (
-      <Glossed>
-        <p>A trick.</p>
-      </Glossed>
-    );
-    const Bare = () => <p>A trump.</p>;
     expect(
       read(
         <Scope>
