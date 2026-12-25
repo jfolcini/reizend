@@ -294,7 +294,7 @@ export const TERMS: readonly Term[] = [
   {
     de: 'schieben',
     en: 'to hand the skat on unseen',
-    note: 'It doubles the deal. Said as *Ich schiebe.*',
+    note: 'Unseen it doubles the deal: *Ich schiebe.* The two cards you hand on after looking are *geschoben* too: *Buben darf man nicht schieben.*',
     lit: 'to push',
     group: 'house',
   },
@@ -308,15 +308,15 @@ export const TERMS: readonly Term[] = [
   {
     de: 'der Durchmarsch',
     en: 'all ten tricks in Ramsch',
-    note: 'Plus 120, and nobody else pays.',
+    note: 'Plus 120, and nobody pays.',
     lit: 'the march through',
     group: 'house',
   },
   {
-    de: 'die Rückspielkarte',
-    en: 'a card that gives the lead away',
-    note: 'In a Ramsch, a small card that somebody else has to go over. Keep one for the end.',
-    lit: 'the card to play back with',
+    de: 'vom Spiel kommen',
+    en: 'to get off lead',
+    note: 'In a Ramsch, with a small card that somebody else has to go over. Keep one for the end. The opposite is *ans Spiel kommen*.',
+    lit: 'to come off the game',
     group: 'house',
   },
   {

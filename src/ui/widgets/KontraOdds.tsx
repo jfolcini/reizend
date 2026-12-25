@@ -21,6 +21,7 @@ export const BY_TRUMPS: readonly Row[] = data.suit.byTrumps.map((r) => ({
 /** Everything else the lesson quotes, by the words of the table. */
 const HOLDING = {
   ...named(data.suit.fourTrumpsBySureTricks),
+  ...named(data.suit.fourTrumpsByTops),
   ...named(data.suit.fourTrumpsAndMore),
   ...named(data.suit.byAces),
   ...named(data.grand.byJacks),
@@ -52,7 +53,7 @@ export const KontraOdds = () =>
         ))}
       </ul>
       <figcaption>
-        The declarer wins so many suit games out of 100, by the trumps that one defender holds. The dashed
+        How many suit games out of 100 the declarer wins, by the trumps that one defender holds. The dashed
         line is two in three. Green: a Kontra pays. {data.about.n.toLocaleString('en-US')} deals, bid and
         played by three computer players. The error is about one, in the first and the last row up to four.
       </figcaption>

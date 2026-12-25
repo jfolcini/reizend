@@ -200,13 +200,13 @@ export const RAMSCH_SCENARIOS: Scenario[] = [
       {
         pick: 'D7',
         verdict: 'bad',
-        why: 'It saves seven points now and spends the best card you have. The king stays, and it will win a trick later, when an ace or a ten may lie on it.',
+        why: 'It saves seven points now and spends the best card you have. ♣J, ♣K and ♠A are the highest of their kind and keep you on lead, and ♦7 was the card to get out with.',
       },
     ],
     think: [
       'What does the trick cost? Three for the queen, four for my king. Seven.',
       'What do I have? Nothing. Up to 40 nobody can make me pay.',
-      'And what do I keep? With ♦7 a card that nobody can get under. With ♦K a card that wins whether I like it or not.',
+      'And what do I keep? ♦7 goes under everything and gives the lead away at the end. ♦K can only hide under ♦A and ♦10.',
     ],
     takeaway: 'While you have few points, a cheap trick is a fair price for getting rid of a high card.',
     after: 'DK; CJ SJ HJ; CK DA CQ; D7 D9 D10; C8 S8 H10; HQ SA H8; HA S9 H9',
@@ -279,7 +279,7 @@ export const RAMSCH_SCENARIOS: Scenario[] = [
       {
         pick: 'C9',
         verdict: 'bad',
-        why: 'It looks just as small, but only ♣A can go over it. Left has no clubs since the second trick, so either Right has it or it lies in the skat, and that is so in two cases out of five. Then the trick is yours, and you are past 40.',
+        why: 'It looks just as small, but only ♣A can go over it. Left has been out of clubs since the second trick, so either Right has it or it lies in the skat, and that is so in two cases out of five. Then the trick is yours, and you are past 40.',
       },
       {
         pick: 'H10',

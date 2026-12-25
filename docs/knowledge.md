@@ -230,12 +230,79 @@ signals, so this does not refute a convention. Teach these as "this is what your
 
 ## 11. House rules you will meet
 
-- **Kontra / Re**: a defender who does not believe the declarer doubles; the declarer may double back. Not in the official rules.
-- **Ramsch**: if everybody passes, everybody plays for himself, only jacks are trump, and whoever takes most points loses. Variants for the skat; "Jungfrau" (virgin) = no trick
-  taken, "Durchmarsch" = all tricks taken.
-- **Schieberamsch**: before a Ramsch the skat is pushed round.
-- **Bock rounds**: double-value rounds after certain events (for example 60:60, a won or lost Kontra).
-- Always ask first: "Spielt ihr mit Kontra, Ramsch und Bock?" Official tournaments play none of them.
+None of this is in the International Skat Order, and tournaments play none of it. Every table has its own version and agrees on it before the
+first deal: "Spielt ihr mit Kontra, Ramsch und Bock?" Lesson 8 teaches the most common version, which is also what the table of the
+trainer plays as "Pub". Checked against pagat.com, German Wikipedia, skat.eu, skatexperte.de and spielanleitung.org in December 2026.
+
+### Kontra and Re
+
+- A defender who thinks that the game will be lost says **Kontra**, and it counts double, won or lost. The declarer may answer **Re**: double
+  again. Points needed, trumps and partners stay the same. A lost game costs twice its value anyway, so it costs four times the value with
+  Kontra and eight times with Re.
+- When: before the defender's own first card (some tables: before the first card of the deal). Re: at once. A declarer in forehand waits a
+  moment before leading.
+- Who: at many tables only somebody who has bid. Whoever refused 18 with the first word may not double; rearhand may if the auction was past 18
+  before the question came round. Other tables let every defender. In code: `kontra: 'bidders' | 'anyone'`.
+- Even point: two in three (section 2). Below it Kontra pays, above it Re pays.
+- What decides (simulation, `data/lab/kontra.json`, 14,987 deals): the **number of trumps in one hand**. The declarer wins 84 or 85 of 100
+  suit games when a defender holds two or three trumps, 61 with four, 31 with five or more; 73 with one and 59 with none (then the partner has
+  them). With four trumps an empty side suit makes 52 of 62.
+- What does not decide: sure trump tricks (with four trumps 59 with one of them, 63 with two) and aces outside (80, 78, 77 with none, one,
+  two). The declarer knows which cards are missing and has bid all the same. How they are split is the news. High cards among four trumps help a
+  little: 70 with at most one jack, ace or ten, 56 with three or more.
+- The advice in levels 5 and 8: Kontra with five trumps, or with four and an empty suit.
+- Against a Grand: two jacks and two aces (43). Two jacks and one ace are even (65), two jacks alone are not enough (76), and with one jack or
+  none it is hopeless, even with three aces.
+- The word also tells the declarer where the trumps are, but that gives nothing measurable away: 43 of 100 won in silence, 45 after the Kontra
+  (159 games, difference 1.9 ± 2.9). A Kontra said by our club player earned 11 ± 7 points, Re included. The margin is there because of the
+  Re, and because between 60 and 67 nothing is earned: our players say Kontra below 55 and Re above 75 of 100.
+- The partner of whoever said Kontra makes the declarer trump, puts points on that hand's tricks, and gives it the lead.
+- Many tables treat a Null like any other game, some allow no Kontra against it. After Re some go on: *Supra* or *Bock*, then *Hirsch*.
+
+### Ramsch
+
+- Everybody has passed, and instead of dealing again the cards are played. Everybody plays alone, only the jacks are trumps, suit is followed as
+  always, forehand leads. Whoever has the most card points writes them down as minus, the others write nothing. Two level at the top: both pay.
+  Three times 40: nobody.
+- The skat stays face down and goes to whoever wins the last trick (other tables: to the loser, or to nobody).
+- **Jungfrau** (maiden), a player without a trick: the loser pays double. **Durchmarsch** (march), all ten tricks: plus 120, and nobody pays.
+- Certain by arithmetic: up to 40 points you never pay, from 60 on you always do.
+- Measured with players who see only their own cards (`data/lab/ramsch-lesson.json`, 3,000 deals): the loser has 67 points on average. 16 of
+  100 deals have a maiden, none had a march. Whoever takes the last trick pays in 70 of 100, because it is the fattest one and brings the skat.
+  With 41 to 45 points you pay 21 times in 100, with 46 to 50 48, with 51 to 55 74.
+- What helps: sevens. What hurts: jacks (none 20 of 100, one 33, two 43), then tens (26, 32, 38). Eights and nines help when there are many:
+  with one dud a hand pays 64 times in 100, with three 41, with six 16.
+- Maxims, each tried against its opposite in the same positions, in points on the own sheet:
+
+| Maxim | Worth | |
+|---|---|---|
+| Throw the ace or ten when you cannot follow | +7 | true |
+| Keep a dud for the last tricks | +19 | true |
+| Lead from a short suit | +3 | true |
+| Stay under the trick | +1 early and cheap, +5 later, +17 with a full in it | half true |
+| If you must take it, take it with the highest card | +2 as last player, −1 as second | half true: only if nothing that is still out beats it |
+| Lead your smallest card first | −4 | wrong |
+| Get rid of the jacks early | −5, ♦J −8 | wrong: wait for a higher jack |
+| Take a cheap trick with a jack | −5 | wrong |
+
+- If one player has every trick, somebody has to take one. Even a fat one is cheap against 120.
+
+### Schieberamsch
+
+- Before the first card the skat goes round. Forehand picks it up, looks, and hands two cards on; middlehand does the same with those; the two
+  cards the dealer puts down are the skat. Jacks may not be handed on. Whoever hands the skat on without looking ("Ich schiebe") doubles the
+  deal, and the next one who does it doubles it again.
+- What to hand on: aces and tens, first of all those with no small card beside them, and never the small ones. Measured in 1,080 deals
+  (`data/lab/ramsch-hands.json`): whoever simply hands on the two most expensive cards pays in 37 of 100, the computer in 32, whoever does not
+  look in 48. Emptying the shortest suit is no better than the two most expensive cards (37).
+- When to look: count jacks, and suits with an ace or a ten and no small card. With none of these looking makes no measurable difference
+  (−10 ± 18 points on the sheet), with one it is worth 22 ± 8, with two 44 ± 8, with three 98 ± 11.
+- The later the turn the better: forehand pays in 38 of 100, middlehand in 33, the dealer in 24. A march came up 10 times in 1,080 deals.
+
+### Bock rounds
+
+After certain events (60:60, a lost Kontra, a Grand Hand) every game of the next round counts double, often followed by a round of Ramsch.
+Every table has its own list. Explained in lesson 8, not played by the trainer.
 
 ## 12. Words
 

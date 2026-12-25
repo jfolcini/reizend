@@ -95,7 +95,7 @@ export const LEVELS: readonly Level[] = [
     de: 'Ramsch',
     gloss: 'junk: what is left when nobody wants to play',
     title: 'The rules of the pub',
-    titleDe: 'die Regeln der Kneipe',
+    titleDe: 'die Kneipenregeln',
     promise:
       'You say Kontra at the right moment, survive a Ramsch, and know what to ask before the first deal.',
     minutes: 20,

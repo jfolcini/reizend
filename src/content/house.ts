@@ -92,7 +92,7 @@ export const TABLE_QUESTIONS: readonly TableQuestion[] = [
         de: 'Ja, nach einem Spaltarsch.',
         en: 'Yes, after a 60 to 60.',
         means:
-          'For one round everything counts double. Each table has its own list of reasons, so ask for the others too.',
+          'A *Spaltarsch*, split ass, is a game that ends 60 to 60. The word is coarse, and everybody uses it. For one round everything counts double. Each table has its own list of reasons, so ask for the others too.',
       },
       { de: 'Nein.', en: 'No.', means: 'Good for the head at two in the morning.' },
     ],
@@ -180,7 +180,7 @@ export const SAID: readonly SpokenHand[] = [
     cards: 'CA C9 SA SK S8 DA D9 D7 H9 H8',
     word: 'Kontra',
     won: 88,
-    why: 'Whoever says Grand without three aces has the jacks, and a long suit that runs. With no jack you never get in to play your aces.',
+    why: 'Whoever says Grand without three aces has the jacks, and a long suit that runs. Your aces are three tricks at best. Even if you lead and cash them at once, the declarer wins 86 of 100.',
   },
   {
     story: 'Grand again. This time you hold two jacks and two aces.',
@@ -196,7 +196,7 @@ export const SAID: readonly SpokenHand[] = [
     cards: 'CJ SJ HA H10 H9 H8 SA SK DA C9',
     word: 'Re',
     won: 97,
-    why: 'That is with four of the five missing trumps or all of them in one hand. They cost you two tricks, and outside there is only ♣9 to lose and perhaps ♠K.',
+    why: 'That is with four of the five missing trumps in one hand, or all of them. They cost you two tricks, three if all five are together, and outside there is only ♣9 to lose and perhaps ♠K.',
   },
   {
     story: 'You play hearts, and again somebody says *Kontra*.',

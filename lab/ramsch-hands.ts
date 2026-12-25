@@ -58,7 +58,6 @@ const SEATS: readonly Seat[] = [0, 1, 2];
 export const PUSHING: readonly { cards: string; choices: readonly string[] }[] = [
   { cards: 'CJ HJ C9 C7 S10 S8 HA H10 DA DQ D9 D7', choices: ['HA H10', 'HA S10', 'HA DA', 'D9 D7'] },
   { cards: 'CJ CA CK SA SK S9 S7 H10 HK HQ D8 D7', choices: ['CA H10', 'CA CK', 'CA SA', 'D8 D7'] },
-  { cards: 'HJ CA C9 C8 SA S9 S7 HA HK D10 D8 D7', choices: ['HA CA', 'HA HK', 'CA SA', 'HA D10'] },
 ];
 
 const RAW = 'lab/out';
