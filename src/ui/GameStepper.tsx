@@ -26,7 +26,7 @@ import {
 } from '../engine/index.ts';
 import { Both, Count, Label, Nth } from './both.tsx';
 import { Hand } from './cards.tsx';
-import { useFocusOn } from './focus.ts';
+import { useFocusOn, useInView } from './focus.ts';
 import { Scope } from './gloss.tsx';
 import { AnswerMark } from './mark.tsx';
 import { quizOrder } from './mixed.ts';
@@ -171,6 +171,7 @@ export function GameStepper({ game: w, onDone, at = 0, answered = null }: GameSt
   // "Next" is switched off while a question is open, and the answers after one was chosen: the focus moves on.
   const question = useFocusOn<HTMLParagraphElement>(`${i}/${asking}`, asking);
   const next = useFocusOn<HTMLButtonElement>(`${i}/${answer}`, answer !== null);
+  const why = useInView<HTMLParagraphElement>(`${i}/${answer}`, answer !== null);
   const chosen = answer === null ? undefined : step.ask?.options[answer];
   const own = chosen && !chosen.right ? yourCard(states[i]!, step) : null;
 
@@ -281,7 +282,7 @@ export function GameStepper({ game: w, onDone, at = 0, answered = null }: GameSt
               })}
             </div>
             {chosen && (
-              <p class="fb">
+              <p class="fb" ref={why}>
                 {rich(chosen.why)}
                 {own !== null && <> {rich(`The game goes on with ${cardText(own)}.`)}</>}
               </p>

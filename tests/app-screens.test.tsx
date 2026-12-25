@@ -84,6 +84,7 @@ describe('screens', () => {
     for (const g of GAMES) {
       const t = show(<GameScreen id={g.id} />);
       expect(t).toContain(g.title);
+      expect(t).toMatch(/from lesson \d, card for card/);
       expect(t, 'the summary waits for the end').not.toContain('What this game teaches');
     }
     expect(show(<GameScreen id="nope" />)).toContain('does not exist');
