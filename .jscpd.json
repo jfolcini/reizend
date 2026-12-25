@@ -1,0 +1,9 @@
+{
+  "minTokens": 100,
+  "minLines": 5,
+  "threshold": 0,
+  "exitCode": 1,
+  "gitignore": true,
+  "ignore": ["**/*.json", "**/*.txt", "**/*.md", "**/*.html", ".github/**", "biome.jsonc"],
+  "reporters": ["console"]
+}
