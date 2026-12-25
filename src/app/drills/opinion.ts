@@ -64,7 +64,7 @@ export const alsoFine = (mine: Card, best: Card, behind: number): string =>
     : `${cardText(mine)} is fine, and ${cardText(best)} is just as good.`;
 
 /** What a wrong card costs, in the words of the numbers on the cards. */
-export const costs = (c: Card, behind: number): string =>
+const costs = (c: Card, behind: number): string =>
   behind < 90
     ? `${cardText(c)} costs about ${behind} wins in 100.`
     : `${cardText(c)} costs the game, about ${behind} wins in 100.`;
