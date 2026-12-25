@@ -1,5 +1,6 @@
 /** Looks at a page like a reader who wants to know the German for everything, and lists what is missing. */
 import { findWords, wordsIn } from '../../src/content/find-words.ts';
+import type { Word } from '../../src/content/words.ts';
 import { type Element, hasClass, parseHtml } from './html-tree.ts';
 
 /** These stand in the middle of a sentence; everything else begins a new one. */
@@ -138,6 +139,14 @@ function englishLabels(root: Element): string[] {
       : [];
   });
 }
+
+/** The words of the dictionary that a page uses in its English. */
+export const wordsOn = (html: string): Set<Word> =>
+  new Set(
+    regions(parseHtml(html)).flatMap(({ english }) =>
+      english.flatMap(({ text }) => findWords(text).map(({ word }) => word)),
+    ),
+  );
 
 /** Everything a reader would miss on a page, one line each. An empty list is what we want. */
 export function gaps(html: string): string[] {
