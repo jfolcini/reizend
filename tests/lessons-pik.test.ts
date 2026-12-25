@@ -6,15 +6,13 @@ import handcount from '../data/lab/handcount.json' with { type: 'json' };
 import sayingsLab from '../data/lab/sayings.json' with { type: 'json' };
 import seats from '../data/lab/seats.json' with { type: 'json' };
 import worth from '../data/lab/worth.json' with { type: 'json' };
-import { openValues } from '../src/ai/direct.ts';
 import { countGrand, countSuitGame } from '../src/ai/handcount.ts';
 import { load, reaches } from '../src/ai/solver.ts';
 import { FORTY_FIVE, PIK_GAMES } from '../src/content/games/pik.ts';
 import { skatHolds } from '../src/content/odds.ts';
 import { saying } from '../src/content/sayings.ts';
-import { parseActions, replay, startOf } from '../src/content/walkthrough.ts';
+import { replay } from '../src/content/walkthrough.ts';
 import {
-  apply,
   type Card,
   CLUBS,
   contract,
@@ -65,6 +63,7 @@ import { countOnCards, half } from '../src/ui/widgets/HandJudge.tsx';
 import { COUNT_ROWS, cell, LINE } from '../src/ui/widgets/LabHands.tsx';
 import { average } from '../src/ui/widgets/LookOrLeave.tsx';
 import { inWords } from '../src/ui/widgets/SkatOdds.tsx';
+import { playedCards } from './helpers/annotated.ts';
 
 const SUIT_GAMES = [DIAMONDS, HEARTS, SPADES, CLUBS] as const;
 const total = (cards: string, game: Game, forehand = false): number =>
@@ -155,27 +154,13 @@ describe('the annotated game', () => {
   });
 
   it('is played well by all three, as the solver sees it', () => {
-    let g = startOf(FORTY_FIVE);
-    let lost = 0;
-    for (const a of FORTY_FIVE.steps.flatMap((s) => (s.do ? parseActions(s.do) : []))) {
-      if (a.type === 'play') {
-        const mine = (g.leader + g.trick.length) % 3 === g.declarer;
-        const values = openValues(g);
-        const all = values.map((v) => v.declarerPoints);
-        const best = mine ? Math.max(...all) : Math.min(...all);
-        const loss = Math.abs(values.find((v) => v.card === a.card)!.declarerPoints - best);
-        // Three points: with open cards Left would trump the king of the partner with ♠Q, which gets pulled anyway.
-        const allowed = g.tricks.length === 4 ? 3 : 1;
-        expect(loss, `card ${a.card} in trick ${g.tricks.length + 1}`).toBeLessThanOrEqual(allowed);
-        if (loss === 3) {
-          const queen = values.find((v) => v.card === parseCard('SQ'))!;
-          expect(queen.declarerPoints).toBe(best);
-        }
-        lost += loss;
-      }
-      g = apply(g, a);
+    const cards = playedCards(FORTY_FIVE);
+    for (const { card, trick, lost, best } of cards) {
+      // Three points: with open cards Left would trump the king of the partner with ♠Q, which gets pulled anyway.
+      expect(lost, `card ${card} in trick ${trick}`).toBeLessThanOrEqual(trick === 5 ? 3 : 1);
+      if (lost === 3) expect(best).toContain(parseCard('SQ'));
     }
-    expect(lost).toBeLessThanOrEqual(4);
+    expect(cards.reduce((sum, c) => sum + c.lost, 0)).toBeLessThanOrEqual(4);
   });
 
   it('puts two good cards away, given what the auction said', () => {

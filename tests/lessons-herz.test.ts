@@ -3,15 +3,13 @@ import { h } from 'preact';
 import renderToString from 'preact-render-to-string';
 import { describe, expect, it } from 'vitest';
 import breakeven from '../data/lab/breakeven.json' with { type: 'json' };
-import { openValues } from '../src/ai/direct.ts';
 import { countSuitGame } from '../src/ai/handcount.ts';
 import { load, reaches } from '../src/ai/solver.ts';
 import { HERZ_GAMES, LISTENING } from '../src/content/games/herz.ts';
 import { skatHolds } from '../src/content/odds.ts';
 import { saying } from '../src/content/sayings.ts';
-import { parseActions, replay, startOf } from '../src/content/walkthrough.ts';
+import { replay } from '../src/content/walkthrough.ts';
 import {
-  apply,
   applyBid,
   BIDS,
   type Card,
@@ -49,6 +47,7 @@ import { bidText, gamesWorth, LADDER } from '../src/ui/widgets/BidLadder.tsx';
 import { matadorQuestion, whyMatadors } from '../src/ui/widgets/MatadorDrill.tsx';
 import { TRAP_HAND, TRAP_SKATS, trapValues } from '../src/ui/widgets/SkatTrap.tsx';
 import { chant, toggleExtra } from '../src/ui/widgets/ValueCalculator.tsx';
+import { playedCards } from './helpers/annotated.ts';
 
 const value = (cards: string, game: Game, extra = {}): number =>
   gameValue(parseCards(cards), contract(game, extra)).value;
@@ -111,24 +110,11 @@ describe('the annotated game', () => {
   });
 
   it('is played well by all three, as the solver sees it', () => {
-    let g = startOf(LISTENING);
-    let lost = 0;
-    for (const a of LISTENING.steps.flatMap((s) => (s.do ? parseActions(s.do) : []))) {
-      if (a.type === 'play') {
-        const mine = (g.leader + g.trick.length) % 3 === g.declarer;
-        const values = openValues(g);
-        const all = values.map((v) => v.declarerPoints);
-        const best = mine ? Math.max(...all) : Math.min(...all);
-        const loss = Math.abs(values.find((v) => v.card === a.card)!.declarerPoints - best);
-        // Two points are what ♦A costs him at the start; from the second trick on it is one at most.
-        expect(loss, `card ${a.card} in trick ${g.tricks.length + 1}`).toBeLessThanOrEqual(
-          g.tricks.length ? 1 : 2,
-        );
-        lost += loss;
-      }
-      g = apply(g, a);
-    }
-    expect(lost).toBeLessThanOrEqual(4);
+    const cards = playedCards(LISTENING);
+    // Two points are what ♦A costs him at the start; from the second trick on it is one at most.
+    for (const { card, trick, lost } of cards)
+      expect(lost, `card ${card} in trick ${trick}`).toBeLessThanOrEqual(trick === 1 ? 2 : 1);
+    expect(cards.reduce((sum, c) => sum + c.lost, 0)).toBeLessThanOrEqual(4);
   });
 
   it('puts the right two cards away, given what the auction said', () => {
