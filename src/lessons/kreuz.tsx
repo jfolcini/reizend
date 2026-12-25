@@ -1,6 +1,7 @@
 import lostTricks from '../../data/lab/lost-tricks.json';
 import { HELMSMAN_LINES, KREUZ_SPOTS, LIMIT_GAME } from '../content/games/kreuz.ts';
 import { parseCard } from '../engine/cards.ts';
+import { Label } from '../ui/both.tsx';
 import { TrickRow } from '../ui/cards.tsx';
 import { GameStepper } from '../ui/GameStepper.tsx';
 import { glossed } from '../ui/gloss.tsx';
@@ -142,13 +143,19 @@ const DRAW = labTest('draw-trumps');
 
 /** Trump first against side ace first, by number of trumps. Everything shown comes from data/lab/sayings.json. */
 function Villages() {
-  const rows = [
-    ['5 trumps', '5 trumps'],
-    ['6 trumps', '6 trumps'],
-    ['7 or more trumps', '7 or more'],
-  ].map(([title, start]) => ({ title: title!, ...labGroup(DRAW.played, start!) }));
+  const rows = (
+    [
+      ['5 trumps', '5 Trümpfe', '5 trumps'],
+      ['6 trumps', '6 Trümpfe', '6 trumps'],
+      ['7 or more trumps', '7 oder mehr Trümpfe', '7 or more'],
+    ] as const
+  ).map(([en, de, start]) => ({ title: { en, de }, ...labGroup(DRAW.played, start) }));
   return (
-    <LabPairs rows={rows} first="trump first" second="ace first">
+    <LabPairs
+      rows={rows}
+      first={{ en: 'trump first', de: 'erst Trumpf' }}
+      second={{ en: 'ace first', de: 'erst das Ass' }}
+    >
       Games won out of 100. {DRAW.played.n} deals with at least one side ace, declarer on lead, each played
       out both ways by three simulated players who do not see each other’s cards. Overall{' '}
       {pct(DRAW.played.first)} against {pct(DRAW.played.second)}; the single rows are rough (give or take 4 or
@@ -191,18 +198,18 @@ export default function Kreuz() {
       lead="You won the auction and put two cards away. Now two people work against you. Take ten seconds before the first card and count. This page shows what to count, and what to do with the answer."
       hero={<PlanFirst />}
       toc={[
-        ['plan', 'The plan'],
-        ['trumps', 'Trumps'],
-        ['splits', 'How trumps lie'],
-        ['villages', 'Aces first?'],
-        ['aces', 'Safe aces'],
-        ['throw', 'Throwing losers'],
-        ['fulls', 'Aces and tens'],
-        ['middle', 'Your seat'],
-        ['end', 'The end'],
-        ['count', 'Counting'],
-        ['game', 'A whole game'],
-        ['mat', 'Beer mat'],
+        ['plan', 'The plan', 'Der Spielplan'],
+        ['trumps', 'Trumps', 'Trümpfe'],
+        ['splits', 'How trumps lie', 'Wie die Trümpfe sitzen'],
+        ['villages', 'Aces first?', 'Erst die Asse?'],
+        ['aces', 'Safe aces', 'Sichere Asse'],
+        ['throw', 'Throwing losers', 'Abwerfen'],
+        ['fulls', 'Aces and tens', 'Asse und Zehnen'],
+        ['middle', 'Your seat', 'Dein Platz'],
+        ['end', 'The end', 'Das Ende'],
+        ['count', 'Counting', 'Mitzählen'],
+        ['game', 'A whole game', 'Ein ganzes Spiel'],
+        ['mat', 'Beer mat', 'Bierdeckel'],
         ['quiz', 'Quiz'],
       ]}
     >
@@ -262,9 +269,9 @@ export default function Kreuz() {
         <Table caption="Five trumps were out. After one lead it is three.">
           <TrickRow
             slots={[
-              { c: C('CJ'), who: 'you lead', win: true },
-              { c: C('CQ'), who: 'has to follow' },
-              { c: C('C7'), who: 'has to follow' },
+              { c: C('CJ'), who: <Label en="you lead" />, win: true },
+              { c: C('CQ'), who: <Label en="has to follow" /> },
+              { c: C('C7'), who: <Label en="has to follow" /> },
             ]}
           />
         </Table>
@@ -348,8 +355,9 @@ export default function Kreuz() {
           like one in your hand.
         </p>
         <p>
-          Two consequences. If you want to cash an ace early, take the one from your <b>shortest</b> suit. And
-          a long side suit is a reason to draw trumps first, because it will be trumped sooner or later.
+          {rich(
+            'Two consequences. If you want to cash an ace early, take the one from your **shortest suit**. And a long side suit is a reason to draw trumps first, because it will be trumped sooner or later.',
+          )}
         </p>
         <Say id="koenig-gewoehnlich" />
       </Section>
@@ -363,7 +371,10 @@ export default function Kreuz() {
         </p>
         <SpotPick
           spot={KREUZ_SPOTS.thin}
-          facts={['You **29**', 'Trumps out **0**']}
+          facts={[
+            ['You', 29],
+            ['Trumps out', 0],
+          ]}
           answers={{
             H8: {
               best: true,
@@ -387,7 +398,10 @@ export default function Kreuz() {
         </SpotPick>
         <SpotPick
           spot={KREUZ_SPOTS.fat}
-          facts={['You **18**', 'Trumps out **0**']}
+          facts={[
+            ['You', 18],
+            ['Trumps out', 0],
+          ]}
           answers={{
             C8: {
               best: true,
@@ -422,7 +436,10 @@ export default function Kreuz() {
         </p>
         <SpotPick
           spot={KREUZ_SPOTS.fulls}
-          facts={['You **18**', 'Trumps out **3**']}
+          facts={[
+            ['You', 18],
+            ['Trumps out', 3],
+          ]}
           answers={{
             C10: {
               best: true,
@@ -450,7 +467,10 @@ export default function Kreuz() {
         <h3>With a third, small card</h3>
         <SpotPick
           spot={KREUZ_SPOTS.low}
-          facts={['You **28**', 'Trumps out **0**']}
+          facts={[
+            ['You', 28],
+            ['Trumps out', 0],
+          ]}
           answers={{
             H7: {
               best: true,
@@ -503,7 +523,10 @@ export default function Kreuz() {
         </p>
         <SpotPick
           spot={KREUZ_SPOTS.loser}
-          facts={['You **40**', 'Trumps out **2**']}
+          facts={[
+            ['You', 40],
+            ['Trumps out', 2],
+          ]}
           answers={{
             H8: {
               best: true,

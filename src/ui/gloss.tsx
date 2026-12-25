@@ -33,10 +33,16 @@ interface GlossProps {
   at?: number;
 }
 
-export function Gloss({ children: text, within, at }: GlossProps) {
+/** What has been claimed in this scope so far, and who I am in there. Whoever goes away gives everything back. */
+function useClaims(): [Claims | null, object] {
   const claims = useContext(ScopeClaims);
   const [me] = useState(() => ({}));
   useLayoutEffect(() => () => claims && giveBack(claims, me), [claims, me]);
+  return [claims, me];
+}
+
+export function Gloss({ children: text, within, at }: GlossProps) {
+  const [claims, me] = useClaims();
   if (!claims) return <>{text}</>;
   return (
     <>
@@ -57,9 +63,7 @@ export function Gloss({ children: text, within, at }: GlossProps) {
 
 /** For labels that bring their own German: what they show needs no second word in the texts after them. */
 export function useShown(german: string): void {
-  const claims = useContext(ScopeClaims);
-  const [me] = useState(() => ({}));
-  useLayoutEffect(() => () => claims && giveBack(claims, me), [claims, me]);
+  const [claims, me] = useClaims();
   if (claims) claim(claims, me, wordsIn(german));
 }
 
@@ -67,20 +71,22 @@ export function useShown(german: string): void {
 const LEFT_ALONE = new Set(['h1', 'h2', 'h3', 'h4', 'a', 'button', 'summary', 'svg', 'q', 'input', 'select']);
 
 type Props = Record<string, unknown> & { children?: ComponentChildren };
+const propsOf = (node: ComponentChildren): Props => (isValidElement(node) ? (node.props as Props) : {});
 
-/**
- * Puts a <Gloss> around every text in a piece of markup. It stops at components: each of them looks after the texts it shows,
- * by returning glossed(markup) and by sending its strings through rich().
- */
-export function glossed(node: ComponentChildren): ComponentChildren {
+/** A row of a table with a German cell is a translation already. */
+const translates = (tag: string, cells: ComponentChildren): boolean =>
+  tag === 'tr' && Array.isArray(cells) && cells.some((cell) => propsOf(cell).lang === 'de');
+
+/** Puts a <Gloss> around every text in a piece of markup. It stops at components: each of them looks after its own texts. */
+function withGlosses(node: ComponentChildren): ComponentChildren {
   if (typeof node === 'string') return node.trim() ? <Gloss>{node}</Gloss> : node;
-  if (Array.isArray(node)) return node.map(glossed);
+  if (Array.isArray(node)) return node.map(withGlosses);
   if (!isValidElement(node)) return node;
+  const { children, lang } = propsOf(node);
+  if (children === undefined || lang !== undefined) return node;
   if (typeof node.type === 'string' ? LEFT_ALONE.has(node.type) : node.type !== Fragment) return node;
-  const { children, lang } = node.props as Props;
-  return lang === undefined && children !== undefined
-    ? cloneElement(node, undefined, glossed(children))
-    : node;
+  if (typeof node.type === 'string' && translates(node.type, children)) return node;
+  return cloneElement(node, undefined, withGlosses(children));
 }
 
 const textOf = (node: ComponentChildren): string =>
@@ -94,7 +100,7 @@ function writtenIn(node: ComponentChildren, found = new Set<Word>()): Set<Word> 
   if (typeof node === 'string') add(writtenInStars(node));
   else if (Array.isArray(node)) for (const x of node) writtenIn(x, found);
   else if (isValidElement(node)) {
-    const { children, lang, within } = node.props as Props;
+    const { children, lang, within } = propsOf(node);
     if (lang === 'de') add(wordsIn(textOf(children)));
     if (typeof within === 'string') add(writtenInStars(within));
     writtenIn(children, found);
@@ -120,12 +126,19 @@ export function Scope({ as = 'div', page, children, ...rest }: ScopeProps) {
   return createElement(
     as,
     { ...rest, 'data-scope': '' } as HTMLAttributes<HTMLElement>,
-    <ScopeClaims.Provider value={wanted ? claims : null}>{glossed(children)}</ScopeClaims.Provider>,
+    <ScopeClaims.Provider value={wanted ? claims : null}>{withGlosses(children)}</ScopeClaims.Provider>,
   );
 }
 
-/** The same as an element, for children that come from outside. */
-export const Glossed = ({ children }: { children: ComponentChildren }) => <>{glossed(children)}</>;
+/** Texts of a component, or children that come from outside, in the scope around them. */
+export function Glossed({ children }: { children: ComponentChildren }) {
+  const [claims, me] = useClaims();
+  if (claims) claim(claims, me, writtenIn(children));
+  return <>{withGlosses(children)}</>;
+}
+
+/** The same for the end of a component: `return glossed(<div>…</div>)`. Its strings from data go through rich(). */
+export const glossed = (markup: ComponentChildren): JSX.Element => <Glossed>{markup}</Glossed>;
 
 /** Text that is better off without: a word in another sense, or a list that brings its own German. */
 export const Plain = ({ children }: { children: ComponentChildren }) => (

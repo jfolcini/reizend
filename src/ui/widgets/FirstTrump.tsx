@@ -105,7 +105,9 @@ export function FirstTrump() {
   return glossed(
     <div class="table first">
       <fieldset class="seg">
-        <legend class="cap">Jacks in your hand</legend>
+        <legend class="cap">
+          <Both en="Jacks in your hand" de="Buben auf der Hand" side />
+        </legend>
         {TRUMP_STARTS.map((x, i) => (
           <button
             type="button"

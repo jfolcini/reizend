@@ -13,7 +13,7 @@ import {
   sortHand,
   whyIllegal,
 } from '../../engine/index.ts';
-import { Both, SuitName } from '../both.tsx';
+import { Both, Label, SuitName } from '../both.tsx';
 import { Hand } from '../cards.tsx';
 import { glossed } from '../gloss.tsx';
 import { rich } from '../rich.tsx';
@@ -32,7 +32,7 @@ export const MOMENTS: Record<Role, { id: Moment; label: string; de: string }[]> 
   ],
   defend: [
     { id: 'first', label: 'The first lead', de: 'Das erste Ausspiel' },
-    { id: 'later', label: 'I lead later', de: 'Ich spiele später aus' },
+    { id: 'later', label: 'I lead later', de: 'Später ausspielen' },
     { id: 'second', label: 'I play second', de: 'Ich sitze in der Mitte' },
     { id: 'fourth', label: 'I play last', de: 'Ich sitze hinten' },
   ],
@@ -586,7 +586,11 @@ function Row({ e, hide }: { e: Entry; hide: boolean }) {
         {open ? (
           <>
             <p class="pb-play">
-              {asking && <b class={right ? 'yes' : 'no'}>{right ? 'Yes.' : 'Not the expected card.'} </b>}
+              {asking && (
+                <b class={right ? 'yes' : 'no'}>
+                  <Label en={right ? 'Yes.' : 'Not quite.'} side />{' '}
+                </b>
+              )}
               {rich(e.play)}
             </p>
             <p class="pb-why">{rich(e.why)}</p>

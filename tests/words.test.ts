@@ -87,8 +87,14 @@ describe('words with more than one sense', () => {
     ['Whoever cannot follow may trump it.', ['follow=bedienen', 'trump=stechen']],
     ['Your trumps ♣J, ♠J and ♦8 take two tricks.', ['trumps=Trümpfe', 'tricks=Stiche']],
     ['With four trumps or fewer', ['trumps=Trümpfe']],
-    ['Make the declarer trump: a trump is gone.', ['declarer=Alleinspieler', 'trump=stechen', 'trump=Trumpf']],
-    ['Trump the fat tricks, with a trump they can spare.', ['Trump=stechen', 'tricks=Stiche', 'trump=Trumpf']],
+    [
+      'Make the declarer trump: a trump is gone.',
+      ['declarer=Alleinspieler', 'trump=stechen', 'trump=Trumpf'],
+    ],
+    [
+      'Trump the fat tricks, with a trump they can spare.',
+      ['Trump=stechen', 'tricks=Stiche', 'trump=Trumpf'],
+    ],
     ['♣9 and ♣8 follow each other.', []],
     ['Two more exchanges follow.', []],
     ['That points to strength in clubs.', ['clubs=Kreuz']],
@@ -151,7 +157,8 @@ describe('German text', () => {
     expect(said('der Stich')).toContain('trick');
     expect(said('Noch zwei Stiche.')).toContain('trick');
     expect(said('bedienen')).toEqual(['to follow suit']);
-    expect(said('Wer kommt raus?')).toEqual([]);
+    expect(said('Wer kommt raus?')).toEqual(['to lead']);
+    expect(said('Mach hin!')).toEqual([]);
   });
   it('does not see words inside of others', () => {
     expect(said('Farbspiel')).toEqual(['suit game']);

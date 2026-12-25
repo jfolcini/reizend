@@ -14,7 +14,7 @@ import {
   TRUMP,
 } from '../../engine/index.ts';
 import { PickCard } from '../../lessons/kit.tsx';
-import { SuitName } from '../both.tsx';
+import { Both, Label, SuitName } from '../both.tsx';
 import { Hand, SuitIcon } from '../cards.tsx';
 import { glossed } from '../gloss.tsx';
 import { rich } from '../rich.tsx';
@@ -354,7 +354,6 @@ function Rebuild({ p }: { p: RebuildPuzzle }) {
       setTried([]);
     } else setTried([...tried, x]);
   };
-  const who = p.declarer === 1 ? 'Left' : 'Right';
   return glossed(
     <div class="rb-in">
       <div class="table rb-table">
@@ -382,11 +381,15 @@ function Rebuild({ p }: { p: RebuildPuzzle }) {
               <th scope="col">
                 <span class="vh">Suit</span>
               </th>
-              <th scope="col">Still out</th>
               <th scope="col">
-                Declarer <small>({who})</small>
+                <Both en="Still out" de="Noch draußen" />
               </th>
-              <th scope="col">Partner, skat</th>
+              <th scope="col">
+                <Label en="Declarer" />
+              </th>
+              <th scope="col">
+                <Both en="Partner, skat" de="Partner, Skat" />
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -397,7 +400,7 @@ function Rebuild({ p }: { p: RebuildPuzzle }) {
                   <th scope="row">
                     {r === TRUMP ? (
                       <>
-                        <SuitIcon suit={p.game} /> <span>Trumps</span>
+                        <SuitIcon suit={p.game} /> <Label en="Trumps" />
                       </>
                     ) : (
                       <SuitName suit={r as Suit} />
@@ -415,7 +418,9 @@ function Rebuild({ p }: { p: RebuildPuzzle }) {
           </tbody>
           <tfoot>
             <tr>
-              <th scope="row">Cards</th>
+              <th scope="row">
+                <Both en="Cards" de="Karten" />
+              </th>
               <td>{g.unseen}</td>
               <td>{g.theirs.length}</td>
               <td>{g.unseen - g.theirs.length}</td>

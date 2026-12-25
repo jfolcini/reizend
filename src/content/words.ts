@@ -26,6 +26,8 @@ export interface Word {
   /** The first lesson that uses it. */
   level: LevelId;
   forms: Readonly<Record<string, string>>;
+  /** More German that says the same, for labels and texts that choose their own words. */
+  also?: readonly string[];
   /** Too plain to interrupt a sentence for, or the same in both languages: such words are in the lists only. */
   plain?: boolean;
 }
@@ -64,18 +66,18 @@ const pip = (en: string, de: string): Record<string, string> => ({
   [`bare ${en}`]: `blanke ${de}`,
   [`trump ${en}`]: `Trumpf-${de}`,
   [`${en} of trumps`]: `Trumpf-${de}`,
-  [`${en}s`]: `${de}en`,
+  [`(!by) ${en}s`]: `${de}en`,
   ...inSuits(en, de),
 });
 
-export const WORDS: readonly Word[] = [
-  // Who sits at the table
+const PLAYERS: readonly Word[] = [
   {
     en: 'declarer',
     de: 'der Alleinspieler',
     sound: 'uh-LINE-shpee-ler',
     level: 'karo',
     forms: { declarer: 'Alleinspieler' },
+    also: ['des Alleinspielers'],
   },
   {
     en: 'to play alone',
@@ -88,6 +90,7 @@ export const WORDS: readonly Word[] = [
       'playing … alone': 'allein spielen',
       'played … alone': 'allein gespielt',
     },
+    also: ['spiele allein', 'spielst allein'],
   },
   {
     en: 'defenders',
@@ -143,8 +146,9 @@ export const WORDS: readonly Word[] = [
     level: 'karo',
     forms: { rearhand: 'Hinterhand' },
   },
+];
 
-  // The cards
+const CARDS: readonly Word[] = [
   {
     en: 'card',
     de: 'die Karte',
@@ -355,8 +359,9 @@ export const WORDS: readonly Word[] = [
     forms: { 'the skat': 'der Skat' },
     plain: true,
   },
+];
 
-  // The auction, and what is announced
+const AUCTION: readonly Word[] = [
   {
     en: 'auction',
     de: 'das Reizen',
@@ -384,6 +389,7 @@ export const WORDS: readonly Word[] = [
       [`(${THE}|lowest|highest|legal|sound) bid`]: 'Reizwert',
       [`(${THE}|legal) bids`]: 'Reizwerte',
     },
+    also: ['das Reizen'],
   },
   {
     en: 'to pass',
@@ -391,6 +397,7 @@ export const WORDS: readonly Word[] = [
     sound: 'PAHSS-en',
     level: 'karo',
     forms: { pass: 'passen', '(I) pass': 'passe', 'passes (!over)': 'passt', passed: 'gepasst' },
+    also: ['weg'],
   },
   {
     en: 'to listen',
@@ -453,7 +460,7 @@ export const WORDS: readonly Word[] = [
       [`with one (${COUNT_ENDS})`]: 'mit einem',
       [`with two (${COUNT_ENDS})`]: 'mit zwei',
       [`with three (${COUNT_ENDS})`]: 'mit drei',
-      [`with five (${COUNT_ENDS})`]: 'mit fünf',
+      [`(!even) with five (${COUNT_ENDS})`]: 'mit fünf',
       [`without one (${COUNT_ENDS})`]: 'ohne einen',
       [`without two (${COUNT_ENDS})`]: 'ohne zwei',
       [`without three (${COUNT_ENDS})`]: 'ohne drei',
@@ -516,8 +523,9 @@ export const WORDS: readonly Word[] = [
     level: 'herz',
     forms: { value: 'Spielwert', values: 'Spielwerte' },
   },
+];
 
-  // Playing
+const PLAYING: readonly Word[] = [
   {
     en: 'game',
     de: 'das Spiel',
@@ -618,6 +626,7 @@ export const WORDS: readonly Word[] = [
       leading: 'ausspielen',
       'opens with': 'spielt aus',
     },
+    also: ['spielst aus', 'spiele aus', 'kommt raus', 'kommst raus', 'rauskommen'],
   },
   {
     en: 'lead',
@@ -731,8 +740,9 @@ export const WORDS: readonly Word[] = [
     level: 'herz',
     forms: { 'counts double': 'zählt doppelt', 'count double': 'doppelt zählen' },
   },
+];
 
-  // Afterwards
+const AFTERWARDS: readonly Word[] = [
   {
     en: 'score sheet',
     de: 'die Liste',
@@ -772,3 +782,14 @@ export const WORDS: readonly Word[] = [
     plain: true,
   },
 ];
+
+/** All words, in the order of a deal. */
+export const WORD_GROUPS: readonly { en: string; de: string; words: readonly Word[] }[] = [
+  { en: 'Who sits at the table', de: 'Wer am Tisch sitzt', words: PLAYERS },
+  { en: 'The cards', de: 'Die Karten', words: CARDS },
+  { en: 'The auction', de: 'Das Reizen', words: AUCTION },
+  { en: 'Playing', de: 'Das Spielen', words: PLAYING },
+  { en: 'After the deal', de: 'Nach dem Spiel', words: AFTERWARDS },
+];
+
+export const WORDS: readonly Word[] = WORD_GROUPS.flatMap((g) => g.words);

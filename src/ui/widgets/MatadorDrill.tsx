@@ -10,14 +10,15 @@ import {
   matadors,
   rng,
   SUIT_NAME,
+  SUIT_SYMBOL,
   type Suit,
   sortHand,
   trumpOrder,
 } from '../../engine/index.ts';
 import { Label } from '../both.tsx';
-import { Hand, PlayingCard, SuitIcon } from '../cards.tsx';
+import { Hand, PlayingCard } from '../cards.tsx';
 import { useFocusOn } from '../focus.ts';
-import { glossed } from '../gloss.tsx';
+import { glossed, Scope } from '../gloss.tsx';
 import { AnswerMark } from '../mark.tsx';
 import { rich } from '../rich.tsx';
 
@@ -115,7 +116,9 @@ export function MatadorDrill({ first = 1 }: { first?: number }) {
   const onward = useFocusOn<HTMLButtonElement>(picked, picked !== null);
   const row = (w: boolean) => (
     <fieldset class="mat-row" aria-label={w ? 'with' : 'without'}>
-      <span class="mat-word">{w ? 'with' : 'without'}</span>
+      <span class="mat-word">
+        <Label en={w ? 'with' : 'without'} />
+      </span>
       {[1, 2, 3, 4, 5].map((n) => {
         const hit = picked !== null && w === m.with && n === m.count;
         const miss = picked !== null && !right && picked.with === w && picked.count === n;
@@ -138,12 +141,13 @@ export function MatadorDrill({ first = 1 }: { first?: number }) {
       })}
     </fieldset>
   );
-  return glossed(
-    <div class="quiz matdrill">
+  return (
+    <Scope class="quiz matdrill" page={seed}>
       <p class="count num">{streak > 1 ? `${streak} in a row` : 'As often as you like'}</p>
       <p class="q" ref={head} tabIndex={-1}>
-        <SuitIcon suit={game} /> {cap(SUIT_NAME[game]!)} are trumps, and these are yours. With or without how
-        many?
+        {rich(
+          `${SUIT_SYMBOL[game]} ${cap(SUIT_NAME[game]!)} are trumps, and these are yours. With or without how many?`,
+        )}
       </p>
       <div class="cards">
         <Hand cards={trumps} size={66} align="left" label="your trumps" />
@@ -157,9 +161,11 @@ export function MatadorDrill({ first = 1 }: { first?: number }) {
           <>
             <RunPicture trumps={trumps} game={game} />
             <p class="fb">
-              <b class={right ? '' : 'no'}>{right ? 'Right.' : 'No.'}</b> {rich(whyMatadors(trumps, game))} In{' '}
-              {SUIT_NAME[game]} that makes {m.count} + 1 steps times {v.base}:{' '}
-              <span class="num">{v.value}</span>.
+              <b class={right ? '' : 'no'}>
+                <Label en={right ? 'Right.' : 'No.'} side />
+              </b>{' '}
+              {rich(whyMatadors(trumps, game))} In {SUIT_NAME[game]} that makes {m.count} + 1 steps times{' '}
+              {v.base}: <span class="num">{v.value}</span>.
             </p>
             <button
               type="button"
@@ -175,6 +181,6 @@ export function MatadorDrill({ first = 1 }: { first?: number }) {
           </>
         )}
       </div>
-    </div>,
+    </Scope>
   );
 }

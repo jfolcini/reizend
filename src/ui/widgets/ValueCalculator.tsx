@@ -14,7 +14,9 @@ import {
   type Outcome,
   parseCards,
   SUITS,
+  type Suit,
 } from '../../engine/index.ts';
+import { Both } from '../both.tsx';
 import { PlayingCard, SuitIcon } from '../cards.tsx';
 import { glossed } from '../gloss.tsx';
 import { rich } from '../rich.tsx';
@@ -102,15 +104,16 @@ const GAMES: readonly Game[] = [...SUITS, GRAND];
 const BASE = [9, 10, 11, 12, 24];
 
 type Extra = 'hand' | 'schneider' | 'schwarz' | 'schneiderAnnounced' | 'schwarzAnnounced' | 'ouvert';
-const ALWAYS: [Extra, string][] = [
-  ['hand', 'Hand'],
-  ['schneider', 'Schneider'],
-  ['schwarz', 'Schwarz'],
+type Chip = readonly [Extra, en: string, de: string];
+const ALWAYS: readonly Chip[] = [
+  ['hand', 'Hand', 'Hand'],
+  ['schneider', 'Schneider', 'Schneider'],
+  ['schwarz', 'Schwarz', 'Schwarz'],
 ];
-const HAND_ONLY: [Extra, string][] = [
-  ['schneiderAnnounced', 'Schneider announced'],
-  ['schwarzAnnounced', 'Schwarz announced'],
-  ['ouvert', 'open cards'],
+const HAND_ONLY: readonly Chip[] = [
+  ['schneiderAnnounced', 'Schneider announced', 'Schneider angesagt'],
+  ['schwarzAnnounced', 'Schwarz announced', 'Schwarz angesagt'],
+  ['ouvert', 'open cards', 'ouvert'],
 ];
 
 /** Switching one extra on or off drags along what cannot exist without it. */
@@ -150,9 +153,9 @@ export function ValueCalculator({ game: startGame = 1 as Game }: { game?: Game }
   const cards = [...held, ...ace];
   const m = matadors(cards, game);
   const bill = chant(cards, c, { schneider: on.has('schneider'), schwarz: on.has('schwarz') });
-  const chip = ([x, label]: [Extra, string]) => (
+  const chip = ([x, en, de]: Chip) => (
     <button type="button" key={x} aria-pressed={on.has(x)} onClick={() => setOn(toggleExtra(on, x))}>
-      {label}
+      <Both en={en} de={de} />
     </button>
   );
   return glossed(
@@ -187,8 +190,8 @@ export function ValueCalculator({ game: startGame = 1 as Game }: { game?: Game }
             aria-label={`${GAME_NAME[g]}, base value ${BASE[g]}`}
             onClick={() => setGame(g)}
           >
-            {g === GRAND ? <span>Grand</span> : <SuitIcon suit={g as 0 | 1 | 2 | 3} plain />}
-            <span class="num">{BASE[g]}</span>
+            {g !== GRAND && <SuitIcon suit={g as Suit} plain />}
+            <Both en={<span class="num">{BASE[g]}</span>} de={GAME_NAME_DE[g]!} />
           </button>
         ))}
       </fieldset>

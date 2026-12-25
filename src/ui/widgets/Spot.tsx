@@ -5,6 +5,7 @@
 import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import type { Spot } from '../../content/games/kreuz.ts';
+import { type LabelText, SEAT_NAME } from '../../content/labels.ts';
 import {
   type Card,
   cardsCode,
@@ -18,14 +19,13 @@ import {
   winningIndex,
 } from '../../engine/index.ts';
 import { PickCard, type PickCardProps } from '../../lessons/kit.tsx';
-import { TrumpIs } from '../both.tsx';
+import { Both, Count, Label, TrumpIs } from '../both.tsx';
 import { Hand, PlayingCard } from '../cards.tsx';
 import { glossed } from '../gloss.tsx';
 import { rich } from '../rich.tsx';
-import { TrickTable } from '../TrickTable.tsx';
+import { Player, perSeat, roleOf, TrickTable } from '../TrickTable.tsx';
 
 export const spotGame = (s: Pick<Spot, 'game'>): Game => 'DHSCG'.indexOf(s.game) as Game;
-export const SEAT_NAME = ['You', 'Left', 'Right'] as const;
 
 export interface LineTrick {
   leader: Seat;
@@ -75,21 +75,12 @@ export const TrumpChip = ({ game }: { game: Game }) => (
   </strong>
 );
 
-const names = (declarer: Seat) =>
-  SEAT_NAME.map((n, i) => (
-    <>
-      {n}
-      {i === declarer && <span class="tt-decl">declarer</span>}
-      {i !== declarer && declarer !== 0 && i !== 0 && <span class="tt-decl">partner</span>}
-    </>
-  )) as unknown as [ComponentChildren, ComponentChildren, ComponentChildren];
-
 export interface SpotPickProps extends Pick<PickCardProps, 'answers' | 'otherwise'> {
   spot: Spot;
   /** What you know at this point, in one or two sentences. */
   children: ComponentChildren;
-  /** Short facts above the table: "You 29", "Trumps out 0" … */
-  facts?: string[];
+  /** Numbers above the table: "You 29", "Trumps out 0" … */
+  facts?: readonly (readonly [LabelText, number])[];
 }
 
 /** PickCard with the table in view: trump, score, the cards already lying there and your hand. */
@@ -109,15 +100,15 @@ export function SpotPick({ spot, children, facts = [], answers, otherwise }: Spo
               <p class="gs-info num">
                 <TrumpChip game={game} />
                 <span class="spot-facts">
-                  {facts.map((f) => (
-                    <span key={f}>{rich(f)}</span>
+                  {facts.map(([of, n]) => (
+                    <Count key={of} of={of} n={n} />
                   ))}
                 </span>
               </p>
               {trick.length > 0 && (
                 <TrickTable
                   cards={cards}
-                  names={names(spot.declarer as Seat)}
+                  names={perSeat((s) => <Player seat={s} tags={[roleOf(s, spot.declarer as Seat)]} />)}
                   leader={spot.leader as Seat}
                   size="clamp(58px, 16vw, 72px)"
                 />
@@ -137,7 +128,7 @@ export function SpotPick({ spot, children, facts = [], answers, otherwise }: Spo
 export interface BothWaysProps {
   spot: Spot;
   title: ComponentChildren;
-  lines: readonly { label: string; cards: string; text: string }[];
+  lines: readonly { label: string; de: string; cards: string; text: string }[];
 }
 
 /** All cards open. Choose a line and see every trick and the final count. */
@@ -152,18 +143,20 @@ export function BothWays({ spot, title, lines }: BothWaysProps) {
     <div class="table both">
       <p class="gs-info num">
         <TrumpChip game={game} />
-        <span>
-          {mine ? 'You have' : 'Declarer has'} <b>{spot.declarerHas}</b>
-        </span>
+        <Count of={mine ? 'You' : 'Declarer'} n={spot.declarerHas} />
       </p>
       <p class="both-title">{title}</p>
       <div class="both-hands">
         {([1, 2, 0] as Seat[]).map((s) => (
           <div key={s} class={`both-h${s}`}>
             <p class="cap">
-              {SEAT_NAME[s]}
-              {s === spot.declarer ? ', declarer' : s !== 0 && !mine ? ', partner' : ''}
-              {spot.leader === s && table.length === 0 ? (s === 0 ? ', on lead' : ', leads') : ''}
+              <Player
+                seat={s}
+                tags={[
+                  roleOf(s, spot.declarer as Seat),
+                  spot.leader === s && table.length === 0 && (s === 0 ? 'lead' : 'leads'),
+                ]}
+              />
             </p>
             <Hand
               cards={sortHand(parseCards(spot.hands[s]!), game)}
@@ -177,7 +170,7 @@ export function BothWays({ spot, title, lines }: BothWaysProps) {
       <div class="seg" role="group" aria-label="Choose a line">
         {lines.map((l, i) => (
           <button type="button" key={l.label} aria-pressed={k === i} onClick={() => setK(i)}>
-            <span>{rich(l.label)}</span>
+            <Both en={rich(l.label)} de={l.de} />
           </button>
         ))}
       </div>
@@ -192,7 +185,9 @@ export function BothWays({ spot, title, lines }: BothWaysProps) {
                     return (
                       <span key={c} class="both-card">
                         <PlayingCard c={c} win={seat === t.winner} dim={seat !== t.winner} />
-                        <small>{SEAT_NAME[seat]}</small>
+                        <small>
+                          <Label en={SEAT_NAME[seat]} />
+                        </small>
                       </span>
                     );
                   })}

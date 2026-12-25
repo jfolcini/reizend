@@ -1,3 +1,7 @@
+// Long words for narrow places: they may be cut where the soft hyphen stands.
+const ALLEINSPIELER = 'Allein\u00adspieler';
+const GEGENSPIELER = 'Gegen\u00adspieler';
+
 /**
  * What stands on buttons and tabs and above lists, in both languages. Labels that occur once are written where they stand
  * (<Both>); these occur in several places and should be called the same everywhere (<Label>).
@@ -22,6 +26,22 @@ export const LABELS = {
   Start: 'Los',
   'Try again': 'Neuer Versuch',
 
+  // What became of an answer
+  'Right.': 'Richtig.',
+  'Not quite.': 'Nicht ganz.',
+  'Yes.': 'Ja.',
+  'No.': 'Nein.',
+  'Not the best.': 'Nicht das Beste.',
+  'Lost.': 'Verloren.',
+  won: 'gewonnen',
+  lost: 'verloren',
+  'Playable.': 'Geht auch.',
+  'Think again.': 'Überleg noch mal.',
+
+  // Choices
+  Shown: 'An',
+  Hidden: 'Aus',
+
   // Screens
   Options: 'Einstellungen',
   Path: 'Lernpfad',
@@ -39,9 +59,12 @@ export const LABELS = {
   'Put them away': 'Drücken',
   Rearhand: 'Hinterhand',
   Trump: 'Trumpf',
+  Trumps: 'Trümpfe',
   'Trumps out': 'Trümpfe draußen',
   'Jacks out': 'Buben draußen',
-  Declarer: 'Alleinspieler',
+  Declarer: ALLEINSPIELER,
+  Defenders: GEGENSPIELER,
+  Partner: 'Partner',
   You: 'Du',
   'You two': 'Ihr beide',
   They: 'Die anderen',
@@ -50,11 +73,23 @@ export const LABELS = {
   'Your hand': 'Dein Blatt',
   'Before the game': 'Vor dem Spiel',
 
+  with: 'mit',
+  without: 'ohne',
+
   // Behind the name of a player: "Left leads", "Links spielt aus"
-  declarer: 'Alleinspieler',
+  declarer: ALLEINSPIELER,
   partner: 'Partner',
   lead: 'spielst aus',
   leads: 'spielt aus',
+
+  // Under a card: "leads", "spielt aus"
+  'you lead': 'du spielst aus',
+  second: 'als Zweiter',
+  last: 'als Letzter',
+  follows: 'bedient',
+  'has to follow': 'muss bedienen',
+  trumps: 'sticht',
+  'throws away': 'wirft ab',
 } as const;
 
 export type LabelText = keyof typeof LABELS;

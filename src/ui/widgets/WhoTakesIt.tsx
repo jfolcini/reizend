@@ -33,7 +33,7 @@ export function trickQuestion(seed: number): TrickQuestion {
   }
 }
 
-const SEATS = ['leads', 'second', 'last'];
+const SEATS = ['leads', 'second', 'last'] as const;
 
 export function WhoTakesIt({ first = 1, onAnswer }: { first?: number; onAnswer?: (right: boolean) => void }) {
   const [seed, setSeed] = useState(first);
@@ -65,7 +65,9 @@ export function WhoTakesIt({ first = 1, onAnswer }: { first?: number; onAnswer?:
               win={picked !== null && i === w}
               dim={picked !== null && i !== w}
             />
-            <figcaption>{SEATS[i]}</figcaption>
+            <figcaption>
+              <Label en={SEATS[i]!} />
+            </figcaption>
           </figure>
         ))}
       </div>
@@ -82,7 +84,10 @@ export function WhoTakesIt({ first = 1, onAnswer }: { first?: number; onAnswer?:
         ) : (
           <>
             <p>
-              <strong>{right ? 'Right.' : 'No.'}</strong> {rich(whyWins(cards, game))}
+              <strong>
+                <Label en={right ? 'Right.' : 'No.'} side />
+              </strong>{' '}
+              {rich(whyWins(cards, game))}
             </p>
             <button
               type="button"

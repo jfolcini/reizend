@@ -31,6 +31,10 @@
   display: inline;
   margin-left: 8px;
 }
+/* beside the cards there is height, but no width */
+:is(.tt-left, .tt-right) .duo {
+  display: grid;
+}
 .tt-note {
   margin-top: 4px;
   font-size: 15px;

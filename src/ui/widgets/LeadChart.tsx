@@ -1,5 +1,6 @@
 /** Opening leads by kind of card, as measured by the lab: better or worse than a small card from a long suit. */
 import data from '../../../data/lab/sayings.json';
+import { Both } from '../both.tsx';
 import { glossed } from '../gloss.tsx';
 
 export interface LeadRow {
@@ -17,13 +18,13 @@ export const cardLeads = (): CardLead['openCards']['all'] =>
   (data.tests.find((t) => t.id === 'card-lead') as unknown as CardLead).openCards.all;
 
 /** Our words for the lab's groups. */
-const NAME: Record<string, string> = {
-  'singleton (not an ace)': 'single card',
-  ace: 'ace',
-  'king or queen': 'king or queen',
-  'dud from three or more cards': 'small, from length',
-  'dud from a doubleton': 'small, from two',
-  'ten without the ace': 'ten without the ace',
+const NAME: Record<string, readonly [en: string, de: string]> = {
+  'singleton (not an ace)': ['single card', 'blanke Karte'],
+  ace: ['ace', 'Ass'],
+  'king or queen': ['king or queen', 'König oder Dame'],
+  'dud from three or more cards': ['small, from length', 'klein, von langer Farbe'],
+  'dud from a doubleton': ['small, from two', 'klein, von zweien'],
+  'ten without the ace': ['ten without the ace', 'Zehn ohne das Ass'],
 };
 
 /** Width of one point of a hundred and place of the zero line (see kontra.css), in per cent of the track. */
@@ -43,7 +44,9 @@ export function LeadChart() {
           .sort((a, b) => b.diff - a.diff)
           .map((l) => (
             <li key={l.lead}>
-              <span>{NAME[l.lead] ?? l.lead}</span>
+              <span>
+                <Both en={NAME[l.lead]![0]} de={NAME[l.lead]![1]} />
+              </span>
               <span class="leads-track">
                 {l.diff !== 0 && (
                   <span

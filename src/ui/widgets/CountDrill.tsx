@@ -204,7 +204,9 @@ export function CountDrill({ tapes }: { tapes: readonly Tape[] }) {
             {done ? (
               <>
                 <p>
-                  <strong>{right.trumps && right.points && right.fulls ? 'All three.' : 'Compare:'}</strong>{' '}
+                  <strong>
+                    <Label en={right.trumps && right.points && right.fulls ? 'Right.' : 'Not quite.'} side />
+                  </strong>{' '}
                   {f.trumpsOut === 0
                     ? 'no trumps out'
                     : `${f.trumpsOut} trump${f.trumpsOut === 1 ? '' : 's'} out`}

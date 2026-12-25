@@ -5,7 +5,7 @@ import { type Card, isJack, parseCards, RA, rankOf } from '../../engine/index.ts
 import { Both, Label, Nth } from '../both.tsx';
 import { Hand } from '../cards.tsx';
 import { useFocusOn } from '../focus.ts';
-import { glossed } from '../gloss.tsx';
+import { Scope } from '../gloss.tsx';
 import { rich } from '../rich.tsx';
 
 export interface FiveHand {
@@ -66,8 +66,8 @@ export function RuleOfFive() {
     setSaid(null);
     setFore(FIVE_HANDS[n]!.forehand);
   };
-  return glossed(
-    <div class="quiz rf">
+  return (
+    <Scope class="quiz rf" page={k}>
       <p class="count num">
         <Nth what="Hand" n={k + 1} of={FIVE_HANDS.length} side />
       </p>
@@ -107,7 +107,9 @@ export function RuleOfFive() {
             </tbody>
           </table>
           <p class="fb">
-            <b class={said === h.play ? '' : 'no'}>{said === h.play ? 'Agreed.' : 'I would not.'}</b>{' '}
+            <b class={said === h.play ? '' : 'no'}>
+              <Label en={said === h.play ? 'Yes.' : 'Think again.'} side />
+            </b>{' '}
             {rich(h.why)}
           </p>
           <p class="rf-win num">
@@ -128,6 +130,6 @@ export function RuleOfFive() {
           </div>
         </div>
       )}
-    </div>,
+    </Scope>
   );
 }

@@ -1,7 +1,7 @@
 /** The counter-suit signal in a Grand: read your partner's discard, then send one yourself. */
 import { useState } from 'preact/hooks';
 import { cardText, parseCard, parseCards, SUIT_NAME, SUIT_SYMBOL, type Suit } from '../../engine/index.ts';
-import { Label, SuitName } from '../both.tsx';
+import { Both, Label, SuitName } from '../both.tsx';
 import { Hand, TrickRow } from '../cards.tsx';
 import { useFocusOn } from '../focus.ts';
 import { glossed } from '../gloss.tsx';
@@ -62,20 +62,27 @@ export function CounterSuit() {
   return glossed(
     <div class="table cs">
       <p class="cap num" ref={head} tabIndex={-1}>
-        {r.kind === 'read' ? 'Your partner speaks' : 'Your turn to speak'}, {i + 1} of {SIGNAL_ROUNDS.length}
+        <Both
+          en={`${r.kind === 'read' ? 'Your partner speaks' : 'Your turn to speak'}, ${i + 1} of ${SIGNAL_ROUNDS.length}`}
+          de={`${r.kind === 'read' ? 'Dein Partner spricht' : 'Jetzt sprichst du'}, ${i + 1} von ${SIGNAL_ROUNDS.length}`}
+          side
+        />
       </p>
       {r.kind === 'read' ? (
         <TrickRow
           slots={[
-            { c: parseCard(r.declarer), who: 'declarer' },
-            { c: parseCard(r.mine!), who: 'you' },
-            { c: parseCard(r.thrown!), who: 'partner' },
+            { c: parseCard(r.declarer), who: <Label en="declarer" /> },
+            { c: parseCard(r.mine!), who: <Both en="you" de="du" /> },
+            { c: parseCard(r.thrown!), who: <Label en="partner" /> },
           ]}
           size="clamp(66px, 19vw, 84px)"
         />
       ) : (
         <div class="cs-send">
-          <TrickRow slots={[{ c: parseCard(r.declarer), who: 'declarer' }]} size="clamp(58px, 17vw, 76px)" />
+          <TrickRow
+            slots={[{ c: parseCard(r.declarer), who: <Label en="declarer" /> }]}
+            size="clamp(58px, 17vw, 76px)"
+          />
           <Hand cards={parseCards(r.hand!)} size="clamp(58px, 17vw, 76px)" align="left" label="Your hand" />
         </div>
       )}
@@ -86,13 +93,7 @@ export function CounterSuit() {
       </p>
       <fieldset class="seg" aria-label="Choose a suit">
         {SUITS.map((s) => (
-          <button
-            type="button"
-            key={s}
-            aria-pressed={picked === s}
-            aria-label={SUIT_NAME[s]!}
-            onClick={() => setPicked(s)}
-          >
+          <button type="button" key={s} aria-pressed={picked === s} onClick={() => setPicked(s)}>
             <SuitName suit={s} plain />
           </button>
         ))}

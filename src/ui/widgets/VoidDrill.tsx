@@ -1,5 +1,6 @@
 /** One bit per player and suit: watch a few tricks from a defender's chair, then tick who is out of what. */
 import { useMemo, useState } from 'preact/hooks';
+import { SEAT_NAME } from '../../content/labels.ts';
 import { parseActions, startOf } from '../../content/walkthrough.ts';
 import {
   apply,
@@ -22,8 +23,8 @@ import { CardRef, Hand } from '../cards.tsx';
 import { useFocusOn } from '../focus.ts';
 import { glossed } from '../gloss.tsx';
 import { rich } from '../rich.tsx';
-import { TrickTable } from '../TrickTable.tsx';
-import { SEAT_NAME, TrumpChip } from './Spot.tsx';
+import { Player, perSeat, Role, roleOf, TrickTable } from '../TrickTable.tsx';
+import { TrumpChip } from './Spot.tsx';
 
 export interface VoidRound {
   dealer: Seat;
@@ -89,7 +90,6 @@ export function VoidDrill({ rounds }: { rounds: readonly VoidRound[] }) {
   });
   const gone = g.tricks.slice(0, i + 1).flatMap((t) => t.cards);
   const start = [...g.hands[0], ...g.tricks.map((t) => t.cards[(3 - t.leader) % 3]!)];
-  const role = (s: Seat): string => (s === g.declarer ? 'declarer' : 'partner');
   const rows = rowsOf(g);
   const cells = rows.flatMap((lead) => ([1, 2] as Seat[]).map((seat) => ({ seat, lead })));
   const right = cells.every((c) => ticked.includes(key(c.seat, c.lead)) === isVoid(known, c.seat, c.lead));
@@ -107,7 +107,9 @@ export function VoidDrill({ rounds }: { rounds: readonly VoidRound[] }) {
         <Nth what="Round" n={k + 1} of={rounds.length} side />
       </p>
       <div>
-        <p class="cap">Your hand</p>
+        <p class="cap">
+          <Label en="Your hand" side />
+        </p>
         <Hand
           cards={sortHand(
             start.filter((c) => !gone.includes(c)),
@@ -121,7 +123,7 @@ export function VoidDrill({ rounds }: { rounds: readonly VoidRound[] }) {
         <>
           <TrickTable
             cards={cards}
-            names={['You', named('Left', role(1)), named('Right', role(2))]}
+            names={perSeat((s) => <Player seat={s} tags={[s !== 0 && roleOf(s, g.declarer)]} />)}
             leader={trick.leader}
             winner={trick.winner}
             size="clamp(60px, 17vw, 78px)"
@@ -146,8 +148,8 @@ export function VoidDrill({ rounds }: { rounds: readonly VoidRound[] }) {
                 <td />
                 {([1, 2] as Seat[]).map((s) => (
                   <th key={s} scope="col">
-                    {SEAT_NAME[s]}
-                    <small>{role(s)}</small>
+                    <Label en={SEAT_NAME[s]} />
+                    <Role seat={s} declarer={g.declarer} />
                   </th>
                 ))}
               </tr>
@@ -189,7 +191,9 @@ export function VoidDrill({ rounds }: { rounds: readonly VoidRound[] }) {
             {done ? (
               <>
                 <p>
-                  <strong>{right ? 'Exactly.' : 'Compare:'}</strong>
+                  <strong>
+                    <Label en={right ? 'Right.' : 'Not quite.'} side />
+                  </strong>
                 </p>
                 <ul>
                   {found.map((p) => (
@@ -220,10 +224,3 @@ export function VoidDrill({ rounds }: { rounds: readonly VoidRound[] }) {
     </div>,
   );
 }
-
-const named = (name: string, role: string) => (
-  <>
-    {name}
-    <span class="tt-decl">{role}</span>
-  </>
-);

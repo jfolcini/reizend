@@ -1,15 +1,17 @@
 /** Finished tricks at a glance: one row per player, one column per trick. Used to reason about what is gone. */
+
+import { SEAT_NAME } from '../../content/labels.ts';
 import { type Card, cardName, RANK_LABEL, rankOf, type Seat, suitOf } from '../../engine/index.ts';
+import { Both, Label } from '../both.tsx';
 import { SUIT_PATH } from '../cards.tsx';
 import { glossed } from '../gloss.tsx';
+import { Role } from '../TrickTable.tsx';
 
 export interface PlayedTrick {
   leader: Seat;
   /** In the order played. */
   cards: readonly Card[];
 }
-
-const PLAYER = ['You', 'Left', 'Right'] as const;
 
 /** A card as a small white tag: rank and suit, nothing else. */
 export const Tag = ({ c, on, off }: { c: Card; on?: boolean; off?: boolean }) =>
@@ -74,12 +76,8 @@ export function TrickSheet({
           {([1, 2, 0] as Seat[]).map((s) => (
             <tr key={s}>
               <th scope="row">
-                {PLAYER[s]}
-                {s === declarer ? (
-                  <small>declarer</small>
-                ) : (
-                  s !== 0 && declarer !== 0 && <small>partner</small>
-                )}
+                <Label en={SEAT_NAME[s]} side />
+                <Role seat={s} declarer={declarer} />
               </th>
               {tricks.map((t) => {
                 const c = t.cards[(s - t.leader + 3) % 3]!;
@@ -95,7 +93,7 @@ export function TrickSheet({
         </tbody>
       </table>
       <p class="ov-key">
-        <i aria-hidden="true" /> led to the trick
+        <i aria-hidden="true" /> <Both en="led to the trick" de="hat ausgespielt" side />
       </p>
     </div>,
   );

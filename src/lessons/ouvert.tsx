@@ -243,48 +243,56 @@ export const EXAM: Question[] = [
 
 export interface Week {
   title: string;
+  de: string;
   text: string;
-  drills: [string, string][];
+  /** Exercises of the trainer: [id, title, German title]. */
+  drills: readonly (readonly [string, string, string])[];
 }
 export const WEEKS: readonly Week[] = [
   {
     title: 'Trumps out',
+    de: 'Trümpfe draußen',
     text: 'Say the number after every trump trick. Nothing else. Leave the memory aid at the table on “Shown” and check yourself.',
-    drills: [['trump-countdown', 'Trump countdown']],
+    drills: [['trump-countdown', 'Trump countdown', 'Trümpfe zählen']],
   },
   {
     title: 'Points, and a plan for 61',
+    de: 'Augen, und ein Plan für 61',
     text: 'Ask for cards to play alone. Before the first lead: trumps out, points in the skat, losers, their price.',
     drills: [
-      ['running-points', 'Keep the running count'],
-      ['plan-61', 'Make a plan for 61'],
+      ['running-points', 'Keep the running count', 'Augen mitzählen'],
+      ['plan-61', 'Make a plan for 61', 'Ein Plan für 61'],
     ],
   },
   {
     title: 'Fulls and empty suits',
+    de: 'Volle und leere Farben',
     text: 'Set the memory aid to “Test me”. Twice a deal the table asks what you remember.',
-    drills: [['who-is-void', 'Who has none left?']],
+    drills: [['who-is-void', 'Who has none left?', 'Wer hat keine mehr?']],
   },
   {
     title: 'Defending',
+    de: 'Gegenspiel',
     text: 'Ask for cards to defend. Before every card: who is winning this trick, and who still has to play?',
     drills: [
-      ['first-lead', 'Your first lead'],
-      ['smear-or-save', 'Smear or save?'],
+      ['first-lead', 'Your first lead', 'Dein erstes Ausspiel'],
+      ['smear-or-save', 'Smear or save?', 'Schmieren oder sparen?'],
     ],
   },
   {
     title: 'The declarer’s hand',
+    de: 'Das Blatt des Alleinspielers',
     text: 'After every deal name the ten cards before you look. That is the whole week.',
     drills: [
-      ['stops-at', 'What the bid gives away'],
-      ['rebuild-the-hand', 'Rebuild the hand'],
+      ['stops-at', 'What the bid gives away', 'Was das Reizen verrät'],
+      ['rebuild-the-hand', 'Rebuild the hand', 'Das Blatt zusammensetzen'],
     ],
   },
   {
     title: 'Without a net',
+    de: 'Ohne Netz',
     text: 'Memory aid hidden, the coach only when asked, and the two others on “Master”. Then go and lose to your friends in person.',
-    drills: [['last-three', 'The last three cards']],
+    drills: [['last-three', 'The last three cards', 'Die letzten drei Karten']],
   },
 ];
 
@@ -300,19 +308,19 @@ export default function Ouvert() {
       lead="Every bid, every lead and every card thrown away tells you something about the hands you cannot see. After this page you put the pieces together and play closed cards as if they were open."
       hero={<XRay />}
       toc={[
-        ['hints', 'Five hints'],
-        ['bids', 'Bids'],
-        ['places', 'Places'],
-        ['rebuild', 'Rebuild a hand'],
-        ['assume', 'Assume'],
-        ['chart', 'What to play'],
+        ['hints', 'Five hints', 'Fünf Hinweise'],
+        ['bids', 'Bids', 'Reizwerte'],
+        ['places', 'Places', 'Plätze'],
+        ['rebuild', 'Rebuild a hand', 'Ein Blatt zusammensetzen'],
+        ['assume', 'Assume', 'Annehmen'],
+        ['chart', 'What to play', 'Was man spielt'],
         ['partner', 'Partner'],
-        ['risk', 'Risk'],
-        ['game', 'A game'],
-        ['evening', 'Evening'],
-        ['mat', 'Beer mat'],
-        ['exam', 'Final exam'],
-        ['plan', 'Six weeks'],
+        ['risk', 'Risk', 'Risiko'],
+        ['game', 'A game', 'Ein Spiel'],
+        ['evening', 'Evening', 'Der Abend'],
+        ['mat', 'Beer mat', 'Bierdeckel'],
+        ['exam', 'Final exam', 'Abschlussprüfung'],
+        ['plan', 'Six weeks', 'Sechs Wochen'],
       ]}
     >
       <Section id="hints" title="Five places where a hand shows through">
@@ -639,12 +647,14 @@ export default function Ouvert() {
         <ol class="weeks">
           {WEEKS.map((w) => (
             <li key={w.title}>
-              <h3>{w.title}</h3>
+              <h3>
+                <Both en={w.title} de={w.de} side />
+              </h3>
               <p>{w.text}</p>
               <p class="weeks-go">
-                {w.drills.map(([id, name]) => (
+                {w.drills.map(([id, name, de]) => (
                   <TrainerLink key={id} to={`drill-${id}`}>
-                    {name}
+                    <Both en={name} de={de} />
                   </TrainerLink>
                 ))}
               </p>

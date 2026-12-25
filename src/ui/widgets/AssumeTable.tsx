@@ -1,8 +1,9 @@
 /** Three cards left, one card nobody can place. Every lead against both possible worlds. */
 import { useState } from 'preact/hooks';
 import { type Card, cardText, parseCard, parseCards } from '../../engine/index.ts';
+import { Both, Label } from '../both.tsx';
 import { Hand } from '../cards.tsx';
-import { glossed } from '../gloss.tsx';
+import { Scope } from '../gloss.tsx';
 import { rich } from '../rich.tsx';
 
 /** Hearts are trumps, the declarer sits on your left and plays after you. */
@@ -46,8 +47,8 @@ export const ASSUME_LINES: readonly AssumeLine[] = [
 export function AssumeTable() {
   const [picked, setPicked] = useState<Card | null>(null);
   const line = ASSUME_LINES.find((l) => parseCard(l.card) === picked);
-  return glossed(
-    <div class="quiz as">
+  return (
+    <Scope class="quiz as">
       <p class="count">Hearts are trumps. Left plays alone and is next. Three cards each.</p>
       <ul>
         <li>{rich('You two have **34** points and need 26 more.')}</li>
@@ -69,13 +70,17 @@ export function AssumeTable() {
         {line ? (
           <>
             <p class="fb">
-              <b class={line.card === 'H8' ? '' : 'no'}>{line.card === 'H8' ? 'Yes.' : 'Lost.'}</b>{' '}
+              <b class={line.card === 'H8' ? '' : 'no'}>
+                <Label en={line.card === 'H8' ? 'Yes.' : 'Lost.'} side />
+              </b>{' '}
               {rich(line.text)}
             </p>
             <table class="facts as-t">
               <thead>
                 <tr>
-                  <th scope="col">Your lead</th>
+                  <th scope="col">
+                    <Both en="Your lead" de="Dein Ausspiel" />
+                  </th>
                   <th scope="col" class="r">
                     {rich('♦10 with your partner')}
                   </th>
@@ -91,7 +96,10 @@ export function AssumeTable() {
                     {l.points.map((x, i) => (
                       <td key={i} class={`r${x >= 60 ? ' won' : ''}`}>
                         {x}
-                        <small>{x >= 60 ? ' won' : ' lost'}</small>
+                        <small>
+                          {' '}
+                          <Label en={x >= 60 ? 'won' : 'lost'} side />
+                        </small>
                       </td>
                     ))}
                   </tr>
@@ -103,6 +111,6 @@ export function AssumeTable() {
           <p class="fb cap">Tap a card and see what it brings in both cases.</p>
         )}
       </div>
-    </div>,
+    </Scope>
   );
 }

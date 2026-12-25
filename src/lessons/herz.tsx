@@ -212,18 +212,18 @@ export default function Herz() {
       lead="Three people want to play alone and only one can. After this page you can work out what your game is worth, say it in German and stop at the right number."
       hero={<ValueCalculator />}
       toc={[
-        ['idea', 'The idea'],
-        ['value', 'Value'],
-        ['matadors', 'With, without'],
-        ['ladder', 'The ladder'],
-        ['talk', 'Say it'],
-        ['auction', 'The auction'],
-        ['limit', 'Your limit'],
-        ['trap', 'The trap'],
-        ['cost', 'What it costs'],
-        ['listen', 'Listening'],
-        ['game', 'A whole game'],
-        ['mat', 'Beer mat'],
+        ['idea', 'The idea', 'Worum es geht'],
+        ['value', 'Value', 'Spielwert'],
+        ['matadors', 'With, without', 'Mit, ohne'],
+        ['ladder', 'The ladder', 'Reizwerte'],
+        ['talk', 'Say it', 'So sagt man es'],
+        ['auction', 'The auction', 'Das Reizen'],
+        ['limit', 'Your limit', 'Deine Grenze'],
+        ['trap', 'The trap', 'Die Falle'],
+        ['cost', 'What it costs', 'Was es kostet'],
+        ['listen', 'Listening', 'Hinhören'],
+        ['game', 'A whole game', 'Ein ganzes Spiel'],
+        ['mat', 'Beer mat', 'Bierdeckel'],
         ['quiz', 'Quiz'],
       ]}
     >
@@ -241,8 +241,12 @@ export default function Herz() {
           <thead>
             <tr>
               <th aria-label="Compared" />
-              <th>Bid and value</th>
-              <th>Card points</th>
+              <th>
+                <Both en="Bid and value" de="Reizwert, Spielwert" />
+              </th>
+              <th>
+                <Both en="Card points" de="Augen" />
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -570,13 +574,19 @@ export default function Herz() {
           That is the most useful number in bidding: <b>two out of three</b>. A game you win less often than
           that costs you money in a pub, however pretty it looks.
         </p>
-        <Fold title="And in a tournament?">
+        <Fold title={<Both en="And in a tournament?" de="Und im Turnier?" side />}>
           <table class="facts">
             <thead>
               <tr>
-                <th>Spades with one, 22</th>
-                <th class="r">In the pub</th>
-                <th class="r">In a tournament</th>
+                <th>
+                  <Both en="Spades with one, 22" de="Pik mit einem, 22" />
+                </th>
+                <th class="r">
+                  <Both en="In the pub" de="In der Kneipe" />
+                </th>
+                <th class="r">
+                  <Both en="In a tournament" de="Im Turnier" />
+                </th>
               </tr>
             </thead>
             <tbody>

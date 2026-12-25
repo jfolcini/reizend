@@ -31,6 +31,20 @@ export const Player = ({ seat, tags = [] }: { seat: Seat; tags?: readonly (Label
   </>
 );
 
+/** What a player is for you: the declarer, or your partner against one. */
+export const roleOf = (seat: Seat, declarer: Seat | null): 'declarer' | 'partner' | false =>
+  seat === declarer ? 'declarer' : seat !== 0 && declarer !== null && declarer !== 0 && 'partner';
+
+/** The role in small print, for the heads of tables. */
+export const Role = ({ seat, declarer }: { seat: Seat; declarer: Seat | null }) => {
+  const role = roleOf(seat, declarer);
+  return role ? (
+    <small>
+      <Label en={role} />
+    </small>
+  ) : null;
+};
+
 /** Something for each of the three seats. */
 export const perSeat = <T,>(make: (seat: Seat) => T): [T, T, T] => [make(0), make(1), make(2)];
 

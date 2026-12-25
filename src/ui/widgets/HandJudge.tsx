@@ -19,7 +19,7 @@ import {
   sortHand,
   suitOf,
 } from '../../engine/index.ts';
-import { Label, Nth } from '../both.tsx';
+import { Both, Label, Nth } from '../both.tsx';
 import { Hand, SuitIcon } from '../cards.tsx';
 import { useFocusOn } from '../focus.ts';
 import { glossed } from '../gloss.tsx';
@@ -213,7 +213,7 @@ export function HandJudge({ hands }: { hands: readonly JudgeHand[] }) {
               <Label en="Play" />
             </button>
             <button type="button" class="btn" onClick={() => setSaid(false)}>
-              <Label en="Pass" />
+              <Both en="Pass" de="Passen" />
             </button>
           </div>
         </div>

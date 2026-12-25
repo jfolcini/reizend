@@ -1,6 +1,6 @@
 import { FIRST_GAME } from '../content/games/first-game.ts';
 import { parseCard } from '../engine/cards.ts';
-import { Both } from '../ui/both.tsx';
+import { Both, Label } from '../ui/both.tsx';
 import { Hand, SuitIcon, TrickRow } from '../ui/cards.tsx';
 import { GameStepper } from '../ui/GameStepper.tsx';
 import { glossed } from '../ui/gloss.tsx';
@@ -187,17 +187,17 @@ export default function Karo() {
       lead="Three players, 32 cards, one against two. After this page you can sit down at a table, follow what happens and take your first tricks without breaking a rule."
       hero={<WhoTakesIt first={3} />}
       toc={[
-        ['idea', 'The idea'],
-        ['cards', 'Cards'],
-        ['points', 'Points'],
-        ['trumps', 'Trumps'],
-        ['tricks', 'Tricks'],
+        ['idea', 'The idea', 'Worum es geht'],
+        ['cards', 'Cards', 'Karten'],
+        ['points', 'Points', 'Augen'],
+        ['trumps', 'Trumps', 'Trümpfe'],
+        ['tricks', 'Tricks', 'Stiche'],
         ['goal', '61'],
-        ['deal', 'A deal'],
-        ['game', 'A whole game'],
-        ['think', 'Thinking'],
-        ['table', 'At the table'],
-        ['mat', 'Beer mat'],
+        ['deal', 'A deal', 'Ein Spiel'],
+        ['game', 'A whole game', 'Ein ganzes Spiel'],
+        ['think', 'Thinking', 'Überlegen'],
+        ['table', 'At the table', 'Am Tisch'],
+        ['mat', 'Beer mat', 'Bierdeckel'],
         ['quiz', 'Quiz'],
       ]}
     >
@@ -231,7 +231,9 @@ export default function Karo() {
         <table class="facts">
           <thead>
             <tr>
-              <th>Suit</th>
+              <th>
+                <Both en="Suit" de="Farbe" side />
+              </th>
               <th>In German</th>
               <th>On German-suited cards</th>
             </tr>
@@ -239,7 +241,7 @@ export default function Karo() {
           <tbody>
             {SUITS_TABLE.map(([s, en, de, alt]) => (
               <tr key={s}>
-                <td>
+                <td class="nobr">
                   <SuitIcon suit={s} /> {en}
                 </td>
                 <td lang="de">{de}</td>
@@ -337,9 +339,9 @@ export default function Karo() {
         <Table caption="A small trump beats two full cards. Twenty-one points for the seven of hearts.">
           <TrickRow
             slots={[
-              { c: C('CA'), who: 'leads' },
-              { c: C('C10'), who: 'has to follow' },
-              { c: C('H7'), who: 'has no clubs', win: true },
+              { c: C('CA'), who: <Label en="leads" /> },
+              { c: C('C10'), who: <Label en="has to follow" /> },
+              { c: C('H7'), who: <Both en="has no clubs" de="hat kein Kreuz" />, win: true },
             ]}
           />
         </Table>
@@ -348,9 +350,9 @@ export default function Karo() {
         >
           <TrickRow
             slots={[
-              { c: C('C10'), who: 'leads' },
-              { c: C('C9'), who: 'follows' },
-              { c: C('CJ'), who: 'trumps', win: true },
+              { c: C('C10'), who: <Label en="leads" /> },
+              { c: C('C9'), who: <Label en="follows" /> },
+              { c: C('CJ'), who: <Label en="trumps" />, win: true },
             ]}
           />
         </Table>
@@ -361,9 +363,9 @@ export default function Karo() {
         >
           <TrickRow
             slots={[
-              { c: C('C7'), who: 'leads' },
-              { c: C('DA'), who: 'throws away' },
-              { c: C('C8'), who: 'follows', win: true },
+              { c: C('C7'), who: <Label en="leads" /> },
+              { c: C('DA'), who: <Label en="throws away" /> },
+              { c: C('C8'), who: <Label en="follows" />, win: true },
             ]}
           />
         </Table>

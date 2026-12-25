@@ -1,7 +1,7 @@
 /** Steps through an annotated game: table, hands, running count and the thoughts behind every card. */
 import { createContext } from 'preact';
 import { useContext, useMemo, useState } from 'preact/hooks';
-import { type LabelText, SEAT_NAME } from '../content/labels.ts';
+import { SEAT_NAME } from '../content/labels.ts';
 import { saying } from '../content/sayings.ts';
 import { parseActions, replay, type WalkStep, type Walkthrough } from '../content/walkthrough.ts';
 import {
@@ -24,7 +24,7 @@ import {
   toAct,
   viewOf,
 } from '../engine/index.ts';
-import { Both, Label, Nth } from './both.tsx';
+import { Both, Count, Label, Nth } from './both.tsx';
 import { Hand } from './cards.tsx';
 import { useFocusOn } from './focus.ts';
 import { Scope } from './gloss.tsx';
@@ -82,12 +82,6 @@ function wordNotes(g: GameState): [string, string, string] {
   return said.map((s) => (s ? `“${s}”` : '')) as [string, string, string];
 }
 
-const Count = ({ of, n, most = false }: { of: LabelText; n: number; most?: boolean }) => (
-  <span>
-    <Label en={of} /> <b class={most ? 'gs-most' : undefined}>{n}</b>
-  </span>
-);
-
 /** The numbers over the table: both sides, or all three players when everybody plays alone. */
 function Counts({ g }: { g: GameState }) {
   const game = g.contract!.game;
@@ -99,7 +93,12 @@ function Counts({ g }: { g: GameState }) {
     return (
       <>
         {SEAT_NAME.map((name, s) => (
-          <Count key={name} of={name} n={points[s]!} most={most > 0 && points[s] === most} />
+          <Count
+            key={name}
+            of={name}
+            n={points[s]!}
+            {...(most > 0 && points[s] === most ? { mark: 'gs-most' } : {})}
+          />
         ))}
         <Count of="Jacks out" n={out} />
       </>

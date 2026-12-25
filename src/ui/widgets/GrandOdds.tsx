@@ -6,6 +6,7 @@ import sayings from '../../../data/lab/sayings.json';
 import seats from '../../../data/lab/seats.json';
 import { Both } from '../both.tsx';
 import { glossed } from '../gloss.tsx';
+import { Aces } from './LabHands.tsx';
 
 export const COUNT_ROWS = handcount.grand;
 export const COUNT_HANDS = COUNT_ROWS.reduce((n, r) => n + r.n, 0);
@@ -73,7 +74,7 @@ export function JackAceTable() {
             </th>
             {[0, 1, 2, 3, 4].map((a) => (
               <th scope="col" key={a}>
-                {a} {a === 1 ? 'ace' : 'aces'}
+                <Aces n={a} />
               </th>
             ))}
           </tr>
@@ -82,7 +83,7 @@ export function JackAceTable() {
           {[1, 2, 3, 4].map((j) => (
             <tr key={j}>
               <th scope="row">
-                {j} {j === 1 ? 'jack' : 'jacks'}
+                <Both en={j === 1 ? '1 jack' : `${j} jacks`} de={j === 1 ? '1 Bube' : `${j} Buben`} />
               </th>
               {[0, 1, 2, 3, 4].map((a) => {
                 const w = grandWin(j, a, lead);

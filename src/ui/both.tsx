@@ -30,6 +30,18 @@ export const Label = ({ en, side = false }: Layout & { en: LabelText }) => (
   <Both en={en} de={LABELS[en]} side={side} />
 );
 
+/** "You 23", "Du": a number with its name. */
+export const Count = ({
+  of,
+  n,
+  side = false,
+  mark,
+}: Layout & { of: LabelText; n: number; mark?: string }) => (
+  <span>
+    <Label en={of} side={side} /> <b class={mark}>{n}</b>
+  </span>
+);
+
 /** "Hand 2 of 5", "Blatt 2 von 5" */
 export const Nth = ({
   what,

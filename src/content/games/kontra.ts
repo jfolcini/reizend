@@ -89,11 +89,13 @@ export const KONTRA_SPOTS = {
 export const DEAD_LINES = [
   {
     label: '♠Q, it is the highest',
+    de: 'Pik-Dame, sie ist die höchste',
     cards: 'SQ CK S7 D8 H10 D10 HA CA C9',
     text: 'He has no spade and nothing to trump for, so ♣K goes away on it. That was his last loser. Your partner’s ace and ten both end under his trumps.',
   },
   {
     label: '♣9, your partner’s suit',
+    de: 'Kreuz-Neun, die Farbe deines Partners',
     cards: 'C9 CK CA S7 SQ H10 HA D10 D8',
     text: 'Now he has to follow with ♣K, and your partner takes it with the ace. Fifteen points, exactly the ones that were missing.',
   },
@@ -102,11 +104,13 @@ export const DEAD_LINES = [
 export const SEVENS_LINES = [
   {
     label: '♠7, from three spades',
+    de: 'Pik-Sieben, von drei Pik',
     cards: 'S7 DK DA D7 SK S8 H9 C7 D8 SA',
     text: 'He leads ♦K at once. Your partner takes it, but you have to follow with ♦7, and the trick is worth 15. Your ♠A falls in the last trick, to a seven.',
   },
   {
     label: '♦7, the only diamond',
+    de: 'Karo-Sieben, das einzige Karo',
     cards: 'D7 H9 D8 S7 C7 SK S8 DK DA SA',
     text: 'He plays his last trump and the last club first, but in the end ♦K has to come. Your partner takes it, and because you have no diamond left, ♠A goes on it: 26.',
   },
@@ -115,11 +119,13 @@ export const SEVENS_LINES = [
 export const SHARP_LINES = [
   {
     label: '♦8, keep the ten safe',
+    de: 'Karo-Acht, die Zehn bleibt sicher',
     cards: 'D8 DA DK S8 C8 S7 S9 H9 C9 H10 D10 C7',
     text: 'Your partner wins 15 points. After that he leaves you one empty trick, and the ten dies under a trump in the end.',
   },
   {
     label: '♦10',
+    de: 'Karo-Zehn',
     cards: 'D10 DA DK S8 C8 S7 S9 H9 D8 H10 C9 C7',
     text: 'Ace, ten and king in one trick: 25. You had 40 and needed 20.',
   },

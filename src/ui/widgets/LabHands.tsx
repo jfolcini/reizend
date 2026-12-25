@@ -1,6 +1,7 @@
 /** What ten cards are worth, as measured by the lab: by trumps and aces, and by the club count. */
 import handcount from '../../../data/lab/handcount.json';
 import hands from '../../../data/lab/hands.json';
+import { Both, Label } from '../both.tsx';
 import { glossed } from '../gloss.tsx';
 import { half } from './HandJudge.tsx';
 
@@ -47,16 +48,26 @@ export const cellGames = TRUMPS.flatMap((t) => ACES.map((a) => cell(t, a).n)).re
 const shade = (win: number): number =>
   Math.round(win >= LINE ? 86 + ((win - LINE) / (1 - LINE)) * 14 : (win / LINE) * 38);
 
+/** "2 aces", "2 Asse" */
+export const Aces = ({ n }: { n: number }) => (
+  <Both
+    en={n === 0 ? 'no ace' : n === 1 ? '1 ace' : `${n} aces`}
+    de={n === 0 ? 'kein Ass' : n === 1 ? '1 Ass' : `${n} Asse`}
+  />
+);
+
 /** Win rate by dealt trumps and side aces. The darker, the better; bold from two out of three on. */
 export const TrumpsAces = () =>
   glossed(
     <table class="ta num">
       <thead>
         <tr>
-          <th scope="col">Trumps</th>
+          <th scope="col">
+            <Label en="Trumps" />
+          </th>
           {ACES.map((a) => (
             <th key={a} scope="col">
-              {a === 0 ? 'no ace' : a === 1 ? '1 ace' : `${a} aces`}
+              <Aces n={a} />
             </th>
           ))}
         </tr>

@@ -123,15 +123,15 @@ export default function Grand() {
       }
       toc={[
         ['jacks', 'Tempo'],
-        ['five', 'Grand or not'],
-        ['play', 'Playing a Grand'],
-        ['aces', 'Against a Grand'],
+        ['five', 'Grand or not', 'Grand oder nicht'],
+        ['play', 'Playing a Grand', 'Einen Grand spielen'],
+        ['aces', 'Against a Grand', 'Gegen einen Grand'],
         ['null', 'Null'],
-        ['wall', 'Watertight'],
-        ['holes', 'Holes'],
-        ['attack', 'Against a Null'],
-        ['open', 'Open'],
-        ['mat', 'Beer mat'],
+        ['wall', 'Watertight', 'Sicher'],
+        ['holes', 'Holes', 'Lücken'],
+        ['attack', 'Against a Null', 'Gegen einen Null'],
+        ['open', 'Open', 'Ouvert'],
+        ['mat', 'Beer mat', 'Bierdeckel'],
         ['quiz', 'Quiz'],
       ]}
     >
@@ -217,8 +217,8 @@ export default function Grand() {
           </li>
         </ul>
         <p>
-          The second case is where Grands are thrown away, because it feels like drawing trumps. We took the
-          hand from the game below and dealt the other cards {KEEP_JACK.deals} times. In {KEEP_JACK.split}{' '}
+          The second case is where Grands are lost for nothing, because it feels like drawing trumps. We took
+          the hand from the game below and dealt the other cards {KEEP_JACK.deals} times. In {KEEP_JACK.split}{' '}
           deals one defender had both missing jacks, so {rich('♣J')} caught only one of them. This is how
           those deals ended:
         </p>

@@ -4,7 +4,7 @@ import { contract, gameValue, parseCards, SUIT_NAME, type Suit, sortHand } from 
 import { Both, Label, Nth } from '../both.tsx';
 import { Hand } from '../cards.tsx';
 import { useFocusOn } from '../focus.ts';
-import { glossed } from '../gloss.tsx';
+import { Scope } from '../gloss.tsx';
 import { rich } from '../rich.tsx';
 
 export interface LookHand {
@@ -32,8 +32,8 @@ export function LookOrLeave({ hands }: { hands: readonly LookHand[] }) {
   });
   const best = rows[0]!.average >= rows[1]!.average ? 'pickup' : 'hand';
   const head = useFocusOn<HTMLParagraphElement>(i, true, true);
-  return glossed(
-    <div class="quiz look">
+  return (
+    <Scope class="quiz look" page={i}>
       <p class="count num">
         <Nth what="Hand" n={i + 1} of={hands.length} side />
       </p>
@@ -65,15 +65,24 @@ export function LookOrLeave({ hands }: { hands: readonly LookHand[] }) {
         {said !== null && (
           <>
             <p class="fb">
-              <b class={said === best ? '' : 'no'}>{said === best ? 'Yes.' : 'Think again.'}</b> {rich(h.why)}
+              <b class={said === best ? '' : 'no'}>
+                <Label en={said === best ? 'Yes.' : 'Think again.'} side />
+              </b>{' '}
+              {rich(h.why)}
             </p>
             <table class="facts num">
               <thead>
                 <tr>
                   <th aria-label="Way to play" />
-                  <th class="r">Worth</th>
-                  <th class="r">Wins of 100</th>
-                  <th class="r">Average</th>
+                  <th class="r">
+                    <Both en="Worth" de="Wert" />
+                  </th>
+                  <th class="r">
+                    <Both en="Wins of 100" de="Siege von 100" />
+                  </th>
+                  <th class="r">
+                    <Both en="Average" de="Schnitt" />
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -106,6 +115,6 @@ export function LookOrLeave({ hands }: { hands: readonly LookHand[] }) {
           </>
         )}
       </div>
-    </div>,
+    </Scope>
   );
 }

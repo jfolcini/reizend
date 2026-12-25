@@ -1,33 +1,45 @@
 /** Slide the declarer's points from 0 to 120 and see what the count means. */
 import { useState } from 'preact/hooks';
+import { Both, Count } from '../both.tsx';
 import { glossed } from '../gloss.tsx';
 
-function verdict(p: number): { head: string; text: string } {
+function verdict(p: number): { head: string; de: string; text: string } {
   if (p === 0)
     return {
-      head: 'Lost, Schneider',
+      head: 'Lost, Schneider.',
+      de: 'Verloren, Schneider.',
       text: 'Not a single point. If there was no trick either, it is even Schwarz.',
     };
   if (p <= 30)
     return {
-      head: 'Lost, Schneider',
+      head: 'Lost, Schneider.',
+      de: 'Verloren, Schneider.',
       text: 'Thirty or fewer: the declarer is Schneider and the loss gets more expensive.',
     };
-  if (p < 60) return { head: 'Lost', text: `The defenders have ${120 - p} and needed 60.` };
-  if (p === 60) return { head: 'Lost by one point', text: 'Sixty each. A tie goes to the defenders.' };
-  if (p === 61) return { head: 'Won', text: 'Sixty-one. Exactly enough, and enough is all it takes.' };
+  if (p < 60) return { head: 'Lost.', de: 'Verloren.', text: `The defenders have ${120 - p} and needed 60.` };
+  if (p === 60)
+    return {
+      head: 'Lost by one point.',
+      de: 'Mit einem Auge verloren.',
+      text: 'Sixty each. A tie goes to the defenders.',
+    };
+  if (p === 61)
+    return { head: 'Won.', de: 'Gewonnen.', text: 'Sixty-one. Exactly enough, and enough is all it takes.' };
   if (p < 90)
     return {
-      head: 'Won',
+      head: 'Won.',
+      de: 'Gewonnen.',
       text: `The defenders have ${120 - p}${p >= 87 ? ' and are only just out of Schneider' : ''}.`,
     };
   if (p < 120)
     return {
-      head: 'Won, Schneider',
+      head: 'Won, Schneider.',
+      de: 'Gewonnen, Schneider.',
       text: `The defenders stay at ${120 - p}. Schneider makes the game more expensive.`,
     };
   return {
-    head: 'Won, all of it',
+    head: 'Won, all of it.',
+    de: 'Gewonnen, mit allen Augen.',
     text: 'If the defenders took no trick at all, that is Schwarz, and more expensive still.',
   };
 }
@@ -38,12 +50,8 @@ export function ScoreBar() {
   return glossed(
     <div class="scorebar">
       <p class="sb-head num">
-        <span>
-          Declarer <b>{p}</b>
-        </span>
-        <span>
-          Defenders <b>{120 - p}</b>
-        </span>
+        <Count of="Declarer" n={p} />
+        <Count of="Defenders" n={120 - p} />
       </p>
       <div class="sb-bar" aria-hidden="true">
         <span class="sb-fill" style={{ width: `${(p / 120) * 100}%` }} />
@@ -65,7 +73,10 @@ export function ScoreBar() {
         onInput={(e) => setP(Number(e.currentTarget.value))}
       />
       <p aria-live="polite">
-        <strong>{v.head}.</strong> {v.text}
+        <strong>
+          <Both en={v.head} de={v.de} side />
+        </strong>{' '}
+        {v.text}
       </p>
     </div>,
   );

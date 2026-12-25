@@ -1,7 +1,9 @@
 /** Opening lead: the same thirty cards, once with the declarer right after you and once with him last. */
 import { useState } from 'preact/hooks';
 import { LEAD_CHOICES, LEAD_DEAL, type LeadLine } from '../../content/games/kontra.ts';
+import type { LabelText } from '../../content/labels.ts';
 import { type Card, HEARTS, leadOf, parseCards, trickPoints, winningIndex } from '../../engine/index.ts';
+import { Both, Label } from '../both.tsx';
 import { Hand, PlayingCard } from '../cards.tsx';
 import { glossed } from '../gloss.tsx';
 import { rich } from '../rich.tsx';
@@ -9,7 +11,7 @@ import { TrumpChip } from './Spot.tsx';
 
 export type LeadSeat = 'next' | 'last';
 /** Who plays when: you lead, then either the declarer or your partner. */
-export const ORDER: Record<LeadSeat, readonly [string, string, string]> = {
+export const ORDER: Record<LeadSeat, readonly [LabelText, LabelText, LabelText]> = {
   next: ['You', 'Declarer', 'Partner'],
   last: ['You', 'Partner', 'Declarer'],
 };
@@ -38,7 +40,13 @@ function Panel({ seat, line }: { seat: LeadSeat; line: LeadLine | null }) {
   const beaten = !!line && line.ours >= 60;
   return glossed(
     <div class="lbs-panel">
-      <h2>{seat === 'next' ? 'The declarer plays next' : 'The declarer plays last'}</h2>
+      <h2>
+        {seat === 'next' ? (
+          <Both en="The declarer plays next" de="Der Alleinspieler kommt als Nächster" />
+        ) : (
+          <Both en="The declarer plays last" de="Der Alleinspieler kommt zuletzt" />
+        )}
+      </h2>
       <div class="trick lbs-trick">
         {ORDER[seat].map((who, i) => (
           <figure key={who}>
@@ -47,7 +55,9 @@ function Panel({ seat, line }: { seat: LeadSeat; line: LeadLine | null }) {
             ) : (
               <span class="lbs-empty">{i + 1}</span>
             )}
-            <figcaption class={who === 'Declarer' ? 'foe' : ''}>{who}</figcaption>
+            <figcaption class={who === 'Declarer' ? 'foe' : ''}>
+              <Label en={who} />
+            </figcaption>
           </figure>
         ))}
       </div>

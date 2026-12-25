@@ -1,5 +1,6 @@
 /** Sit in all three chairs of an auction. The others answer in German; every word stays on the table as in a script. */
 import { useState } from 'preact/hooks';
+import { SEAT_NAME } from '../../content/labels.ts';
 import {
   applyBid,
   type BidAction,
@@ -16,7 +17,7 @@ import {
   spokenBid,
   startBidding,
 } from '../../engine/index.ts';
-import { Label } from '../both.tsx';
+import { Both, Label } from '../both.tsx';
 import { Hand } from '../cards.tsx';
 import { glossed } from '../gloss.tsx';
 import { rich } from '../rich.tsx';
@@ -35,13 +36,13 @@ const CHAIR_DE: Record<Chair, string> = {
   middlehand: 'Mittelhand',
   rearhand: 'Hinterhand',
 };
-const NAME = ['You', 'Left', 'Right'];
 /** Exchanges in sight on a phone; the style sheet hides the ones before. */
 const SHOWN = 3;
 
 export interface AuctionSet {
   id: string;
   label: string;
+  de: string;
   hand: string;
   game: Game;
   limit: number;
@@ -62,6 +63,7 @@ export const AUCTIONS: readonly AuctionSet[] = [
   {
     id: 'spades',
     label: 'Spades, 22',
+    de: 'Pik, 22',
     hand: 'CJ HJ SA SK S9 S8 HA H7 C10 C8',
     game: 2,
     limit: 22,
@@ -81,6 +83,7 @@ export const AUCTIONS: readonly AuctionSet[] = [
   {
     id: 'clubs',
     label: 'Clubs, 36',
+    de: 'Kreuz, 36',
     hand: 'CJ SJ CA C10 CQ C8 HA H8 S9 D7',
     game: 3,
     limit: 36,
@@ -158,7 +161,7 @@ export function verdict(b: BidState, set: AuctionSet, chair: Chair): string {
       return `You play for ${b.value}, and your game is worth ${set.limit}. *Überreizt*, overbid: 61 points no longer win it. Only a lucky jack in the skat or Schneider, 90 points, can save you now.`;
     return `You play alone for ${b.value}. Your game is worth ${set.limit}, so the promise holds. ${set.lesson[chair]}`;
   }
-  const who = NAME[b.winner];
+  const who = SEAT_NAME[b.winner];
   if (top > set.limit)
     return `${who} plays for ${b.value}. Lucky: you were already above your limit of ${set.limit}.`;
   if (gaveUpEarly(b.history, set.limit))
@@ -213,7 +216,7 @@ export function AuctionTrainer() {
                 aria-pressed={set.id === s.id}
                 onClick={() => restart(s, chair)}
               >
-                {s.label}
+                <Both en={s.label} de={s.de} />
               </button>
             ))}
           </fieldset>
@@ -228,7 +231,7 @@ export function AuctionTrainer() {
             const active = !done && b.stage !== 'fore-alone' && (s === b.caller || s === b.listener);
             return (
               <p key={s} class={`lane-name${active ? ' active' : ''}`}>
-                <b>{NAME[s]}</b>
+                <b>{SEAT_NAME[s]}</b>
                 <span>{p}</span>
                 <span lang="de">{CHAIR_DE[p]}</span>
               </p>
@@ -245,7 +248,7 @@ export function AuctionTrainer() {
                 const [de, en] = wordFor(e);
                 return (
                   <span key={e.kind} class={`word seat${e.seat} ${e.kind}`}>
-                    <span class="vh">{NAME[e.seat]}: </span>
+                    <span class="vh">{SEAT_NAME[e.seat]}: </span>
                     <span lang="de">{de}</span>
                     <small class="num">{en}</small>
                   </span>
@@ -261,8 +264,8 @@ export function AuctionTrainer() {
             {b.stage === 'fore-alone'
               ? 'Both others have passed without a number. You may still play for 18.'
               : speaking
-                ? `You speak to ${NAME[b.listener]}. The next number is ${next}.`
-                : `${NAME[b.caller]} asks: ${b.value}?`}
+                ? `You speak to ${SEAT_NAME[b.listener]}. The next number is ${next}.`
+                : `${SEAT_NAME[b.caller]} asks: ${b.value}?`}
             {over && ` That is above your limit of ${set.limit}.`}
           </p>
           <div class="auction-say">

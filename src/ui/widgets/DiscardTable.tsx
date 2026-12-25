@@ -11,13 +11,14 @@ import {
   rankOf,
   SUIT_LETTER,
   SUIT_NAME,
+  SUIT_SYMBOL,
   type Suit,
   sortHand,
   suitOf,
   sumPoints,
 } from '../../engine/index.ts';
 import { Label, Nth, SuitName } from '../both.tsx';
-import { Hand, SuitIcon } from '../cards.tsx';
+import { Hand } from '../cards.tsx';
 import { useFocusOn } from '../focus.ts';
 import { glossed } from '../gloss.tsx';
 import { rich } from '../rich.tsx';
@@ -195,13 +196,10 @@ export function DiscardTable({ hands }: { hands: readonly DiscardHand[] }) {
       </p>
       <p class="cap">
         {h.seat === 'forehand' ? 'You are forehand and lead.' : `You are ${h.seat}.`}{' '}
-        {several ? (
-          'Choose the trump suit and two cards to put away.'
-        ) : (
-          <>
-            <SuitIcon suit={h.games[0]!} plain /> {SUIT_NAME[h.games[0]!]} are trumps. Tap two cards to put
-            away.
-          </>
+        {rich(
+          several
+            ? 'Choose the trump suit and two cards to put away.'
+            : `${SUIT_SYMBOL[h.games[0]!]} ${SUIT_NAME[h.games[0]!]} are trumps. Tap two cards to put away.`,
         )}
       </p>
       <div class="dt-cards">
