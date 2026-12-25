@@ -5,7 +5,7 @@ import { PlayingCard } from '../cards.tsx';
 import { glossed } from '../gloss.tsx';
 import { rich } from '../rich.tsx';
 
-export interface SuitRound {
+interface SuitRound {
   /** What a defender leads. */
   lead: Card;
   /** The best answer: the highest card that still loses, or the lowest one if none does. */

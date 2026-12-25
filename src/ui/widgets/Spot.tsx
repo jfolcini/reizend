@@ -27,7 +27,7 @@ import { Player, perSeat, roleOf, TrickTable } from '../TrickTable.tsx';
 
 export const spotGame = (s: Pick<Spot, 'game'>): Game => 'DHSCG'.indexOf(s.game) as Game;
 
-export interface LineTrick {
+interface LineTrick {
   leader: Seat;
   cards: Card[];
   winner: Seat;
