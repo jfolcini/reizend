@@ -20,6 +20,14 @@ import { convention } from './conventions.ts';
 import { CLUB, MASTER, type Patience, type PlaySettings, playSteps, seedOf } from './play.ts';
 import { isRamsch, simplePush, simpleRamsch } from './ramsch.ts';
 import {
+  pushSteps,
+  RAMSCH_CLUB,
+  RAMSCH_MASTER,
+  type RamschSettings,
+  ramschSlip,
+  ramschSteps,
+} from './ramschPlay.ts';
+import {
   bidAction,
   pushAction,
   SimpleAi,
@@ -44,6 +52,7 @@ import type {
 interface Level {
   play: PlaySettings;
   declare: DeclareSettings;
+  ramsch: RamschSettings;
   /** Share of cards that are not the first choice. */
   slips: number;
   /** Misjudges the own hand by up to this much, as a share of the highest bid. */
@@ -51,8 +60,20 @@ interface Level {
 }
 
 export const LEVELS: Record<Exclude<Strength, 'beginner'>, Level> = {
-  club: { play: CLUB, declare: { finalists: 3, layouts: 0, budget: 0 }, slips: 0.15, mood: 0.12 },
-  master: { play: MASTER, declare: { finalists: 6, layouts: 30, budget: 700 }, slips: 0, mood: 0 },
+  club: {
+    play: CLUB,
+    declare: { finalists: 3, layouts: 0, budget: 0 },
+    ramsch: RAMSCH_CLUB,
+    slips: 0.15,
+    mood: 0.12,
+  },
+  master: {
+    play: MASTER,
+    declare: { finalists: 6, layouts: 30, budget: 700 },
+    ramsch: RAMSCH_MASTER,
+    slips: 0,
+    mood: 0,
+  },
 };
 
 /** Lets other work happen after this many milliseconds of thinking. */
@@ -109,8 +130,9 @@ export class DirectAi implements Ai {
     return this.think((p) => declareSteps(v, LEVELS[strength].declare, undefined, p));
   }
 
-  async push(v: View, _strength: Strength = 'master'): Promise<PushAdvice> {
-    return simplePush(v);
+  async push(v: View, strength: Strength = 'master'): Promise<PushAdvice> {
+    if (strength === 'beginner') return simplePush(v);
+    return this.think((p) => pushSteps(v, LEVELS[strength].ramsch, undefined, p));
   }
 
   async kontra(v: View, _strength: Strength = 'master'): Promise<KontraAdvice> {
@@ -118,8 +140,8 @@ export class DirectAi implements Ai {
   }
 
   async play(v: View, strength: Strength = 'master'): Promise<PlayAdvice> {
-    if (isRamsch(v)) return simpleRamsch(v);
-    if (strength === 'beginner') return simplePlay(v);
+    if (strength === 'beginner') return isRamsch(v) ? simpleRamsch(v) : simplePlay(v);
+    if (isRamsch(v)) return this.think((p) => ramschSteps(v, LEVELS[strength].ramsch, undefined, p));
     return this.think((p) => playSteps(v, LEVELS[strength].play, undefined, p));
   }
 
@@ -147,8 +169,8 @@ export class DirectAi implements Ai {
         return pushAction(await this.push(v, strength));
       default: {
         const advice = await this.play(v, strength);
-        const err = !isRamsch(v) && random() < level.slips;
-        const card = err ? slip(v, advice) : advice.options[0]!.card;
+        const err = random() < level.slips;
+        const card = !err ? advice.options[0]!.card : isRamsch(v) ? ramschSlip(v, advice) : slip(v, advice);
         return { type: 'play', card };
       }
     }
