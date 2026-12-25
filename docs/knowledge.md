@@ -236,8 +236,8 @@ Teach these in this order. Each is a small habit, not a feat of memory.
 - Last to play and the trick is ours: put points on it. Last to play and it is his: give the smallest card, zero points.
 - A card that surprises the table should have a reason you can say in one sentence.
 
-Some of this is taught at every table and showed no effect in our simulated deals (`docs/coach.md`, `docs/lab.md`): no nine without a plan, no queen into
-the declarer, "B on A, so not C", keeping ♣J for the end, short to the friend and long to the foe. The simulated players judge layouts with open cards and send no
+Some of this is taught at every table and showed little or no effect in our simulated deals (`docs/coach.md`, `docs/lab.md`). Nothing measurable: no nine without a plan, keeping ♣J for the end,
+short to the friend. One or two wins of a hundred: no queen into the declarer, "B on A, so not C", long to the foe. The simulated players judge layouts with open cards and send no
 signals, so this does not refute a convention. Teach these as "this is what your partner expects", never as proven.
 
 ## 11. House rules you will meet

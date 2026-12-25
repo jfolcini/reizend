@@ -1,86 +1,86 @@
 {
- "about": {"method": "Suit games people would play, dealt at random and played by three sampling players who do not see each other's cards. Whenever a defender is to move and a rule has something to say, his cards fall into two groups, and the same player, who sees his own hand only, names the card he would play from either. openCards: both cards judged on the real deal, everybody sees everything afterwards. played: the players play the deal to the end after each of the two. Every deal counts once per rule, at the first position that fits; for 'dead' and 'void' every position is judged with the declarer in both seats. firstCards: the opening lead by kind of card, against a small card from a suit of three or more without the ace, on the same deals.", "n": 8500, "date": "2026-12-25", "caveat": "Simulated players, not people. They judge layouts with open cards, so they neither plan a bluff nor read signals; expect real win rates to differ by a few points, and trust differences more than levels.", "played": 1000},
+ "about": {"method": "Suit games people would play, dealt at random and played by three sampling players who do not see each other's cards. Whenever a defender is to move and a rule has something to say, his cards fall into two groups, and the same player, who sees his own hand only, names the card he would play from either. openCards: both cards judged on the real deal, everybody sees everything afterwards. played: the players play the deal to the end after each of the two. Every deal counts once per rule, at the first position that fits; for 'dead' and 'void' every position is judged with the declarer in both seats. firstCards: the opening lead by kind of card, against a small card from a suit of three or more without the ace, on the same deals.", "n": 9000, "date": "2026-12-25", "caveat": "Simulated players, not people. They judge layouts with open cards, so they neither plan a bluff nor read signals; expect real win rates to differ by a few points, and trust differences more than levels.", "played": 1000},
  "firstCards": {
   "openCards": {
    "all": {
-    "n": 5675,
+    "n": 5993,
     "leads": [
-     {"lead": "single card", "diff": 0.036, "se": 0.007, "n": 2514},
-     {"lead": "king with the ten", "diff": 0.002, "se": 0.007, "n": 1377},
-     {"lead": "small from a long suit", "diff": 0.0, "se": null, "n": 3623},
-     {"lead": "small with five or more and the ace", "diff": -0.012, "se": 0.016, "n": 353},
-     {"lead": "small from two", "diff": -0.018, "se": 0.006, "n": 2340},
-     {"lead": "king or queen", "diff": -0.02, "se": 0.005, "n": 3187},
-     {"lead": "ace from two", "diff": -0.056, "se": 0.009, "n": 1242},
-     {"lead": "small beside an ace or a ten", "diff": -0.06, "se": 0.006, "n": 3397},
-     {"lead": "ace from three or four", "diff": -0.061, "se": 0.007, "n": 2705},
-     {"lead": "ace from five or more", "diff": -0.089, "se": 0.02, "n": 353},
-     {"lead": "ten without the ace", "diff": -0.092, "se": 0.007, "n": 3077},
-     {"lead": "trump", "diff": -0.097, "se": 0.006, "n": 5575}
+     {"lead": "single card", "diff": 0.037, "se": 0.007, "n": 2657},
+     {"lead": "king with the ten", "diff": 0.002, "se": 0.007, "n": 1447},
+     {"lead": "small from a long suit", "diff": 0.0, "se": null, "n": 3841},
+     {"lead": "small with five or more and the ace", "diff": -0.007, "se": 0.016, "n": 370},
+     {"lead": "small from two", "diff": -0.017, "se": 0.006, "n": 2457},
+     {"lead": "king or queen", "diff": -0.02, "se": 0.005, "n": 3369},
+     {"lead": "ace from two", "diff": -0.057, "se": 0.009, "n": 1321},
+     {"lead": "small beside an ace or a ten", "diff": -0.061, "se": 0.006, "n": 3569},
+     {"lead": "ace from three or four", "diff": -0.062, "se": 0.007, "n": 2845},
+     {"lead": "ace from five or more", "diff": -0.091, "se": 0.02, "n": 370},
+     {"lead": "ten without the ace", "diff": -0.094, "se": 0.007, "n": 3254},
+     {"lead": "trump", "diff": -0.099, "se": 0.005, "n": 5887}
     ]
    },
    "he plays next": {
-    "n": 2785,
+    "n": 2940,
     "leads": [
-     {"lead": "single card", "diff": 0.024, "se": 0.009, "n": 1240},
-     {"lead": "small from a long suit", "diff": 0.0, "se": null, "n": 1770},
-     {"lead": "king with the ten", "diff": -0.001, "se": 0.011, "n": 673},
-     {"lead": "small with five or more and the ace", "diff": -0.009, "se": 0.023, "n": 174},
-     {"lead": "king or queen", "diff": -0.02, "se": 0.007, "n": 1550},
-     {"lead": "small from two", "diff": -0.022, "se": 0.009, "n": 1121},
-     {"lead": "ace from five or more", "diff": -0.061, "se": 0.03, "n": 174},
-     {"lead": "ace from two", "diff": -0.071, "se": 0.012, "n": 607},
-     {"lead": "small beside an ace or a ten", "diff": -0.071, "se": 0.009, "n": 1694},
-     {"lead": "ace from three or four", "diff": -0.081, "se": 0.011, "n": 1351},
-     {"lead": "trump", "diff": -0.087, "se": 0.008, "n": 2733},
-     {"lead": "ten without the ace", "diff": -0.092, "se": 0.01, "n": 1510}
+     {"lead": "single card", "diff": 0.025, "se": 0.009, "n": 1311},
+     {"lead": "small from a long suit", "diff": 0.0, "se": null, "n": 1871},
+     {"lead": "king with the ten", "diff": -0.002, "se": 0.01, "n": 706},
+     {"lead": "small with five or more and the ace", "diff": -0.006, "se": 0.022, "n": 185},
+     {"lead": "king or queen", "diff": -0.019, "se": 0.007, "n": 1637},
+     {"lead": "small from two", "diff": -0.02, "se": 0.008, "n": 1179},
+     {"lead": "ace from two", "diff": -0.069, "se": 0.012, "n": 642},
+     {"lead": "ace from five or more", "diff": -0.071, "se": 0.029, "n": 185},
+     {"lead": "small beside an ace or a ten", "diff": -0.071, "se": 0.009, "n": 1779},
+     {"lead": "ace from three or four", "diff": -0.079, "se": 0.011, "n": 1421},
+     {"lead": "trump", "diff": -0.088, "se": 0.008, "n": 2885},
+     {"lead": "ten without the ace", "diff": -0.092, "se": 0.009, "n": 1596}
     ]
    },
    "he plays last": {
-    "n": 2890,
+    "n": 3053,
     "leads": [
-     {"lead": "single card", "diff": 0.048, "se": 0.01, "n": 1274},
-     {"lead": "king with the ten", "diff": 0.005, "se": 0.009, "n": 704},
-     {"lead": "small from a long suit", "diff": 0.0, "se": null, "n": 1853},
-     {"lead": "small from two", "diff": -0.014, "se": 0.009, "n": 1219},
-     {"lead": "small with five or more and the ace", "diff": -0.014, "se": 0.023, "n": 179},
-     {"lead": "king or queen", "diff": -0.02, "se": 0.007, "n": 1637},
-     {"lead": "ace from three or four", "diff": -0.041, "se": 0.01, "n": 1354},
-     {"lead": "ace from two", "diff": -0.043, "se": 0.014, "n": 635},
-     {"lead": "small beside an ace or a ten", "diff": -0.05, "se": 0.009, "n": 1703},
-     {"lead": "ten without the ace", "diff": -0.092, "se": 0.01, "n": 1567},
-     {"lead": "trump", "diff": -0.107, "se": 0.008, "n": 2842},
-     {"lead": "ace from five or more", "diff": -0.115, "se": 0.028, "n": 179}
+     {"lead": "single card", "diff": 0.049, "se": 0.009, "n": 1346},
+     {"lead": "king with the ten", "diff": 0.005, "se": 0.009, "n": 741},
+     {"lead": "small from a long suit", "diff": 0.0, "se": null, "n": 1970},
+     {"lead": "small with five or more and the ace", "diff": -0.009, "se": 0.023, "n": 185},
+     {"lead": "small from two", "diff": -0.015, "se": 0.009, "n": 1278},
+     {"lead": "king or queen", "diff": -0.022, "se": 0.007, "n": 1732},
+     {"lead": "ace from two", "diff": -0.045, "se": 0.013, "n": 679},
+     {"lead": "ace from three or four", "diff": -0.045, "se": 0.01, "n": 1424},
+     {"lead": "small beside an ace or a ten", "diff": -0.051, "se": 0.009, "n": 1790},
+     {"lead": "ten without the ace", "diff": -0.096, "se": 0.009, "n": 1658},
+     {"lead": "ace from five or more", "diff": -0.111, "se": 0.027, "n": 185},
+     {"lead": "trump", "diff": -0.111, "se": 0.008, "n": 3002}
     ]
    },
    "four or more trumps in the leader's hand": {
-    "n": 1070,
+    "n": 1133,
     "leads": [
-     {"lead": "single card", "diff": 0.021, "se": 0.013, "n": 744},
-     {"lead": "small from a long suit", "diff": 0.0, "se": null, "n": 517},
-     {"lead": "small from two", "diff": -0.033, "se": 0.015, "n": 509},
-     {"lead": "king or queen", "diff": -0.035, "se": 0.012, "n": 594},
-     {"lead": "king with the ten", "diff": -0.045, "se": 0.017, "n": 177},
-     {"lead": "ace from two", "diff": -0.064, "se": 0.022, "n": 243},
-     {"lead": "small beside an ace or a ten", "diff": -0.07, "se": 0.016, "n": 522},
-     {"lead": "ace from three or four", "diff": -0.076, "se": 0.022, "n": 287},
-     {"lead": "trump", "diff": -0.111, "se": 0.014, "n": 1070},
-     {"lead": "ten without the ace", "diff": -0.138, "se": 0.018, "n": 522}
+     {"lead": "single card", "diff": 0.024, "se": 0.013, "n": 793},
+     {"lead": "small from a long suit", "diff": 0.0, "se": null, "n": 554},
+     {"lead": "small from two", "diff": -0.029, "se": 0.014, "n": 536},
+     {"lead": "king or queen", "diff": -0.035, "se": 0.012, "n": 632},
+     {"lead": "king with the ten", "diff": -0.036, "se": 0.018, "n": 185},
+     {"lead": "ace from two", "diff": -0.06, "se": 0.022, "n": 253},
+     {"lead": "small beside an ace or a ten", "diff": -0.068, "se": 0.016, "n": 548},
+     {"lead": "ace from three or four", "diff": -0.08, "se": 0.022, "n": 307},
+     {"lead": "trump", "diff": -0.115, "se": 0.014, "n": 1133},
+     {"lead": "ten without the ace", "diff": -0.137, "se": 0.017, "n": 550}
     ]
    },
    "the declarer has four or five trumps": {
-    "n": 1676,
+    "n": 1761,
     "leads": [
-     {"lead": "single card", "diff": 0.047, "se": 0.011, "n": 853},
-     {"lead": "small from a long suit", "diff": 0.0, "se": null, "n": 1221},
-     {"lead": "king with the ten", "diff": -0.008, "se": 0.014, "n": 438},
-     {"lead": "small from two", "diff": -0.019, "se": 0.011, "n": 834},
-     {"lead": "king or queen", "diff": -0.038, "se": 0.01, "n": 1110},
-     {"lead": "small beside an ace or a ten", "diff": -0.064, "se": 0.013, "n": 713},
-     {"lead": "ace from two", "diff": -0.087, "se": 0.025, "n": 223},
-     {"lead": "trump", "diff": -0.106, "se": 0.01, "n": 1671},
-     {"lead": "ace from three or four", "diff": -0.128, "se": 0.017, "n": 464},
-     {"lead": "ten without the ace", "diff": -0.151, "se": 0.013, "n": 975}
+     {"lead": "single card", "diff": 0.053, "se": 0.011, "n": 900},
+     {"lead": "small from a long suit", "diff": 0.0, "se": null, "n": 1294},
+     {"lead": "king with the ten", "diff": -0.005, "se": 0.013, "n": 460},
+     {"lead": "small from two", "diff": -0.016, "se": 0.011, "n": 876},
+     {"lead": "king or queen", "diff": -0.04, "se": 0.009, "n": 1170},
+     {"lead": "small beside an ace or a ten", "diff": -0.066, "se": 0.013, "n": 744},
+     {"lead": "ace from two", "diff": -0.088, "se": 0.025, "n": 231},
+     {"lead": "trump", "diff": -0.106, "se": 0.01, "n": 1756},
+     {"lead": "ace from three or four", "diff": -0.126, "se": 0.016, "n": 482},
+     {"lead": "ten without the ace", "diff": -0.154, "se": 0.013, "n": 1028}
     ]
    }
   },
@@ -141,16 +141,16 @@
  },
  "declarerOutOfTheAceSuit": {
   "firstTrick": [
-   {"group": "ace alone", "out": 0.377, "se": 0.029, "n": 289},
-   {"group": "2 cards with the ace", "out": 0.434, "se": 0.014, "n": 1209},
-   {"group": "3 cards with the ace", "out": 0.55, "se": 0.013, "n": 1364},
-   {"group": "4 cards with the ace", "out": 0.685, "se": 0.017, "n": 733},
-   {"group": "5 cards with the ace", "out": 0.81, "se": 0.028, "n": 195}
+   {"group": "ace alone", "out": 0.375, "se": 0.028, "n": 307},
+   {"group": "2 cards with the ace", "out": 0.432, "se": 0.014, "n": 1286},
+   {"group": "3 cards with the ace", "out": 0.549, "se": 0.013, "n": 1437},
+   {"group": "4 cards with the ace", "out": 0.687, "se": 0.017, "n": 763},
+   {"group": "5 cards with the ace", "out": 0.813, "se": 0.028, "n": 198}
   ],
   "upToThreeCards": [
-   {"group": "trick 1", "out": 0.484, "se": 0.009, "n": 2862},
-   {"group": "trick 2", "out": 0.686, "se": 0.013, "n": 1202},
-   {"group": "trick 3 or later", "out": 0.789, "se": 0.015, "n": 773}
+   {"group": "trick 1", "out": 0.482, "se": 0.009, "n": 3030},
+   {"group": "trick 2", "out": 0.69, "se": 0.013, "n": 1268},
+   {"group": "trick 3 or later", "out": 0.788, "se": 0.014, "n": 826}
   ]
  },
  "tests": [
@@ -165,15 +165,15 @@
     "second": 0.217,
     "diff": 0.02,
     "se": 0.005,
-    "n": 3352,
-    "decided": 0.078,
+    "n": 3586,
+    "decided": 0.079,
     "groups": [
-     {"group": "he plays next", "first": 0.257, "second": 0.221, "diff": 0.035, "se": 0.007, "n": 1676, "decided": 0.083},
-     {"group": "he plays last", "first": 0.217, "second": 0.212, "diff": 0.005, "se": 0.007, "n": 1676, "decided": 0.073},
-     {"group": "he plays last, partner out of the suit too", "first": 0.23, "second": 0.214, "diff": 0.017, "se": 0.008, "n": 1077, "decided": 0.074},
-     {"group": "he plays last, partner not known to be out", "first": 0.194, "second": 0.209, "diff": -0.015, "se": 0.011, "n": 599, "decided": 0.072},
-     {"group": "he plays next, partner out of the suit too", "first": 0.277, "second": 0.217, "diff": 0.059, "se": 0.009, "n": 1077, "decided": 0.091},
-     {"group": "he plays next, partner not known to be out", "first": 0.22, "second": 0.229, "diff": -0.008, "se": 0.011, "n": 599, "decided": 0.068}
+     {"group": "he plays next", "first": 0.257, "second": 0.222, "diff": 0.035, "se": 0.007, "n": 1793, "decided": 0.084},
+     {"group": "he plays last", "first": 0.218, "second": 0.212, "diff": 0.006, "se": 0.006, "n": 1793, "decided": 0.075},
+     {"group": "he plays last, partner out of the suit too", "first": 0.229, "second": 0.21, "diff": 0.018, "se": 0.008, "n": 1142, "decided": 0.076},
+     {"group": "he plays last, partner not known to be out", "first": 0.2, "second": 0.215, "diff": -0.015, "se": 0.011, "n": 651, "decided": 0.074},
+     {"group": "he plays next, partner out of the suit too", "first": 0.275, "second": 0.215, "diff": 0.06, "se": 0.009, "n": 1142, "decided": 0.091},
+     {"group": "he plays next, partner not known to be out", "first": 0.224, "second": 0.233, "diff": -0.009, "se": 0.01, "n": 651, "decided": 0.071}
     ]
    },
    "played": {
@@ -198,24 +198,24 @@
    "second": "another suit",
    "winRateOf": "defenders",
    "openCards": {
-    "first": 0.205,
-    "second": 0.212,
-    "diff": -0.007,
+    "first": 0.206,
+    "second": 0.213,
+    "diff": -0.006,
     "se": 0.002,
-    "n": 13224,
+    "n": 14018,
     "decided": 0.081,
     "groups": [
-     {"group": "he plays next", "first": 0.219, "second": 0.22, "diff": -0.002, "se": 0.004, "n": 6612, "decided": 0.084},
-     {"group": "he plays last", "first": 0.192, "second": 0.204, "diff": -0.012, "se": 0.003, "n": 6612, "decided": 0.078},
-     {"group": "he plays last, partner out of the suit too", "first": 0.22, "second": 0.209, "diff": 0.011, "se": 0.007, "n": 1370, "decided": 0.075},
-     {"group": "he plays last, partner not known to be out", "first": 0.185, "second": 0.203, "diff": -0.018, "se": 0.004, "n": 5242, "decided": 0.079},
-     {"group": "he plays next, partner out of the suit too", "first": 0.279, "second": 0.217, "diff": 0.062, "se": 0.008, "n": 1370, "decided": 0.09},
-     {"group": "he plays next, partner not known to be out", "first": 0.203, "second": 0.221, "diff": -0.018, "se": 0.004, "n": 5242, "decided": 0.083},
-     {"group": "he plays next, 0 trumps in the leader's hand", "first": 0.231, "second": 0.225, "diff": 0.005, "se": 0.007, "n": 1647, "decided": 0.081},
-     {"group": "he plays next, 1 trumps in the leader's hand", "first": 0.185, "second": 0.188, "diff": -0.002, "se": 0.007, "n": 1888, "decided": 0.082},
-     {"group": "he plays next, 2 trumps in the leader's hand", "first": 0.198, "second": 0.194, "diff": 0.004, "se": 0.006, "n": 1742, "decided": 0.073},
-     {"group": "he plays next, 3 trumps in the leader's hand", "first": 0.245, "second": 0.251, "diff": -0.007, "se": 0.01, "n": 1022, "decided": 0.107},
-     {"group": "he plays next, 4 trumps in the leader's hand", "first": 0.383, "second": 0.422, "diff": -0.04, "se": 0.019, "n": 277, "decided": 0.105}
+     {"group": "he plays next", "first": 0.22, "second": 0.221, "diff": -0.001, "se": 0.003, "n": 7009, "decided": 0.085},
+     {"group": "he plays last", "first": 0.193, "second": 0.204, "diff": -0.011, "se": 0.003, "n": 7009, "decided": 0.078},
+     {"group": "he plays last, partner out of the suit too", "first": 0.218, "second": 0.205, "diff": 0.013, "se": 0.007, "n": 1439, "decided": 0.076},
+     {"group": "he plays last, partner not known to be out", "first": 0.186, "second": 0.204, "diff": -0.018, "se": 0.004, "n": 5570, "decided": 0.078},
+     {"group": "he plays next, partner out of the suit too", "first": 0.277, "second": 0.213, "diff": 0.064, "se": 0.008, "n": 1439, "decided": 0.092},
+     {"group": "he plays next, partner not known to be out", "first": 0.205, "second": 0.224, "diff": -0.018, "se": 0.004, "n": 5570, "decided": 0.083},
+     {"group": "he plays next, 0 trumps in the leader's hand", "first": 0.233, "second": 0.226, "diff": 0.006, "se": 0.007, "n": 1758, "decided": 0.08},
+     {"group": "he plays next, 1 trumps in the leader's hand", "first": 0.185, "second": 0.186, "diff": -0.001, "se": 0.006, "n": 1996, "decided": 0.083},
+     {"group": "he plays next, 2 trumps in the leader's hand", "first": 0.201, "second": 0.198, "diff": 0.003, "se": 0.006, "n": 1840, "decided": 0.073},
+     {"group": "he plays next, 3 trumps in the leader's hand", "first": 0.245, "second": 0.253, "diff": -0.007, "se": 0.01, "n": 1085, "decided": 0.111},
+     {"group": "he plays next, 4 trumps in the leader's hand", "first": 0.384, "second": 0.421, "diff": -0.038, "se": 0.018, "n": 292, "decided": 0.099}
     ]
    },
    "played": {
@@ -246,15 +246,15 @@
    "second": "another suit",
    "winRateOf": "defenders",
    "openCards": {
-    "first": 0.44,
+    "first": 0.438,
     "second": 0.318,
-    "diff": 0.123,
+    "diff": 0.12,
     "se": 0.011,
-    "n": 1199,
-    "decided": 0.169,
+    "n": 1271,
+    "decided": 0.168,
     "groups": [
-     {"group": "he plays next", "first": 0.468, "second": 0.34, "diff": 0.128, "se": 0.015, "n": 588, "decided": 0.155},
-     {"group": "he plays last", "first": 0.414, "second": 0.296, "diff": 0.118, "se": 0.017, "n": 611, "decided": 0.183}
+     {"group": "he plays next", "first": 0.468, "second": 0.342, "diff": 0.126, "se": 0.015, "n": 626, "decided": 0.152},
+     {"group": "he plays last", "first": 0.409, "second": 0.295, "diff": 0.115, "se": 0.016, "n": 645, "decided": 0.183}
     ]
    },
    "played": {"first": 0.343, "second": 0.329, "diff": 0.014, "se": 0.035, "n": 140, "decided": 0.171}
@@ -266,15 +266,15 @@
    "second": "a new suit",
    "winRateOf": "defenders",
    "openCards": {
-    "first": 0.232,
-    "second": 0.199,
-    "diff": 0.033,
+    "first": 0.234,
+    "second": 0.203,
+    "diff": 0.031,
     "se": 0.006,
-    "n": 2479,
-    "decided": 0.098,
+    "n": 2608,
+    "decided": 0.099,
     "groups": [
-     {"group": "he plays next", "first": 0.213, "second": 0.182, "diff": 0.031, "se": 0.009, "n": 1229, "decided": 0.096},
-     {"group": "he plays last", "first": 0.25, "second": 0.216, "diff": 0.034, "se": 0.009, "n": 1250, "decided": 0.1}
+     {"group": "he plays next", "first": 0.214, "second": 0.185, "diff": 0.029, "se": 0.009, "n": 1289, "decided": 0.097},
+     {"group": "he plays last", "first": 0.254, "second": 0.22, "diff": 0.034, "se": 0.009, "n": 1319, "decided": 0.101}
     ]
    },
    "played": {
@@ -297,15 +297,15 @@
    "second": "another suit",
    "winRateOf": "defenders",
    "openCards": {
-    "first": 0.188,
-    "second": 0.199,
+    "first": 0.189,
+    "second": 0.201,
     "diff": -0.012,
     "se": 0.005,
-    "n": 3375,
+    "n": 3558,
     "decided": 0.076,
     "groups": [
-     {"group": "he plays next", "first": 0.192, "second": 0.2, "diff": -0.008, "se": 0.008, "n": 1459, "decided": 0.082},
-     {"group": "he plays last", "first": 0.184, "second": 0.199, "diff": -0.015, "se": 0.006, "n": 1916, "decided": 0.072}
+     {"group": "he plays next", "first": 0.195, "second": 0.205, "diff": -0.009, "se": 0.007, "n": 1540, "decided": 0.083},
+     {"group": "he plays last", "first": 0.185, "second": 0.198, "diff": -0.013, "se": 0.006, "n": 2018, "decided": 0.071}
     ]
    },
    "played": {
@@ -329,24 +329,24 @@
    "winRateOf": "defenders",
    "openCards": {
     "first": 0.282,
-    "second": 0.33,
-    "diff": -0.048,
+    "second": 0.331,
+    "diff": -0.049,
     "se": 0.004,
-    "n": 6607,
-    "decided": 0.132,
+    "n": 6981,
+    "decided": 0.135,
     "groups": [
-     {"group": "he plays next", "first": 0.282, "second": 0.343, "diff": -0.061, "se": 0.006, "n": 3336, "decided": 0.129},
-     {"group": "he plays last", "first": 0.281, "second": 0.316, "diff": -0.035, "se": 0.006, "n": 3271, "decided": 0.136},
-     {"group": "trick 1", "first": 0.336, "second": 0.385, "diff": -0.05, "se": 0.006, "n": 3809, "decided": 0.144},
-     {"group": "trick 2", "first": 0.24, "second": 0.272, "diff": -0.032, "se": 0.008, "n": 1703, "decided": 0.111},
-     {"group": "trick 3 or later", "first": 0.16, "second": 0.226, "diff": -0.066, "se": 0.01, "n": 1095, "decided": 0.124},
-     {"group": "ace alone", "first": 0.408, "second": 0.358, "diff": 0.05, "se": 0.017, "n": 444, "decided": 0.126},
-     {"group": "2 cards in the suit", "first": 0.268, "second": 0.308, "diff": -0.039, "se": 0.008, "n": 1928, "decided": 0.133},
-     {"group": "3 cards in the suit", "first": 0.284, "second": 0.339, "diff": -0.055, "se": 0.007, "n": 2465, "decided": 0.121},
-     {"group": "4 cards in the suit", "first": 0.255, "second": 0.324, "diff": -0.069, "se": 0.01, "n": 1356, "decided": 0.149},
-     {"group": "5 cards in the suit", "first": 0.284, "second": 0.366, "diff": -0.082, "se": 0.02, "n": 377, "decided": 0.151},
-     {"group": "the declarer really is out of the suit", "first": 0.193, "second": 0.271, "diff": -0.078, "se": 0.005, "n": 4214, "decided": 0.13},
-     {"group": "the declarer still has some", "first": 0.438, "second": 0.434, "diff": 0.005, "se": 0.008, "n": 2393, "decided": 0.137}
+     {"group": "he plays next", "first": 0.282, "second": 0.343, "diff": -0.061, "se": 0.006, "n": 3523, "decided": 0.132},
+     {"group": "he plays last", "first": 0.282, "second": 0.319, "diff": -0.036, "se": 0.006, "n": 3458, "decided": 0.139},
+     {"group": "trick 1", "first": 0.338, "second": 0.387, "diff": -0.049, "se": 0.006, "n": 4011, "decided": 0.147},
+     {"group": "trick 2", "first": 0.238, "second": 0.276, "diff": -0.037, "se": 0.008, "n": 1803, "decided": 0.115},
+     {"group": "trick 3 or later", "first": 0.159, "second": 0.225, "diff": -0.066, "se": 0.01, "n": 1167, "decided": 0.126},
+     {"group": "ace alone", "first": 0.417, "second": 0.364, "diff": 0.053, "se": 0.016, "n": 472, "decided": 0.129},
+     {"group": "2 cards in the suit", "first": 0.267, "second": 0.307, "diff": -0.04, "se": 0.008, "n": 2051, "decided": 0.132},
+     {"group": "3 cards in the suit", "first": 0.283, "second": 0.339, "diff": -0.056, "se": 0.007, "n": 2601, "decided": 0.126},
+     {"group": "4 cards in the suit", "first": 0.257, "second": 0.329, "diff": -0.072, "se": 0.01, "n": 1428, "decided": 0.155},
+     {"group": "5 cards in the suit", "first": 0.281, "second": 0.366, "diff": -0.084, "se": 0.019, "n": 391, "decided": 0.151},
+     {"group": "the declarer really is out of the suit", "first": 0.193, "second": 0.272, "diff": -0.079, "se": 0.005, "n": 4457, "decided": 0.133},
+     {"group": "the declarer still has some", "first": 0.439, "second": 0.435, "diff": 0.004, "se": 0.007, "n": 2524, "decided": 0.139}
     ]
    },
    "played": {
@@ -377,19 +377,19 @@
    "second": "the ace",
    "winRateOf": "defenders",
    "openCards": {
-    "first": 0.304,
-    "second": 0.28,
-    "diff": 0.023,
+    "first": 0.305,
+    "second": 0.279,
+    "diff": 0.026,
     "se": 0.005,
-    "n": 5575,
+    "n": 5889,
     "decided": 0.138,
     "groups": [
-     {"group": "he plays next", "first": 0.311, "second": 0.285, "diff": 0.026, "se": 0.007, "n": 2799, "decided": 0.143},
-     {"group": "he plays last", "first": 0.296, "second": 0.275, "diff": 0.021, "se": 0.007, "n": 2776, "decided": 0.133},
-     {"group": "2 cards in the suit", "first": 0.229, "second": 0.24, "diff": -0.011, "se": 0.011, "n": 734, "decided": 0.087},
-     {"group": "3 cards in the suit", "first": 0.279, "second": 0.266, "diff": 0.013, "se": 0.008, "n": 2244, "decided": 0.127},
-     {"group": "4 cards in the suit", "first": 0.328, "second": 0.295, "diff": 0.033, "se": 0.009, "n": 1959, "decided": 0.158},
-     {"group": "5 cards in the suit", "first": 0.397, "second": 0.33, "diff": 0.066, "se": 0.017, "n": 575, "decided": 0.174}
+     {"group": "he plays next", "first": 0.312, "second": 0.284, "diff": 0.028, "se": 0.007, "n": 2958, "decided": 0.145},
+     {"group": "he plays last", "first": 0.298, "second": 0.275, "diff": 0.023, "se": 0.007, "n": 2931, "decided": 0.132},
+     {"group": "2 cards in the suit", "first": 0.229, "second": 0.238, "diff": -0.009, "se": 0.01, "n": 776, "decided": 0.084},
+     {"group": "3 cards in the suit", "first": 0.279, "second": 0.265, "diff": 0.014, "se": 0.007, "n": 2382, "decided": 0.129},
+     {"group": "4 cards in the suit", "first": 0.331, "second": 0.295, "diff": 0.036, "se": 0.009, "n": 2060, "decided": 0.159},
+     {"group": "5 cards in the suit", "first": 0.397, "second": 0.328, "diff": 0.07, "se": 0.017, "n": 604, "decided": 0.172}
     ]
    },
    "played": {
@@ -414,20 +414,20 @@
    "second": "small",
    "winRateOf": "defenders",
    "openCards": {
-    "first": 0.29,
-    "second": 0.291,
-    "diff": -0.001,
+    "first": 0.291,
+    "second": 0.293,
+    "diff": -0.003,
     "se": 0.003,
-    "n": 6658,
-    "decided": 0.051,
+    "n": 7058,
+    "decided": 0.052,
     "groups": [
-     {"group": "king with the ten", "first": 0.374, "second": 0.341, "diff": 0.033, "se": 0.007, "n": 1501, "decided": 0.079},
-     {"group": "king with the ten, he plays next", "first": 0.383, "second": 0.346, "diff": 0.037, "se": 0.011, "n": 726, "decided": 0.09},
-     {"group": "king with the ten, he plays last", "first": 0.365, "second": 0.337, "diff": 0.028, "se": 0.009, "n": 775, "decided": 0.07},
-     {"group": "king without the ten", "first": 0.258, "second": 0.271, "diff": -0.013, "se": 0.004, "n": 2627, "decided": 0.049},
-     {"group": "queen", "first": 0.273, "second": 0.282, "diff": -0.009, "se": 0.004, "n": 2530, "decided": 0.036},
-     {"group": "queen, he plays next", "first": 0.292, "second": 0.304, "diff": -0.013, "se": 0.005, "n": 1272, "decided": 0.036},
-     {"group": "queen, he plays last", "first": 0.254, "second": 0.26, "diff": -0.006, "se": 0.005, "n": 1258, "decided": 0.037}
+     {"group": "king with the ten", "first": 0.367, "second": 0.338, "diff": 0.029, "se": 0.007, "n": 1587, "decided": 0.078},
+     {"group": "king with the ten, he plays next", "first": 0.375, "second": 0.344, "diff": 0.031, "se": 0.011, "n": 767, "decided": 0.089},
+     {"group": "king with the ten, he plays last", "first": 0.359, "second": 0.332, "diff": 0.027, "se": 0.009, "n": 820, "decided": 0.068},
+     {"group": "king without the ten", "first": 0.261, "second": 0.274, "diff": -0.014, "se": 0.004, "n": 2791, "decided": 0.051},
+     {"group": "queen", "first": 0.276, "second": 0.287, "diff": -0.01, "se": 0.004, "n": 2680, "decided": 0.037},
+     {"group": "queen, he plays next", "first": 0.295, "second": 0.308, "diff": -0.013, "se": 0.005, "n": 1348, "decided": 0.036},
+     {"group": "queen, he plays last", "first": 0.258, "second": 0.266, "diff": -0.008, "se": 0.005, "n": 1332, "decided": 0.037}
     ]
    },
    "played": {
@@ -454,16 +454,16 @@
    "winRateOf": "defenders",
    "openCards": {
     "first": 0.298,
-    "second": 0.264,
-    "diff": 0.034,
-    "se": 0.005,
-    "n": 4524,
-    "decided": 0.096,
+    "second": 0.265,
+    "diff": 0.032,
+    "se": 0.004,
+    "n": 4785,
+    "decided": 0.097,
     "groups": [
-     {"group": "he plays next", "first": 0.294, "second": 0.264, "diff": 0.031, "se": 0.006, "n": 2216, "decided": 0.091},
-     {"group": "he plays last", "first": 0.301, "second": 0.264, "diff": 0.036, "se": 0.007, "n": 2308, "decided": 0.101},
-     {"group": "single card", "first": 0.33, "second": 0.287, "diff": 0.043, "se": 0.006, "n": 2585, "decided": 0.1},
-     {"group": "two or three cards", "first": 0.254, "second": 0.233, "diff": 0.021, "se": 0.007, "n": 1939, "decided": 0.092}
+     {"group": "he plays next", "first": 0.295, "second": 0.265, "diff": 0.03, "se": 0.006, "n": 2346, "decided": 0.09},
+     {"group": "he plays last", "first": 0.3, "second": 0.265, "diff": 0.034, "se": 0.006, "n": 2439, "decided": 0.103},
+     {"group": "single card", "first": 0.332, "second": 0.289, "diff": 0.043, "se": 0.006, "n": 2728, "decided": 0.099},
+     {"group": "two or three cards", "first": 0.252, "second": 0.234, "diff": 0.018, "se": 0.007, "n": 2057, "decided": 0.093}
     ]
    },
    "played": {
@@ -488,15 +488,15 @@
    "second": "another suit",
    "winRateOf": "defenders",
    "openCards": {
-    "first": 0.213,
-    "second": 0.273,
-    "diff": -0.06,
-    "se": 0.008,
-    "n": 1999,
-    "decided": 0.119,
+    "first": 0.216,
+    "second": 0.274,
+    "diff": -0.058,
+    "se": 0.007,
+    "n": 2111,
+    "decided": 0.12,
     "groups": [
-     {"group": "he plays next", "first": 0.212, "second": 0.272, "diff": -0.06, "se": 0.011, "n": 985, "decided": 0.117},
-     {"group": "he plays last", "first": 0.214, "second": 0.274, "diff": -0.06, "se": 0.011, "n": 1014, "decided": 0.121}
+     {"group": "he plays next", "first": 0.216, "second": 0.272, "diff": -0.056, "se": 0.011, "n": 1037, "decided": 0.12},
+     {"group": "he plays last", "first": 0.215, "second": 0.276, "diff": -0.061, "se": 0.01, "n": 1074, "decided": 0.12}
     ]
    },
    "played": {
@@ -519,17 +519,17 @@
    "second": "a smaller card",
    "winRateOf": "defenders",
    "openCards": {
-    "first": 0.388,
-    "second": 0.347,
-    "diff": 0.041,
+    "first": 0.385,
+    "second": 0.345,
+    "diff": 0.039,
     "se": 0.009,
-    "n": 1159,
-    "decided": 0.098,
+    "n": 1248,
+    "decided": 0.097,
     "groups": [
-     {"group": "the declarer led that suit", "first": 0.466, "second": 0.486, "diff": -0.02, "se": 0.022, "n": 249, "decided": 0.124},
-     {"group": "the partner led that suit", "first": 0.289, "second": 0.233, "diff": 0.057, "se": 0.024, "n": 159, "decided": 0.094},
-     {"group": "the declarer is out of the suit", "first": 0.359, "second": 0.302, "diff": 0.057, "se": 0.012, "n": 407, "decided": 0.066},
-     {"group": "he may still have some", "first": 0.413, "second": 0.352, "diff": 0.061, "se": 0.018, "n": 344, "decided": 0.119}
+     {"group": "the declarer led that suit", "first": 0.45, "second": 0.476, "diff": -0.026, "se": 0.022, "n": 269, "decided": 0.13},
+     {"group": "the partner led that suit", "first": 0.303, "second": 0.24, "diff": 0.063, "se": 0.023, "n": 175, "decided": 0.097},
+     {"group": "the declarer is out of the suit", "first": 0.357, "second": 0.302, "diff": 0.055, "se": 0.012, "n": 440, "decided": 0.064},
+     {"group": "he may still have some", "first": 0.409, "second": 0.352, "diff": 0.058, "se": 0.017, "n": 364, "decided": 0.113}
     ]
    }
   },
@@ -539,7 +539,7 @@
    "first": "the ten",
    "second": "a smaller card",
    "winRateOf": "defenders",
-   "openCards": {"first": 0.354, "second": 0.285, "diff": 0.07, "se": 0.02, "n": 158, "decided": 0.07}
+   "openCards": {"first": 0.355, "second": 0.285, "diff": 0.07, "se": 0.019, "n": 172, "decided": 0.07}
   },
   {
    "id": "ten-or-ace",
@@ -547,7 +547,7 @@
    "first": "the ten",
    "second": "the ace",
    "winRateOf": "defenders",
-   "openCards": {"first": 0.403, "second": 0.339, "diff": 0.065, "se": 0.039, "n": 62, "decided": 0.097}
+   "openCards": {"first": 0.397, "second": 0.324, "diff": 0.074, "se": 0.038, "n": 68, "decided": 0.103}
   },
   {
    "id": "lone-ace",
@@ -556,15 +556,15 @@
    "second": "a smaller card",
    "winRateOf": "defenders",
    "openCards": {
-    "first": 0.367,
-    "second": 0.325,
-    "diff": 0.042,
+    "first": 0.368,
+    "second": 0.329,
+    "diff": 0.04,
     "se": 0.007,
-    "n": 2987,
-    "decided": 0.137,
+    "n": 3151,
+    "decided": 0.136,
     "groups": [
-     {"group": "the declarer is out of the suit", "first": 0.389, "second": 0.289, "diff": 0.101, "se": 0.008, "n": 1393, "decided": 0.105},
-     {"group": "he may still have some", "first": 0.347, "second": 0.356, "diff": -0.009, "se": 0.01, "n": 1594, "decided": 0.165}
+     {"group": "the declarer is out of the suit", "first": 0.394, "second": 0.295, "diff": 0.099, "se": 0.008, "n": 1468, "decided": 0.104},
+     {"group": "he may still have some", "first": 0.346, "second": 0.358, "diff": -0.012, "se": 0.01, "n": 1683, "decided": 0.163}
     ]
    }
   },
@@ -575,15 +575,15 @@
    "second": "another card",
    "winRateOf": "defenders",
    "openCards": {
-    "first": 0.135,
-    "second": 0.149,
-    "diff": -0.014,
+    "first": 0.134,
+    "second": 0.152,
+    "diff": -0.018,
     "se": 0.007,
-    "n": 629,
-    "decided": 0.027,
+    "n": 664,
+    "decided": 0.03,
     "groups": [
-     {"group": "beside the ace, the ten is out", "first": 0.154, "second": 0.165, "diff": -0.012, "se": 0.008, "n": 345, "decided": 0.023},
-     {"group": "beside the ten, the ace is out", "first": 0.113, "second": 0.13, "diff": -0.018, "se": 0.011, "n": 284, "decided": 0.032}
+     {"group": "beside the ace, the ten is out", "first": 0.156, "second": 0.173, "diff": -0.016, "se": 0.009, "n": 365, "decided": 0.027},
+     {"group": "beside the ten, the ace is out", "first": 0.107, "second": 0.127, "diff": -0.02, "se": 0.011, "n": 299, "decided": 0.033}
     ]
    }
   },
@@ -593,7 +593,7 @@
    "first": "the last one",
    "second": "from a longer suit",
    "winRateOf": "defenders",
-   "openCards": {"first": 0.145, "second": 0.126, "diff": 0.02, "se": 0.007, "n": 358, "decided": 0.02}
+   "openCards": {"first": 0.139, "second": 0.12, "diff": 0.018, "se": 0.007, "n": 382, "decided": 0.018}
   },
   {
    "id": "over",
@@ -601,7 +601,7 @@
    "first": "beat him",
    "second": "stay under",
    "winRateOf": "defenders",
-   "openCards": {"first": 0.353, "second": 0.299, "diff": 0.055, "se": 0.01, "n": 1282, "decided": 0.125}
+   "openCards": {"first": 0.353, "second": 0.297, "diff": 0.055, "se": 0.009, "n": 1358, "decided": 0.124}
   },
   {
    "id": "enough",
@@ -610,14 +610,14 @@
    "second": "the highest",
    "winRateOf": "defenders",
    "openCards": {
-    "first": 0.408,
-    "second": 0.341,
-    "diff": 0.067,
+    "first": 0.407,
+    "second": 0.339,
+    "diff": 0.068,
     "se": 0.011,
-    "n": 1230,
-    "decided": 0.162,
+    "n": 1305,
+    "decided": 0.159,
     "groups": [
-     {"group": "the highest is the ace", "first": 0.403, "second": 0.32, "diff": 0.083, "se": 0.013, "n": 1040, "decided": 0.183}
+     {"group": "the highest is the ace", "first": 0.403, "second": 0.32, "diff": 0.083, "se": 0.013, "n": 1104, "decided": 0.179}
     ]
    }
   },
@@ -627,7 +627,7 @@
    "first": "the picture",
    "second": "the small one",
    "winRateOf": "defenders",
-   "openCards": {"first": 0.323, "second": 0.295, "diff": 0.028, "se": 0.008, "n": 715, "decided": 0.048}
+   "openCards": {"first": 0.326, "second": 0.293, "diff": 0.034, "se": 0.008, "n": 772, "decided": 0.052}
   },
   {
    "id": "jack",
@@ -635,7 +635,7 @@
    "first": "the jack",
    "second": "leave it",
    "winRateOf": "defenders",
-   "openCards": {"first": 0.17, "second": 0.465, "diff": -0.295, "se": 0.021, "n": 536, "decided": 0.313}
+   "openCards": {"first": 0.17, "second": 0.463, "diff": -0.293, "se": 0.02, "n": 564, "decided": 0.31}
   },
   {
    "id": "advance",
@@ -644,16 +644,16 @@
    "second": "a small card",
    "winRateOf": "defenders",
    "openCards": {
-    "first": 0.295,
-    "second": 0.288,
-    "diff": 0.007,
+    "first": 0.294,
+    "second": 0.281,
+    "diff": 0.013,
     "se": 0.01,
-    "n": 1098,
-    "decided": 0.106,
+    "n": 1168,
+    "decided": 0.107,
     "groups": [
-     {"group": "he led a small card", "first": 0.418, "second": 0.353, "diff": 0.065, "se": 0.014, "n": 550, "decided": 0.109},
-     {"group": "he led a picture", "first": 0.205, "second": 0.202, "diff": 0.004, "se": 0.019, "n": 258, "decided": 0.089},
-     {"group": "he led an ace or a ten", "first": 0.141, "second": 0.241, "diff": -0.1, "se": 0.019, "n": 290, "decided": 0.114}
+     {"group": "he led a small card", "first": 0.423, "second": 0.348, "diff": 0.075, "se": 0.014, "n": 577, "decided": 0.116},
+     {"group": "he led a picture", "first": 0.201, "second": 0.197, "diff": 0.004, "se": 0.018, "n": 279, "decided": 0.09},
+     {"group": "he led an ace or a ten", "first": 0.138, "second": 0.231, "diff": -0.093, "se": 0.018, "n": 312, "decided": 0.106}
     ]
    }
   },
@@ -664,15 +664,15 @@
    "second": "something smaller",
    "winRateOf": "defenders",
    "openCards": {
-    "first": 0.171,
-    "second": 0.202,
-    "diff": -0.031,
+    "first": 0.17,
+    "second": 0.199,
+    "diff": -0.029,
     "se": 0.006,
-    "n": 2339,
-    "decided": 0.091,
+    "n": 2492,
+    "decided": 0.089,
     "groups": [
-     {"group": "the partner's card is the highest of its suit", "first": 0.31, "second": 0.272, "diff": 0.038, "se": 0.015, "n": 526, "decided": 0.122},
-     {"group": "it is not", "first": 0.13, "second": 0.181, "diff": -0.051, "se": 0.007, "n": 1813, "decided": 0.082}
+     {"group": "the partner's card is the highest of its suit", "first": 0.311, "second": 0.272, "diff": 0.039, "se": 0.015, "n": 563, "decided": 0.124},
+     {"group": "it is not", "first": 0.129, "second": 0.178, "diff": -0.049, "se": 0.006, "n": 1929, "decided": 0.079}
     ]
    }
   }
