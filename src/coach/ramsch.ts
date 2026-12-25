@@ -323,7 +323,7 @@ function faultOf({ p, chosen, best, found }: Case): Fault {
     (f) => f.hit.con.includes(chosen) && f.hit.but?.(chosen) && !f.hit.con.includes(best.card),
   );
   // What was wrong with this card says more than what is right about the other one.
-  if (warned) return { why: warned.hit.but?.(chosen), lesson: warned, usual: false };
+  if (warned) return { why: warned.hit.but?.(chosen, best.card), lesson: warned, usual: false };
   const [missed] = speaksFor(found, best.card).filter(
     (f) => !f.hit.pro.includes(chosen) && !f.hit.also?.(chosen),
   );

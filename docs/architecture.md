@@ -114,12 +114,17 @@ wide screens), and container queries for cards, which take their width from the 
 screen it looks for text under 12 px, things to tap with less than 40 px of free room, cards of which too little shows, and anything that
 sticks out.
 
-## Exercises that are dealt in advance
+## Exercises know the answer before they ask
 
-Three exercises ask for one card: `first-lead`, `smear-or-save` and `lead-no-trump`. Which lead is better takes a thousand imagined layouts to find out.
-A phone would need many seconds for that, and with fewer layouts the answer changes from one count to the next. So `scripts/deal-drills.ts` deals and
-counts the questions once. It keeps those with a clear answer that a rule of the coach leads to, and writes them to `data/drills/`, one line each. The
-same file says how many answers changed when every question was counted a second time.
+Every generator in `app/drills/gen/` keeps only questions with a clear answer that fits the step, so nobody meets a doubtful case, not even in the first
+question. For bids, a Kontra and a Ramsch the computer player needs a few milliseconds and judges while the question is being made. Only "What to put
+away" still waits for him.
+
+Three exercises ask for one card of a normal game: `first-lead`, `smear-or-save` and `lead-no-trump`. Which lead is better takes a thousand imagined
+layouts to find out. A phone would need many seconds for that, and with fewer layouts the answer changes from one count to the next. So
+`scripts/deal-drills.ts` deals and counts these questions once. It keeps those with a clear answer that a rule of the coach leads to, and writes them to
+`data/drills/`, one line each. The same file says how many answers changed when every question was counted a second time. When a stack has been gone
+through, its questions come back in other suits: trumps stay, the side suits change places.
 
 In the app everything comes from that line: the number on a card, the verdict, and the best card the coach talks about (`gen/cards.ts`,
 `opinion.ts`). They cannot contradict each other. `tests/drills-one-card.test.ts` goes through every question with every card. If it says after a change

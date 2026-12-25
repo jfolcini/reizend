@@ -1,5 +1,5 @@
 /** Level 5: what to put on partner's trick, and who has run out of what. The first lead is in leads.tsx. */
-import { useCallback, useState } from 'preact/hooks';
+import { useState } from 'preact/hooks';
 import { SEAT_NAME } from '../../../content/labels.ts';
 import {
   type Card,
@@ -46,8 +46,7 @@ export function SmearOrSave(p: DrillProps) {
 function Smear({ run, q }: Props<CardQuestion>) {
   const { view, state } = q;
   const declarer = state.declarer!;
-  const opine = useCallback((c: Card) => opinionOn(q, c), [q]);
-  const choice = useCardChoice(run, view, q.legal, opine);
+  const choice = useCardChoice(run, view, q.legal, (c) => opinionOn(q, c));
   return (
     <Frame
       run={run}
@@ -61,7 +60,7 @@ function Smear({ run, q }: Props<CardQuestion>) {
               : 'The declarer plays after you. Will the trick hold?'}
         </p>
       }
-      feedback={cardFeedback(run.outcome, choice)}
+      feedback={cardFeedback(choice)}
     >
       <SoFar view={view} />
       <OnTable
@@ -70,7 +69,7 @@ function Smear({ run, q }: Props<CardQuestion>) {
         roles={([0, 1, 2] as Seat[]).map((s) => (s === declarer ? 'declarer' : 'partner'))}
         seen={view}
       />
-      <ChoiceHand choice={choice} outcome={run.outcome} hand={q.hand} legal={q.legal} />
+      <ChoiceHand choice={choice} hand={q.hand} legal={q.legal} />
     </Frame>
   );
 }

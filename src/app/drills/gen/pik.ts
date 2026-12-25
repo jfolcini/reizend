@@ -1,6 +1,8 @@
 /** Level 3: is this hand a game, and which two cards go into the skat? */
+import { adviseBid } from '../../../ai/bidding.ts';
 import { countGrand, countSuitGame, type HandCount } from '../../../ai/handcount.ts';
 import { estimateWinAfterDiscard } from '../../../ai/handEval.ts';
+import type { BidAdvice } from '../../../ai/types.ts';
 import {
   type Card,
   contract,
@@ -27,6 +29,8 @@ import { auction, pickUp, turned } from './sim.ts';
 
 export interface HandQuestion {
   view: View;
+  /** What the computer player would do. */
+  advice: BidAdvice;
   hand: Card[];
   seat: Position;
   /** The best suit by the club count, and the count itself. */
@@ -66,8 +70,13 @@ export function handQuestion(seed: number, step: number): HandQuestion {
     else if (step === 2) fits = strong ? n >= 8 && n <= 9.5 : n >= 6.5 && n < 8 && !special;
     else fits = strong ? n < 8 && special : n >= 7 && n <= 8.5;
     if (!fits) continue;
+    const view = viewOf(g, 0);
+    const advice = adviseBid(view);
+    // On the first step count and computer agree. Where they do not is a matter for the later ones.
+    if (step <= 1 && strong !== advice.limit >= 18) continue;
     return {
-      view: viewOf(g, 0),
+      view,
+      advice,
       hand: sortHand(ten, GRAND),
       seat: positionOf(0, g.dealer),
       suit,
