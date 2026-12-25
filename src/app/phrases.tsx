@@ -143,7 +143,7 @@ export function PhrasesScreen({ part }: { part: Part }) {
       <div class="phr-top">
         <header class="field-head">
           <h1 lang="de">{h.de}</h1>
-          <p>{h.en}</p>
+          <Scope as="p">{h.en}</Scope>
           <OptionsLink />
         </header>
         <div class="phr-search">

@@ -480,6 +480,7 @@ const AUCTION: readonly Word[] = [
       [`(skat|${CARD}) put away`]: 'gedrückt',
       'two away': 'drücken',
     },
+    also: ['drückst'],
   },
   {
     en: 'with, without',
@@ -502,6 +503,7 @@ const AUCTION: readonly Word[] = [
     sound: 'HAHNT-shpeel',
     level: 'herz',
     forms: { 'hand game': 'Handspiel', 'hand games': 'Handspiele', 'from the hand': 'aus der Hand' },
+    also: ['Kreuz Hand', 'Pik Hand', 'Herz Hand', 'Karo Hand', 'Grand Hand', 'Null Hand'],
   },
   {
     en: 'to announce',
@@ -610,6 +612,7 @@ const PLAYING: readonly Word[] = [
     sound: 'fair-DECKT',
     level: 'karo',
     forms: { 'face down': 'verdeckt' },
+    also: ['verdeckte'],
   },
   {
     en: 'trick',
@@ -617,6 +620,7 @@ const PLAYING: readonly Word[] = [
     sound: 'shtich',
     level: 'karo',
     forms: { trick: 'Stich', tricks: 'Stiche' },
+    also: ['Stichen'],
   },
   {
     en: 'to take a trick',
