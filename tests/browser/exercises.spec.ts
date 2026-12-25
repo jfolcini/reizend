@@ -50,6 +50,7 @@ for (const { id, title } of INFO) {
       for (let round = 0; round < 2; round++) {
         await answer(app, random);
         await expect(app.page.locator('.d-verdict')).not.toBeEmpty();
+        await app.speaksGerman(`${id}, step ${step + 1}, answered`);
         if (round === 0) await app.fits(`${id}, step ${step + 1}, answered`);
         await app.page.locator('.d-go').click();
         await expect(app.page.locator('.d-task')).not.toBeEmpty();
@@ -109,6 +110,7 @@ for (const { id: level, n } of LEVELS) {
       const all = page.getByRole('button', { name: /^Next thought/ });
       while (await all.count()) await all.click();
       await page.getByRole('button', { name: /^Show all cards/ }).click();
+      await app.speaksGerman(`${s.id} with everything open`);
       const rest = page.getByRole('button', { name: /^Watch the rest/ });
       if (await rest.count()) {
         await rest.click();
