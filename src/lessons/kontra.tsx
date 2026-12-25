@@ -200,7 +200,7 @@ export default function Kontra() {
   return (
     <Lesson
       id="kontra"
-      lead="In two deals out of three you have a partner and may not say a word to him. This page is about the cards that say it for you. Its title is the one word that many tables allow: Kontra means that you do not believe in his game, and it then counts double."
+      lead="In two deals out of three you have a partner and may not say a word to him. This page is about the cards that say it for you. Its title is the one word that many tables allow: Kontra, I do not believe in this game."
       hero={<LeadBySeat />}
       toc={[
         ['lead', 'What to lead', 'Was ausspielen?'],
@@ -220,7 +220,7 @@ export default function Kontra() {
       ]}
     >
       <Section id="lead" title="First the card, then the seat">
-        <p>Somebody has to begin, and nobody has shown anything yet. Go through your hand in this order:</p>
+        <p>Nobody has shown anything yet. Go through your hand in this order:</p>
         <ol>
           <li>
             <b>A single card.</b> Look for it first, wherever the declarer sits.
@@ -248,9 +248,9 @@ export default function Kontra() {
 
       <Section id="seat" title="Where does the declarer sit?">
         <p>
-          If he plays next, he has to choose a card before your partner does, and your partner can still
-          answer it, with a higher trump or with points. If he plays last, your partner has to commit himself
-          first, and the declarer has the last word.
+          If he plays next, he has to choose before your partner does, and your partner can still answer with
+          a higher trump or with points. If he plays last, your partner commits himself first, and the
+          declarer has the last word.
         </p>
         <p>
           The deal at the top shows it. When he plays next, every card of yours beats him, the long diamonds
@@ -263,9 +263,8 @@ export default function Kontra() {
           trump.
         </p>
         <p>
-          In our simulation only the first half of the saying was worth something. Learn both anyway. Your
-          partner knows them, and from your seat and your first card he concludes whether you are short or
-          long.
+          In our simulation only the first half of the saying was worth something. Learn both anyway: your
+          partner knows them, and reads your first card by them.
         </p>
       </Section>
 
@@ -277,8 +276,8 @@ export default function Kontra() {
         </p>
         <Say id="gut-schmiert" />
         <p>
-          The trick has to be safe. That means one of two things: the declarer has already played, or he
-          cannot beat what is lying there. A full on a trick he can still take is a present.
+          The trick has to be safe: the declarer has already played, or he cannot beat what is lying there. A
+          full on any other trick is a present.
         </p>
         <h3>Safe trick: which full goes first?</h3>
         <SpotPick
@@ -313,8 +312,8 @@ export default function Kontra() {
             <b>The ace of a suit he is out of.</b> He would trump it later.
           </li>
           <li>
-            <b>A ten whose ace is gone</b>, unless he has led the suit himself. Then he has more of it, your
-            ten can still win a trick, and a smaller card is enough today.
+            <b>A ten whose ace is gone</b>, if it cannot win a trick any more. It still can if he has led the
+            suit himself and has more of it: then a smaller card is enough today.
           </li>
         </ol>
         <h3>Not safe yet</h3>
@@ -347,8 +346,7 @@ export default function Kontra() {
       <Section id="partner" title="Whose trick is it?">
         <p>
           The first question of level 1 is the most important one for defenders: who is winning this trick
-          right now? If it is your partner and the declarer cannot change it any more, it is your trick too.
-          You do not need to win it a second time.
+          right now? If it is your partner, and the declarer cannot change it any more, it is your trick too.
         </p>
         <SpotPick
           spot={KONTRA_SPOTS.leaveIt}
@@ -485,10 +483,6 @@ export default function Kontra() {
           </li>
         </ul>
         <Say id="langsam-lang" />
-        <p>
-          Whatever you throw, throw it in the same rhythm. The declarer reads your cards as well as you read
-          his.
-        </p>
       </Section>
 
       <Section id="read" title="One trick, and you know half his hand">
@@ -568,12 +562,11 @@ export default function Kontra() {
       <Section id="manners" title="Not a word until the last trick">
         <p>
           During play the cards are the only language. No sigh when your partner leads, no “oh”, no looking at
-          the ceiling, and nothing about what you hold. That goes for helpful remarks as well.
+          the ceiling, and nothing about what you hold.
         </p>
         <p>
           After the last trick everybody talks at once. The post-mortem is part of the game, and nobody means
-          it personally. You will hear “<i lang="de">Warum hast du nicht …?</i>”, why did you not. Answer with
-          a reason, in one sentence, or ask back. People love to be asked.
+          it personally. Answer with a reason, in one sentence, or ask back. People love to be asked.
         </p>
         <Sentences lines={AFTERWARDS} />
       </Section>
@@ -587,7 +580,7 @@ export default function Kontra() {
           'First a single card. Never a trump or a ten without its ace',
           'None? He plays next: **long** suit. He plays last: **short** suit, its ace early',
           'Smear only when the declarer has played or cannot beat it',
-          'Bare ten first, then the ace from ace-ten. A ten without its ace: can it still win?',
+          'Bare ten first, then the ace from ace-ten. A ten whose ace is gone: can it still win?',
           'Your partner’s trick is your trick. Leave it alone and put points on it',
           'He leads small: second hand high. None of the suit: points, no jack',
           'Ace and ten gone, and he plays last: leave the suit. No idea: your partner’s suit',

@@ -49,8 +49,8 @@ export const KONTRA_SCENARIOS: Scenario[] = [
   {
     id: 'your-partner-plays-next',
     level: 'kontra',
-    title: 'Your partner plays next',
-    titleDe: 'Dein Partner kommt als Nächster',
+    title: 'The declarer plays last',
+    titleDe: 'Der Alleinspieler kommt zuletzt',
     kind: 'play',
     dealer: 2,
     hands: [

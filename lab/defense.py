@@ -16,27 +16,33 @@ from output import Row, about, r3, write
 
 # ---- the lines ------------------------------------------------------------------------------------------------------
 
+# Columns of a run: its first deal, the number of deals, how many of them were played to the end.
+RUN_DEALS, RUN_PLAYED = 1, 2
 # Columns of a comparison: the deal, the trick, 1 if the declarer plays next, four facts, the defenders' points with the
 # first and with the second way to play, and who won if the deal was played to the end (-1: it was not).
-DEAL, TRICK, SEAT, FACT = 0, 1, 2, 3
+TRICK, SEAT, FACT = 1, 2, 3
 POINTS, WON = 7, 9
 # Columns of an opening lead: the deal, 1 if the declarer plays next, trumps of the leader and of the declarer; then
 # points and "won" in turn for every kind of card.
 LEAD_SEAT, LEAD_TRUMPS, LEAD_HIS_TRUMPS, LEAD_KINDS = 1, 2, 3, 4
 
 
-def read(path: Path) -> tuple[dict[str, Ints], Ints]:
-    """The comparisons by rule, and the opening leads."""
-    rules: dict[str, list[list[int]]] = defaultdict(list)
-    leads: list[list[int]] = []
+class Lines(NamedTuple):
+    runs: Ints
+    leads: Ints
+    rules: dict[str, Ints]
+
+
+def read(path: Path) -> Lines:
+    found: dict[str, list[list[int]]] = defaultdict(list)
     for line in path.read_text().splitlines():
         name, *rest = line.split(",")
-        numbers = [int(x) for x in rest]
-        if name == "lead":
-            leads.append(numbers)
-        else:
-            rules[name].append(numbers if len(numbers) > WON else [*numbers, -1, -1])
-    return {name: np.array(found) for name, found in rules.items()}, np.array(leads)
+        found[name].append([int(x) for x in rest])
+    runs, leads = np.array(found.pop("run")), np.array(found.pop("lead"))
+    if len({first for first, *_ in runs}) < len(runs):
+        raise ValueError("Some deals are in the file twice.")
+    rules = {name: np.array([r if len(r) > WON else [*r, -1, -1] for r in rows]) for name, rows in found.items()}
+    return Lines(runs, leads, rules)
 
 
 # ---- which positions ------------------------------------------------------------------------------------------------
@@ -401,13 +407,11 @@ METHOD = (
 
 
 def main(path: Path) -> None:
-    rules, leads = read(path)
-    deals = 1 + max(int(r[:, DEAL].max()) for r in (leads, *rules.values()))
-    played = 1 + int(leads[(leads[:, LEAD_KINDS + 1 :: 2] >= 0).any(1), DEAL].max())
+    runs, leads, rules = read(path)
     write(
         "defense.json",
         {
-            "about": {**about(METHOD, deals), "played": played},
+            "about": {**about(METHOD, int(runs[:, RUN_DEALS].sum())), "played": int(runs[:, RUN_PLAYED].sum())},
             "firstCards": leads_by_seat(leads),
             "declarerOutOfTheAceSuit": out_of_the_ace_suit(rules["ace"]),
             "tests": [test_of(rule, rules[rule.id]) for rule in RULES],
