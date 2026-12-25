@@ -43,6 +43,7 @@ import {
 } from '../choose.tsx';
 import { skipsAuction, strengthOf } from '../learn-next.ts';
 import { type Settings, setSettings, useProgress } from '../progress.ts';
+import { BalanceTable } from './Balance.tsx';
 import { dealNumber } from './deal-number.ts';
 import { Portrait } from './Face.tsx';
 import { nameOf, PEOPLE, type Regular } from './people.ts';
@@ -262,11 +263,14 @@ export function ScoreSheet({ rows, onClear }: { rows: readonly SheetRow[]; onCle
   const [sure, setSure] = useState(false);
   if (!rows.length)
     return (
-      <p class="pl-empty-text">
-        Nothing written down yet. After every deal the declarer's score goes on the sheet: the value of the
-        game if it is won, minus twice the value if it is lost. After a Ramsch the loser writes down his
-        points as a minus.
-      </p>
+      <div class="pl-sheet">
+        <p class="pl-empty-text">
+          Nothing written down yet. After every deal the declarer's score goes on the sheet: the value of the
+          game if it is won, minus twice the value if it is lost. After a Ramsch the loser writes down his
+          points as a minus.
+        </p>
+        <BalanceTable />
+      </div>
     );
   const sums = totals(rows);
   const pub = hasPubScores(rows);
@@ -351,6 +355,7 @@ export function ScoreSheet({ rows, onClear }: { rows: readonly SheetRow[]; onCle
             <Both side en="New sheet" de="neue Liste" />
           </button>
         ))}
+      <BalanceTable />
     </div>
   );
 }
