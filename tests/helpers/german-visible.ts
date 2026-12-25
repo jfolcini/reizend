@@ -188,11 +188,15 @@ function englishLabels(root: Element): string[] {
   });
 }
 
-/** The words of the dictionary that a page uses in its English. */
+/** The words of the dictionary that a page uses in its English. "Kontra" is German wherever it stands. */
 export const wordsOn = (html: string): Set<Word> =>
   new Set(
     readPage(parseHtml(html)).regions.flatMap(({ english }) =>
-      english.flatMap(({ text }) => findWords(text).map(({ word }) => word)),
+      english.flatMap(({ text }) =>
+        findWords(text)
+          .filter(({ german, start, end }) => text.slice(start, end) !== german)
+          .map(({ word }) => word),
+      ),
     ),
   );
 
