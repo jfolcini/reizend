@@ -46,3 +46,35 @@ test('a lesson remembers where the reader was, and when he has reached the end',
     .poll(async () => Object.keys((await app.progress())['done'] as object))
     .toContain('lesson-karo');
 });
+
+test('the contents of a lesson are no address: a reload comes back to where the reader was', async ({
+  app,
+}) => {
+  await app.load('#lesson-karo');
+  const { page } = app;
+  const contents = page.getByRole('button', { name: /Contents/ });
+  const go = async (i: number): Promise<void> => {
+    await contents.click();
+    await page.getByRole('navigation', { name: 'Contents' }).getByRole('button').nth(i).click();
+    await expect(contents).toContainText(new RegExp(`^Contents, section ${i + 1}`));
+  };
+  await go(2);
+  await expect(page).toHaveURL(/#lesson-karo$/);
+  await go(4);
+  await page.reload();
+  await expect(contents).toContainText(/^Contents, section 5/);
+});
+
+test('only the foot of a lesson says that it has been read, not an address that somebody opens', async ({
+  app,
+}) => {
+  const read = async (): Promise<string[]> => Object.keys((await app.progress())['done'] ?? {});
+  await app.load('#train-herz');
+  await app.settled();
+  expect(await read()).not.toContain('lesson-herz');
+  await app.page.goto('/herz.html');
+  await app.page.locator('#onward a').first().click();
+  // The address with the news in it is replaced by the plain one, so that a bookmark does not say it again.
+  await expect(app.page).toHaveURL(/index\.html#(train|level)-herz$/);
+  await expect.poll(read).toContain('lesson-herz');
+});
