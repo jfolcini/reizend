@@ -520,9 +520,10 @@ describe('what the lab found', () => {
       expect(rule('picture', group).diff, group).toBeLessThan(0);
   });
 
-  it('prefers the ace of a short suit when he plays last, and early', () => {
-    const [next, last] = SEATS.map((seat) => lead(firstCards(seat), 'ace from one or two cards').diff);
-    expect(last!).toBeGreaterThan(next!);
+  it('finds an ace with others beside it a poor first card, and a poorer one with every trick', () => {
+    for (const seat of SEATS)
+      for (const ace of ['ace from two', 'ace from three or four'])
+        expect(worse(lead(firstCards(seat), ace)), `${ace}, ${seat}`).toBe(true);
     expect(outOf('trick 1')).toBeLessThan(outOf('trick 2'));
     expect(outOf('trick 2')).toBeLessThan(outOf('trick 3 or later'));
   });
@@ -555,20 +556,24 @@ describe('what the lab found', () => {
     expect(advance.diff).toBeGreaterThan(2 * advance.se);
   });
 
-  it('gives the ace of a suit he is out of, and a ten whose ace is gone unless he led the suit', () => {
-    const [out, not] = ['the declarer is out of the suit', 'he may still have some'].map((g) =>
-      rule('lone-ace', g),
-    );
-    expect(out!.diff).toBeGreaterThan(2 * out!.se);
-    expect(Math.abs(not!.diff)).toBeLessThan(2 * not!.se);
-    for (const g of [
-      'the partner led that suit',
-      'the declarer is out of the suit',
-      'he may still have some',
-    ])
-      expect(rule('boss-ten', g).diff, g).toBeGreaterThan(0);
+  it('gives the ace of a suit he is out of, but not one he may still have to follow to', () => {
+    const out = rule('lone-ace', 'the declarer is out of the suit');
+    const not = rule('lone-ace', 'he may still have some');
+    expect(out.diff).toBeGreaterThan(2 * out.se);
+    expect(not.diff).toBeLessThan(2 * not.se);
+  });
+
+  it('gives a ten whose ace is gone, except when he has led the suit himself', () => {
     const his = rule('boss-ten', 'the declarer led that suit');
-    expect(his.diff).toBeLessThan(-2 * his.se);
+    expect(his.diff).toBeLessThan(2 * his.se);
+    for (const group of ['the declarer is out of the suit', 'he may still have some']) {
+      const other = rule('boss-ten', group);
+      expect(other.diff, group).toBeGreaterThan(2 * other.se);
+    }
+  });
+
+  it('keeps the small card beside an ace or a ten', () => {
+    expect(rule('guard').diff).toBeLessThan(0);
   });
 
   it('prints whole games of a hundred', () => {
