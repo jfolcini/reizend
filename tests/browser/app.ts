@@ -5,6 +5,8 @@ import { faults } from '../helpers/german-visible.ts';
 import { misfits } from './misfits.ts';
 
 const KEY = 'reizend.progress';
+/** Goes on after a failure, so that one run names everything that is wrong. */
+const softly = expect.configure({ soft: true });
 
 export class App {
   readonly page: Page;
@@ -60,8 +62,6 @@ export class App {
 
   /** The screen has nothing on it that is too wide, too small or cut off. */
   async fits(what: string): Promise<void> {
-    // What somebody has just said lies over the names for a moment.
-    await expect(this.page.locator('.pl-bubble.beside')).toHaveCount(0, { timeout: 15_000 });
     // Cards that are still on their way lie over other things.
     await this.page.evaluate(() =>
       Promise.allSettled(
@@ -71,8 +71,13 @@ export class App {
           .map((x) => x.finished),
       ),
     );
-    const list = await this.page.evaluate(misfits, { root: '.app-main', finger: 40, print: 11.9 });
-    expect.soft(list, `${what} does not fit`).toEqual([]);
+    // What somebody says lies over the names for a moment, so a second look is allowed. What stays in the way is found anyway.
+    await softly
+      .poll(() => this.page.evaluate(misfits, { root: '.app-main', finger: 40, print: 11.9 }), {
+        message: `${what} does not fit`,
+        timeout: 12_000,
+      })
+      .toEqual([]);
   }
 
   /** No word of the game is on the screen without its German: what tests/german-*.test.tsx check, after a tap. */
