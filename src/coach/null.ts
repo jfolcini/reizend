@@ -453,8 +453,12 @@ const attackShort: Maxim = {
               `The lower you lead, the harder it is to duck. ${t(c)} is low and comes from a short suit.`,
             ])
           : `Look for the hole with a low card: ${t(c)}. You do not hold the seven there.`,
-      but: (c, instead = lowest(line(p, c))) =>
-        `${t(c)} is easy to duck.${nullRank(instead) <= LOW ? ` The declarer worries about low cards, like ${t(instead)}.` : ''}`,
+      but: (c, instead = lowest(line(p, c))) => {
+        const easy = `${t(c)} is easy to duck.`;
+        // If the better card is no low one, there is another reason for it, and this sentence would argue against it.
+        if (nullRank(instead) > 2) return easy;
+        return `${easy} The declarer worries about low cards${suitOf(instead) === suitOf(c) ? `, like ${t(instead)}` : ''}.`;
+      },
       head: () => (short ? 'low, from the short suit' : 'low, where you do not hold the seven'),
       think: (c) => [
         short
