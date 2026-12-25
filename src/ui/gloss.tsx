@@ -44,13 +44,10 @@ export function Gloss({ children: text, within, at }: GlossProps) {
         <Fragment key={i}>
           {piece.text}
           {piece.german && (
-            <>
-              {/* a hard space: the two stay together at the end of a line */}
-              {'\u00a0'}
-              <span class="gl" lang="de">
-                {piece.german}
-              </span>
-            </>
+            <span class="gl" lang="de">
+              {/* a hard space: the two stay together at the end of a line, and go together where there is no room */}
+              {`\u00a0${piece.german}`}
+            </span>
           )}
         </Fragment>
       ))}

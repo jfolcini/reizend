@@ -1,14 +1,18 @@
 /** How games, calls and values are put into words, in both languages. */
 import {
   BASE_VALUE,
+  type Card,
   type Contract,
   GAME_NAME,
   GAME_NAME_DE,
   GRAND,
   NULL,
+  rankOf,
   SUIT_NAME,
+  SUIT_NAME_DE,
   type Suit,
   spokenBid,
+  suitOf,
   type Value,
 } from '../../engine/index.ts';
 
@@ -44,6 +48,10 @@ export function chantEn(v: Value, c: Contract): string {
   const worth = v.base * v.steps.at(-1)!.total;
   return `${steps}, times ${BASE_VALUE[c.game]} for ${what}: ${worth}`;
 }
+
+const RANK_DE = ['Sieben', 'Acht', 'Neun', 'Dame', 'König', 'Zehn', 'Ass', 'Bube'] as const;
+/** "Kreuz-Bube", "Herz-Zehn" */
+export const cardNameDe = (c: Card): string => `${SUIT_NAME_DE[suitOf(c)]}-${RANK_DE[rankOf(c)]}`;
 
 export const callDe = (n: number): string => cap(spokenBid(n));
 

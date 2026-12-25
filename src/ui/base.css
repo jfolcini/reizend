@@ -337,9 +337,3 @@ button.card {
     transition: none !important;
   }
 }
-
-/* a label in both languages: English to read, the German word under or beside it */
-.both-words .de {
-  font-size: 0.86em;
-  font-weight: 600;
-}
