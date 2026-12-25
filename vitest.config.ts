@@ -15,6 +15,19 @@ export default defineConfig({
       exclude: ['src/ai/weights.ts', 'src/ui/sheet.tsx'],
       reporter: ['text-summary', 'json-summary', 'html'],
       reportsDirectory: 'coverage',
+      // Just under what the tests reached on 25 December 2026. Raise a number when more is tested, lower it only with a reason.
+      // Screens stand lower because these tests only draw them. Who presses the buttons is in tests/browser, and not counted here.
+      thresholds: {
+        'src/engine/**': { statements: 99, branches: 97, functions: 99, lines: 99 },
+        'src/ai/**': { statements: 97, branches: 95, functions: 95, lines: 98 },
+        'src/coach/**': { statements: 95, branches: 93, functions: 93, lines: 96 },
+        'src/content/**': { statements: 97, branches: 92, functions: 99, lines: 98 },
+        'src/lessons/**': { statements: 91, branches: 70, functions: 90, lines: 91 },
+        'src/ui/**': { statements: 83, branches: 64, functions: 75, lines: 84 },
+        'src/app/*.{ts,tsx}': { statements: 74, branches: 70, functions: 69, lines: 76 },
+        'src/app/play/**': { statements: 81, branches: 78, functions: 74, lines: 82 },
+        'src/app/drills/**': { statements: 85, branches: 71, functions: 78, lines: 86 },
+      },
     },
   },
 });
