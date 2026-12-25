@@ -5,6 +5,7 @@ import { LABELS } from '../content/labels.ts';
 import { parseCards } from '../engine/cards.ts';
 import { Both } from '../ui/both.tsx';
 import { GermanLetters, Hand } from '../ui/cards.tsx';
+import { useFocusOn } from '../ui/focus.ts';
 import { glossed, Scope } from '../ui/gloss.tsx';
 import {
   AUCTIONS,
@@ -67,6 +68,7 @@ export function OptionsScreen() {
   const p = useProgress();
   const { settings: s, games, done } = p;
   const [ask, setAsk] = useState(false);
+  const question = useFocusOn<HTMLDivElement>(ask);
   const [gone, setGone] = useState(false);
   const wiped = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
@@ -181,7 +183,7 @@ export function OptionsScreen() {
 
         <Scope as="section">
           <Head en="Clean slate" de="Alles auf Anfang" />
-          <div class="opt-row" aria-live="polite">
+          <div class="opt-row" aria-live="polite" ref={question} tabIndex={-1}>
             {gone ? (
               <p ref={wiped} tabIndex={-1}>
                 Everything is wiped off the mats. Your settings are still here.
