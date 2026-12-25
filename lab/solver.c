@@ -59,9 +59,9 @@ __attribute__((constructor)) static void init_tables(void) {
           prev = mine;
         }
         if (bits == 3)
-          RED3[p << 3 | h] = out;
+          RED3[p << 3 | h] = (u8)out;
         else
-          RED4[p << 4 | h] = out;
+          RED4[p << 4 | h] = (u8)out;
       }
 }
 
@@ -69,11 +69,17 @@ static inline int kind_of(int game) { return game == NULLGAME ? 2 : game == GRAN
 
 Solver *solver_new(int tt_bits) {
   Solver *s = calloc(1, sizeof *s);
-  solver_width(s, WIDTH_EXACT);
-  s->size = 1u << tt_bits;
+  u32 size = 1u << tt_bits;
+  u64 *tt = aligned_alloc(64, sizeof(u64) * size);
+  if (!s || !tt) {
+    fprintf(stderr, "no memory for a table of %u entries\n", size);
+    exit(1);
+  }
+  memset(tt, 0, sizeof(u64) * size);
+  s->tt = tt;
+  s->size = size;
   s->shift = 64 - tt_bits;
-  s->tt = aligned_alloc(64, sizeof(u64) * s->size);
-  memset(s->tt, 0, sizeof(u64) * s->size);
+  solver_width(s, WIDTH_EXACT);
   return s;
 }
 void solver_free(Solver *s) {
@@ -107,11 +113,11 @@ static void canon_table(u8 *out, int n, const u8 *owner) {
         seq = seq * 3 + owner[i] + 1;
       }
     if (dead) {
-      out[m] = m;
+      out[m] = (u8)m;
       continue;
     }
     if (first[seq] < 0) first[seq] = m;
-    out[m] = first[seq];
+    out[m] = (u8)first[seq];
   }
 }
 
@@ -175,7 +181,7 @@ static inline int can_beat(const Solver *s, u32 h, u32 cl, int best) {
 }
 
 /* Reduced moves of a hand that has to follow class `cl` if it can. */
-static inline u32 replies(const Solver *s, u32 h, u32 cl, u32 all) {
+static inline u32 replies(u32 h, u32 cl, u32 all) {
   u32 f = h & cl;
   if (!f) return reduce(h, all);
   if (!(f & (f - 1))) return f;
@@ -349,11 +355,11 @@ static inline int give(const Solver *s, int c) { return -BIT_PTS[c] * 4 - (s->tr
 static int third(Solver *s, int leader, int c0, int c1, int w, int cw, int need, int rem, u32 all) {
   int me = leader >= 1 ? leader - 1 : 2;
   u32 h = s->h[me];
-  u32 m = replies(s, h, s->cls[c0], all);
+  u32 m = replies(h, s->cls[c0], all);
   u32 win = s->beat[cw];
   int table = BIT_PTS[c0] + BIT_PTS[c1];
   if (!(m & (m - 1))) {
-    int c = LOW(m), pts = table + BIT_PTS[c], to = win & m ? me : w;
+    int c = LOW(m), pts = table + BIT_PTS[c], to = (win & m) ? me : w;
     s->h[me] = h & ~m;
     int v = to == 0 ? pts + search(s, 0, need - pts, rem - pts) : search(s, to, need, rem - pts);
     s->h[me] = h;
@@ -415,7 +421,7 @@ static int second(Solver *s, int leader, int c0, int need, int rem, u32 all) {
   int next = me == 2 ? 0 : me + 1;
   u32 h = s->h[me];
   u32 cl = s->cls[c0];
-  u32 m = replies(s, h, cl, all);
+  u32 m = replies(h, cl, all);
   u32 win = s->beat[c0];
   if (!(m & (m - 1))) {
     int c = LOW(m), over = (win & m) != 0;
@@ -473,6 +479,7 @@ static int last_trick(Solver *s, int leader, int rem) {
   return w == 0 ? rem : 0;
 }
 
+/* NOLINTNEXTLINE(readability-function-cognitive-complexity): the hot loop, where a call costs more than it explains */
 static int search(Solver *s, int leader, int need, int rem) {
   if (need <= 0) return 0;
   if (need > rem) return rem;
@@ -529,7 +536,7 @@ static int search(Solver *s, int leader, int need, int rem) {
   }
   int cards = POP(h);
   if (mv.n > s->max_leads[cards]) mv.n = s->max_leads[cards];
-  int best = me == 0 ? -1 : 999, move = CARD(mv, 0);
+  int best = me == 0 ? -1 : 999, move = LOW(h);
   int val[12];
   for (int i = 0; i < mv.n; i++) {
     int c = CARD(mv, i);
@@ -610,10 +617,10 @@ static int null_search(Solver *s, int leader);
 /* 1 = the declarer survives */
 static int null_third(Solver *s, int leader, int c0, int c1, u32 all) {
   int me = leader >= 1 ? leader - 1 : 2;
-  u32 h = s->h[me], cl = CLS[2][c0];
+  u32 h = s->h[me], led = CLS[2][c0];
   int w = leader, cw = c0;
-  if (c1 > c0 && (cl >> c1 & 1)) w = (leader + 1) % 3, cw = c1;
-  u32 f = h & cl;
+  if (c1 > c0 && (led >> c1 & 1)) w = (leader + 1) % 3, cw = c1;
+  u32 f = h & led;
   if (me == 0) {
     /* The declarer ducks with his highest card below the winner, or throws his worst card. */
     if (f) {
@@ -641,7 +648,7 @@ static int null_third(Solver *s, int leader, int c0, int c1, u32 all) {
   while (m && v) {
     int c = HIGH(m);
     m &= ~(1u << c);
-    int over = c > cw && (cl >> c & 1);
+    int over = c > cw && (led >> c & 1);
     int win = over ? me : w;
     if (win == 0) return s->h[me] = h, 0;
     s->h[me] = h & ~(1u << c);
@@ -759,7 +766,7 @@ int pos_play(Pos *p, int c, int game) {
     return 0;
   }
   int k = kind_of(game);
-  int card[3] = {p->c[0], p->c[1], c};
+  const int card[3] = {p->c[0], p->c[1], c};
   int w = 0;
   for (int i = 1; i < 3; i++) {
     int a = card[w], b = card[i];

@@ -28,7 +28,7 @@ typedef struct {
   u64 seed;
   long per;
   Skill skill;
-  Solver *play[16], *open[16];
+  Solver *play[MAX_THREADS], *open[MAX_THREADS];
   FILE *out;
   pthread_mutex_t lock;
   int openmode, noplay, kind;
@@ -183,7 +183,7 @@ static void item_suitlead(void *ctx, int th, long i) {
     while (len[a] != hi) a = (a + 1) % 3;
     while (len[b] != lo) b = (b + 1) % 3;
     if (e->dry) {
-      EMIT(e, "holding,%s,%ld,%d,%d\n", e->openmode ? "open" : "play", i, t.pos.h[leader] >> (7 * a) & 127,
+      EMIT(e, "holding,%s,%ld,%u,%u\n", e->openmode ? "open" : "play", i, t.pos.h[leader] >> (7 * a) & 127,
            t.pos.h[leader] >> (7 * b) & 127);
       return;
     }
@@ -361,6 +361,7 @@ static int after_discard(Exp *e, int th, u32 twelve, u32 sk, const u32 opp[2], i
   return e->openmode ? open_result(e->open[th], &t, 0) : play_out(e->play[th], &t, &e->skill, seed);
 }
 
+/* NOLINTNEXTLINE(readability-function-cognitive-complexity): two experiments that differ in one condition */
 static void item_discard(Exp *e, int th, long i, int ten_test) {
   int leader = (int)(i % 3);
   for (u64 k = 0;; k++) {
@@ -428,7 +429,7 @@ typedef struct {
 } Run;
 static void run_item(void *ctx, int th, long j) {
   Run *r = ctx;
-  long i = (long)(((__int128)j * 7919 + 13) % r->n);
+  long i = (long)(((u64)j * 7919 + 13) % (u64)r->n);
   if (!r->done[i] && (r->e->only < 0 || r->e->only == i)) r->fn(r->e, th, i);
 }
 static long run_all(Exp *e, ItemFn fn, long n, int threads, int chunk, const char *path, const char *name,
@@ -441,7 +442,7 @@ static long run_all(Exp *e, ItemFn fn, long n, int threads, int chunk, const cha
     while (fgets(line, sizeof line, f)) {
       long i = -1;
       if (mode) {
-        if (sscanf(line, "%*[^,],%63[^,],%ld", tag, &i) != 2 || strcmp(tag, mode)) continue;
+        if (sscanf(line, "%*[^,],%63[^,],%ld", tag, &i) != 2 || strcmp(tag, mode) != 0) continue;
       } else if (sscanf(line, "%*[^,],%ld", &i) != 1)
         continue;
       if (i >= 0 && i < n && !r.done[i]) r.done[i] = 1, skipped++;
@@ -515,7 +516,7 @@ int main(int argc, char **argv) {
              {"ten", item_ten, 1, 1},
              {"strength", item_strength, 1, 0},
              {"seats", item_seats, 1, 1}};
-  int threads = (int)arg_int(argc, argv, "--threads", 2);
+  int threads = arg_threads(argc, argv, 2);
   Exp e = {0};
   e.per = arg_int(argc, argv, "--n", 100);
   e.seed = arg_int(argc, argv, "--seed", 5);
@@ -531,7 +532,8 @@ int main(int argc, char **argv) {
   if (weights_load(arg_str(argc, argv, "--weights", "lab/weights.txt"))) return fprintf(stderr, "no weights\n"), 1;
   const char *out = arg_str(argc, argv, "--out", NULL);
   e.noplay = (int)arg_int(argc, argv, "--noplay", 0);
-  if (out && !(e.out = fopen(out, e.noplay ? "w" : "a"))) return 1;
+  if (out) e.out = fopen(out, e.noplay ? "w" : "a");
+  if (!e.out) return fprintf(stderr, "cannot write %s\n", out), 1;
   if (!e.noplay) setvbuf(e.out, NULL, _IOLBF, 0);
   for (int i = 0; i < threads; i++) {
     e.play[i] = solver_new(14);
@@ -539,7 +541,7 @@ int main(int argc, char **argv) {
     solver_width(e.open[i], WIDTH_WIDE);
   }
   for (unsigned k = 0; k < sizeof ALL / sizeof ALL[0]; k++) {
-    if (strcmp(ALL[k].name, name)) continue;
+    if (strcmp(ALL[k].name, name) != 0) continue;
     double t0 = now(), c0 = cpu();
     long did = run_all(&e, ALL[k].fn, e.per * ALL[k].cells, threads, e.noplay ? 64 : 2, out, name,
                        ALL[k].cells > 1 ? NULL : "play");

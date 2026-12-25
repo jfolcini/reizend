@@ -12,13 +12,13 @@ typedef void (*ItemFn)(void *ctx, int thread, long item);
 static inline double now(void) {
   struct timespec t;
   clock_gettime(CLOCK_MONOTONIC, &t);
-  return t.tv_sec + t.tv_nsec * 1e-9;
+  return (double)t.tv_sec + (double)t.tv_nsec * 1e-9;
 }
 
 static inline double cpu(void) {
   struct timespec t;
   clock_gettime(CLOCK_PROCESS_CPUTIME_ID, &t);
-  return t.tv_sec + t.tv_nsec * 1e-9;
+  return (double)t.tv_sec + (double)t.tv_nsec * 1e-9;
 }
 
 typedef struct {
@@ -28,6 +28,7 @@ typedef struct {
   ItemFn fn;
   void *ctx;
 } Pool;
+enum { MAX_THREADS = 16 };
 typedef struct {
   Pool *pool;
   int id;
@@ -42,10 +43,11 @@ static void *pool_run(void *arg) {
     for (long i = a; i < b; i++) p->fn(p->ctx, w->id, i);
   }
 }
+/* threads: 1 to MAX_THREADS, see arg_threads */
 static inline void parallel(long n, int threads, int chunk, ItemFn fn, void *ctx) {
   Pool p = {0, n, chunk, fn, ctx};
-  Worker w[16];
-  pthread_t t[16];
+  Worker w[MAX_THREADS] = {{&p, 0}};
+  pthread_t t[MAX_THREADS];
   for (int i = 0; i < threads; i++) {
     w[i].pool = &p;
     w[i].id = i;
@@ -54,6 +56,11 @@ static inline void parallel(long n, int threads, int chunk, ItemFn fn, void *ctx
   pool_run(&w[0]);
   for (int i = 1; i < threads; i++) pthread_join(t[i], NULL);
 }
+
+/* a out of n, as a fraction. */
+static inline double share(long a, long n) { return (double)a / (double)n; }
+/* The standard error of a share. */
+static inline double share_error(double p, long n) { return sqrt(p * (1 - p) / (double)n); }
 
 /* "--name value" style arguments. */
 static inline const char *arg_str(int argc, char **argv, const char *name, const char *dflt) {
@@ -64,6 +71,11 @@ static inline const char *arg_str(int argc, char **argv, const char *name, const
 static inline long arg_int(int argc, char **argv, const char *name, long dflt) {
   const char *s = arg_str(argc, argv, name, NULL);
   return s ? atol(s) : dflt;
+}
+/* "--threads 4", kept within what the programs have room for. */
+static inline int arg_threads(int argc, char **argv, int dflt) {
+  long n = arg_int(argc, argv, "--threads", dflt);
+  return n < 1 ? 1 : n > MAX_THREADS ? MAX_THREADS : (int)n;
 }
 static inline double arg_num(int argc, char **argv, const char *name, double dflt) {
   const char *s = arg_str(argc, argv, name, NULL);

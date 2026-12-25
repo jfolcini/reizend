@@ -17,9 +17,8 @@ static void init_bids(void) {
   u8 is[400] = {0};
   is[23] = is[35] = is[46] = is[59] = 1;
   for (int g = 0; g < 4; g++)
-    for (int m = 2; m <= 18; m++)
-      if (BASE[g] * m <= 144) is[BASE[g] * m] = 1;
-  for (int m = 2; m <= 6; m++) is[24 * m] = 1;
+    for (int v = 2 * BASE[g]; v <= 18 * BASE[g] && v <= 144; v += BASE[g]) is[v] = 1;
+  for (int v = 48; v <= 144; v += 24) is[v] = 1;
   for (int v = 18; v < 400; v++)
     if (is[v]) BID[BIDS++] = v;
 }
@@ -117,7 +116,7 @@ static Plan make_plan(Rng *r, u32 ten, int fore, int skats) {
     double at[64];
     for (int b = 0; b < BIDS; b++) at[b] = -1e9;
     for (int k = 0; k < cnt[i]; k++) {
-      Option *o = &opt[i][k];
+      const Option *o = &opt[i][k];
       int b = bid_index(o->value);
       if (o->score > at[b]) at[b] = o->score;
       if (o->game < 4) pl.suit[o->game] += o->p / m;
@@ -156,7 +155,7 @@ typedef struct {
   u64 seed;
   int skats;
   Skill skill;
-  Solver *s[16];
+  Solver *s[MAX_THREADS];
   FILE *out;
   pthread_mutex_t lock;
 } Sim;
@@ -201,7 +200,7 @@ static void item_deal(void *ctx, int th, long i) {
   if (over)
     for (int k = 0; k < n; k++)
       if (pick < 0 || o[k].score > o[pick].score) pick = k;
-  Option *c = &o[pick];
+  const Option *c = &o[pick];
   int g = rule_game(c->game);
   /* players in order of play after the declarer */
   u32 hands[3] = {twelve & ~c->skat, h[(who + 1) % 3], h[(who + 2) % 3]};
@@ -243,7 +242,7 @@ static void item_tell(void *ctx, int th, long i) {
 
 int main(int argc, char **argv) {
   if (argc < 2) return fprintf(stderr, "usage: sim deals|tells --n N --out file.csv\n"), 1;
-  int threads = (int)arg_int(argc, argv, "--threads", 2);
+  int threads = arg_threads(argc, argv, 2);
   Sim e = {0};
   init_bids();
   e.seed = arg_int(argc, argv, "--seed", 9);
@@ -253,7 +252,8 @@ int main(int argc, char **argv) {
   pthread_mutex_init(&e.lock, NULL);
   if (weights_load(arg_str(argc, argv, "--weights", "lab/weights.txt"))) return fprintf(stderr, "no weights\n"), 1;
   const char *out = arg_str(argc, argv, "--out", NULL);
-  if (out && !(e.out = fopen(out, "w"))) return 1;
+  if (out) e.out = fopen(out, "w");
+  if (!e.out) return fprintf(stderr, "cannot write %s\n", out), 1;
   setvbuf(e.out, NULL, _IOLBF, 0);
   for (int i = 0; i < threads; i++) e.s[i] = solver_new(14);
   long n = arg_int(argc, argv, "--n", 100);

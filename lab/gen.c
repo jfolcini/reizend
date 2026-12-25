@@ -17,14 +17,13 @@ typedef struct {
   u64 seed;
   double temp, accept;
   Sample *out;
-  Solver *solver[16];
-  u64 nodes[16];
+  Solver *solver[MAX_THREADS];
 } Gen;
 
 static float pick_discard(Rng *r, u32 twelve, int game, int fore, double temp, u32 *skat, float *best) {
   int g = rule_game(game);
   u32 all = cards_to_bits(twelve, g);
-  float v[66];
+  float v[66] = {0};
   u32 d[66];
   int n = 0;
   *best = -1e9f;
@@ -70,8 +69,8 @@ static void gen_item(void *ctx, int t, long i) {
     if (rng_unit(&r) > keep) continue;
     s.ten = twelve & ~skat;
     s.skat = skat;
-    s.game = game;
-    s.leader = leader;
+    s.game = (u8)game;
+    s.leader = (u8)leader;
     s.extra = 0;
     break;
   }
@@ -82,7 +81,7 @@ static void gen_item(void *ctx, int t, long i) {
   solver_width(sv, g->width);
   solver_layout(sv, rg, &p);
   if (rg == NULLGAME)
-    s.win = solve_null(sv, &p);
+    s.win = (u8)solve_null(sv, &p);
   else {
     int need = 61 - card_points(s.skat);
     s.win = solve_bound(sv, &p, need) >= need;
@@ -93,7 +92,7 @@ static void gen_item(void *ctx, int t, long i) {
     Table tb;
     table_init(&tb, rg, h, s.skat, s.leader);
     tb.open = s.game == OPEN_NULL;
-    s.win = play_out(sv, &tb, &g->skill, g->seed * 1000003ull + i);
+    s.win = (u8)play_out(sv, &tb, &g->skill, g->seed * 1000003ull + i);
   }
   g->out[i] = s;
 }
@@ -103,11 +102,15 @@ int main(int argc, char **argv) {
   Gen g = {0};
   g.kind = !strcmp(kind, "suit") ? 0 : !strcmp(kind, "grand") ? 4 : !strcmp(kind, "null") ? 5 : 6;
   long n = arg_int(argc, argv, "--n", 20000);
-  int threads = (int)arg_int(argc, argv, "--threads", 2);
+  int threads = arg_threads(argc, argv, 2);
   g.seed = arg_int(argc, argv, "--seed", 1);
   g.temp = arg_num(argc, argv, "--temp", 0.7);
   g.accept = arg_num(argc, argv, "--accept", 1.0);
   if (weights_load(arg_str(argc, argv, "--weights", "lab/weights.txt"))) return fprintf(stderr, "no weights\n"), 1;
+  /* Before the work, not after it: a wrong path should show at once. */
+  const char *out = arg_str(argc, argv, "--out", NULL);
+  FILE *f = out ? fopen(out, "wb") : NULL;
+  if (out && !f) return fprintf(stderr, "cannot write %s\n", out), 1;
   g.out = calloc(n, sizeof(Sample));
   g.play = (int)arg_int(argc, argv, "--play", 0);
   g.width = arg_int(argc, argv, "--exact", 0) ? WIDTH_EXACT : WIDTH_WIDE; /* for the open-card result */
@@ -121,14 +124,14 @@ int main(int argc, char **argv) {
   long win = 0, open = 0;
   for (int i = 0; i < threads; i++) nodes += solver_nodes(g.solver[i]);
   for (long i = 0; i < n; i++) win += g.out[i].win, open += g.out[i].extra;
-  if (g.play) fprintf(stderr, "open cards %.3f, played %.3f; ", (double)open / n, (double)win / n);
+  if (g.play) fprintf(stderr, "open cards %.3f, played %.3f; ", share(open, n), share(win, n));
   fprintf(stderr, "%s: %ld deals, declarer wins %.3f, %.1f s, %.3f ms CPU per deal, %.0f nodes per deal\n", kind, n,
-          (double)win / n, dt, dc / n * 1e3, (double)nodes / n);
-  const char *out = arg_str(argc, argv, "--out", NULL);
-  if (out) {
-    FILE *f = fopen(out, "wb");
+          share(win, n), dt, dc / (double)n * 1e3, (double)nodes / (double)n);
+  if (f) {
     fwrite(g.out, sizeof(Sample), n, f);
     fclose(f);
   }
+  for (int i = 0; i < threads; i++) solver_free(g.solver[i]);
+  free(g.out);
   return 0;
 }

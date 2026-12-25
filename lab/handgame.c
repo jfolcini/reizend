@@ -1,110 +1,60 @@
-/* handgame <N> <seed>: random hands with a club count of 8.5 or more, sorted by count. Every hand is played twice on
- * the same deal, once with the skat picked up, once as a hand game. Win rates and average pub score (+value, or twice
- * the value lost). */
-#include "play.h"
-#define C(s, r) ((s) * 8 + (r))
-static inline int suitn(u32 h, int s) { return POP((h >> (8 * s)) & 0x7F); }
-static inline int hasc(u32 h, int c) { return h >> c & 1; }
-static inline int jacks(u32 h) { return POP(h & 0x80808080u); }
-static double count_suit(u32 h, int g, int fore) {
-  double p = suitn(h, g) + jacks(h);
-  if (hasc(h, C(g, 6))) p++;
-  if (hasc(h, C(g, 5))) p++;
-  int debt = 0;
-  for (int s = 3; s >= 0; s--) {
-    if (!hasc(h, C(s, 7)))
-      debt++;
-    else if (debt)
-      debt--;
-    else
-      p++;
-  }
-  for (int s = 0; s < 4; s++) {
-    if (s == g) continue;
-    int a = hasc(h, C(s, 6)), t = hasc(h, C(s, 5)), k = hasc(h, C(s, 4)), q = hasc(h, C(s, 3));
-    int low = (h >> (8 * s)) & 7;
-    if (a && t && k)
-      p += 2.5;
-    else if (a && t)
-      p += 2;
-    else if (a)
-      p += 1;
-    else if (t && k)
-      p += 1;
-    else if (t)
-      p += .5;
-    else if (k && q && low)
-      p += .5;
-  }
-  return p + (fore ? .5 : 0);
-}
-static int res(Solver *s, u32 mine, u32 away, u32 h1, u32 h2, int g, int leader) {
-  u32 h[3] = {mine, h1, h2};
-  Table t;
-  table_init(&t, g, h, away, leader);
-  Pos p = t.pos;
-  solver_layout(s, g, &p);
-  int need = 61 - card_points(away);
-  return solve_bound(s, &p, need) >= need;
-}
-static Skill K;
-static int res2(Solver *s, u32 mine, u32 away, u32 h1, u32 h2, int g, int leader, u64 sd) {
-  u32 h[3] = {mine, h1, h2};
-  Table t;
-  table_init(&t, g, h, away, leader);
-  return play_out(s, &t, &K, sd);
-}
-static int mats(u32 h, int g) {
-  int o[11] = {C(3, 7), C(2, 7), C(1, 7), C(0, 7), C(g, 6), C(g, 5), C(g, 4), C(g, 3), C(g, 2), C(g, 1), C(g, 0)};
-  int w = hasc(h, o[0]), n = 0;
-  while (n < 11 && hasc(h, o[n]) == w) n++;
-  return n;
-}
+/* Look into the skat, or leave it closed? Random hands with a club count of 8.5 or more, as many of every count. Each
+ * is played twice on the same deal, once with the skat picked up and once as a hand game.
+ *
+ *   handgame <hands> <seed>     hands: a multiple of nine, because there are nine counts from 8.5 to 12.5 and more
+ *
+ * Prints win rates and the average on a pub score sheet (the value, or twice the value lost). */
+#include "cards.h"
+
+enum { LOWEST = 17, HIGHEST = 25, COUNTS = HIGHEST - LOWEST + 1 }; /* twice the count */
+
+/* The hands with one count. */
+typedef struct {
+  long n, won_pickup, won_hand;
+  double score_pickup, score_hand;
+} Tally;
+
 int main(int argc, char **argv) {
-  K = SKILL_DEFAULT;
-  static double sp[40], sh[40];
-  if (weights_load("lab/weights.txt")) return 1;
-  long N = atol(argv[1]);
-  u64 seed = atol(argv[2]);
+  long hands = argc > 2 ? atol(argv[1]) : 0;
+  if (hands <= 0 || hands % COUNTS) fail("usage: handgame <hands, a multiple of nine> <seed>", "");
+  if (weights_load("lab/weights.txt")) fail("cannot read lab/weights.txt", "");
+  u64 seed = strtoull(argv[2], NULL, 10);
+  Skill skill = SKILL_DEFAULT;
   Solver *s = solver_new(18);
-  solver_width(s, WIDTH_WIDE);
-  static long n[40], w[40], hw[40];
-  long cap = N;
-  long quota[40] = {0};
-  for (long i = 0, tot = 0; tot < N; i++) {
+  Tally tally[COUNTS] = {0};
+  for (long i = 0, got = 0; got < hands; i++) {
     Rng r = rng_for(seed, i);
     u32 ten = rng_subset(&r, ~0u, 10);
-    int leader = rng_below(&r, 3);
-    int g = 0;
-    double c = 0;
+    int leader = (int)rng_below(&r, 3), suit = 0;
+    double count = 0;
     for (int q = 0; q < 4; q++) {
-      double x = count_suit(ten, q, leader == 0);
-      if (x >= c) c = x, g = q;
+      double c = club_count(ten, q, leader == 0);
+      if (c >= count) count = c, suit = q;
     }
-    if (c < 8.5) continue;
-    int b = (int)(c * 2);
-    if (b > 25) b = 25;
-    if (++quota[b] > N / 9) continue;
-    tot++;
-    u32 rest = ~ten;
-    u32 skat = rng_subset(&r, rest, 2);
-    rest &= ~skat;
-    u32 h1 = rng_subset(&r, rest, 10), h2 = rest & ~h1;
-    u32 d;
-    best_discard(ten | skat, g, leader == 0, &d);
-    u32 mine = (ten | skat) & ~d;
-    n[b]++;
-    int a1 = res2(s, mine, d, h1, h2, g, leader, seed * 1000003 + i),
-        a2 = res2(s, ten, skat, h1, h2, g, leader, seed * 1000003 + i);
-    w[b] += a1;
-    hw[b] += a2;
-    int base = 9 + g, m = mats(ten | skat, g);
-    sp[b] += a1 ? base * (m + 1) : -2 * base * (m + 1);
-    sh[b] += a2 ? base * (m + 2) : -2 * base * (m + 2);
-    if (tot > cap * 3) break;
+    int twice = (int)(count * 2);
+    if (twice < LOWEST) continue;
+    Tally *t = &tally[(twice > HIGHEST ? HIGHEST : twice) - LOWEST];
+    if (t->n == hands / COUNTS) continue;
+    got++;
+    t->n++;
+    u32 skat = rng_subset(&r, ~ten, 2), left = 0, right = 0, away = 0;
+    deal_others(&r, ten | skat, &left, &right);
+    best_discard(ten | skat, suit, leader == 0, &away);
+    int pickup = wins_played(s, suit, (ten | skat) & ~away, away, left, right, leader, &skill, play_seed(seed, i));
+    int hand = wins_played(s, suit, ten, skat, left, right, leader, &skill, play_seed(seed, i));
+    int base = 9 + suit, value = base * (matadors(ten | skat, suit) + 1), value_hand = value + base;
+    t->won_pickup += pickup;
+    t->won_hand += hand;
+    t->score_pickup += pickup ? value : -2 * value;
+    t->score_hand += hand ? value_hand : -2 * value_hand;
   }
-  for (int b = 0; b < 40; b++)
-    if (n[b])
-      printf("count %4.1f n %5ld pickup %.1f%% hand %.1f%% (+- %.1f)  average %.1f / %.1f\n", b / 2.0, n[b],
-             100.0 * w[b] / n[b], 100.0 * hw[b] / n[b], 100 * sqrt(0.2 / n[b]), sp[b] / n[b], sh[b] / n[b]);
+  for (int b = 0; b < COUNTS; b++) {
+    const Tally *t = &tally[b];
+    double n = (double)t->n;
+    printf("count %4.1f n %5ld pickup %.1f%% hand %.1f%% (+- %.1f)  average %.1f / %.1f\n", (b + LOWEST) / 2.0, t->n,
+           100 * share(t->won_pickup, t->n), 100 * share(t->won_hand, t->n), 100 * sqrt(0.2 / n), t->score_pickup / n,
+           t->score_hand / n);
+  }
+  solver_free(s);
+  return 0;
 }

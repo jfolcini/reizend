@@ -67,7 +67,7 @@ static inline float eval_suit(u32 ten, u32 skat, int pts, int fore) {
     lose += LOSERS[m];
   }
   v += W.s_lose[b * 10 + (lose > 9 ? 9 : lose)];
-  v += W.s_pts[b] * pts * 0.1f;
+  v += W.s_pts[b] * (float)pts * 0.1f;
   if (fore) v += W.s_fore[b];
   return v;
 }
@@ -86,7 +86,7 @@ static inline float eval_grand(u32 ten, u32 skat, int pts, int fore) {
   }
   if (!(any & 64)) v += W.g_noace[0];
   v += W.g_lose[b * 12 + (lose > 11 ? 11 : lose)];
-  return v + W.g_pts[b] * pts * 0.1f;
+  return v + W.g_pts[b] * (float)pts * 0.1f;
 }
 /* Null: each suit with a hole carries its own risk; P(win) = exp(-sum of risks). */
 static inline float eval_null(u32 ten, int fore, int open) {

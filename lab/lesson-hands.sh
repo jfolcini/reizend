@@ -47,4 +47,4 @@ disc SJ,DJ,S10,SQ,S9,S8,S7,CA,C8,HQ,H9,DK S 0 200 "H9,DK;HQ,DK;HQ,H9;C8,DK;C8,H9
 disc CJ,HJ,CK,CQ,C9,C8,C7,DA,D10,D8,SA,H8 C 1 200 "H8,D8;H8,D10;D10,D8;DA,H8;SA,H8;DA,D8;DA,D10;SA,D8"
 
 echo "== the annotated game: skat put away in a deal that fits the auction"
-COND=2 ONLY="CQ,D10;H9,H8;HQ,D10;H7,D10" nice -n 15 lab/bin/hand disc CJ,HJ,SA,S10,SK,S9,HQ,H9,H8,H7,CQ,D10 S 1 1000 99
+AUCTION=1 ONLY="CQ,D10;H9,H8;HQ,D10;H7,D10" nice -n 15 lab/bin/hand disc CJ,HJ,SA,S10,SK,S9,HQ,H9,H8,H7,CQ,D10 S 1 1000 99

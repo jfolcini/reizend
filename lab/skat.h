@@ -104,7 +104,7 @@ static inline Rng rng_for(u64 seed, u64 item) {
   return r;
 }
 static inline u32 rng_below(Rng *r, u32 n) { return (u32)(((rng_next(r) >> 32) * n) >> 32); }
-static inline double rng_unit(Rng *r) { return (rng_next(r) >> 11) * (1.0 / 9007199254740992.0); }
+static inline double rng_unit(Rng *r) { return (double)(rng_next(r) >> 11) * (1.0 / 9007199254740992.0); }
 
 /* n random cards out of a set. */
 static inline u32 rng_subset(Rng *r, u32 set, int n) {
@@ -112,12 +112,12 @@ static inline u32 rng_subset(Rng *r, u32 set, int n) {
   int left = POP(set);
   while (n > 0) {
     int k = rng_below(r, left);
-    u32 m = set;
 #ifdef __BMI2__
-    m = __builtin_ia32_pdep_si(1u << k, set);
+    u32 m = __builtin_ia32_pdep_si(1u << k, set);
 #else
+    u32 m = set;
     while (k--) m &= m - 1;
-    m &= -m;
+    m &= ~m + 1; /* the lowest card of m */
 #endif
     out |= m;
     set &= ~m;
