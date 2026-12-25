@@ -111,6 +111,7 @@ const fromTheMiddle: Rule = {
     if (middleCost(p, pro[0]!) > 7) return null;
     return {
       pro,
+      also: (c) => middle.includes(c) && lengthOf(p, c) <= 2,
       weight: 0.6,
       why(c) {
         const over = higherOut(p, c);
@@ -140,6 +141,7 @@ const bareTop: Rule = {
     if (!pro.length) return null;
     return {
       pro,
+      also: (c) => isFull(c) && lengthOf(p, c) === 1 && !higherOut(p, c).length,
       weight: 0.4,
       why: (c) =>
         `${t(c)} is your only ${one(kindOf(c))} and nothing out there is higher. Now both others probably still have small ${many(kindOf(c))} to give, so the trick stays cheap, and then the suit is gone.`,
@@ -323,6 +325,7 @@ const cheapTrick: Rule = {
     const keep = unders(p)[0]!;
     return {
       pro: [over.at(-1)!],
+      also: (c) => over.includes(c),
       weight: 0.5,
       why: (c) =>
         `${p.pot ? `Only ${pts(p.pot)}` : 'No points'} on the table so far: take it with ${t(c)}, which would cost more later. ${t(keep)} stays with you as a way out.`,
@@ -350,6 +353,7 @@ const takeHigh: Rule = {
     if (!higherOut(p, low).length || higherOut(p, best).length) return null;
     return {
       pro: [best],
+      also: (c) => !higherOut(p, c).length,
       weight: 0.6,
       why: (c) =>
         `You cannot get under ${t(p.top!)}, so the trick is yours. Take it with ${t(c)}, which would win any other trick too. ${t(low)} can still go under something later.`,
@@ -438,6 +442,7 @@ const throwFull: Rule = {
     return {
       pro,
       con: free.filter(isDud),
+      also: (c) => isFull(c) && lengthOf(p, c) <= lengthOf(p, pro[0]!),
       // From a long suit it is less urgent, and a bare king or queen may go first.
       weight: lengthOf(p, pro[0]!) <= 2 ? 0.85 : bare.length ? 0.4 : 0.6,
       why(c) {
@@ -501,6 +506,7 @@ const throwPicture: Rule = {
     return {
       pro,
       con: free.filter((c) => isDud(c) && isWayOut(p, c)),
+      also: (c) => pictures.includes(c),
       weight: 0.5,
       why: (c) => {
         const low = lowerOut(p, c).length;

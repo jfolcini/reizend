@@ -150,7 +150,7 @@ export function CountedHand({
 }
 
 /** Where a total lies between "pass" and "think about a hand game". */
-export const CountScale = ({ total }: { total: number }) => {
+const CountScale = ({ total }: { total: number }) => {
   const at = (x: number): string => `${(Math.min(12, Math.max(3, x)) - 3) * (100 / 9)}%`;
   return (
     <div class="scale num" role="img" aria-label={`The count is ${half(total)}; the mark is at 8½`}>

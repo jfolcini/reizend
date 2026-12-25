@@ -3,11 +3,11 @@
 **Learn Skat in English, the way your German friends actually play it.**
 
 *Reizend* means charming, and *reizen* also means to bid, which is where Skat starts and where most people who learn it in English give
-up. This is a course in seven levels and a trainer with puzzles, drills, annotated games and two computer opponents, for people who want to
-sit down at a German table and know what they are supposed to play, what everybody is muttering, and why.
+up. This is a course in eight levels and a trainer with puzzles, exercises, annotated games and two computer opponents, for people who want
+to sit down at a German table and know what they are supposed to play, what everybody is muttering, and why.
 
 <p>
-  <img src="docs/img/trainer.png" width="200" alt="Start screen of the trainer: the seven levels as beer mats, every exercise a stroke">
+  <img src="docs/img/trainer.png" width="200" alt="Start screen of the trainer: the eight levels as beer mats, every exercise a stroke">
   <img src="docs/img/table.png" width="200" alt="A deal against Renate and Jupp: hearts are trumps, a memory aid counts trumps and points">
   <img src="docs/img/coach.png" width="200" alt="The coach: what to have in mind, the card, the saying that goes with it, and how a player gets there">
   <img src="docs/img/lesson.png" width="200" alt="Lesson 3: would you play this hand alone? The count that regulars do in their heads">
@@ -25,24 +25,32 @@ The levels climb the way the games do.
 | ♣ | **Kreuz**: playing alone | make a plan for 61 before the first card and bring it home |
 | K | **Kontra**: defending together | lead, smear and discard the way your partner expects |
 | G | **Grand**: Grand and Null | recognize the two special games, play them and break them |
-| O | **Ouvert**: reading the table | play closed cards as if they were open |
+| O | **Ouvert**: reading the table | work out who holds what from bids, tricks and discards |
+| R | **Ramsch**: the rules of the pub | say Kontra and Re when it pays, and let somebody else lose the Ramsch |
 
 Every level has the same parts: things to try on the page, "how a player thinks" at a real decision, one habit that keeps the state of
 the game in your head, the sayings that belong to the situation (German, literal, meant), a whole game with comments, a beer
 mat with everything that matters, and a quiz.
 
+**German as you go.** Every button, heading and label is there in both languages, and in the texts the German word stands beside the
+English one where it comes up first: "the trick *Stich*", "put away *drücken*". One switch hides the words in the texts once you know them.
+
 ## The trainer
 
-- **Path**: seven beer mats. Every lesson, game, drill and puzzle you finish is a stroke on the mat.
+- **Path**: eight beer mats. Every lesson, game, exercise and puzzle you finish is a stroke on the mat. The lessons are inside the
+  trainer and remember where you stopped reading.
 - **Puzzles**: positions with a question. Every answer is explained, not only the right one. Any puzzle can be played on from there.
-- **Drills**: endless and quick, one skill each. Who takes the trick, how high may I bid, how many trumps are out, who is void in what, which
-  cards are left.
+- **Exercises**: endless and quick, one skill each. Who takes the trick, how high may I bid, how many trumps are out, who is void in what,
+  which cards are left, Kontra or not.
 - **Play**: Renate bids only what is there, Jupp bids what might still come. New to bidding? Skip the auction, and the coach does it for you.
   It also explains bids, discards and cards while you play. A memory aid shows or tests what you should be keeping in mind, and after the deal
-  you see the moments that decided it.
+  you see the moments that decided it. Ask for the cards you want to practice: alone, as a defender, a Grand, a Null, a Ramsch.
+- **By the book or as in the pub**: tournament rules, or with Kontra and Re, Ramsch when everybody passes, and pushing the skat around.
+  What your friends have agreed on can be set.
 - **Phrases**: sayings, words, spoken numbers and the sentences for one evening, with sound.
 
-Everything runs in the browser. No account, no server, no tracking.
+It is made for a phone first, from 360 × 640 upwards, upright or on its side, and works with a keyboard and a screen reader. Everything runs in
+the browser. No account, no server, no tracking.
 
 ## Run it
 
@@ -58,7 +66,7 @@ The built files work from a web server, from GitHub Pages (Actions → Pages →
 
 Skat is full of rules of thumb. The course teaches them, because your partner will expect them, and says which ones hold up. Three sources:
 
-- **The rules** follow the International Skat Order (ISkO). House rules such as Kontra, Ramsch and Bock are taught as house rules.
+- **The rules** follow the International Skat Order (ISkO). Kontra, Re and Ramsch are taught as what they are: rules of the pub.
 - **The solver** plays any deal perfectly with open cards. It checks every puzzle and every annotated game.
 - **The lab** lets three simulated players, who do not see each other's cards, play thousands of deals and counts.
 
@@ -91,16 +99,10 @@ src/coach/      from advice to reasons
 src/content/    sayings, glossary, puzzles, annotated games: data, not markup
 src/lessons/    one file per level
 src/app/        the trainer
-src/ui/         the look: deck, table, widgets
+src/ui/         the look: deck, table, widgets, German words
 lab/            C programs for the simulations, results in data/lab/
-tests/          Vitest, including a replay and a solver check of all content
-docs/           architecture, knowledge base, lab report, AI, coach
-```
-
-```bash
-npm test                               # rules, content, AI, coach, screens
-npm run lint && npm run typecheck
-node scripts/check-scenarios.ts pik    # what the solver thinks of the puzzles of one level
+tests/          unit, property and browser tests, with a replay and a solver check of all content
+docs/           architecture, knowledge base, lab report, AI, coach, tests, tools
 ```
 
 ## Contributing

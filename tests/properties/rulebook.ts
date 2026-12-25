@@ -25,7 +25,7 @@ import {
 import { ALL_GAMES, pairsOf, SEATS } from './arbitraries.ts';
 
 export const PASS: BidAction = { type: 'pass' };
-export const HOLD: BidAction = { type: 'hold' };
+const HOLD: BidAction = { type: 'hold' };
 
 /** Every number somebody might come up with, the impossible ones included, and the two other words. */
 export const WORDS: readonly BidAction[] = [

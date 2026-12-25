@@ -16,11 +16,13 @@ import {
   type Card,
   contract,
   DECK,
+  floorBid,
   forehand,
   fromMask,
   type Game,
   GRAND,
   NULL,
+  nullHoles,
   nullValue,
   rng,
   type Seat,
@@ -28,7 +30,7 @@ import {
   trumpMask,
   type View,
 } from '../engine/index.ts';
-import { winLogit } from './handEval.ts';
+import { schneiderChance, winLogit } from './handEval.ts';
 import { bidRange, handStrength, maskPoints, runLength, wouldBid } from './layouts.ts';
 import { finish, type Patience, pointsNeeded, seedOf } from './play.ts';
 import { load, reaches } from './solver.ts';
@@ -150,10 +152,6 @@ function averageScore(o: Outlook, bid: number, kind = -1): number {
   return sum / o.skats.length;
 }
 
-/** Chance of 90 points, given the chance of 61. A rough curve from self-play. */
-export const schneiderChance = (win: number): number =>
-  sigmoid(0.9 * logit(Math.min(0.995, Math.max(0.005, win))) - 2.6);
-
 /** Highest bid whose average score is not below what passing brings (nothing, in pub scoring). */
 function highestBid(o: Outlook, kind = -1): number {
   let limit = 0;
@@ -163,6 +161,14 @@ function highestBid(o: Outlook, kind = -1): number {
   }
   return limit;
 }
+
+/** Chance from which it is worth bidding for a hand game. */
+const SAFE_HAND = 0.7;
+/**
+ * What an open Null with a hole in it has to be better than a hidden one, in points on the sheet. In the lab open Nulls were said to win
+ * 86 % and won 79 ± 8 (29 games), and six wins in a hundred more or less are eight points.
+ */
+const OPEN_MARGIN = 8;
 
 export function adviseBid(v: View): BidAdvice {
   const hand = toMask(v.hand);
@@ -179,14 +185,48 @@ export function adviseBid(v: View): BidAdvice {
       limit: highestBid(o, kind),
     });
   }
-  // Null and open Null are one entry: whichever allows the higher bid, otherwise the safer one.
-  const open = games.pop()!;
+  // Null and open Null are one entry, and the hidden one is it unless open cards are clearly better on average.
+  const { win, value, limit } = games.pop()!;
   const closed = games[NULL]!;
-  if (open.limit > closed.limit) games[NULL] = open;
+  if (expected(value, win) >= expected(closed.value, closed.win) + OPEN_MARGIN)
+    games[NULL] = { ...closed, win, value, limit };
+  else if (limit > closed.limit) closed.open = { win, value, limit };
   games.sort(
     (a, b) => b.limit - a.limit || expected(b.value, b.win) - expected(a.value, a.win) || b.win - a.win,
   );
-  return { limit: highestBid(o), games };
+  const byHand = handPlan(v, o, RIVAL * rivals(v.bidding, v.seat));
+  const further = byHand ? floorBid(byHand.value) : 0;
+  return { limit: Math.max(highestBid(o), further), games, ...(byHand ? { hand: byHand } : {}) };
+}
+
+/**
+ * Playing by hand adds one step to the value. At least half of that step has to be left after counting the greater risk. Played both
+ * ways, Grands with that much advantage brought 19 ± 3 points more without the skat (66 deals); smaller advantages brought
+ * nothing (-11 ± 14, 64 deals).
+ */
+const ratherByHand = (hand: GameEstimate, pickupExpected: number): boolean =>
+  hand.expected >= pickupExpected + (BASE[hand.contract.game] ?? 12) / 2;
+
+/**
+ * A hand is played without the skat because the estimate likes it so much, and part of that is luck, just as with discards: 160 such games,
+ * played out by club players, were said to win 80 % and won 71 ± 4. The same line in log-odds makes 76 of the 80.
+ */
+const asPlayed = ({ contract: c, win }: GameEstimate): number => sigmoid(sober(c.game, logit(win)));
+
+/**
+ * The first number at which leaving the skat alone is the better plan, for hands that can afford it. The higher the bid, the less the skat can
+ * do about it.
+ */
+function handPlan(v: View, o: Outlook, penalty: number): BidAdvice['hand'] {
+  let hand = handGame({ ...v, bid: 18 }, penalty);
+  for (const bid of BIDS) {
+    if (hand && hand.value < bid) hand = handGame({ ...v, bid }, penalty);
+    if (!hand || hand.value < bid) return undefined;
+    const win = asPlayed(hand);
+    if (win >= SAFE_HAND && ratherByHand(hand, averageScore(o, bid)))
+      return { game: hand.contract.game, win, value: hand.value, from: bid };
+  }
+  return undefined;
 }
 
 /** Best game without looking at the skat. The two cards still count for the declarer in the end. */
@@ -224,11 +264,8 @@ export function adviseSkat(v: View): SkatAdvice {
   const o = outlook(toMask(v.hand), isLead(v), penalty);
   const pickupExpected = averageScore(o, Math.max(18, v.bid));
   const hand = handGame(v, penalty);
-  // Playing by hand adds one step to the value. At least half of that step has to be left after counting the greater risk. Played both
-  // ways, Grands with that much advantage brought 19 ± 3 points more without the skat (66 deals); smaller advantages brought
-  // nothing (-11 ± 14, 64 deals).
-  const step = hand && hand.contract.game !== NULL ? BASE[hand.contract.game]! : 12;
-  return { pickup: !hand || hand.expected < pickupExpected + step / 2, hand, pickupExpected };
+  const pickup = !hand || !ratherByHand(hand, pickupExpected);
+  return { pickup, hand: hand && { ...hand, win: asPlayed(hand) }, pickupExpected };
 }
 
 export interface DeclareSettings {
@@ -296,11 +333,17 @@ export function* declareSteps(
       discard: [a, b],
       value: o.value,
       win: o.win,
-      expected: o.score,
+      expected: o.score - openDoubt(twelve, o),
     };
   });
   options.sort((a, b) => b.expected - a.expected);
   return { options };
+}
+
+/** The doubt about an open Null: see OPEN_MARGIN. Without a hole there is none. */
+function openDoubt(twelve: number, { kind, pair }: { kind: number; pair: number }): number {
+  if (kind !== OPEN_NULL) return 0;
+  return nullHoles(fromMask(twelve & ~pair), fromMask(pair)).length ? OPEN_MARGIN : 0;
 }
 
 export const adviseDeclare = (v: View, settings: DeclareSettings, random?: () => number): DeclareAdvice =>
@@ -367,12 +410,7 @@ function* check(
 }
 
 /** How well does a hand fit what its owner said in the auction? */
-export function auctionFit(
-  ten: number,
-  seat: Seat,
-  said: { low: number; high: number },
-  first: Seat,
-): number {
+function auctionFit(ten: number, seat: Seat, said: { low: number; high: number }, first: Seat): number {
   let w = 1;
   if (said.low > 0) w *= wouldBid(handStrength(ten, said.low, seat === first));
   if (said.high < 200) w *= 1.02 - wouldBid(handStrength(ten, said.high, seat === first));

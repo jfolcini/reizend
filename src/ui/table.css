@@ -177,6 +177,13 @@
 .gs-ontop .gs-toggle {
   gap: 7px;
 }
+/* the numbers grow to two digits and then need a second line on a phone: it is there from the start, so that nothing moves */
+@media (max-width: 559px) {
+  .gs-ontop .gs-info {
+    align-content: start;
+    min-height: calc(2lh + 4px);
+  }
+}
 @media (max-width: 380px) {
   .gs-ontop .gs-nav {
     gap: 6px;

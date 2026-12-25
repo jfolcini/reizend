@@ -4,13 +4,14 @@
   "$schema": "./node_modules/knip/schema-jsonc.json",
   "entry": [
     "scripts/*.ts",
+    "lab/*.ts",
     // Loaded by name: the pages by scripts/build.ts, the worker as text.
     "src/app/page.tsx",
     "src/lessons/*.tsx",
     "src/ui/sheet.tsx",
     "src/ai/worker.ts"
   ],
-  "project": ["src/**/*.{ts,tsx}", "tests/**/*.{ts,tsx}", "scripts/**/*.ts"],
+  "project": ["src/**/*.{ts,tsx}", "tests/**/*.{ts,tsx}", "scripts/**/*.ts", "lab/**/*.ts"],
   "ignoreDependencies": [
     // Loaded by src/ui/base.css.
     "@fontsource/fira-sans",
@@ -19,6 +20,13 @@
     "html-validate",
     "jscpd",
     "oxlint",
-    "oxlint-tsgolint"
+    "oxlint-tsgolint",
+    // Put in place by hand: `npx lefthook install`.
+    "lefthook",
+    // Started by scripts/fuzz.ts in a process of its own.
+    "@jazzer.js/core",
+    // Waits for the mutation tests of the weekly workflow.
+    "@stryker-mutator/core",
+    "@stryker-mutator/vitest-runner"
   ]
 }

@@ -2,7 +2,6 @@
 import { useState } from 'preact/hooks';
 import { LABELS } from '../content/labels.ts';
 import { level } from '../content/levels.ts';
-import type { Scenario } from '../content/scenario.ts';
 import { Both, Label } from '../ui/both.tsx';
 import { countWord } from './learn-next.ts';
 import { progress } from './progress.ts';
@@ -117,7 +116,7 @@ function Result({ run, again }: { run: Run; again: () => void }) {
       <div class="a-sheet">
         <ul class="a-rows two">
           {run.ids.map((id, i) => {
-            const s = scenarioById(id) as Scenario;
+            const s = scenarioById(id)!;
             return (
               <li key={id} class={`lv-${s.level}`}>
                 <a class="a-item" href={`#puzzle-${id}`}>

@@ -28,8 +28,8 @@ export interface Reply {
   error?: string;
 }
 interface Waiting extends Request {
-  resolve(value: unknown): void;
-  reject(reason: Error): void;
+  resolve: (value: unknown) => void;
+  reject: (reason: Error) => void;
 }
 
 /** A worker that has not said hello after this many milliseconds will not come. */

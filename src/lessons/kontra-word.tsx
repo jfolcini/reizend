@@ -1,8 +1,5 @@
 /** The short section about Kontra and Re in level 5. Level 8 has the rest. */
-import { SAID } from '../content/house.ts';
-import { HEARTS, parseCards, sortHand } from '../engine/index.ts';
-import { Hand } from '../ui/cards.tsx';
-import { rich } from '../ui/rich.tsx';
+import { T } from '../ui/rich.tsx';
 import { BY_TRUMPS } from '../ui/widgets/KontraOdds.tsx';
 import { LevelLink, type Question, Section } from './kit.tsx';
 
@@ -11,64 +8,36 @@ export const WORD_LINE =
   '*Kontra* before your first card, if you hold **four trumps** or more. At a pub table, after asking';
 export const WORD_QUESTION: Question = {
   q: 'A pub table. Hearts are trumps, you defend and hold ♣J, one small heart and two aces. Do you say *Kontra*?',
-  options: ['Yes, that is three tricks', 'No', 'Only if my partner says it first'],
-  answer: 1,
+  options: ['No', 'Yes, that is three tricks', 'Only if my partner says it first'],
+  answer: 0,
   why: 'With two trumps in your hand the declarer wins 84 of 100. That ♣J and two aces are missing was known before the bid. Say it when you hold four trumps or more, because nobody can see that.',
 };
 
-/** Hearts with five trumps, from the exercise of level 8. */
-export const FIVE = SAID[1]!;
-
-const won = (label: string): number => BY_TRUMPS.find((r) => r.label === label)!.won;
-const ROWS: readonly (readonly [trumps: string, won: number])[] = [
-  ['two or three', won('2')],
-  ['four', won('4')],
-  ['five or more', won('5 or more')],
-];
+/** Suit games the declarer wins out of 100, by the trumps one defender holds. */
+export const won = (trumps: string): number => BY_TRUMPS.find((r) => r.label === trumps)!.won;
 
 export const KontraWord = () => (
-  <Section id="word" title="The one word you may say">
+  <Section id="kontra-re" title="The word you may say">
     <p>
-      Defenders do not talk. At pub tables there is one exception, and it has to come before your own first
-      card: <i lang="de">Kontra</i>. It means that you do not believe the declarer. From then on the game
-      counts double, won or lost, for both of you. A declarer who sees it differently says <i lang="de">Re</i>
-      , and it counts double once more. Tournaments do not know either word, so ask before the first deal.
+      <T>
+        At many tables a defender who does not believe in the game may say *Kontra*. It then counts double.
+        The declarer can answer *Re*, and it counts double once more. He still needs 61, no more and no less.
+      </T>
     </p>
     <p>
-      A lost game costs twice its value. Whoever wins two out of three comes out even, and only below that
-      does a Kontra pay. Which hands are those? Count your trumps:
-    </p>
-    <table class="facts num">
-      <thead>
-        <tr>
-          <th scope="col">Trumps in your hand</th>
-          <th scope="col" class="r">
-            the declarer wins, of 100
-          </th>
-        </tr>
-      </thead>
-      <tbody>
-        {ROWS.map(([trumps, of100]) => (
-          <tr key={trumps}>
-            <th scope="row">{trumps}</th>
-            <td class="r">{of100}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-    <p>
-      Aces change little. The declarer knows which ones are missing and has bid all the same. What nobody can
-      see is that so many trumps are in one hand.
-    </p>
-    <Hand cards={sortHand(parseCards(FIVE.cards), HEARTS)} size={62} align="left" label="your cards" />
-    <p>
-      {rich('Hearts are trumps. No ace, only red jacks and small hearts, but five of them.')} The declarer
-      wins <b class="num">{FIVE.won}</b> of 100. This is a Kontra.
+      Say it before you play your first card. At many tables you also need to have bid yourself. It counts for
+      both of you, and it tells him where the trumps are, so keep quiet when it is close.
     </p>
     <p>
-      When your partner says it, the trumps are over there. Put your points on those tricks. The bill, the
-      answer <i lang="de">Re</i> and eight hands to try it on are in{' '}
-      <LevelLink to="ramsch">level 8</LevelLink>.
+      Count your trumps, not your aces. If you hold two or three, the declarer wins <b>{won('2')}</b> of 100
+      games. With four it is <b>{won('4')}</b>, with five or more <b>{won('5 or more')}</b>. He comes out even
+      at 67, so a Kontra begins at four. That aces are missing he knew when he bid. What he cannot see is that
+      so many trumps are in one hand.
+    </p>
+    <p>
+      Official tournaments know neither word. Ask before the first deal:{' '}
+      <i lang="de">Spielt ihr mit Kontra und Re?</i> Eight hands to try it on, and what it costs if you are
+      wrong, are in <LevelLink to="ramsch">level 8</LevelLink>.
     </p>
   </Section>
 );

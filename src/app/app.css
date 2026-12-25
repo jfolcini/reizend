@@ -383,7 +383,7 @@ body {
   --off: 3px;
   --tilt: -6deg;
 }
-.path-stop h2 [lang] {
+.path-stop h2 > [lang] {
   display: block;
   font: 700 34px / 1 var(--gothic);
 }

@@ -366,7 +366,7 @@ export class Table {
 
   answer(i: number): void {
     const { quiz, streaks, deal } = this.state;
-    if (!quiz || quiz.picked !== null || !deal) return;
+    if (quiz?.picked !== null || !deal) return;
     const right = i === quiz.q.answer;
     const streak = right ? (streaks[quiz.q.id] ?? 0) + 1 : 0;
     this.set({ quiz: { ...quiz, picked: i }, streaks: { ...streaks, [quiz.q.id]: streak } });

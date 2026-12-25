@@ -27,7 +27,6 @@ import {
   R10,
   RA,
   rankOf,
-  type Seat,
   strength,
   suitOf,
   sumPoints,
@@ -57,7 +56,7 @@ const logistic = (x: number): number => 1 / (1 + Math.exp(-x));
 const isForehand = (v: View): boolean => v.seat === nextSeat(v.dealer);
 
 /** Rough win chance of a game with these ten cards (before the skat is seen). */
-export function roughWin(hand: readonly Card[], game: Game, forehand: boolean): number {
+function roughWin(hand: readonly Card[], game: Game, forehand: boolean): number {
   if (game === NULL) return nullSafety(hand);
   if (game === GRAND) return logistic(1.3 * (countGrand(hand, forehand).total - 5));
   return logistic(1.1 * (countSuitGame(hand, game, forehand).total - 7.8));
@@ -143,7 +142,7 @@ export function simpleDeclare(v: View): GameEstimate[] {
 }
 
 /** Scores every legal card by rule of thumb. Higher is better; only the order means anything. */
-export function thumbScores(v: View): { card: Card; score: number }[] {
+function thumbScores(v: View): { card: Card; score: number }[] {
   const k = knowledge(v);
   const legal = legalCards(v.hand, v.trick, k.game);
   return legal.map((card) => ({
@@ -166,55 +165,69 @@ function nullScore(v: View, c: Card): number {
 }
 
 function trumpScore(v: View, k: Knowledge, c: Card): number {
+  const mine = v.seat === v.declarer;
+  if (v.trick.length === 0) return mine ? declarerLeads(v, k, c) : defenderLeads(v, k, c);
+  return mine ? declarerFollows(v, k, c) : defenderFollows(v, k, c);
+}
+
+/** Nobody else can hold a higher card of this suit. */
+function isMaster(k: Knowledge, c: Card): boolean {
+  const out = isTrump(c, k.game) ? k.trumpsOut : k.suitOut[suitOf(c)];
+  return !out.some((x) => strength(x, k.game) > strength(c, k.game));
+}
+
+function declarerLeads(v: View, k: Knowledge, c: Card): number {
   const { game } = k;
-  const declarer = v.seat === v.declarer;
+  const pts = pointsOf(c);
+  const drawn = k.trumpsOut.length === 0;
+  if (isTrump(c, game)) {
+    if (drawn) return -5;
+    // Pull trumps while they are out: from the top with the top jacks, otherwise with a cheap one.
+    const long = v.hand.filter((x) => isTrump(x, game)).length > 4;
+    return (isMaster(k, c) ? 40 + strength(c, game) : 26 - pts) + (long ? 6 : 0);
+  }
+  if (isMaster(k, c)) return drawn ? 45 + pts : 28 + pts;
+  return 8 - pts;
+}
+
+function defenderLeads(v: View, k: Knowledge, c: Card): number {
+  const { game } = k;
+  const pts = pointsOf(c);
+  if (isTrump(c, game)) return -12 - pts;
+  const length = v.hand.filter((x) => suitOf(x) === suitOf(c) && !isTrump(x, game)).length;
+  const declarerNext = nextSeat(v.seat) === v.declarer;
+  // Short to the friend, long to the foe.
+  const shape = declarerNext ? length * 3 : (4 - length) * 3;
+  if (isMaster(k, c)) return 14 + shape + (game === GRAND ? 20 : 0);
+  return shape + (rankOf(c) === R10 ? -14 : 0) - pts * 0.4;
+}
+
+const takesTrick = (v: View, k: Knowledge, c: Card): boolean =>
+  winningIndex([...v.trick, c], k.game) === v.trick.length;
+
+function declarerFollows(v: View, k: Knowledge, c: Card): number {
+  const pts = pointsOf(c);
+  const pot = sumPoints(v.trick);
+  const trump = isTrump(c, k.game);
+  if (!takesTrick(v, k, c)) return -pts * 1.5 - (trump ? 6 : 0) - (pot > 8 ? 6 : 0);
+  const last = v.trick.length === 2;
+  const cheap = trump ? strength(c, k.game) * 0.6 : 0;
+  return 10 + pot + pts * (last ? 1 : 0.2) - cheap - (trump && pot === 0 && !last ? 6 : 0);
+}
+
+function defenderFollows(v: View, k: Knowledge, c: Card): number {
+  const { game } = k;
   const pts = pointsOf(c);
   const trump = isTrump(c, game);
-
-  if (v.trick.length === 0) {
-    const higherOut = (trump ? k.trumpsOut : k.suitOut[suitOf(c)]!).filter(
-      (x) => strength(x, game) > strength(c, game),
+  const takes = takesTrick(v, k, c);
+  const partnerHasIt = (v.leader + winningIndex(v.trick, game)) % 3 !== v.declarer;
+  const declarerToCome = k.playersAfter.includes(v.declarer!);
+  if (partnerHasIt && !declarerToCome) return takes ? 4 + pts - 3 : 12 + pts; // smear
+  if (takes)
+    return (
+      10 + sumPoints(v.trick) + (declarerToCome ? -pts * 0.5 : pts) - (trump ? strength(c, game) * 0.5 : 0)
     );
-    const master = higherOut.length === 0;
-    if (declarer) {
-      if (trump) {
-        if (k.trumpsOut.length === 0) return -5;
-        // Pull trumps while they are out: from the top with the top jacks, otherwise with a cheap one.
-        return (
-          (master ? 40 + strength(c, game) : 26 - pts) +
-          (v.hand.filter((x) => isTrump(x, game)).length > 4 ? 6 : 0)
-        );
-      }
-      if (master) return k.trumpsOut.length === 0 ? 45 + pts : 28 + pts;
-      return 8 - pts;
-    }
-    if (trump) return -12 - pts;
-    const length = v.hand.filter((x) => suitOf(x) === suitOf(c) && !isTrump(x, game)).length;
-    const declarerNext = nextSeat(v.seat) === v.declarer;
-    // Short to the friend, long to the foe.
-    const shape = declarerNext ? length * 3 : (4 - length) * 3;
-    if (master) return 14 + shape + (game === GRAND ? 20 : 0);
-    return shape + (rankOf(c) === R10 ? -14 : 0) - pts * 0.4;
-  }
-
-  const winIdx = winningIndex([...v.trick, c], game);
-  const wins = winIdx === v.trick.length;
-  const potPoints = sumPoints(v.trick);
-  const last = v.trick.length === 2;
-  if (declarer) {
-    if (wins) {
-      const cheap = trump ? strength(c, game) * 0.6 : 0;
-      return 10 + potPoints + pts * (last ? 1 : 0.2) - cheap - (trump && potPoints === 0 && !last ? 6 : 0);
-    }
-    return -pts * 1.5 - (trump ? 6 : 0) - (potPoints > 8 ? 6 : 0);
-  }
-  const currentWinner = ((v.leader + winningIndex(v.trick, game)) % 3) as Seat;
-  const partnerWinning = currentWinner !== v.declarer;
-  const declarerStillToPlay = k.playersAfter.includes(v.declarer!);
-  if (partnerWinning && !declarerStillToPlay) return wins ? 4 + pts - 3 : 12 + pts; // smear
-  if (wins)
-    return 10 + potPoints + (declarerStillToPlay ? -pts * 0.5 : pts) - (trump ? strength(c, game) * 0.5 : 0);
-  if (partnerWinning)
+  if (partnerHasIt)
     return 4 + (isJack(c) ? -8 : 0) - pts * 0.3 + (leadOf(v.trick[0]!, game) === TRUMP ? 1 : 0);
   return -pts * 1.6 - (trump ? 4 : 0);
 }
@@ -306,5 +319,7 @@ export class SimpleAi implements Ai {
   async openValues(_state: GameState): Promise<OpenValue[]> {
     return [];
   }
-  dispose(): void {}
+  dispose(): void {
+    // Every answer comes at once, so there is nothing to end.
+  }
 }

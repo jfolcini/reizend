@@ -79,7 +79,7 @@ export class Judge {
     if (!p) {
       p = think();
       this.opinions.set(key, p);
-      p.then(() => considered.add(key));
+      void p.then(() => considered.add(key));
     }
     return p;
   }
@@ -148,7 +148,7 @@ export class Judge {
     if (!d || !move) return;
     let review: MoveReview | null = null;
     try {
-      review = judgement(g, move.action, advice);
+      review = judgment(g, move.action, advice);
     } catch {
       /* the coach has nothing to say about this one */
     }
@@ -194,7 +194,7 @@ const doublingKey = (key: string): string => `${key} ?kontra`;
 const isDoubling = (a: Action): boolean => a.type === 'kontra' || a.type === 're';
 
 /** The coach's verdict on one decision. */
-export function judgement(g: GameState, a: Action, advice: Advice): MoveReview | null {
+function judgment(g: GameState, a: Action, advice: Advice): MoveReview | null {
   const v = viewOf(g, 0);
   switch (advice.kind) {
     case 'bid':

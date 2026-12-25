@@ -1,7 +1,7 @@
 /**
  * What the table expects. When the numbers are close, a player should play the card everybody would play, because
  * the partner reads it that way. `convention` gives every card a small bonus or malus in percentage points of win
- * chance. The habits are those of docs/knowledge.md, sections 5 to 8; the sizes are our own judgement: large enough
+ * chance. The habits are those of docs/knowledge.md, sections 5 to 8; the sizes are our own judgment: large enough
  * to decide between near-equals, too small to outvote a real difference.
  */
 import {
@@ -31,7 +31,7 @@ import {
 } from '../engine/index.ts';
 
 /** Nobody else can still hold a higher card of the same suit. */
-export const isBoss = (c: Card, k: Knowledge): boolean =>
+const isBoss = (c: Card, k: Knowledge): boolean =>
   !k.unseen.some((x) => leadOf(x, k.game) === leadOf(c, k.game) && strength(x, k.game) > strength(c, k.game));
 
 const lengthOf = (v: View, k: Knowledge, c: Card): number =>
@@ -100,40 +100,44 @@ function defenderFollow(v: View, k: Knowledge, c: Card): number {
   const takes = winningIndex([...v.trick, c], game) === v.trick.length;
   const declarerDone = !k.playersAfter.includes(v.declarer!);
   const trump = isTrump(c, game);
-  const led = leadOf(v.trick[0]!, game);
-  const follows = leadOf(c, game) === led;
 
-  if (winner !== v.declarer && declarerDone) {
-    // The trick is ours. Put points on it and leave it alone otherwise.
-    let score = 0.3 * pts;
-    if (takes && trump && led !== TRUMP) score -= 5;
-    else if (takes && winner !== v.seat && !isFull(c)) score -= 1;
-    if (isJack(c) && led !== TRUMP) score -= 3;
-    if (rankOf(c) === RA && !trump && !v.hand.includes(c - 1) && k.unseen.includes(c - 1)) score -= 1.5;
-    if (rankOf(c) === R10 && !trump && k.unseen.includes(c + 1)) score += 1;
-    return score;
-  }
+  if (winner !== v.declarer && declarerDone) return onOurTrick(v, k, c, takes);
   if (winner !== v.declarer) {
     // Partner leads, declarer plays last: no need to trump a card that may hold by itself.
-    return takes && trump && led !== TRUMP && isBoss(v.trick[0]!, k) ? -3 : 0;
+    return takes && trump && leadOf(v.trick[0]!, game) !== TRUMP && isBoss(v.trick[0]!, k) ? -3 : 0;
   }
   if (takes) {
     if (declarerDone && k.playersAfter.length === 0) return 1 + (trump && !isJack(c) ? 0.15 * pts : 0);
     // Second hand high: take it, and the partner can add points.
     return 1.5;
   }
-  // It is his. If the partner cannot take it either, the smallest card with no points; clear short suits first.
-  const partnerCan = k.playersAfter.length > 0;
-  let score = -(partnerCan ? 0.12 : 0.3) * pts;
-  if (trump && !follows) score -= 2;
-  if (!follows && !trump) {
-    const length = lengthOf(v, k, c);
-    score -= 0.4 * (length - 1);
-    const ten = suitOf(c) * 8 + R10;
-    if (length === 2 && c !== ten && v.hand.includes(ten) && !isBoss(ten, k)) score -= 1.5;
-    if (isBoss(c, k) && isFull(c)) score -= 2;
-  }
+  return onHisTrick(v, k, c);
+}
+
+/** The trick belongs to the partner and the declarer has played. Put points on it and leave it alone otherwise. */
+function onOurTrick(v: View, k: Knowledge, c: Card, takes: boolean): number {
+  const trump = isTrump(c, k.game);
+  const plainLed = leadOf(v.trick[0]!, k.game) !== TRUMP;
+  let score = 0.3 * pointsOf(c);
+  if (takes && trump && plainLed) score -= 5;
+  else if (takes && !isFull(c)) score -= 1;
+  if (isJack(c) && plainLed) score -= 3;
+  if (trump) return score;
+  if (rankOf(c) === RA && !v.hand.includes(c - 1) && k.unseen.includes(c - 1)) score -= 1.5;
+  if (rankOf(c) === R10 && k.unseen.includes(c + 1)) score += 1;
   return score;
+}
+
+/** The trick is his. If the partner cannot take it either, the smallest card with no points; clear short suits first. */
+function onHisTrick(v: View, k: Knowledge, c: Card): number {
+  const partnerCan = k.playersAfter.length > 0;
+  const score = -(partnerCan ? 0.12 : 0.3) * pointsOf(c);
+  if (leadOf(c, k.game) === leadOf(v.trick[0]!, k.game)) return score;
+  if (isTrump(c, k.game)) return score - 2;
+  const length = lengthOf(v, k, c);
+  const ten = suitOf(c) * 8 + R10;
+  const baresTen = length === 2 && c !== ten && v.hand.includes(ten) && !isBoss(ten, k);
+  return score - 0.4 * (length - 1) - (baresTen ? 1.5 : 0) - (isBoss(c, k) && isFull(c) ? 2 : 0);
 }
 
 /**

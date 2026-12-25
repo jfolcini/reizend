@@ -5,8 +5,6 @@ import { per100 } from './RamschOdds.tsx';
 
 /** Out of 100. Below it doubling serves the defenders. */
 export const EVEN = data.about.even * 100;
-/** Suit games in which one defender was asked; every game has two of them. */
-export const ASKED = data.suit.all[0]!.n;
 
 interface Row {
   label: string;
@@ -21,7 +19,7 @@ export const BY_TRUMPS: readonly Row[] = data.suit.byTrumps.map((r) => ({
   won: per100(r.declarerWins),
 }));
 /** Everything else the lesson quotes, by the words of the table. */
-export const HOLDING = {
+const HOLDING = {
   ...named(data.suit.fourTrumpsBySureTricks),
   ...named(data.suit.fourTrumpsAndMore),
   ...named(data.suit.byAces),

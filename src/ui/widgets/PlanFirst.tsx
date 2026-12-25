@@ -27,7 +27,7 @@ export interface PlanHand {
 }
 
 /** Rule of thumb for the points that go with a lost trick. In the 6,000 games behind LOST_TRICKS (kreuz.tsx) it was 9.9. */
-export const PER_LOSER = 10;
+const PER_LOSER = 10;
 
 export const PLAN_HANDS: readonly PlanHand[] = [
   {

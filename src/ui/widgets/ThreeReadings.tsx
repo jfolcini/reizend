@@ -31,7 +31,7 @@ export interface Group {
  * Side cards that win by leading the suit from the top. If the unbroken run from the ace is at least as long as the
  * number of cards the others can have, everything below it wins as well.
  */
-export function runners(hand: readonly Card[], suit: Suit): Card[] {
+function runners(hand: readonly Card[], suit: Suit): Card[] {
   const mine = hand.filter((c) => suitOf(c) === suit && rankOf(c) <= RA).sort((a, b) => b - a);
   let top = 0;
   while (top < mine.length && rankOf(mine[top]!) === RA - top) top++;

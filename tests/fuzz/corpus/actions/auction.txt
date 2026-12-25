@@ -1,0 +1,1 @@
+bid 18; hold; pass; pickup; declare H D7 D8

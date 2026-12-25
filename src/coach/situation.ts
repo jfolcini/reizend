@@ -36,60 +36,54 @@ export function situation(v: View, names?: Names): string[] {
   return facts.slice(0, 6);
 }
 
-function trumpFacts(p: Pos): string[] {
-  const out: string[] = [];
-  // 1. Trumps out.
+const trumpFacts = (p: Pos): string[] =>
+  [trumpsOutFact(p), pointsFact(p), trickFact(p), fullsFact(p), ...voidFacts(p)].filter((x) => x !== null);
+
+function trumpsOutFact(p: Pos): string {
   const n = p.trumpsOut.length;
-  const known = others(p).filter((s) => isVoid(p.k, s, TRUMP) && p.k.cardsLeft[s] > 0);
-  const holder = known.length === 1 && n > 0 ? others(p).find((s) => !known.includes(s)) : undefined;
-  if (n === 0) out.push(`Trumps out: ${bold('none')}.`);
-  else {
-    const names = n <= 4 ? `: ${cards(p.trumpsOut)}` : `, the highest is ${t(p.trumpsOut[0]!)}`;
-    const where = holder !== undefined ? ` ${cap(whoAt(p, known[0]!))} has none.` : '';
-    out.push(`Trumps out: ${bold(n)}${names}.${where}`);
-  }
-  // 2. Points.
-  const state = decided(p);
+  if (n === 0) return `Trumps out: ${bold('none')}.`;
+  const [without, second] = others(p).filter((s) => isVoid(p.k, s, TRUMP) && p.k.cardsLeft[s] > 0);
+  const names = n <= 4 ? `: ${cards(p.trumpsOut)}` : `, the highest is ${t(p.trumpsOut[0]!)}`;
+  const where = without !== undefined && second === undefined ? ` ${cap(whoAt(p, without))} has none.` : '';
+  return `Trumps out: ${bold(n)}${names}.${where}`;
+}
+
+/** The game is won or lost already, and what is left to play for. */
+function decidedFact(p: Pos, state: 'won' | 'lost'): string {
   if (state === 'won')
-    out.push(
-      p.solo
-        ? `You have ${bold(p.have)}. The game is won${p.have >= 90 ? ', and they are Schneider' : '; from 90 on they are Schneider'}.`
-        : `Your side has ${bold(p.have)}. The declarer is beaten.`,
-    );
-  else if (state === 'lost')
-    out.push(
-      p.solo
-        ? `They have ${bold(p.theirs)}. The game is lost${p.have >= 31 ? ', but you are out of Schneider' : `; you need 31 to stay out of Schneider and have ${p.have}`}.`
-        : `The declarer has ${bold(p.theirs)} without the skat. What is left to play for: 31 points${p.have >= 31 ? ', and you have them' : `, you have ${p.have}`}.`,
-    );
-  else if (p.solo && p.k.skatPoints === null)
-    out.push(
-      `You have ${bold(p.have)} plus whatever lies in the skat, ${bold(p.need)} missing to ${p.target} without it. They have ${p.theirs}.`,
-    );
-  else if (p.solo)
-    out.push(
-      `You have ${bold(p.have)}${p.k.skatPoints ? ` (${p.k.skatPoints} in the skat)` : ''}, ${bold(p.need)} missing to ${p.target}. They have ${p.theirs}.`,
-    );
-  else
-    out.push(
-      `Your side has ${bold(p.have)}, ${bold(p.need)} missing to ${p.target}. The declarer has ${p.theirs} plus the skat.`,
-    );
-  // 3. Fulls still out.
-  const fulls = [...p.k.fullsOut].sort((a, b) => (a % 8 < b % 8 ? 1 : a % 8 > b % 8 ? -1 : b - a));
-  if (fulls.length === 0) out.push('Fulls still out: none.');
-  else out.push(`Fulls still out: ${cards(fulls)}.`);
-  // 4. Who is out of what.
-  for (const s of others(p)) {
+    return p.solo
+      ? `You have ${bold(p.have)}. The game is won${p.have >= 90 ? ', and they are Schneider' : '; from 90 on they are Schneider'}.`
+      : `Your side has ${bold(p.have)}. The declarer is beaten.`;
+  return p.solo
+    ? `They have ${bold(p.theirs)}. The game is lost${p.have >= 31 ? ', but you are out of Schneider' : `; you need 31 to stay out of Schneider and have ${p.have}`}.`
+    : `The declarer has ${bold(p.theirs)} without the skat. What is left to play for: 31 points${p.have >= 31 ? ', and you have them' : `, you have ${p.have}`}.`;
+}
+
+function pointsFact(p: Pos): string {
+  const state = decided(p);
+  if (state) return decidedFact(p, state);
+  const { skatPoints } = p.k;
+  if (!p.solo)
+    return `Your side has ${bold(p.have)}, ${bold(p.need)} missing to ${p.target}. The declarer has ${p.theirs} plus the skat.`;
+  return skatPoints === null
+    ? `You have ${bold(p.have)} plus whatever lies in the skat, ${bold(p.need)} missing to ${p.target} without it. They have ${p.theirs}.`
+    : `You have ${bold(p.have)}${skatPoints ? ` (${skatPoints} in the skat)` : ''}, ${bold(p.need)} missing to ${p.target}. They have ${p.theirs}.`;
+}
+
+function fullsFact(p: Pos): string {
+  // Aces before tens, and in the order of the suits.
+  const fulls = [...p.k.fullsOut].sort((a, b) => (b % 8) - (a % 8) || b - a);
+  return `Fulls still out: ${fulls.length ? cards(fulls) : 'none'}.`;
+}
+
+/** Who is out of which suit, as long as it can still be led. */
+const voidFacts = (p: Pos): string[] =>
+  others(p).flatMap((s) => {
     const suits = sideSuits(p)
       .filter((x) => isVoid(p.k, s, x.suit) && x.out.length > 0)
       .map((x) => suitName(x.suit));
-    if (suits.length) out.push(`${cap(whoAt(p, s))} has no ${list(suits, 'and no')}.`);
-  }
-  // 5. This trick.
-  const trick = trickFact(p);
-  if (trick) out.splice(2, 0, trick);
-  return out;
-}
+    return suits.length ? [`${cap(whoAt(p, s))} has no ${list(suits, 'and no')}.`] : [];
+  });
 
 function trickFact(p: Pos): string | null {
   const next = p.k.playersAfter;
@@ -125,12 +119,7 @@ function nullFacts(p: Pos): string[] {
     if (out.length < 3) out.push('No low card is out that could catch your lowest in any suit.');
   } else {
     if (p.v.open?.length) out.push(`The declarer holds ${cards(p.v.open)}.`);
-    for (const s of others(p)) {
-      const suits = sideSuits(p)
-        .filter((x) => isVoid(p.k, s, x.suit) && x.out.length > 0)
-        .map((x) => suitName(x.suit));
-      if (suits.length) out.push(`${cap(whoAt(p, s))} has no ${list(suits, 'and no')}.`);
-    }
+    out.push(...voidFacts(p));
     const led = p.v.tricks.length
       ? [...new Set(p.v.tricks.filter((x) => x.leader !== p.decl).map((x) => leadOf(x.cards[0]!, NULL)))]
       : [];

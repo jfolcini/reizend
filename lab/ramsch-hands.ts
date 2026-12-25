@@ -388,7 +388,7 @@ const about = {
 // Each part is written as soon as it is done, and the others stay as they are.
 for (const folder of ['data/lab', RAW]) mkdirSync(folder, { recursive: true });
 for (const part of (ONLY ? ONLY.split(',') : Object.keys(PARTS)) as Part[]) {
-  const before = existsSync(FILE) ? JSON.parse(readFileSync(FILE, 'utf8')) : {};
+  const before = existsSync(FILE) ? (JSON.parse(readFileSync(FILE, 'utf8')) as object) : {};
   const next = { ...before, about: { ...about, n: Math.round(900 * SCALE) }, [part]: PARTS[part]() };
   writeFileSync(FILE, `${JSON.stringify(next, null, 2)}\n`);
   console.error(`${part} done`);

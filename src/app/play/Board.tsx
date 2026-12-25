@@ -6,7 +6,6 @@ import { SAYINGS, saying } from '../../content/sayings.ts';
 import {
   BIDS,
   type Card,
-  cardName,
   GAME_NAME_DE,
   type Game,
   type GameState,
@@ -34,7 +33,7 @@ import {
   whyIllegal,
 } from '../../engine/index.ts';
 import { Both } from '../../ui/both.tsx';
-import { Hand, SuitIcon } from '../../ui/cards.tsx';
+import { Hand, SuitIcon, useCardName } from '../../ui/cards.tsx';
 import { Scope } from '../../ui/gloss.tsx';
 import { rich } from '../../ui/rich.tsx';
 import { useRoving } from '../../ui/roving.ts';
@@ -238,7 +237,7 @@ export function Contract({ g }: { g: GameState }) {
 /** What the rules ask of you right now, in two or three words. */
 function duty(g: GameState): ComponentChildren {
   const { game } = g.contract!;
-  if (g.trick.length === 0) return <Both en="you lead" de="ausspielen" />;
+  if (g.trick.length === 0) return <Both en="you lead" de="spiel aus" />;
   const lead = leadOf(g.trick[0]!, game);
   const must = g.hands[0].some((c) => leadOf(c, game) === lead);
   if (!must) return <Both en="any card" de="freie Wahl" />;
@@ -284,11 +283,7 @@ export function Middle({ s, myTurn }: { s: TableState; myTurn: boolean }) {
         const i = at(seat);
         const c = t.cards[i];
         return (
-          <div
-            key={seat}
-            class={`pl-slot p${seat}`}
-            style={{ zIndex: c === undefined ? 0 : i + 1 } as CSSProperties}
-          >
+          <div key={seat} class={`pl-slot p${seat}`} style={{ zIndex: c === undefined ? 0 : i + 1 }}>
             {c === undefined ? (
               <span class={`pl-empty${seat === 0 && myTurn && !s.done ? ' mine' : ''}`}>
                 {seat === 0 && myTurn && !s.done ? <span>{duty(g)}</span> : null}
@@ -348,7 +343,7 @@ export function Strip({
         </span>
         {[...SUITS].reverse().map((s) => (
           <span key={s} class="pl-cell num">
-            <SuitIcon suit={s} plain /> <b>{covered ? q : k.suitOut[s]!.length}</b>
+            <SuitIcon suit={s} plain /> <b>{covered ? q : k.suitOut[s].length}</b>
           </span>
         ))}
       </button>
@@ -480,6 +475,7 @@ export function MyHand({
     .map((r) => r.filter((c) => !without.includes(c)))
     .filter((r) => r.length > 0);
   const roving = useRoving(rows.flat(), (c) => !legal || legal.includes(c));
+  const nameOf = useCardName();
   return (
     <div class={`pl-hand rows${rows.length}${dealing ? ' dealing' : ''}`} role="group" aria-label={label}>
       {rows.map((row, i) => (
@@ -496,7 +492,7 @@ export function MyHand({
                 type="button"
                 key={c}
                 class={cls}
-                aria-label={cardName(c)}
+                aria-label={nameOf(c)}
                 aria-disabled={no}
                 data-card={c}
                 onClick={() => onPick(c)}
@@ -505,7 +501,7 @@ export function MyHand({
                 <Face c={c} />
               </button>
             ) : (
-              <span key={c} class={cls} role="img" aria-label={cardName(c)}>
+              <span key={c} class={cls} role="img" aria-label={nameOf(c)}>
                 <Face c={c} />
               </span>
             );
@@ -540,7 +536,6 @@ export function useRefusal(g: GameState | null): [string | null, (c: Card) => vo
   }, [why]);
   useEffect(() => {
     // A new position, and nothing is refused in it yet.
-    void g;
     setWhy(null);
   }, [g]);
   return [

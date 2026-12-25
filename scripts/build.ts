@@ -176,7 +176,8 @@ ${policy}<title>${esc(page.title)}</title>
 /** Builds the requested page on every load, so there is nothing to watch and nothing gets stale. */
 function serve(host: string, port: number, options: PageOptions): void {
   createServer((req, res) => {
-    const id = (req.url ?? '/').split(/[?#]/)[0]?.replace(/^\/|\.html$/g, '') || 'index';
+    const { pathname } = new URL(req.url ?? '/', 'http://localhost');
+    const id = pathname === '/' ? 'index' : path.basename(pathname, '.html');
     if (!Object.hasOwn(PAGES, id) && !Object.hasOwn(EXTRA, id)) {
       res.writeHead(404).end('Not found');
       return;

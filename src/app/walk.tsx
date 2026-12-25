@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { GAMES } from '../content/games/index.ts';
 import { level } from '../content/levels.ts';
 import { Both } from '../ui/both.tsx';
+import { CardLegend } from '../ui/CardLegend.tsx';
 import { GameStepper } from '../ui/GameStepper.tsx';
 import { Scope } from '../ui/gloss.tsx';
 import { levelSteps, lower, type Step } from './learn-next.ts';
@@ -88,6 +89,7 @@ export function GameScreen({ id }: { id: string }) {
           </p>
         )}
       </Scope>
+      <CardLegend />
     </div>
   );
 }

@@ -82,6 +82,8 @@ export const LABELS = {
   They: 'Die anderen',
   Left: 'Links',
   Right: 'Rechts',
+  'He plays next': 'Er kommt als Nächster',
+  'He plays last': 'Er kommt zuletzt',
   'Your hand': 'Dein Blatt',
   'Before the game': 'Vor dem Spiel',
 

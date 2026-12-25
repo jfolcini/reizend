@@ -6,8 +6,10 @@ import {
   isVoid,
   pointsOf,
   R10,
+  RA,
   RK,
   rankOf,
+  type Seat,
   type Suit,
   suitOf,
   TRUMP,
@@ -36,7 +38,7 @@ const leads = (p: Pos): boolean => plays(p) && p.turn === 0;
 const follows = (p: Pos): boolean => plays(p) && p.turn > 0;
 
 /** Why nobody can answer my card any more. */
-export function noAnswer(p: Pos, first = false): string {
+function noAnswer(p: Pos, first = false): string {
   if (p.last) return first ? 'I play last' : 'You play last';
   if (!p.solo && !p.foesAfter.length) return 'The declarer has already played';
   return first ? 'Nobody behind me can beat it' : 'Nobody behind you can beat it';
@@ -53,6 +55,7 @@ export const cashWinners: Maxim = {
     const dry = !foesMayTrump(p);
     return {
       pro,
+      also: (c) => !isTrumpCard(p, c) && after(p, c).sure,
       weight: 0.85,
       why(c) {
         // For a defender only the declarer counts: a higher card may still be with the partner.
@@ -93,7 +96,14 @@ export const forceOutAce: Maxim = {
     if (!leads(p)) return null;
     const pro = held(p)
       .filter(
-        (s) => hasOut(s, 6) && s.mine.some((c) => rankOf(c) === R10) && s.mine.some((c) => rankOf(c) === RK),
+        (s) =>
+          hasOut(s, RA) &&
+          s.mine.some((c) => rankOf(c) === R10) &&
+          s.mine.some((c) => rankOf(c) === RK) &&
+          // Somebody has to be there who may have the ace and must play it.
+          (p.solo
+            ? [0, 1, 2].some((x) => x !== p.me && !isVoid(p.k, x as Seat, s.suit))
+            : !isVoid(p.k, p.decl, s.suit)),
       )
       .map((s) => s.mine.find((c) => rankOf(c) === RK)!);
     if (!pro.length) return null;
@@ -108,7 +118,7 @@ export const forceOutAce: Maxim = {
       head: () => `drive out ${t(aceOf(pro[0]!))}`,
       think: (c) => [
         `${t(tenOf(c))} is worth nothing to me while ${t(aceOf(c))} is out.`,
-        `So the ace has to go. ${t(c)} costs 4 points and makes them spend it.`,
+        `So the ace has to go. ${t(c)} costs 4 points and brings it out.`,
       ],
     };
   },
@@ -157,7 +167,8 @@ export const cheapOnLost: Maxim = {
     if (!p.legal.every((c) => after(p, c).lost)) return null;
     const least = Math.min(...p.legal.map((c) => cost(p, c)));
     const pro = p.legal.filter((c) => cost(p, c) <= least + 1.2);
-    const con = p.legal.filter((c) => pointsOf(c) >= 2 && cost(p, c) >= least + 2.5);
+    const fewest = Math.min(...p.legal.map(pointsOf));
+    const con = p.legal.filter((c) => pointsOf(c) >= 3 && pointsOf(c) > fewest && cost(p, c) >= least + 2.5);
     if (pro.length === p.legal.length) return null;
     const owner = p.solo ? 'the defenders’' : 'the declarer’s';
     /** Why c goes although x has fewer points. Null if there is no reason but that it hardly matters. */
@@ -178,6 +189,7 @@ export const cheapOnLost: Maxim = {
     return {
       pro,
       con,
+      also: (c) => pointsOf(c) === fewest,
       weight: 0.8,
       why(c) {
         const fewer = p.legal.filter((x) => pointsOf(x) < pointsOf(c));
@@ -198,14 +210,43 @@ export const cheapOnLost: Maxim = {
         return `This trick is ${owner}. ${t(c)} is the least you can give.`;
       },
       but: (c) =>
-        isJack(c)
-          ? `The trick was lost anyway, and ${t(c)} could have taken another one. ${t(pro[0]!)} would have done.`
-          : `The trick was lost anyway, and ${t(c)} carried ${pts(pointsOf(c))} over. ${t(pro[0]!)} would have ${pointsOf(pro[0]!) ? 'been cheaper' : 'cost nothing'}.`,
+        `The trick was lost anyway, and ${t(c)} carried ${pts(pointsOf(c))} over. ${t(pro[0]!)} would have ${pointsOf(pro[0]!) ? 'been cheaper' : 'cost nothing'}.`,
       head: () => 'the cheapest card',
       think: () => [
         `Can ${p.solo ? 'I' : 'we'} still win this? ${t(p.top!)} is on top and I cannot beat it${p.partnerAfter ? ', nor can my partner' : ''}. No.`,
         'Then it gets as little as possible.',
       ],
+    };
+  },
+};
+
+/** What a card with few points could still do. Null if nothing. */
+function stillUseful(p: Pos, c: Card): string | null {
+  if (isJack(c)) return `${t(c)} could have taken another trick`;
+  if (isTrumpCard(p, c)) return `${t(c)} is a trump, and a trump can still take a trick`;
+  if (isGuard(p, c)) return `${t(c)} was the guard of your ${t(tenOf(c))}`;
+  return isBoss(p, c) && lineOf(p, c).out.length ? `${t(c)} could still have won a trick` : null;
+}
+
+/** The fewest points are not always the lowest price. */
+export const keepUseful: Maxim = {
+  id: 'keep-the-useful-card',
+  rule: 'On a trick you cannot win, keep the trump, the guard or the winner, and rather give a point or two more.',
+  level: 'kreuz',
+  look(p) {
+    if (!follows(p) || p.ours || p.legal.some((c) => after(p, c).mine)) return null;
+    const least = Math.min(...p.legal.map((c) => cost(p, c)));
+    const con = p.legal.filter(
+      (c) => pointsOf(c) <= 2 && cost(p, c) >= least + 2.5 && stillUseful(p, c) !== null,
+    );
+    const instead = p.legal.find((c) => cost(p, c) <= least + 0.1);
+    if (!con.length || instead === undefined || con.length === p.legal.length) return null;
+    return {
+      pro: [],
+      con,
+      weight: 0.6,
+      why: () => '',
+      but: (c) => `${stillUseful(p, c)}. ${t(instead)} would have done here.`,
     };
   },
 };
@@ -245,6 +286,7 @@ export const enoughToWin: Maxim = {
     return {
       pro,
       con: keep,
+      also: (c) => sure.includes(c) && !keep.includes(c),
       weight: 0.5,
       why: (c) => `${noAnswer(p)}, so ${t(c)} is enough to win it. Keep ${t(high)}${role} for another trick.`,
       but: (c) => `${t(pro[0]!)} would have won this trick as well, and ${t(c)} would still be in your hand.`,
@@ -268,7 +310,8 @@ export const lowestEqual: Maxim = {
     const pro: number[] = [];
     const con: number[] = [];
     for (const s of held(p)) {
-      const eq = boss.filter((c) => suitOf(c) === s.suit);
+      // Highest first, unlike the hand itself.
+      const eq = s.mine.filter((c) => boss.includes(c));
       if (eq.length < 2 || pointsOf(eq.at(-1)!) < 3) continue;
       const risk = foeTakes(p, eq[0]!);
       if (risk < 0.45) continue;
@@ -295,6 +338,31 @@ export const lowestEqual: Maxim = {
   },
 };
 
+/** Cards that win here for certain and that something higher could catch later. */
+const catchable = (p: Pos): Card[] =>
+  winnersOf(p).filter((c) => after(p, c).sure && higherOut(p, c).length > 0);
+
+/** Why the card should win now, while nothing can go over it. */
+function homeText(p: Pos, c: Card): string {
+  const h = higherOut(p, c);
+  const total = p.pot + pointsOf(c);
+  if (!p.mustFollow)
+    return vary(p, 'bh', [
+      p.last || !p.solo
+        ? `${noAnswer(p)}, so nobody can go over ${t(c)}. Bring it home: ${total} points in one trick.`
+        : `Nobody behind you can go over ${t(c)}. Bring it home: ${total} points in one trick.`,
+      `Trump with ${t(c)} now, while nobody can catch it. ${cards(h.slice(0, 2))} ${h.length === 1 ? 'is' : 'are'} still out.`,
+    ]);
+  return vary(p, 'bh2', [
+    `${t(c)} wins this one for certain. With ${cards(h.slice(0, 2))} still out, it might not win another.`,
+    `${noAnswer(p)}: bring ${t(c)} home before ${t(h[0]!)} catches it.`,
+  ]);
+}
+const homeThoughts = (p: Pos, c: Card): string[] => [
+  `${noAnswer(p, true)}. Whatever I put on top now stays on top.`,
+  `${t(c)} can still be caught by ${t(higherOut(p, c)[0]!)} later. Here it is safe.`,
+];
+
 /** A full that a higher card could catch later wins here for certain. */
 export const bringItHome: Maxim = {
   id: 'bring-the-full-home',
@@ -302,36 +370,37 @@ export const bringItHome: Maxim = {
   level: 'kreuz',
   look(p) {
     if (!follows(p) || p.ours) return null;
-    const sure = winnersOf(p).filter((c) => after(p, c).sure && higherOut(p, c).length > 0);
-    const fulls = sure.filter(isFull);
-    // Without a full in danger, a king or queen is worth saving too.
-    const most = Math.max(0, ...sure.filter((c) => !isJack(c)).map(pointsOf));
-    const pro = fulls.length ? fulls : most >= 3 ? sure.filter((c) => pointsOf(c) === most) : [];
+    const pro = catchable(p).filter(isFull);
     if (!pro.length || pro.length === p.legal.length) return null;
-    const ruff = !p.mustFollow;
     return {
       pro,
-      weight: fulls.length ? 0.8 : 0.45,
-      why(c) {
-        const h = higherOut(p, c);
-        const total = p.pot + pointsOf(c);
-        if (ruff)
-          return vary(p, 'bh', [
-            p.last || !p.solo
-              ? `${noAnswer(p)}, so nobody can go over ${t(c)}. Bring it home: ${total} points in one trick.`
-              : `Nobody behind you can go over ${t(c)}. Bring it home: ${total} points in one trick.`,
-            `Trump with ${t(c)} now, while nobody can catch it. ${cards(h.slice(0, 2))} ${h.length === 1 ? 'is' : 'are'} still out.`,
-          ]);
-        return vary(p, 'bh2', [
-          `${t(c)} wins this one for certain. With ${cards(h.slice(0, 2))} still out, it might not win another.`,
-          `${noAnswer(p)}: bring ${t(c)} home before ${t(h[0]!)} catches it.`,
-        ]);
-      },
-      head: () => (fulls.length ? 'bring the full home' : 'bring the points home'),
-      think: (c) => [
-        `${noAnswer(p, true)}. Whatever I put on top now stays on top.`,
-        `${t(c)} can still be caught by ${t(higherOut(p, c)[0]!)} later. Here it is safe.`,
-      ],
+      weight: 0.8,
+      why: (c) => homeText(p, c),
+      head: () => 'bring the full home',
+      think: (c) => homeThoughts(p, c),
+    };
+  },
+};
+
+/** The same with fewer points at stake. */
+export const bringPoints: Maxim = {
+  id: 'bring-the-points-home',
+  rule: 'Win with the king or queen that could be caught later, and keep the small ones.',
+  level: 'kreuz',
+  look(p) {
+    if (!follows(p) || p.ours) return null;
+    const sure = catchable(p);
+    if (sure.some(isFull)) return null;
+    const most = Math.max(0, ...sure.filter((c) => !isJack(c)).map(pointsOf));
+    const pro = most >= 3 ? sure.filter((c) => pointsOf(c) === most) : [];
+    if (!pro.length || pro.length === p.legal.length) return null;
+    return {
+      pro,
+      also: (c) => sure.includes(c) && [3, 4].includes(pointsOf(c)),
+      weight: 0.45,
+      why: (c) => homeText(p, c),
+      head: () => 'bring the points home',
+      think: (c) => homeThoughts(p, c),
     };
   },
 };
@@ -372,6 +441,7 @@ export const clearSuit: Maxim = {
     if ((!trump && p.solo) || p.left < (trump ? 3 : 4)) return null;
     return {
       pro,
+      also: (c) => !isTrumpCard(p, c) && lineOf(p, c).mine.length === 1,
       weight: trump ? 0.45 : 0.3,
       why: (c) =>
         trump

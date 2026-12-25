@@ -242,7 +242,8 @@ function Frame({ id, lead, hero, toc, children }: LessonProps) {
           ))}
         </div>
       </nav>
-      <main>{children}</main>
+      {/* inside the trainer the screen around it is the main part already */}
+      {Head ? children : <main>{children}</main>}
       <Onward id={id} />
     </div>
   );
@@ -386,6 +387,32 @@ export const Keep = ({ title, children }: { title: string; children: ComponentCh
     <h3>{title}</h3>
     <Glossed>{children}</Glossed>
   </div>
+);
+
+/** What one says at the table: in German, what it means, how it sounds, and a button that says it. */
+export const Sentences = ({
+  lines,
+}: {
+  lines: readonly (readonly [de: string, en: string, sound: string])[];
+}) => (
+  <table class="facts words">
+    <tbody>
+      {lines.map(([de, en, sound]) => (
+        <tr key={de}>
+          <td lang="de">
+            <b>{de}</b>
+          </td>
+          <td>
+            {en}
+            <small>{sound}</small>
+          </td>
+          <td class="r">
+            <SpeakButton text={de} />
+          </td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
 );
 
 /** Extra material that most readers may skip: closed until somebody wants it. */

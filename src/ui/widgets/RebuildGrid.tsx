@@ -293,7 +293,7 @@ export const PUZZLES: readonly RebuildPuzzle[] = [
   },
 ];
 
-export const puzzleTricks = (p: Pick<RebuildPuzzle, 'tricks'>): PlayedTrick[] =>
+const puzzleTricks = (p: Pick<RebuildPuzzle, 'tricks'>): PlayedTrick[] =>
   p.tricks.map(([leader, cards]) => ({ leader, cards: parseCards(cards) }));
 
 /** Everything the grid can show, counted from the cards. */

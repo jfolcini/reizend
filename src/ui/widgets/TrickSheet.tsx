@@ -1,9 +1,9 @@
 /** Finished tricks at a glance: one row per player, one column per trick. Used to reason about what is gone. */
-
+import { useContext } from 'preact/hooks';
 import { SEAT_NAME } from '../../content/labels.ts';
-import { type Card, cardName, RANK_LABEL, rankOf, type Seat, suitOf } from '../../engine/index.ts';
+import { type Card, RANK_LABEL, RANK_LABEL_DE, rankOf, type Seat, suitOf } from '../../engine/index.ts';
 import { Both, Label } from '../both.tsx';
-import { SUIT_PATH } from '../cards.tsx';
+import { GermanLetters, SUIT_PATH, useCardName } from '../cards.tsx';
 import { glossed } from '../gloss.tsx';
 import { Role } from '../TrickTable.tsx';
 
@@ -14,19 +14,22 @@ export interface PlayedTrick {
 }
 
 /** A card as a small white tag: rank and suit, nothing else. */
-export const Tag = ({ c, on, off }: { c: Card; on?: boolean; off?: boolean }) =>
-  glossed(
+export function Tag({ c, on, off }: { c: Card; on?: boolean; off?: boolean }) {
+  const nameOf = useCardName();
+  const letters = useContext(GermanLetters) ? RANK_LABEL_DE : RANK_LABEL;
+  return (
     <span
       class={`ov-tag on-card s${suitOf(c)}${on ? ' on' : ''}${off ? ' off' : ''}`}
       role="img"
-      aria-label={cardName(c)}
+      aria-label={nameOf(c)}
     >
-      <b aria-hidden="true">{RANK_LABEL[rankOf(c)]}</b>
+      <b aria-hidden="true">{letters[rankOf(c)]}</b>
       <svg viewBox="0 0 24 24" aria-hidden="true">
         <path d={SUIT_PATH[suitOf(c)]} />
       </svg>
-    </span>,
+    </span>
   );
+}
 
 export const Tags = ({
   cards,

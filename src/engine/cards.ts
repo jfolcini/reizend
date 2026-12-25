@@ -26,7 +26,7 @@ export const RA = 6;
 export const RJ = 7;
 
 /** Card points ("Augen", eyes) by rank index. The deck adds up to 120. */
-export const RANK_POINTS: readonly number[] = [0, 0, 0, 3, 4, 10, 11, 2];
+const RANK_POINTS: readonly number[] = [0, 0, 0, 3, 4, 10, 11, 2];
 
 export const RANK_LABEL: readonly string[] = ['7', '8', '9', 'Q', 'K', '10', 'A', 'J'];
 /** What is printed on a German deck: Bube, Dame, König, Ass. */
