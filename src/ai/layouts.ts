@@ -10,6 +10,7 @@
 import {
   type BidState,
   type Card,
+  type Contract,
   forehand,
   type Game,
   GRAND,
@@ -23,10 +24,11 @@ import {
   pointsOf,
   refusedAtOnce,
   type Seat,
-  strength,
+  type Trick,
   toMask,
   trumpMask,
   type View,
+  winningIndex,
 } from '../engine/index.ts';
 import { doubles } from './defense.ts';
 import { winLogit } from './handEval.ts';
@@ -52,27 +54,23 @@ const choose = (n: number, k: number): number => {
   return Math.round(r);
 };
 
-/**
- * Deals the unseen cards `want` times, uniformly among all layouts that respect the known voids. If there are few
- * possible layouts it lists them all instead.
- */
-export function dealLayouts(v: View, k: Knowledge, want: number, random: () => number): Layouts {
-  const hidden = SEATS.filter((s) => s !== v.seat && !(v.open && s === v.declarer));
-  const a = hidden[0];
-  const b = hidden[1];
-  const sizeA = a === undefined ? 0 : k.cardsLeft[a];
-  const sizeB = b === undefined ? 0 : k.cardsLeft[b];
-  const fits = (s: Seat | undefined, c: Card): boolean =>
-    s !== undefined && !isVoid(k, s, leadOf(c, k.game) as Lead);
-  // Cards by where they may be: in both hands, only in one, or only in the skat. The skat takes anything.
-  const groups: Card[][] = [[], [], [], []];
-  for (const c of k.unseen) groups[(fits(a, c) ? 0 : 1) + (fits(b, c) ? 0 : 2)]!.push(c);
-  const [both, onlyB, onlyA] = groups as [Card[], Card[], Card[]];
+/** The unseen cards by who may hold them, and how many each of the two hidden hands needs. The skat takes anything. */
+interface Hidden {
+  both: Card[];
+  onlyA: Card[];
+  onlyB: Card[];
+  sizeA: number;
+  sizeB: number;
+}
+/** A gets `i` of the cards that only A may hold, B gets `j` of theirs, and the rest comes from the cards that both may hold. */
+interface Split {
+  i: number;
+  j: number;
+  ways: number;
+}
 
-  // How many ways are there to give i of `onlyA` to A and j of `onlyB` to B?
-  const splits: { i: number; j: number; ways: number }[] = [];
-  let total = 0;
-  const skatSize = k.unseen.length - sizeA - sizeB;
+function splitsOf({ both, onlyA, onlyB, sizeA, sizeB }: Hidden): Split[] {
+  const splits: Split[] = [];
   for (let i = 0; i <= Math.min(onlyA.length, sizeA); i++)
     for (let j = 0; j <= Math.min(onlyB.length, sizeB); j++) {
       const fromBoth = sizeA - i;
@@ -82,73 +80,107 @@ export function dealLayouts(v: View, k: Knowledge, want: number, random: () => n
         choose(both.length, fromBoth) *
         choose(both.length - fromBoth, sizeB - j);
       if (ways > 0) splits.push({ i, j, ways });
-      total += ways;
     }
+  return splits;
+}
 
+const waysIn = (splits: readonly Split[]): number => splits.reduce((sum, s) => sum + s.ways, 0);
+
+type Store = (handA: number, handB: number) => void;
+
+/** Calls `visit` with every set of `size` of these cards. */
+function subsets(cards: readonly Card[], size: number, visit: (mask: number) => void): void {
+  const go = (from: number, left: number, mask: number): void => {
+    if (left === 0) visit(mask);
+    else for (let x = from; x <= cards.length - left; x++) go(x + 1, left - 1, mask | (1 << cards[x]!));
+  };
+  go(0, size, 0);
+}
+
+/** Lists every way to deal the hidden cards. */
+function dealAll({ both, onlyA, onlyB, sizeA, sizeB }: Hidden, splits: readonly Split[], store: Store): void {
+  for (const { i, j } of splits)
+    subsets(onlyA, i, (x) =>
+      subsets(onlyB, j, (y) =>
+        subsets(both, sizeA - i, (p) => {
+          const rest = both.filter((c) => !((p >>> c) & 1));
+          subsets(rest, sizeB - j, (q) => store(x | p, y | q));
+        }),
+      ),
+    );
+}
+
+/** Deals the hidden cards at random, every possible way with the same chance. */
+function dealSome(
+  h: Hidden,
+  splits: readonly Split[],
+  times: number,
+  random: () => number,
+  store: Store,
+): void {
+  const { both, onlyA, onlyB, sizeA, sizeB } = h;
+  const total = waysIn(splits);
+  /** Draws `size` random cards starting at position `from` of the list (a partial shuffle). */
+  const draw = (cards: Card[], from: number, size: number): number => {
+    let mask = 0;
+    for (let x = from; x < from + size; x++) {
+      const y = x + Math.floor(random() * (cards.length - x));
+      const c = cards[y]!;
+      cards[y] = cards[x]!;
+      cards[x] = c;
+      mask |= 1 << c;
+    }
+    return mask;
+  };
+  for (let n = 0; n < times; n++) {
+    let r = random() * total;
+    let s = splits[0]!;
+    for (const x of splits) {
+      s = x;
+      r -= x.ways;
+      if (r < 0) break;
+    }
+    const handA = draw(onlyA, 0, s.i) | draw(both, 0, sizeA - s.i);
+    const handB = draw(onlyB, 0, s.j) | draw(both, sizeA - s.i, sizeB - s.j);
+    store(handA, handB);
+  }
+}
+
+/**
+ * Deals the unseen cards `want` times, uniformly among all layouts that respect the known voids. If there are few
+ * possible layouts it lists them all instead.
+ */
+export function dealLayouts(v: View, k: Knowledge, want: number, random: () => number): Layouts {
+  const [a, b] = SEATS.filter((s) => s !== v.seat && !(v.open && s === v.declarer));
+  const fits = (s: Seat | undefined, c: Card): boolean =>
+    s !== undefined && !isVoid(k, s, leadOf(c, k.game) as Lead);
+  const hidden: Hidden = {
+    both: k.unseen.filter((c) => fits(a, c) && fits(b, c)),
+    onlyA: k.unseen.filter((c) => fits(a, c) && !fits(b, c)),
+    onlyB: k.unseen.filter((c) => !fits(a, c) && fits(b, c)),
+    sizeA: a === undefined ? 0 : k.cardsLeft[a],
+    sizeB: b === undefined ? 0 : k.cardsLeft[b],
+  };
+  const splits = splitsOf(hidden);
+  const total = waysIn(splits);
   const complete = total <= Math.min(want, ANY_ORDER);
   const count = total === 0 ? 0 : complete ? total : want;
-  const hands: [Int32Array, Int32Array, Int32Array] = [
-    new Int32Array(count),
-    new Int32Array(count),
-    new Int32Array(count),
-  ];
+  const hands: Layouts['hands'] = [new Int32Array(count), new Int32Array(count), new Int32Array(count)];
   const skat = new Int32Array(count);
-  const weight = new Float64Array(count).fill(1);
   hands[v.seat].fill(toMask(v.hand));
   if (v.open && v.declarer !== null) hands[v.declarer].fill(toMask(v.open));
   const known = v.skat ? toMask(v.skat) : 0;
   const unseen = toMask(k.unseen);
-  const store = (n: number, handA: number, handB: number): void => {
+  const skatHidden = k.unseen.length > hidden.sizeA + hidden.sizeB;
+  let n = 0;
+  const store: Store = (handA, handB) => {
     if (a !== undefined) hands[a][n] = handA;
     if (b !== undefined) hands[b][n] = handB;
-    skat[n] = skatSize > 0 ? unseen & ~handA & ~handB : known;
+    skat[n++] = skatHidden ? unseen & ~handA & ~handB : known;
   };
-
-  if (complete) {
-    let n = 0;
-    const subsets = (cards: readonly Card[], size: number, visit: (mask: number) => void): void => {
-      const go = (from: number, left: number, mask: number): void => {
-        if (left === 0) visit(mask);
-        else for (let x = from; x <= cards.length - left; x++) go(x + 1, left - 1, mask | (1 << cards[x]!));
-      };
-      go(0, size, 0);
-    };
-    for (const { i, j } of splits)
-      subsets(onlyA, i, (x) =>
-        subsets(onlyB, j, (y) =>
-          subsets(both, sizeA - i, (p) => {
-            const rest = both.filter((c) => !((p >>> c) & 1));
-            subsets(rest, sizeB - j, (q) => store(n++, x | p, y | q));
-          }),
-        ),
-      );
-  } else {
-    /** Draws `size` random cards starting at position `from` of the list (a partial shuffle). */
-    const draw = (cards: Card[], from: number, size: number): number => {
-      let mask = 0;
-      for (let x = from; x < from + size; x++) {
-        const y = x + Math.floor(random() * (cards.length - x));
-        const c = cards[y]!;
-        cards[y] = cards[x]!;
-        cards[x] = c;
-        mask |= 1 << c;
-      }
-      return mask;
-    };
-    for (let n = 0; n < count; n++) {
-      let r = random() * total;
-      let s = splits[0]!;
-      for (const x of splits) {
-        s = x;
-        r -= x.ways;
-        if (r < 0) break;
-      }
-      const handA = draw(onlyA, 0, s.i) | draw(both, 0, sizeA - s.i);
-      const handB = draw(onlyB, 0, s.j) | draw(both, sizeA - s.i, sizeB - s.j);
-      store(n, handA, handB);
-    }
-  }
-  return { count, hands, skat, weight, complete };
+  if (complete) dealAll(hidden, splits, store);
+  else dealSome(hidden, splits, count, random, store);
+  return { count, hands, skat, weight: new Float64Array(count).fill(1), complete };
 }
 
 /** What a seat said in the auction: it went up to `low` and refused `high` (Infinity if it never passed). */
@@ -265,56 +297,32 @@ interface Hint {
  *  - let a fat trick go although they play last and could have taken it.
  */
 export function playHints(v: View, k: Knowledge): Hint[] {
+  if (k.game === NULL || v.declarer === null) return [];
+  return v.tricks.flatMap((t) => ([1, 2] as const).flatMap((place) => hintsFrom(v, k, t, place)));
+}
+
+/** What the second or third card of a trick gives away about the hand it came from. */
+function hintsFrom(v: View, k: Knowledge, t: Trick, place: 1 | 2): Hint[] {
   const { game } = k;
+  const seat = ((t.leader + place) % 3) as Seat;
+  const card = t.cards[place]!;
+  const before = t.cards.slice(0, place);
+  const best = winningIndex(before, game);
+  const enemies = (s: number): boolean => (s === v.declarer) !== (seat === v.declarer);
+  const beats = (c: Card): boolean => winningIndex([before[best]!, c], game) === 1;
+  if (seat === v.seat || !enemies((t.leader + best) % 3) || beats(card)) return [];
+
+  // Cards he could have played instead, as far as they are still out.
+  const lead = leadOf(t.cards[0]!, game);
+  const followed = leadOf(card, game) === lead;
+  const instead = k.unseen.filter((c) => !followed || leadOf(c, game) === lead);
   const hints: Hint[] = [];
-  if (game === NULL || v.declarer === null) return hints;
-  const unseen = toMask(k.unseen);
-  for (const t of v.tricks) {
-    const lead = leadOf(t.cards[0]!, game);
-    let best = t.cards[0]!;
-    let bestSeat = t.leader;
-    let points = pointsOf(best);
-    for (let i = 1; i < 3; i++) {
-      const c = t.cards[i]!;
-      const seat = ((t.leader + i) % 3) as Seat;
-      const followed = leadOf(c, game) === lead;
-      const enemyHad = (seat === v.declarer) !== (bestSeat === v.declarer);
-      const beaten = (x: Card): boolean =>
-        leadOf(x, game) === leadOf(best, game)
-          ? strength(x, game) > strength(best, game)
-          : leadOf(x, game) === 4;
-      const took = beaten(c);
-      if (seat !== v.seat) {
-        // Cards he could have played instead, as far as they are still out.
-        let legal = 0;
-        for (let m = unseen; m; m &= m - 1) {
-          const x = 31 - Math.clz32(m & -m);
-          if (!followed || leadOf(x, game) === lead) legal |= 1 << x;
-        }
-        if (enemyHad && !took && t.winner !== seat && (t.winner === v.declarer) !== (seat === v.declarer)) {
-          let cheaper = 0;
-          for (let m = legal; m; m &= m - 1) {
-            const x = 31 - Math.clz32(m & -m);
-            if (pointsOf(x) + 3 <= pointsOf(c)) cheaper |= 1 << x;
-          }
-          if (cheaper) hints.push({ seat, cards: cheaper, factor: followed ? 0.08 : 0.7 });
-        }
-        if (enemyHad && !took && i === 2 && points + pointsOf(c) >= 10) {
-          let winners = 0;
-          for (let m = legal; m; m &= m - 1) {
-            const x = 31 - Math.clz32(m & -m);
-            if (beaten(x)) winners |= 1 << x;
-          }
-          if (winners) hints.push({ seat, cards: winners, factor: 0.12 });
-        }
-      }
-      if (took) {
-        best = c;
-        bestSeat = seat;
-      }
-      points += pointsOf(c);
-    }
-  }
+  const cheaper = instead.filter((c) => pointsOf(c) + 3 <= pointsOf(card));
+  if (enemies(t.winner) && cheaper.length)
+    hints.push({ seat, cards: toMask(cheaper), factor: followed ? 0.08 : 0.7 });
+  const winners = instead.filter(beats);
+  if (place === 2 && t.points >= 10 && winners.length)
+    hints.push({ seat, cards: toMask(winners), factor: 0.12 });
   return hints;
 }
 
@@ -344,55 +352,67 @@ export function playedCards(v: View): [number, number, number] {
   return played;
 }
 
+/** Multiplies a weight by how well layout `i` explains one thing that has happened. */
+type Reason = (weight: number, i: number) => number;
+
+/** Nobody plays alone with a hand that is not worth it, and what lies in the skat are cards people put away. */
+function declared(v: View, c: Contract, l: Layouts, seat: Seat, played: number): Reason {
+  const { game, hand } = c;
+  const lead = seat === forehand(v.dealer);
+  const [slope, limit] = DECLARES[hand ? 'hand' : game === NULL ? 'null' : game === GRAND ? 'grand' : 'suit'];
+  if (game === NULL)
+    return (w, i) => {
+      const skat = hand ? 0 : l.skat[i]!;
+      const win = winLogit(l.hands[seat][i]! | played, skat, NULL, lead, 0, c.ouvert);
+      const x = w * sigmoid(slope * (win - limit));
+      return hand ? x : x * nullDiscardOdds(skat);
+    };
+  return (w, i) => {
+    const ten = l.hands[seat][i]! | played;
+    const skat = hand ? 0 : l.skat[i]!;
+    // They thought the game was worth playing, and worth what they had bid.
+    let x = w * sigmoid(slope * (winLogit(ten, skat, game, lead, hand ? 8 : maskPoints(skat)) - limit));
+    if (plainValue(ten | skat, game) + (hand ? BASE[game]! : 0) < v.bid) x *= 0.02;
+    return !hand && x > 1e-6 ? x * discardOdds(ten, skat, game, lead) : x;
+  };
+}
+
+/** A defender went along up to a number and refused the next. */
+function outbid(v: View, l: Layouts, seat: Seat, played: number): Reason {
+  const { low, high } = bidRange(v.bidding, seat);
+  const lead = seat === forehand(v.dealer);
+  return (w, i) => {
+    const ten = l.hands[seat][i]! | played;
+    let x = w;
+    if (low > 0) x *= wouldBid(handStrength(ten, low, lead));
+    if (high < 200) x *= 1.02 - wouldBid(handStrength(ten, high, lead));
+    return x;
+  };
+}
+
 /** Multiplies the weight of every layout by how well it explains the auction, the discard and the play so far. */
 export function plausibility(v: View, k: Knowledge, l: Layouts): void {
-  if (v.declarer === null || !v.contract) return;
-  const { game } = k;
-  const { contract, declarer, bid } = v;
+  const { declarer, contract } = v;
+  if (declarer === null || !contract) return;
   const played = playedCards(v);
-  const first = forehand(v.dealer);
-  const hints = playHints(v, k);
-  const seats = SEATS.filter((s) => s !== v.seat);
-  const said = seats.map((s) => bidRange(v.bidding, s));
-  const words = doubling(v);
-
-  for (let i = 0; i < l.count; i++) {
-    let w = 1;
-    for (const h of hints) if (l.hands[h.seat][i]! & h.cards) w *= h.factor;
-    for (const { seat, said: loud, spoke } of words) {
-      const odds = doubles(l.hands[seat][i]! | played[seat]!, game, spoke);
-      w *= loud ? odds : 1 - odds;
-    }
-    for (let q = 0; q < 2; q++) {
-      const s = seats[q]!;
-      const ten = l.hands[s][i]! | played[s]!;
-      const lead = s === first;
-      if (s === declarer) {
-        if (v.open) continue;
-        const skat = l.skat[i]!;
-        const [slope, limit] =
-          DECLARES[contract.hand ? 'hand' : game === NULL ? 'null' : game === GRAND ? 'grand' : 'suit'];
-        if (game === NULL) {
-          w *= sigmoid(
-            slope * (winLogit(ten, contract.hand ? 0 : skat, NULL, lead, 0, contract.ouvert) - limit),
-          );
-          if (!contract.hand) w *= nullDiscardOdds(skat);
-          continue;
-        }
-        // They thought the game was worth playing, and worth what they had bid.
-        const points = contract.hand ? 8 : maskPoints(skat);
-        w *= sigmoid(slope * (winLogit(ten, contract.hand ? 0 : skat, game, lead, points) - limit));
-        const value = plainValue(contract.hand ? ten : ten | skat, game) + (contract.hand ? BASE[game]! : 0);
-        if (value < bid) w *= 0.02;
-        if (!contract.hand && w > 1e-6) w *= discardOdds(ten, skat, game, lead);
-      } else {
-        const { low, high } = said[q]!;
-        if (low > 0) w *= wouldBid(handStrength(ten, low, lead));
-        if (high < 200) w *= 1.02 - wouldBid(handStrength(ten, high, lead));
-      }
-    }
-    l.weight[i] = w;
-  }
+  const reasons: Reason[] = [
+    ...playHints(v, k).map(
+      ({ seat, cards, factor }): Reason =>
+        (w, i) =>
+          l.hands[seat][i]! & cards ? w * factor : w,
+    ),
+    ...doubling(v).map(
+      ({ seat, said, spoke }): Reason =>
+        (w, i) => {
+          const odds = doubles(l.hands[seat][i]! | played[seat], k.game, spoke);
+          return w * (said ? odds : 1 - odds);
+        },
+    ),
+    ...SEATS.filter((s) => s !== v.seat && !(s === declarer && v.open)).map((s) =>
+      s === declarer ? declared(v, contract, l, s, played[s]) : outbid(v, l, s, played[s]),
+    ),
+  ];
+  for (let i = 0; i < l.count; i++) l.weight[i] = reasons.reduce((w, reason) => reason(w, i), 1);
 }
 
 /**
