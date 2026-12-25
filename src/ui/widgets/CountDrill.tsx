@@ -129,7 +129,9 @@ export function CountDrill({ tapes }: { tapes: readonly Tape[] }) {
       </p>
       <div class="count-own">
         <div>
-          <p class="cap">Your hand, you play alone</p>
+          <p class="cap">
+            <Both en="Your hand, you play alone" de="Dein Blatt, du spielst allein" side />
+          </p>
           <Hand cards={sortHand(hand, tape.game)} size={52} align="left" />
         </div>
         <div class="count-skat">

@@ -590,8 +590,8 @@ export default function Pik() {
         <Quiz questions={SUITS.map(withWins)} title="Hand" />
         <p>
           The second hand surprises everybody once. An ace outside is a trick. The same ace among the trumps
-          is just one more trump. So with two suits of equal length, make the one with the small cards trump,
-          and let the ace and the ten work outside.
+          is just one more trump. So with two long suits of equal length, make the one with the small cards
+          trump, and let the ace and the ten work outside.
         </p>
         <p>
           That is not just these two hands. Over many deals the poorer suit won about {TWO_SUITS.gain} more
