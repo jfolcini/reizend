@@ -6,7 +6,6 @@ import { SAYINGS, saying } from '../../content/sayings.ts';
 import {
   BIDS,
   type Card,
-  cardName,
   GAME_NAME_DE,
   type Game,
   type GameState,
@@ -34,7 +33,7 @@ import {
   whyIllegal,
 } from '../../engine/index.ts';
 import { Both } from '../../ui/both.tsx';
-import { Hand, SuitIcon } from '../../ui/cards.tsx';
+import { Hand, SuitIcon, useCardName } from '../../ui/cards.tsx';
 import { Scope } from '../../ui/gloss.tsx';
 import { rich } from '../../ui/rich.tsx';
 import { useRoving } from '../../ui/roving.ts';
@@ -480,6 +479,7 @@ export function MyHand({
     .map((r) => r.filter((c) => !without.includes(c)))
     .filter((r) => r.length > 0);
   const roving = useRoving(rows.flat(), (c) => !legal || legal.includes(c));
+  const nameOf = useCardName();
   return (
     <div class={`pl-hand rows${rows.length}${dealing ? ' dealing' : ''}`} role="group" aria-label={label}>
       {rows.map((row, i) => (
@@ -496,7 +496,7 @@ export function MyHand({
                 type="button"
                 key={c}
                 class={cls}
-                aria-label={cardName(c)}
+                aria-label={nameOf(c)}
                 aria-disabled={no}
                 data-card={c}
                 onClick={() => onPick(c)}
@@ -505,7 +505,7 @@ export function MyHand({
                 <Face c={c} />
               </button>
             ) : (
-              <span key={c} class={cls} role="img" aria-label={cardName(c)}>
+              <span key={c} class={cls} role="img" aria-label={nameOf(c)}>
                 <Face c={c} />
               </span>
             );

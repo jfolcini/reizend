@@ -20,6 +20,7 @@ import {
   whyNotDeclare,
 } from '../engine/index.ts';
 import { Both, Label } from '../ui/both.tsx';
+import { CardLegend } from '../ui/CardLegend.tsx';
 import { Hand, SuitIcon } from '../ui/cards.tsx';
 import { Scope } from '../ui/gloss.tsx';
 import { AnswerMark } from '../ui/mark.tsx';
@@ -592,6 +593,7 @@ export function PuzzleScreen({ id }: { id: string }) {
               }
         }
       />
+      <CardLegend />
     </div>
   );
 }

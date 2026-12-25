@@ -32,3 +32,23 @@
 .chip:has(.duo:not(.is-side)) {
   padding-block: 5px;
 }
+/* the letters and signs on the cards, below a puzzle or a game */
+.card-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  padding: 16px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.card-legend div {
+  display: flex;
+  gap: 4px;
+}
+.card-legend dd {
+  margin: 0;
+}
+.card-legend dt {
+  font-weight: 600;
+  color: var(--ink);
+}
