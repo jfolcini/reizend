@@ -99,7 +99,7 @@ translates it into the reasons a club player would give. Details, strength and l
 `npm run check` is everything a push has to pass, and CI runs the same list:
 
 - **Code:** Biome, TypeScript in its strictest setting, oxlint with types, knip for dead code, jscpd for copied code.
-- **Tests:** about 1,500 with Vitest. Property tests (fast-check) play random deals against the rules, the solver checks every puzzle and every
+- **Tests:** about 1,700 with Vitest. Property tests (fast-check) play random deals against the rules, the solver checks every puzzle and every
   annotated game, and nobody at the table can see a card that is hidden from him.
 - **Pages:** every screen, exercise and puzzle and whole deals in a browser the size of a phone, with axe for accessibility.
 - **Every week:** Safari's and Firefox's engines, fuzzing (Jazzer.js), mutation tests (Stryker), known security holes.

@@ -74,13 +74,13 @@ in front of the command runs one of them alone, and so does the choice "engine" 
 |---|---|---|---|
 | CI | every push to main, every pull request | `code repo network test` in one job, `browser` in another | 13 |
 | Lab | the same, if something in `lab/`, `tools/` or the scripts has changed | `lab` | 2 |
-| Weekly | Mondays, or by hand | `browsers`, long property tests with new seeds, coverage, fuzzing, mutation tests for a fifth of the files, links to other sites, new security holes, old pins | 60 to 120; about 3 after a week without a commit |
+| Weekly | Mondays, or by hand | `browsers`, long property tests with new seeds, coverage, fuzzing, mutation tests for a fifth of the files, links to other sites, new security holes, old pins | about 100, 34 of them for the browsers; about 3 after a week without a commit |
 | Public | pushes, pull requests, Tuesdays | CodeQL, dependency review, OpenSSF Scorecard. Skipped as long as the repository is private | 0 |
 | Pages | by hand | Tests, builds, signs where the pages come from (public only), publishes | 10 |
 
-The minutes of CI and Lab were measured on 25 December 2026, the others are estimates. They matter only while the repository is private: a personal
-account has a limited number of free minutes per month, and every job counts by the full minute. That is why analysis and tests share a
-job. In public repositories the standard machines are free.
+The minutes of CI, Lab and the browsers were measured on GitHub on 25 December 2026, the rest of the weekly run on another machine with two
+cores. They matter only while the repository is private: a personal account has a limited number of free minutes per month, and every job
+counts by the full minute. That is why analysis and tests share a job. In public repositories the standard machines are free.
 
 What makes the workflows hard to misuse:
 

@@ -19,10 +19,9 @@ lessons say true, and does the table survive whatever people and browsers do to 
 `npm test` runs with every push. The long properties, the fuzzer, the mutation tests and the coverage run once a week
 (`.github/workflows/weekly.yml`).
 
-How long they take depends on the machine. On two busy cores with one worker the whole suite with coverage, 1,530 tests, took 13 and a
-half minutes; the lesson about open cards alone took almost three of them, because its solver works with every step counted. The files
-in `tests/properties` took 75 seconds of it. In the whole suite there are 172 properties, which try 32,565 values. The fuzzer takes two
-minutes for each of its seven targets.
+How long they take depends on the machine. On two cores the whole suite, about 1,700 tests, takes five minutes, and twelve with coverage; the
+lesson about open cards alone takes almost three of those, because its solver works with every step counted. In the whole suite there are
+172 properties, which try 32,565 values. Twenty times as many take six minutes, and the fuzzer takes two for each of its seven targets.
 
 ## Properties
 
