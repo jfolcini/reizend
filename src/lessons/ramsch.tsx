@@ -621,12 +621,12 @@ export default function Ramsch() {
           We gave that choice to <b class="num">{hands.price.deals.toLocaleString('en-US')}</b> forehands that
           would pass at the official table. In <b class="num">{per100(hands.price.gameIsBetter)}</b> of 100
           the thin game for 18 was the better choice, by <b class="num">{Math.round(hands.price.gain)}</b>{' '}
-          points on average. Those are the hands that are bad at both: too weak for a real game, and full of
+          points per deal. Those are the hands that are bad at both: too weak for a real game, and full of
           cards that win tricks.
         </p>
         <Think title="Forehand, two have passed">
           <p>
-            Would I win a game for 18 four times in ten? Then it costs me about 14 points on average. And the
+            Would I win a game for 18 four times in ten? Then it costs me about 14 points per deal. And the
             Ramsch? I count my duds. With one or two it costs more than that, so I say 18. And nobody can say
             Kontra: at this table both have given that up.
           </p>

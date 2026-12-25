@@ -13,7 +13,7 @@ import { Keep, Lesson, Mat, type Question, Quiz, Say, Section, Table, Think } fr
 export const page = {
   title: 'Skat level 5: defending together',
   description:
-    'Fifth of seven Skat lessons in English for people who play with German friends. How two defenders beat the declarer: what to lead and why the seat matters, when to put fulls on your partner’s trick, what to throw away, how to count to 60 as a pair. With positions to solve, an annotated game and a quiz.',
+    'Fifth of eight Skat lessons in English for people who play with German friends. How two defenders beat the declarer: what to lead and why the seat matters, when to put fulls on your partner’s trick, what to throw away, how to count to 60 as a pair. With positions to solve, an annotated game and a quiz.',
 };
 
 /** What an opening from this holding is about. Rules from docs/knowledge.md, section 6; the numbers are in the chart below it. */
@@ -592,7 +592,7 @@ export default function Kontra() {
         </Think>
         <p>
           {rich(
-            'Germans call this *die scharfe Zehn*, the sharp ten. Behind it is a rule for every close game: when only one position of the cards beats the declarer, play as if the cards lie that way.',
+            'Germans call this *die scharfe Zehn*, the sharp ten. Behind it is a rule for every close game: when only one position of the cards defeats the declarer, play as if the cards lie that way.',
           )}
         </p>
       </Section>
