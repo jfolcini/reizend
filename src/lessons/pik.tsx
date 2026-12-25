@@ -563,7 +563,9 @@ export default function Pik() {
           it is a game, with {pct(at(9).win)} of 100. One more in the count is worth about twenty games in a
           hundred.
         </p>
-        <Fold title="Too much arithmetic? There is a shorter count">
+        <Fold
+          title={<Both en="Too much arithmetic? There is a shorter count" de="Es geht auch kürzer" side />}
+        >
           <p>
             <b>One</b> for every trump and every side ace. <b>A half</b> for the ace of trumps, the ten of
             trumps, each sure jack trick, and a ten next to its ace or king. Play from <b>seven and a half</b>{' '}

@@ -1,4 +1,4 @@
-/** One bit per player and suit: watch a few tricks from a defender's chair, then tick who is out of what. */
+/** One tick per player and suit: watch a few tricks from a defender's chair, then tick who is out of what. */
 import { useMemo, useState } from 'preact/hooks';
 import { SEAT_NAME } from '../../content/labels.ts';
 import { parseActions, startOf } from '../../content/walkthrough.ts';
@@ -66,7 +66,7 @@ export function proofs(g: GameState): Proof[] {
 }
 
 /** Rows of the grid: the three side suits and trump. */
-export const rowsOf = (g: GameState): Lead[] =>
+const rowsOf = (g: GameState): Lead[] =>
   ([3, 2, 1, 0] as Lead[]).filter((s) => s !== g.contract!.game).concat(TRUMP);
 
 const key = (seat: Seat, lead: Lead): string => `${seat}-${lead}`;
@@ -94,6 +94,8 @@ export function VoidDrill({ rounds }: { rounds: readonly VoidRound[] }) {
   const cells = rows.flatMap((lead) => ([1, 2] as Seat[]).map((seat) => ({ seat, lead })));
   const right = cells.every((c) => ticked.includes(key(c.seat, c.lead)) === isVoid(known, c.seat, c.lead));
   const head = useFocusOn<HTMLParagraphElement>(k, true, true);
+  const ask = useFocusOn<HTMLParagraphElement>(`${k}/${asking}`, asking);
+  const onward = useFocusOn<HTMLButtonElement>(done, done);
   const next = (): void => {
     setK((k + 1) % rounds.length);
     setI(0);
@@ -106,6 +108,7 @@ export function VoidDrill({ rounds }: { rounds: readonly VoidRound[] }) {
         <TrumpChip game={game} />
         <Nth what="Round" n={k + 1} of={rounds.length} side />
       </p>
+      {trick && <p>Watch four tricks and remember who runs out of what. You cannot go back.</p>}
       <div>
         <p class="cap">
           <Label en="Your hand" side />
@@ -139,7 +142,7 @@ export function VoidDrill({ rounds }: { rounds: readonly VoidRound[] }) {
         </>
       ) : (
         <div class="void-ask">
-          <p>
+          <p ref={ask} tabIndex={-1}>
             <strong>Who has nothing left of what? Tick the boxes.</strong>
           </p>
           <table class="void-grid">
@@ -204,7 +207,7 @@ export function VoidDrill({ rounds }: { rounds: readonly VoidRound[] }) {
                   ))}
                 </ul>
                 <p>{rich(round.text)}</p>
-                <button type="button" class="btn primary" onClick={next}>
+                <button type="button" class="btn primary" ref={onward} onClick={next}>
                   <Label en={k + 1 < rounds.length ? 'Next round' : 'From the start'} />
                 </button>
               </>

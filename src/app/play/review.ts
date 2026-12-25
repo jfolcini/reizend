@@ -151,7 +151,7 @@ export function tally(reviews: readonly (MoveReview | null)[]): Record<Verdict, 
 export const wordFor = (r: MoveReview): string => (r.wasteful ? 'Wasteful' : VERDICT_WORD[r.verdict]);
 export const wordForDe = (r: MoveReview): string => (r.wasteful ? 'verschenkt' : VERDICT_DE[r.verdict]);
 
-export const VERDICT_WORD: Record<Verdict, string> = {
+const VERDICT_WORD: Record<Verdict, string> = {
   best: 'Right',
   good: 'Good',
   slip: 'Slip',

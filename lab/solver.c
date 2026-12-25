@@ -6,7 +6,7 @@
  *   within one layout every card has a fixed owner. An entry holds a lower and an upper bound of the points the
  *   declarer still gets. Sevens, eights and nines (and jacks) are renamed so that positions that differ only in
  *   which dud is gone share an entry;
- * - neighbouring cards of one hand with the same points are tried once, and a neighbour with other points is
+ * - neighboring cards of one hand with the same points are tried once, and a neighbor with other points is
  *   skipped when the difference in points cannot matter;
  * - the last player of a trick first looks for a card that leads to a position known to be good enough.
  */
@@ -100,7 +100,7 @@ void solver_width(Solver *s, int width) {
 /* Entry: key 32 | leader 2 | lower 7 | upper 7 | move 5 | generation 11 */
 #define GEN_LIMIT 2047u
 
-/* For every subset of n neighbouring cards: the lowest subset with the same owners in the same order. An owner of 3
+/* For every subset of n neighboring cards: the lowest subset with the same owners in the same order. An owner of 3
  * marks a card that is not in play. */
 static void canon_table(u8 *out, int n, const u8 *owner) {
   int first[121];
@@ -156,7 +156,7 @@ static inline u32 reduce(u32 m, u32 all) {
   return out;
 }
 
-/* Null: every pair of neighbours in one hand is interchangeable. */
+/* Null: every pair of neighbors in one hand is interchangeable. */
 static inline u32 reduce_null(u32 m, u32 all) {
   u32 out = 0;
   while (m) {

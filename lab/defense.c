@@ -1,23 +1,31 @@
 /*
  * What one card of a defender is worth. Lesson 5 (src/lessons/kontra.tsx) rests on these comparisons.
  *
- *   defense --n DEALS [--seed S] [--from I] [--played M] [--weights FILE]
+ *   defense --n DEALS [--seed S] [--from I] [--played M] [--only first|rules] [--weights FILE]
  *
- * Suit games that people would play (see `declared`), dealt at random and played by three sampling players who do not see
- * each other's cards. Whenever a defender is to move and one of the rules below has something to say, his cards fall into two
- * groups: those that follow the rule (A) and those that do not (B). The same player, who sees his own hand only, says which card he
- * would play from either group. Then both are judged on the real cards: how many points do the defenders get if everybody sees
- * everything from here on? In deals with a number below M the players also play the deal to the end after each of the two.
+ * Suit games that people would play (see `declared`), dealt at random and played by three sampling players who do not
+ * see each other's cards. Whenever a defender is to move and one of the rules below has something to say, his cards
+ * fall into two groups: those that follow the rule (A) and those that do not (B). The same player, who sees his own
+ * hand only, says which card he would play from either group. Then both are judged on the real cards: how many points
+ * do the defenders get if everybody sees everything from here on? In deals with a number below M the players also play
+ * the deal to the end after each of the two.
  *
  * Comparing the best card of each group with open cards instead would favor the larger group, because hindsight finds
  * something in it.
  *
- * The rules look only at what the defender can see; `peek` is the one exception, and it is a fact for the statistics, never a
- * condition. Every deal counts once per rule, at the first position that fits. Where the seat of the declarer is the question,
- * the same position is judged a second time with the two defenders in each other's place.
+ * The rules look only at what the defender can see; `peek` is the one exception, and it is a fact for the statistics,
+ * never a condition. Every deal counts once per rule, at the first position that fits. Where the seat of the declarer
+ * is the question, the same position is judged a second time with the two defenders in each other's place.
  *
- *   rule, deal, trick, declarer plays next, four facts, points with A, points with B, won with A, won with B (if played out)
- *   lead, deal, declarer plays next, for every kind of first card: points, won (if played out); -1: no such card
+ * One line per comparison:
+ *
+ *   rule, deal, trick, declarer plays next, four facts, points with A, points with B
+ *     and won with A, won with B if the deal was played to the end
+ *
+ * and one per opening lead of a defender:
+ *
+ *   lead, deal, declarer plays next, trumps of the leader, trumps of the declarer
+ *     and for every kind of first card points, won (-1: no such card, or not played to the end)
  *
  * lab/defense.py adds the lines up.
  */
@@ -33,7 +41,7 @@ typedef struct {
   const Table *t;
   int me, mate, next, trick;
   u32 hand, legal;
-  u32 out; /* cards this defender has not seen */
+  u32 out;      /* cards this defender has not seen */
   u32 mate_led; /* side suits my partner has led, one bit each */
   int third;    /* the declarer threw suit B on suit A: this is suit C, or -1 */
 } View;
@@ -214,9 +222,7 @@ static int r_ten_small(const View *v, Split *s) {
 
 /* On a trick that is ours: the full, or something smaller? */
 static u32 smaller(const View *v) { return v->legal & SIDE & ~FULLS; }
-static int fits_boss_ten(const View *v, int c) {
-  return (v->legal & suit(c) & M_T) && (v->t->played & suit(c) & M_A);
-}
+static int fits_boss_ten(const View *v, int c) { return (v->legal & suit(c) & M_T) && (v->t->played & suit(c) & M_A); }
 static int r_boss_ten(const View *v, Split *s) {
   int c = safe(v) ? choose(v, 1, fits_boss_ten) : -1;
   if (c < 0) return 0;
@@ -357,43 +363,80 @@ typedef struct {
   const char *id;
   int (*split)(const View *, Split *);
   int to_the_end; /* worth the time to play the deal out */
-  int both_seats; /* the question is where the declarer sits: ask it once more with the defenders in each other's place */
+  int both_seats; /* his seat is the question: ask once more with the two defenders in each other's place */
 } Rule;
 static const Rule RULES[] = {
-    {"dead", r_dead, 1, 1},        {"void", r_void, 1, 1},  {"ruff", r_ruff, 1},       {"return", r_return, 1},
-    {"third", r_third, 1},         {"ace", r_ace, 1},       {"ace-low", r_ace_low, 1}, {"picture", r_picture, 1},
-    {"quiet", r_quiet, 1},         {"ten-small", r_ten_small, 1}, {"boss-ten", r_boss_ten, 0}, {"bare-ten", r_bare_ten, 0},
-    {"lone-ace", r_lone_ace, 0},   {"ten-or-ace", r_ten_or_ace, 0}, {"guard", r_guard, 0}, {"clear", r_clear, 0},
-    {"over", r_over, 0},           {"enough", r_enough, 0}, {"with-points", r_with_points, 0}, {"jack", r_jack, 0},
-    {"advance", r_advance, 0},     {"not-yet", r_not_yet, 0},
+    {"dead", r_dead, 1, 1},
+    {"void", r_void, 1, 1},
+    {"ruff", r_ruff, 1, 0},
+    {"return", r_return, 1, 0},
+    {"third", r_third, 1, 0},
+    {"ace", r_ace, 1, 0},
+    {"ace-low", r_ace_low, 1, 0},
+    {"picture", r_picture, 1, 0},
+    {"quiet", r_quiet, 1, 0},
+    {"ten-small", r_ten_small, 1, 0},
+    {"boss-ten", r_boss_ten, 0, 0},
+    {"bare-ten", r_bare_ten, 0, 0},
+    {"lone-ace", r_lone_ace, 0, 0},
+    {"ten-or-ace", r_ten_or_ace, 0, 0},
+    {"guard", r_guard, 0, 0},
+    {"clear", r_clear, 0, 0},
+    {"over", r_over, 0, 0},
+    {"enough", r_enough, 0, 0},
+    {"with-points", r_with_points, 0, 0},
+    {"jack", r_jack, 0, 0},
+    {"advance", r_advance, 0, 0},
+    {"not-yet", r_not_yet, 0, 0},
 };
 enum { NRULES = sizeof RULES / sizeof RULES[0] };
 
 /* ---- kinds of first cards --------------------------------------------------------------------- */
 
-enum { K_SINGLE, K_ACE, K_ACE_LONG, K_PICTURE, K_SMALL_LONG, K_QUIET, K_SMALL_TWO, K_UNDER_ACE, K_UNDER_ACE_LONG, K_BESIDE_TEN,
-       K_TEN, K_TRUMP, KINDS };
+enum {
+  K_SINGLE,         /* the only card of a suit: a small one, */
+  K_SINGLE_PICTURE, /* king or queen, */
+  K_SINGLE_TEN,     /* or the ten */
+  K_ACE_SHORT,      /* ace from one or two cards, */
+  K_ACE,            /* from three or four, */
+  K_ACE_LONG,       /* from five or more */
+  K_KING_TEN,       /* king with the ten */
+  K_PICTURE_LONG,   /* king or queen without ace and ten: from three or more, */
+  K_PICTURE_TWO,    /* from two */
+  K_SMALL_LONG,     /* small, no ace or ten in the suit: from three or more, */
+  K_QUIET,          /* from three or more, all of them small, */
+  K_SMALL_TWO,      /* from two */
+  K_SMALL_TEN,      /* small with a ten: from three or more, */
+  K_BESIDE_TEN,     /* from two */
+  K_UNDER_ACE,      /* small with the ace: up to four cards, */
+  K_UNDER_ACE_LONG, /* five or more */
+  K_TEN,            /* ten without the ace, not alone */
+  K_TRUMP,
+  KINDS
+};
 static void kinds(u32 hand, u32 set[KINDS]) {
   memset(set, 0, sizeof(u32) * KINDS);
   set[K_TRUMP] = trumps(hand);
   for (int c = 0; c < 3; c++) {
-    u32 m = hand & suit(c), dud = m & DUDS;
+    u32 m = hand & suit(c), dud = m & DUDS, picture = m & (M_K | M_Q), ten = m & M_T, ace = m & M_A;
     int n = POP(m);
-    if (n == 1 && !(m & M_A)) {
-      set[K_SINGLE] |= m;
+    if (n == 1 && !ace) {
+      set[dud ? K_SINGLE : ten ? K_SINGLE_TEN : K_SINGLE_PICTURE] |= m;
       continue;
     }
-    set[n >= 5 ? K_ACE_LONG : K_ACE] |= m & M_A;
-    set[K_PICTURE] |= m & (M_K | M_Q);
-    if (m & M_A)
-      set[n >= 5 ? K_UNDER_ACE_LONG : K_UNDER_ACE] |= dud;
-    else {
-      set[K_TEN] |= m & M_T;
-      if (n == 2)
-        set[m & M_T ? K_BESIDE_TEN : K_SMALL_TWO] |= dud;
-      else
-        set[m == dud ? K_QUIET : K_SMALL_LONG] |= dud;
+    set[n <= 2 ? K_ACE_SHORT : n <= 4 ? K_ACE : K_ACE_LONG] |= ace;
+    if (ace) {
+      set[n <= 4 ? K_UNDER_ACE : K_UNDER_ACE_LONG] |= dud;
+      continue;
     }
+    set[K_TEN] |= ten;
+    if (ten) {
+      set[K_KING_TEN] |= m & M_K;
+      set[n == 2 ? K_BESIDE_TEN : K_SMALL_TEN] |= dud;
+      continue;
+    }
+    set[n == 2 ? K_PICTURE_TWO : K_PICTURE_LONG] |= picture;
+    set[n == 2 ? K_SMALL_TWO : m == dud ? K_QUIET : K_SMALL_LONG] |= dud;
   }
 }
 
@@ -414,7 +457,16 @@ static Table turned(const Table *t) {
 }
 static View seat_of(const Table *t, u32 mate_led, int third) {
   int me = pos_turn(&t->pos);
-  return (View){t, me, 3 - me, me == 2, POP(t->played) / 3 + 1, t->pos.h[me], pos_legal(&t->pos, t->game), ~(t->played | t->pos.h[me]), mate_led, third};
+  return (View){.t = t,
+                .me = me,
+                .mate = 3 - me,
+                .next = me == 2,
+                .trick = POP(t->played) / 3 + 1,
+                .hand = t->pos.h[me],
+                .legal = pos_legal(&t->pos, t->game),
+                .out = ~(t->played | t->pos.h[me]),
+                .mate_led = mate_led,
+                .third = third};
 }
 /* The defenders' points in the end if card c is played now and everybody sees everything afterwards. */
 static int value(Solver *s, const Table *t, int c) {
@@ -440,13 +492,14 @@ static int played(Solver *s, const Table *start, int c, u64 seed) {
 typedef struct {
   Solver *play, *open;
   u64 seed;
-  long played; /* deals below this number are also played to the end */
+  long played;      /* deals below this number are also played to the end */
+  int first, rules; /* what is looked at: first cards, rules */
 } Lab;
 
 static void first_card(Lab *l, const Table *t, const View *v, long i, u64 seed) {
   u32 set[KINDS];
   kinds(v->hand, set);
-  printf("lead,%ld,%d", i, v->next);
+  printf("lead,%ld,%d,%d,%d", i, v->next, POP(trumps(v->hand)), POP(trumps(t->pos.h[0])));
   for (int k = 0; k < KINDS; k++) {
     int c = set[k] ? pick(l->play, t, set[k], seed) : -1;
     printf(",%d,%d", c < 0 ? -1 : value(l->open, t, c), c < 0 || i >= l->played ? -1 : played(l->play, t, c, seed));
@@ -455,8 +508,8 @@ static void first_card(Lab *l, const Table *t, const View *v, long i, u64 seed) 
 }
 static void one_rule(Lab *l, const Table *t, const View *v, const Rule *rule, const Split *s, long i, u64 seed) {
   int a = pick(l->play, t, s->a & v->legal, seed), b = pick(l->play, t, s->b & v->legal, seed);
-  printf("%s,%ld,%d,%d,%d,%d,%d,%d,%d,%d", rule->id, i, v->trick, v->next, s->fact[0], s->fact[1], s->fact[2], s->fact[3],
-         value(l->open, t, a), value(l->open, t, b));
+  printf("%s,%ld,%d,%d,%d,%d,%d,%d,%d,%d", rule->id, i, v->trick, v->next, s->fact[0], s->fact[1], s->fact[2],
+         s->fact[3], value(l->open, t, a), value(l->open, t, b));
   if (rule->to_the_end && i < l->played) printf(",%d,%d", played(l->play, t, a, seed), played(l->play, t, b, seed));
   printf("\n");
 }
@@ -472,12 +525,12 @@ static void one_deal(Lab *l, long i) {
   Table t;
   declared(&r, -1, leader, LO, HI, h, &skat, &game);
   table_init(&t, game, h, skat, leader);
-  while (table_result(&t) < 0) {
+  while (table_result(&t) < 0 && (l->rules || !t.played)) {
     int me = pos_turn(&t.pos);
     View v = seat_of(&t, me ? mate_led[3 - me] : 0, third);
     if (me && (v.legal & (v.legal - 1))) {
-      if (t.played == 0) first_card(l, &t, &v, i, seed);
-      for (int k = 0; k < NRULES; k++) {
+      if (l->first && t.played == 0) first_card(l, &t, &v, i, seed);
+      for (int k = 0; l->rules && k < NRULES; k++) {
         Split s = {0};
         if (done[k] || !RULES[k].split(&v, &s) || !(s.a & v.legal) || !(s.b & v.legal)) continue;
         done[k] = 1;
@@ -499,7 +552,13 @@ static void one_deal(Lab *l, long i) {
 
 int main(int argc, char **argv) {
   long n = arg_int(argc, argv, "--n", 100), from = arg_int(argc, argv, "--from", 0);
-  Lab l = {solver_new(14), solver_new(17), arg_int(argc, argv, "--seed", 61), arg_int(argc, argv, "--played", 0)};
+  const char *only = arg_str(argc, argv, "--only", "");
+  Lab l = {.play = solver_new(14),
+           .open = solver_new(17),
+           .seed = arg_int(argc, argv, "--seed", 61),
+           .played = arg_int(argc, argv, "--played", 0),
+           .first = strcmp(only, "rules") != 0,
+           .rules = strcmp(only, "first") != 0};
   if (weights_load(arg_str(argc, argv, "--weights", "lab/weights.txt"))) return fprintf(stderr, "no weights\n"), 1;
   double c0 = cpu();
   for (long i = from; i < from + n; i++) one_deal(&l, i);

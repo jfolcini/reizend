@@ -18,6 +18,23 @@
   }
 }
 
+/* "no trump" and three suits do not fit between a name and the contract, so they go under the photo */
+@container pl (max-width: 479px) {
+  .pl-plate {
+    position: relative;
+  }
+  .pl-voids {
+    position: absolute;
+    top: calc(100% + 9px);
+    left: 0;
+    margin: 0;
+    white-space: nowrap;
+  }
+  .p2 .pl-voids {
+    right: 0;
+    left: auto;
+  }
+}
 @container pl (max-width: 379px) {
   .pl-strip {
     gap: 5px;

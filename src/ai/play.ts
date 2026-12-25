@@ -95,7 +95,7 @@ const SCHNEIDER = 0.1;
 const PER_POINT = 0.0025;
 
 /** Thinks about one card. Call `step` until it returns false (or until patience runs out), then read `advice`. */
-export class PlayThinker {
+class PlayThinker {
   private readonly v: View;
   private readonly settings: PlaySettings;
   private readonly k: Knowledge;

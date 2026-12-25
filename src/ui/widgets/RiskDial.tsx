@@ -10,7 +10,7 @@ export const SCORINGS: { id: Scoring; label: string; de: string }[] = [
   { id: 'tournament3', label: 'Tournament, 3 players', de: 'Turnier zu dritt' },
   { id: 'tournament4', label: '4 players', de: 'zu viert' },
 ];
-export const VALUES = [18, 24, 36, 48, 72] as const;
+const VALUES = [18, 24, 36, 48, 72] as const;
 
 /** What a won and a lost game mean for the declarer, compared with the average of the opponents. */
 export function stakes(value: number, s: Scoring): { win: number; lose: number } {

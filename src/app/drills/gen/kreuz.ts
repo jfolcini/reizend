@@ -24,7 +24,7 @@ import { cap, chance, int, list, numberChoices, type Random, stream, sumChoices,
 import { nextDeal, playTricks } from './sim.ts';
 
 /** Tricks somebody has watched from seat 0. */
-export interface Watched {
+interface Watched {
   contract: Contract;
   declarer: Seat;
   /** Your ten cards before the first trick, sorted for the game. */
@@ -195,7 +195,7 @@ export interface PlanQuestion {
 }
 
 /** Side cards that are neither an ace nor follow down from one without a gap. */
-export function sideLosers(hand: readonly Card[], game: Game, gone: readonly Card[] = []): Card[] {
+function sideLosers(hand: readonly Card[], game: Game, gone: readonly Card[] = []): Card[] {
   const out: Card[] = [];
   for (const s of SUITS) {
     if (s === game) continue;
@@ -215,7 +215,7 @@ export function sideLosers(hand: readonly Card[], game: Game, gone: readonly Car
  * The most tricks a suit can cost if you keep playing it: every missing card takes at most one of your lower
  * ones. Used to keep out suits like 10-K-7, where counting cards and counting tricks differ.
  */
-export function mostTricksLost(mine: readonly Card[], theirs: readonly Card[], game: Game): number {
+function mostTricksLost(mine: readonly Card[], theirs: readonly Card[], game: Game): number {
   const rest = [...theirs].sort((a, b) => strength(b, game) - strength(a, game));
   let lost = 0;
   for (const c of [...mine].sort((a, b) => strength(b, game) - strength(a, game))) {
@@ -292,7 +292,7 @@ export function planQuestion(seed: number, step: number): PlanQuestion {
 }
 
 /** Points a lost trick costs on average in a suit game, see data/lab/lost-tricks.json. */
-export const PER_TRICK = 10;
+const PER_TRICK = 10;
 
 /** The plan in one or two sentences, from the numbers just collected. */
 export function planVerdict(q: PlanQuestion): string {

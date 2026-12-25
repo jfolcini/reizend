@@ -8,7 +8,6 @@ import {
   isTrump,
   legalCards,
   parseCards,
-  pointsOf,
   type Seat,
   sortHand,
   sumPoints,
@@ -268,6 +267,3 @@ function Choices(p: {
     </div>,
   );
 }
-
-/** Sum of a few cards, for captions. */
-export const worth = (text: string): number => parseCards(text).reduce((n, c) => n + pointsOf(c), 0);

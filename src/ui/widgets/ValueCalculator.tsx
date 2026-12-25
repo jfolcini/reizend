@@ -77,7 +77,7 @@ export function chant(cards: readonly Card[], c: Contract, outcome: Outcome = {}
 }
 
 /** The count as a bill, one line per step. */
-export const Bill = ({ chant: c }: { chant: Chant }) =>
+const Bill = ({ chant: c }: { chant: Chant }) =>
   glossed(
     <div class="bill on-card">
       <ol>
@@ -187,7 +187,6 @@ export function ValueCalculator({ game: startGame = 1 }: { game?: Game }) {
             type="button"
             key={g}
             aria-pressed={game === g}
-            aria-label={`${GAME_NAME[g]}, base value ${BASE[g]}`}
             onClick={() => setGame(g)}
           >
             {g !== GRAND && <SuitIcon suit={g as Suit} plain />}

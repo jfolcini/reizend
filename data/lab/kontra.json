@@ -93,6 +93,24 @@
     "earns": 7.3
    }
   ],
+  "fourTrumpsBySureTricks": [
+   {
+    "hand": "4 trumps, 1 sure trick",
+    "n": 908,
+    "share": 0.07,
+    "declarerWins": 0.591,
+    "se": 0.016,
+    "earns": 5.4
+   },
+   {
+    "hand": "4 trumps, 2 sure tricks",
+    "n": 873,
+    "share": 0.067,
+    "declarerWins": 0.63,
+    "se": 0.016,
+    "earns": 2.7
+   }
+  ],
   "fourTrumpsAndMore": [
    {
     "hand": "4 trumps, refused 18",

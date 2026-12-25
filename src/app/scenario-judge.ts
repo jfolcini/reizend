@@ -149,7 +149,7 @@ export function judge(s: Scenario, g: GameState, a: Answer): Judged {
 const WORDS: Record<string, { en: string; de: string }> = {
   kontra: { en: 'Double', de: 'Kontra' },
   re: { en: 'Double again', de: 'Re' },
-  silent: { en: 'Play on', de: 'Weiter' },
+  silent: { en: 'Play on', de: 'Weiterspielen' },
 };
 
 /** What a bid or a word looks like on its button. */
@@ -208,7 +208,7 @@ export function trickText(t: Trick, game: Game, declarer: Seat | null): string {
 }
 
 /** How a Ramsch has ended: "Final count, with the skat: you 24, Left 61, Right 35. Left pays 61." */
-export function ramschText({ points, losers, march, factor, scores }: RamschResult): string {
+function ramschText({ points, losers, march, factor, scores }: RamschResult): string {
   const count = `Final count, with the skat: ${points.map((p, s) => `${WHO[s]} ${p}`).join(', ')}.`;
   if (march !== null)
     return `${count} ${cap(WHO[march])} ${march === 0 ? 'have' : 'has'} all ten tricks: plus ${scores[march]}.`;

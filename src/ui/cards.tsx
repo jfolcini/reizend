@@ -258,7 +258,7 @@ export function CardFace({ c, german }: CardFaceProps) {
 }
 
 /** Card back in the blue of the course, with a lozenge pattern. */
-export const CardBackFace = () => (
+const CardBackFace = () => (
   <svg viewBox="0 0 100 144" aria-hidden="true">
     <rect
       x=".6"
