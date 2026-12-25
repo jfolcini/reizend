@@ -235,6 +235,20 @@ def losttricks() -> str:
     return table(["tricks lost", "games", "won %"], body)
 
 
+def kontra() -> str:
+    d = data("kontra.json")
+    rows = [
+        *(("suit game", r) for r in d["suit"]["byTrumps"]),
+        *(("Grand", r) for r in [*d["grand"]["byJacks"], *d["grand"]["twoJacksByAces"]]),
+        *(("Null, closed", r) for r in d["null"]["byLowCards"]),
+    ]
+    body = [
+        [game, r["hand"], r["n"], f"{pc(r['declarerWins'])} ± {pc(r['se'], 1)}", f"{r['earns']:+.0f}"]
+        for game, r in rows
+    ]
+    return table(["game", "a defender holds", "cases", "declarer wins %", "a Kontra earns"], body)
+
+
 TABLES: dict[str, Callable[[], str]] = {
     f.__name__: f
     for f in (
@@ -250,6 +264,7 @@ TABLES: dict[str, Callable[[], str]] = {
         tells,
         breakeven,
         losttricks,
+        kontra,
     )
 }
 

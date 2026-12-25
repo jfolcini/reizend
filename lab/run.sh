@@ -131,6 +131,10 @@ tables() {
   python3 lab/handcount.py
   [ -f "$out/lost_tricks.csv" ] || "${quietly[@]}" lab/bin/lost-tricks --n 6000 --seed 7 --weights lab/weights.txt > "$out/lost_tricks.csv"
   python3 lab/lost_tricks.py "$out/lost_tricks.csv"
+  [ -f "$out/kontra.csv" ] || "${quietly[@]}" lab/bin/sim kontra "${threads[@]}" --n 16000 --skats 60 --seed 71 \
+    --weights lab/weights.txt --out "$out/kontra.csv"
+  python3 lab/fit_defense.py
+  node scripts/lab-kontra.ts
   python3 lab/tables.py
   python3 lab/report.py
 }
