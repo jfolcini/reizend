@@ -100,4 +100,29 @@ static inline void deal_rest(Rng *r, u32 mine12, u32 h[3], int game) {
   h[1] = cards_to_bits(a, game);
   h[2] = cards_to_bits(rest & ~a, game);
 }
+
+/* A deal in which the declarer has picked up, put away the best two cards and holds a game with an estimated
+ * chance between lo and hi. game -1: best suit. */
+static inline double declared(Rng *r, int game, int leader, double lo, double hi, u32 h[3], u32 *skat, int *g) {
+  for (;;) {
+    u32 twelve = rng_subset(r, 0xFFFFFFFFu, 12), sk = 0, best_sk = 0;
+    float best = -1e9f;
+    int pick = game;
+    for (int k = game < 0 ? 0 : game; k <= (game < 0 ? 3 : game); k++) {
+      float v = best_discard(twelve, k, leader == 0, &sk);
+      if (v > best) best = v, pick = k, best_sk = sk;
+    }
+    double p = sigmoid(best);
+    if (p < lo || p > hi) continue;
+    u32 rest = ~twelve;
+    h[0] = twelve & ~best_sk;
+    h[1] = rng_subset(r, rest, 10);
+    h[2] = rest & ~h[1];
+    *skat = best_sk;
+    *g = pick;
+    return p;
+  }
+}
+#define LO 0.55
+#define HI 0.98
 #endif

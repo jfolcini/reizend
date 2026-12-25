@@ -19,18 +19,15 @@ import { Player, roleOf } from '../../../ui/TrickTable.tsx';
 import { Choices, Frame, NumberChoices } from '../frame.tsx';
 import { cap, gameWord, list, word } from '../gen/common.ts';
 import { tricksOf } from '../gen/endgame.ts';
+import { factText, type LastQuestion, lastQuestion, whyLast } from '../gen/last.ts';
 import {
   aboutRebuilt,
   type BlackJacks,
-  factText,
   jacksText,
-  type LastQuestion,
-  lastQuestion,
   type RebuildQuestion,
   rebuildQuestion,
   type StopQuestion,
   stopQuestion,
-  whyLast,
   whyRebuild,
   whyStop,
 } from '../gen/ouvert.ts';

@@ -87,7 +87,8 @@ describe('a computer player', () => {
       const v = mine(g);
       const { limit, games } = await atOnce((ai) => ai.bid(v, strength));
       expect(limit === 0 || BIDS.includes(limit)).toBe(true);
-      expect(games.map((x) => x.game).sort()).toEqual([...DECLARED].sort());
+      expect(new Set(games.map((x) => x.game))).toEqual(new Set(DECLARED));
+      expect(games).toHaveLength(DECLARED.length);
       for (const x of games) {
         expect(isShare(x.win)).toBe(true);
         expect(x.limit === 0 || BIDS.includes(x.limit)).toBe(true);

@@ -218,7 +218,7 @@ export function LevelScreen({ id }: { id: LevelId }) {
             </p>
             <p class="lvl-promise">{promise(l)}</p>
           </div>
-          <LevelMat id={id} steps={steps} label={count.en ? `Done: ${count.en}` : `Level ${l.n}`} />
+          <LevelMat id={id} steps={steps} label={count.en ? `Done: ${count.en}` : `Nothing done yet, ${steps.length} things to do`} />
         </header>
       </div>
       <div class="a-sheet">

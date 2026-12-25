@@ -11,7 +11,13 @@ import { card } from './arbitraries.ts';
 import { forAll } from './property.ts';
 
 type Piece = string | JSX.Element;
-type Props = { children?: string | Piece[]; c?: Card; suit?: Suit; within?: string; at?: number };
+interface Props {
+  children?: string | Piece[];
+  c?: Card;
+  suit?: Suit;
+  within?: string;
+  at?: number;
+}
 
 /** Writes down again what `rich` has made of a text. */
 function written(pieces: readonly Piece[]): string {

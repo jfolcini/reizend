@@ -28,12 +28,10 @@ async function answer(app: App, random: () => number): Promise<void> {
   );
   for (let taps = 0; taps < 80; taps++) {
     if (await verdict.isVisible()) return;
-    const n = await things.count();
     // Between two tricks, and while the computer counts, there is nothing to tap.
-    if (n === 0) {
-      await app.page.waitForTimeout(100);
-      continue;
-    }
+    await expect(things.or(verdict).first()).toBeVisible();
+    const n = await things.count();
+    if (n === 0) continue;
     const black = things.and(app.page.locator('.primary'));
     const target: Locator =
       (await black.count()) && random() < 0.6 ? black.first() : things.nth(Math.floor(random() * n));
