@@ -35,12 +35,14 @@ export interface RamschSettings {
   /** Stop after about this many milliseconds, but not before `atLeast` layouts. */
   budget: number;
   atLeast: number;
-  /** Random deals from which the plausible layouts are drawn. */
-  deals: number;
 }
 
-export const RAMSCH_MASTER: RamschSettings = { layouts: 1500, budget: 900, atLeast: 20, deals: 8000 };
-export const RAMSCH_CLUB: RamschSettings = { layouts: 12, budget: 300, atLeast: 6, deals: 200 };
+export const RAMSCH_MASTER: RamschSettings = { layouts: 1500, budget: 900, atLeast: 20 };
+export const RAMSCH_CLUB: RamschSettings = { layouts: 12, budget: 300, atLeast: 6 };
+
+/** Hidden cards are dealt in blocks of this many, and one in five is played out: the most plausible ones. */
+const BLOCK = 300;
+const DRAWN = 60;
 
 const SEATS: readonly Seat[] = [0, 1, 2];
 
@@ -150,9 +152,13 @@ export class RamschThinker {
   private readonly v: View;
   private readonly settings: RamschSettings;
   private readonly k: Knowledge;
-  private readonly layouts: Layouts;
-  private readonly queue: { index: number; share: number }[];
+  private readonly random: () => number;
   private readonly sum = new Averages(32);
+  private layouts: Layouts;
+  private queue: { index: number; share: number }[] = [];
+  /** Total weight of the present block: how plausible its layouts are, all in all. */
+  private weight = 0;
+  private next = 0;
   private moves = 0;
   private done = 0;
 
@@ -160,10 +166,21 @@ export class RamschThinker {
     this.v = v;
     this.settings = settings;
     this.k = knowledge(v);
-    this.layouts = dealLayouts(v, this.k, settings.deals, random);
-    passedWeights(v, this.layouts);
-    readPlay(v, this.layouts);
-    this.queue = drawLayouts(this.layouts, settings.layouts, random);
+    this.random = random;
+    this.layouts = this.deal();
+  }
+
+  /** Deals out another block of hidden cards and draws the layouts to play. */
+  private deal(): Layouts {
+    const { v, k, random, settings } = this;
+    const drawn = Math.min(DRAWN, settings.layouts);
+    const l = dealLayouts(v, k, Math.max(drawn * 5, BLOCK), random);
+    passedWeights(v, l);
+    readPlay(v, l);
+    this.weight = l.weight.reduce((a, b) => a + b, 0) / l.count;
+    this.queue = drawLayouts(l, l.complete ? l.count : drawn, random);
+    this.next = 0;
+    return l;
   }
 
   /** Puts a layout on the table. */
@@ -184,21 +201,26 @@ export class RamschThinker {
     T.at[T.SKAT] = maskPoints(skat);
   }
 
+  /** Plays one more layout out with every card. Returns false when there is nothing left to do. */
   step(): boolean {
-    const next = this.queue[this.done];
-    if (!next) return false;
+    if (this.next >= this.queue.length) {
+      if (this.layouts.complete || this.done >= this.settings.layouts) return false;
+      this.layouts = this.deal();
+    }
+    const { index, share } = this.queue[this.next++]!;
+    const weight = share * this.weight;
     this.done++;
-    this.sum.share += next.share;
-    this.lay(next.index);
+    this.sum.share += weight;
+    this.lay(index);
     this.moves = T.distinct(T.legal());
     for (let m = this.moves; m; m &= m - 1) {
       const c = T.lowest(m);
       T.save();
       T.put(c);
-      this.sum.add(c, playOut(), this.v.seat, next.share);
+      this.sum.add(c, playOut(), this.v.seat, weight);
       T.restore();
     }
-    return this.done < this.queue.length;
+    return this.done < this.settings.layouts;
   }
 
   *run(patience?: Patience): Generator<void, PlayAdvice> {
@@ -216,7 +238,7 @@ export class RamschThinker {
     const total = sum.share || 1;
     const factor = 2 ** v.shoved.length;
     // Near the end every possible layout may have been played out. Then there is nothing left to guess.
-    const certain = this.layouts.complete && this.done >= this.queue.length;
+    const certain = this.layouts.complete && this.next >= this.queue.length;
     this.lay(this.queue[0]!.index);
     const options: PlayOption[] = [];
     for (let m = T.legal(); m; m &= m - 1) {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DirectAi } from '../src/ai/direct.ts';
+import { DirectAi, LEVELS } from '../src/ai/direct.ts';
 import * as T from '../src/ai/ramschTable.ts';
 import {
   type Action,
@@ -74,6 +74,9 @@ describe('the bare table', () => {
 
 describe('whole Ramsch deals', () => {
   it('are played legally at every strength, with and without the push', async () => {
+    // The same thoughts as in the app, only fewer of them.
+    const full = LEVELS.master.ramsch;
+    LEVELS.master.ramsch = { ...full, layouts: 40 };
     const ai = new DirectAi();
     for (const kind of ['plain', 'push'] as const)
       for (const [strength, deals] of [
@@ -91,5 +94,6 @@ describe('whole Ramsch deals', () => {
           }
           expect(g.ramsch!.result).not.toBeNull();
         }
+    LEVELS.master.ramsch = full;
   });
 });
