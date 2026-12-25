@@ -137,8 +137,13 @@ export class Room {
     });
   }
 
+  /** Closes the page and opens it again. Cards, sheet and wishes are as they were. */
   reload(): void {
+    const { game } = this.table.state;
+    const written = JSON.stringify(this.table.snapshot());
     this.open(this.store === null ? null : (JSON.parse(this.store) as Saved));
+    expect(this.table.state.game).toEqual(game);
+    if (this.store !== null) expect(JSON.stringify(this.table.snapshot())).toBe(written);
     this.table.wake();
   }
 
