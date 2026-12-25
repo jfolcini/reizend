@@ -1,0 +1,330 @@
+/* level 8: Kontra, Re, Ramsch. Bars (.bars) are styled in grand.css, questions (.quiz) in kit.css. */
+
+/* what to ask before the first deal */
+.sit,
+.col .sit {
+  display: grid;
+  margin: 22px 0;
+  padding: 0;
+  border-top: 1px solid var(--line);
+  list-style: none;
+}
+.col .sit > li {
+  display: flex;
+  gap: 6px;
+  margin: 0;
+  border-bottom: 1px solid var(--line);
+}
+.sit > li > button {
+  flex: none;
+  margin-top: 8px;
+}
+.sit details {
+  flex: 1;
+}
+.sit summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 12px;
+  min-height: 60px;
+  padding-block: 9px;
+  line-height: 1.3;
+  cursor: pointer;
+  list-style: none;
+}
+.sit summary::-webkit-details-marker {
+  display: none;
+}
+.sit summary::after {
+  content: "";
+  grid-area: 1 / 2 / 3 / 3;
+  width: 9px;
+  height: 9px;
+  margin: 0 6px 4px 0;
+  border: solid var(--accent);
+  border-width: 0 3px 3px 0;
+  transform: rotate(45deg);
+}
+.sit details[open] summary::after {
+  margin-bottom: -4px;
+  transform: rotate(225deg);
+}
+.sit summary span {
+  font-size: 15px;
+  color: var(--muted);
+}
+.sit dl {
+  display: grid;
+  gap: 12px;
+  margin: 2px 0 18px;
+}
+.sit dt {
+  font-weight: 600;
+  line-height: 1.3;
+}
+.sit dt span {
+  font-weight: 400;
+  color: var(--muted);
+}
+.sit dd {
+  margin: 2px 0 0;
+  line-height: 1.45;
+}
+
+/* two hands nobody would bid with */
+.which {
+  display: grid;
+  gap: 18px;
+}
+.which-q {
+  line-height: 1.45;
+}
+.which-hand {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+.which-name {
+  font-weight: 600;
+}
+.which-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+}
+.which-bar > span {
+  height: 14px;
+  border-radius: 4px;
+  background: #00000038;
+}
+.which-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: #d9a273;
+}
+.is-best .which-bar i {
+  background: #ffffff;
+}
+.which-bar b {
+  font-size: 22px;
+  line-height: 1;
+}
+.which-why {
+  line-height: 1.45;
+}
+.which .suit,
+.which .cardref {
+  color: inherit;
+}
+
+/* the even point: a slider and three bars that grow to the left or to the right */
+.evens {
+  display: grid;
+  gap: 14px;
+  padding: 20px 22px 22px;
+  border-radius: 14px;
+  background: var(--soft);
+}
+.evens label {
+  display: grid;
+  font-size: 18px;
+}
+.evens label b {
+  font-size: 26px;
+  line-height: 1;
+}
+.evens input {
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+.evens dl {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+}
+.evens dl > div {
+  display: grid;
+  grid-template-columns: 5.4rem minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+}
+.evens dt {
+  line-height: 1.25;
+}
+.evens dd {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 3rem;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+.evens dd b {
+  text-align: right;
+}
+.evens-track {
+  position: relative;
+  height: 24px;
+  background: linear-gradient(var(--ink) 0 0) center / 2px 100% no-repeat;
+}
+.evens-track i {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+}
+.evens-track .plus {
+  border-radius: 0 4px 4px 0;
+  background: var(--good);
+}
+.evens-track .minus {
+  border-radius: 4px 0 0 4px;
+  background: var(--bad);
+}
+.evens-says {
+  min-height: 4.4em;
+  line-height: 1.45;
+}
+
+/* Kontra or not */
+.say-it-nav,
+.pushpick-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+.say-it-bar {
+  position: relative;
+  height: 16px;
+  margin-block: 20px 14px;
+  border-radius: 4px;
+  background: light-dark(#17130f1f, #f3eee626);
+}
+.say-it-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--bar);
+}
+.say-it-bar span {
+  position: absolute;
+  top: -5px;
+  bottom: -5px;
+  border-left: 3px solid var(--ink);
+}
+.say-it-source {
+  margin-top: 16px;
+}
+
+/* every rank against the average */
+.gold,
+.col .gold {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+.col .gold li {
+  display: grid;
+  grid-template-columns: 1.8rem minmax(0, 1fr) 1.8rem;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+}
+.gold li > :last-child {
+  text-align: right;
+}
+.gold-track {
+  position: relative;
+  height: 26px;
+  background: linear-gradient(var(--ink) 0 0) center / 2px 100% no-repeat;
+}
+.gold-track i {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+}
+.gold-track .good {
+  border-radius: 4px 0 0 4px;
+  background: var(--good);
+}
+.gold-track .bad {
+  border-radius: 0 4px 4px 0;
+  background: var(--bad);
+}
+
+/* who is on lead */
+.potato,
+.col .potato {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 4px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+  text-align: center;
+}
+.col .potato li {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.2;
+}
+.potato-col {
+  display: grid;
+  align-content: end;
+  gap: 4px;
+  height: 160px;
+  border-bottom: 2px solid var(--ink);
+}
+.potato-col i {
+  border-radius: 4px 4px 0 0;
+  background: var(--bar);
+}
+
+/* what they say, and what was measured */
+.maxims,
+.col .maxims {
+  display: grid;
+  margin: 22px 0;
+  padding: 0;
+  border-top: 1px solid var(--line);
+  list-style: none;
+}
+.col .maxims li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px 14px;
+  margin: 0;
+  padding-block: 16px;
+  border-bottom: 1px solid var(--line);
+}
+.maxims li > p:last-child {
+  grid-column: 1 / -1;
+}
+.maxims-says {
+  font-weight: 600;
+  line-height: 1.3;
+}
+.maxims-is {
+  text-align: right;
+  white-space: nowrap;
+  line-height: 1.3;
+}
+.maxims-is b {
+  color: var(--good);
+}
+.maxims-is.half b {
+  color: var(--fine);
+}
+.maxims-is.wrong b {
+  color: var(--bad);
+}

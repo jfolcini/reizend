@@ -1,6 +1,6 @@
 /** Shared tools of the question generators. Everything in gen/ is pure: same seed and step, same question. */
 import { rng } from '../../../engine/game.ts';
-import { type Game, GRAND, NULL, SUIT_NAME } from '../../../engine/index.ts';
+import { type Game, GRAND, NULL, RAMSCH, SUIT_NAME } from '../../../engine/index.ts';
 
 export type Random = () => number;
 
@@ -111,7 +111,8 @@ const WORDS = [
 /** Small numbers as words, the rest as digits. */
 export const word = (n: number): string => WORDS[n] ?? String(n);
 /** The game in a sentence: "hearts", "Grand", "Null". */
-export const gameWord = (g: Game): string => (g === GRAND ? 'Grand' : g === NULL ? 'Null' : SUIT_NAME[g]!);
+export const gameWord = (g: Game): string =>
+  g === GRAND ? 'Grand' : g === NULL ? 'Null' : g === RAMSCH ? 'Ramsch' : SUIT_NAME[g]!;
 /** The same for a game with its price: from 46 on, Null is played with open cards. */
 export const playedAs = (g: { game: Game; value: number }): string =>
   g.game === NULL && g.value >= 46 ? 'open Null' : gameWord(g.game);

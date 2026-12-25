@@ -131,6 +131,18 @@ export const INFO = [
     title: 'The last three cards',
     blurb: 'Place every card, then find the one that wins.',
   },
+  {
+    id: 'kontra-or-not',
+    level: 'ramsch',
+    title: 'Kontra or not?',
+    blurb: 'A game has been named and you hold ten cards. Do you double?',
+  },
+  {
+    id: 'which-card-is-the-danger',
+    level: 'ramsch',
+    title: 'Which card is the danger?',
+    blurb: 'A Ramsch, and you cannot follow suit. What do you throw away?',
+  },
 ] as const satisfies readonly DrillInfo[];
 
 export type DrillId = (typeof INFO)[number]['id'];

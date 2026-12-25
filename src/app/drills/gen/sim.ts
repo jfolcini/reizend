@@ -15,8 +15,8 @@ import {
 } from '../../../engine/index.ts';
 import type { Random } from './common.ts';
 
-/** Bids a deal to the end. Null if everybody passed. */
-export function auction(start: GameState): GameState | null {
+/** Bids a deal to the end. */
+export function bidOut(start: GameState): GameState {
   const limits: (number | undefined)[] = [];
   let g = start;
   while (g.phase === 'bidding') {
@@ -25,6 +25,12 @@ export function auction(start: GameState): GameState | null {
     limits[seat] ??= simpleBid(v).limit;
     g = apply(g, bidAction(v, limits[seat]));
   }
+  return g;
+}
+
+/** The same if somebody gets the game. Null if everybody passed. */
+export function auction(start: GameState): GameState | null {
+  const g = bidOut(start);
   return g.phase === 'skat' ? g : null;
 }
 
