@@ -1,6 +1,10 @@
 import { PUB_RULES } from '../../engine/index.ts';
 import type { Scenario } from '../scenario.ts';
 
+/** Of three aces it makes no difference which one goes along with the spade ace. */
+const ANOTHER_ACE =
+  'Two aces less, 22 points that can no longer land on your sheet. We tried both pairs in the same deals, and you paid equally rarely, about 16 times in 100. But ♠K stays, and you still have to follow when spades are led.';
+
 export const RAMSCH_SCENARIOS: Scenario[] = [
   {
     id: 'pushed-to-forty-eight',
@@ -403,15 +407,12 @@ export const RAMSCH_SCENARIOS: Scenario[] = [
     question: 'Which two cards do you hand on to Left?',
     options: [
       {
-        pick: 'SA DA',
-        verdict: 'best',
-        why: 'Two aces less, 22 points that can no longer land on your sheet. ♠A had nothing small beside it. ♠K is alone now and takes one trick at worst.',
-      },
-      {
         pick: 'SA SK',
-        verdict: 'fine',
-        why: 'It empties the spades, and from then on you can throw something away whenever one is led. But a king is a small burden, and you keep two aces for that.',
+        verdict: 'best',
+        why: 'They are the two cards that cannot get under anything, and they are your only spades. Whenever somebody leads that suit from now on, an ace goes on it.',
       },
+      { pick: 'SA DA', verdict: 'fine', why: ANOTHER_ACE },
+      { pick: 'SA CA', verdict: 'fine', why: ANOTHER_ACE },
       {
         pick: 'DA CA',
         verdict: 'bad',
@@ -423,14 +424,16 @@ export const RAMSCH_SCENARIOS: Scenario[] = [
         why: 'The two best cards of the hand. Without them ♥10 stands alone, and at the end you have nothing to get off lead with.',
       },
     ],
-    otherwise: 'Aces and tens first, and first of all the one that has nothing small beside it.',
+    otherwise:
+      'First of all the ace that has nothing small beside it, then its king or another ace. ♥10 has ♥8 and ♥7 beside it and can wait, and the small cards stay.',
     think: [
       'Three aces and a ten, and I may only hand on two cards.',
       'Clubs, diamonds, hearts: there I have two small ones each and can stay under for a while. In spades I have none.',
-      'So ♠A goes for certain. And the second one? The next most expensive card, another ace.',
+      'So ♠A goes for certain. And the second one? Another ace, or ♠K. The king is all that is left of the suit. Without it I throw something away whenever a spade is led, and that is how I get rid of the other two aces.',
     ],
-    takeaway: 'First the ace with nothing small beside it, then the next most expensive card.',
+    takeaway:
+      'First the ace with nothing small beside it. If only its king is left in the suit, hand that on, too: an empty suit gets rid of the other aces.',
     after:
-      'push SA DA; pickup; push SA S10; pickup; push C10 HA; SK S9 SQ; C9 CK CQ; HK HQ H8; DJ SJ HJ; S8 CA S7; DK D9 DQ; D7 D8 D10; C8 H9 C7; CJ SA H10; DA S10 H7',
+      'push SA SK; pickup; push D10 S10; pickup; push C10 CQ; D9 DQ D7; HK HQ H8; DJ SJ HJ; DK D8 CJ; CK HA C9; S9 S8 CA; S7 S10 DA; H9 H7 SA; SQ C7 SK; C8 D10 H10',
   },
 ];
