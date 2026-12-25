@@ -37,7 +37,7 @@ export const HINTS: readonly { title: string; lines: readonly [string, string, s
     title: 'Who follows',
     lines: [
       ['You lead a diamond, and the declarer trumps.', 'No diamonds.', 'certain'],
-      ['♦Q falls under your partner’s ♦10.', 'No smaller diamond.', 'likely'],
+      ['The declarer’s ♦Q falls under your partner’s ♦10.', 'No smaller diamond over there.', 'likely'],
     ],
   },
   {
@@ -55,14 +55,14 @@ export const HINTS: readonly { title: string; lines: readonly [string, string, s
 
 export const ONE_TRICK: Question[] = [
   {
-    q: 'Spades are trumps. You lead ♥A, and the declarer puts ♥K on it. What do you know?',
+    q: 'Spades are trumps. You lead ♥A, and the declarer puts ♥K on it. What does that tell you?',
     options: [
       'The declarer has ♥10 as well',
       'The declarer has no smaller heart',
       'Nothing, hearts have to be followed',
     ],
     answer: 1,
-    why: 'The king costs four points. With a seven, eight, nine or queen in the hand it would have stayed there. ♥10 is still possible, because that would have cost even more.',
+    why: 'The king costs four points. With a seven, eight, nine or queen in the hand it would almost always have stayed there. ♥10 is still possible, because that would have cost even more.',
   },
   {
     q: 'Late in the game. Your partner’s ♣A holds the trick, with your ♣10 on it. The declarer plays last and throws ♦8. What do you conclude?',
@@ -101,7 +101,7 @@ export const JACK_QUESTIONS: Question[] = [
     why: '30 is hearts with two or without two. Without two the highest jack would be ♥J, which you have. So it is with two: ♣J and ♠J.',
   },
   {
-    q: 'Left stops at 36. You hold ♣J. Which black jacks are over there?',
+    q: 'Left stops at 36. You hold ♣J. Which black jacks do you expect over there?',
     options: ['♠J', 'None', '36 says nothing about jacks'],
     answer: 1,
     why: '36 is clubs with or without two, or diamonds with or without three. Everything “with” needs ♣J. So it is “without”, and then ♠J is missing over there as well.',
@@ -154,7 +154,7 @@ export const EXAM: Question[] = [
     why: '♦J is a trump and no diamond. You have a diamond, so you follow with it.',
   },
   {
-    q: 'You play hearts from the hand, without looking at the skat, and win. These were your trumps. What is it worth?',
+    q: 'You play hearts from the hand, without looking at the skat, and win with 75 points. These were your trumps, and there was none in the skat. What is it worth?',
     cards: 'CJ SJ HJ HA HK H9',
     options: ['30', '40', '50', '60'],
     answer: 2,
@@ -172,10 +172,10 @@ export const EXAM: Question[] = [
   },
   {
     q: 'You are in middlehand and speak first. What do you do with this hand?',
-    cards: 'CJ HJ HA H10 H9 H7 SA S8 C9 D8',
+    cards: 'CJ HA H10 HQ H9 H7 S10 SK C9 D8',
     options: ['Pass', 'Bid, up to 20', 'Bid, up to 30'],
     answer: 1,
-    why: 'Six trumps with ace and ten, a sure jack and an ace outside: ten in the club count. Hearts with one are worth 20, and there you stop.',
+    why: 'Six trumps with ace and ten, a sure jack, and ten-king outside: ten in the club count. Hearts with one are worth 20, and there you stop.',
   },
   {
     q: 'You play clubs and hold these twelve cards. Which two go into the skat?',
@@ -201,7 +201,7 @@ export const EXAM: Question[] = [
     q: 'Hearts are trumps. The declarer leads ♦9, and you play second with ♦K and ♦7. Which one?',
     options: ['♦K', '♦7, my partner will take care of it'],
     answer: 0,
-    why: 'Second hand high. The declarer has played already. If ♦K wins, your partner can put a full on it. With ♦7 your partner has to spend a high card on beating ♦9.',
+    why: 'Second hand high. The declarer has played already, so with ♦K the trick is yours, and your partner can put a full on it. With ♦7 your partner has to spend a high card on beating ♦9.',
   },
   {
     q: 'You are in forehand. Is this a Grand?',
@@ -215,7 +215,7 @@ export const EXAM: Question[] = [
     cards: 'CK C10 C8 SA SQ S9 HJ H9 DK D8',
     options: ['♦8, from the shortest suit', '♠A, to get the lead', '♣8'],
     answer: 0,
-    why: 'The smallest card of the shortest suit. Then only ♦K is left, and once that is gone you cannot get in your partner’s way.',
+    why: 'The smallest card of the shortest suit. Hearts are just as short, but ♦8 is lower than ♥9. Then only ♦K is left, and once that is gone you cannot get in your partner’s way.',
   },
   {
     q: 'Clubs have been led twice, and everybody followed both times. You have none left. How many are still out?',
@@ -354,7 +354,7 @@ export default function Ouvert() {
         <p>
           Take the last number apart. 27 is three times nine, so diamonds. One of the three steps is the game
           itself, which leaves with two or without two. Which of them it is you can often see in your own
-          hand.
+          hand. (Somebody who plans a hand game has one step more and one matador fewer. That is rare.)
         </p>
         <Quiz questions={JACK_QUESTIONS} title="Auction" />
         <Think title="Thinking when the auction is over">
@@ -461,7 +461,8 @@ export default function Ouvert() {
       <Section id="chart" title="How you are supposed to play, given your cards">
         <p>
           This is what the regulars mean when they say it. For most positions there is a card the table
-          expects. Choose your role and your place in the trick. The expected card is raised.
+          expects. Choose your role and your place in the trick. The expected card is raised, and if there are
+          several, each of them will do.
         </p>
         <div class="wide">
           <Playbook />
@@ -524,10 +525,10 @@ export default function Ouvert() {
         <RiskDial />
         <p>
           In the pub it is {pub} of 100, whatever the game is worth. In a tournament with three players{' '}
-          {three[0]} to {three[1]}, with four {four[0]} to {four[1]}, because the 50 points for a won game
-          help the declarer a little more than the bonus for the opponents hurts. If somebody only looks at
-          their own column, say in the last round and far behind, {own[0]} to {own[1]} is enough. That is when
-          good players bid thin.
+          {three[0]} to {three[1]}, with four {four[0]} to {four[1]}. There every win brings 50 points on top,
+          and every loss costs 50 plus the bonus for the opponents. With two wins for one loss that is 100
+          against 90, or against 80 with four players. If somebody only looks at their own column, say in the
+          last round and far behind, {own[0]} to {own[1]} is enough. That is when good players bid thin.
         </p>
         <h3>The same sum inside a game</h3>
         <p>
@@ -603,6 +604,7 @@ export default function Ouvert() {
 
       <Mat
         title="Ouvert"
+        en="Cards on the table"
         lines={[
           'The number where somebody **stops** names the suit. Your own jacks say with or without',
           'Eleven trumps, **seven** cards in every side suit. Count what is missing',
@@ -643,7 +645,7 @@ export default function Ouvert() {
           ))}
         </ol>
         <p>
-          After that, {links.index ? <a href={`${links.index}#mixed`}>the mixed ten</a> : 'the mixed ten'}{' '}
+          After that, {links.index ? <a href={`${links.index}#mixed`}>the mixed set</a> : 'the mixed set'}{' '}
           once a week: puzzles from all levels in no particular order. At the table nobody tells you the topic
           either.
         </p>

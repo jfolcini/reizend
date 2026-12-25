@@ -40,6 +40,10 @@
   height: 12px;
   fill: currentColor;
 }
+/* small print on white: the orange of the large cards would be too light */
+.ov-tag.on-card.s0 {
+  color: #b45f00;
+}
 .ov-tag.on {
   box-shadow: 0 0 0 2.5px #ffce3a;
 }
@@ -194,6 +198,10 @@
   .xray .btn:not(:disabled):hover {
     background: #f7f2ea;
     color: #17130f;
+  }
+  .xray .btn.primary:not(:disabled):hover {
+    border-color: #fff;
+    background: #fff;
   }
 }
 
@@ -520,7 +528,8 @@
 .pb-play .yes {
   color: var(--good);
 }
-.pb-play .no {
+.pb-play .no,
+.pb-row .cap .no {
   color: var(--bad);
 }
 .pb-why {

@@ -12,6 +12,7 @@ import {
   SUIT_NAME,
   type Suit,
   sortHand,
+  whyIllegal,
 } from '../../engine/index.ts';
 import { Hand, SuitIcon } from '../cards.tsx';
 import { rich } from '../rich.tsx';
@@ -44,7 +45,7 @@ export interface Entry {
   when: string;
   game: Game;
   hand: string;
-  /** The card or cards the table expects. */
+  /** Every card that does what `play` says. With hidden answers all of them count as right. */
   pick?: string;
   /** Cards on the table, in the order played. */
   table?: string;
@@ -71,7 +72,7 @@ export const BOOK: readonly Entry[] = [
     at: 'before',
     when: 'Eight and a half or more in the club count',
     game: 3,
-    hand: 'CJ HJ CA C10 C9 C7 SA S9 H9 D8',
+    hand: 'CJ CA C10 CQ C9 C7 S10 SK H9 D8',
     play: 'Bid up to the value of your game, not one number further.',
     why: 'This hand counts ten. Clubs with one are worth 24, so 24 is the last number you say *ja* to.',
     note: `Hands with exactly 8½ won ${count(8.5)} of 100, with 9 it was ${count(9)}.`,
@@ -81,10 +82,10 @@ export const BOOK: readonly Entry[] = [
     role: 'alone',
     at: 'before',
     when: 'Both others are bidding too',
-    game: 0,
-    hand: 'SJ DA DK D9 D8 D7 CA C9 S10 H8',
+    game: 3,
+    hand: 'SJ CA CK C9 C8 C7 DA D9 S10 H8',
     play: 'Give up one number sooner than you planned.',
-    why: 'It counts eight and a half and is still weaker than it looks. Trumps will split badly, and somebody will trump your ace.',
+    why: 'It counts eight and a half, and clubs without one are worth 24. Stop at 23: the trumps will probably split badly, and somebody may trump your ace.',
     say: 'keine-drei-spiele',
   },
   {
@@ -93,7 +94,7 @@ export const BOOK: readonly Entry[] = [
     at: 'before',
     when: 'Two of twelve cards have to go',
     game: 1,
-    hand: 'CJ HJ HA H10 H9 H7 SA S8 C9 C7 D10 D8',
+    hand: 'CJ HJ HA HK H9 H7 SA SQ S9 S8 D10 D8',
     pick: 'D10 D8',
     play: 'A badly guarded ten, or a short suit without its ace.',
     why: 'Here it is both: ♦10 is safe, and you have no diamonds any more. Never a trump, hardly ever an ace.',
@@ -108,9 +109,9 @@ export const BOOK: readonly Entry[] = [
     when: 'You hold ♣J and ♠J',
     game: 1,
     hand: 'CJ SJ HA HK H9 H8 H7 SA C9 D8',
-    pick: 'CJ',
+    pick: 'CJ SJ',
     play: 'Trumps, from the top.',
-    why: 'Each of yours pulls two of theirs. When they have none left, nobody can trump ♠A.',
+    why: 'Each of yours pulls two of theirs, and ♣J and ♠J do it equally well. When they have none left, nobody can trump ♠A.',
     note: `Trump first won ${games(test('draw-trumps').diff)} games in 100 more than an ace first.`,
     say: 'trumpf-seele',
   },
@@ -121,7 +122,7 @@ export const BOOK: readonly Entry[] = [
     when: 'The jacks are with the others',
     game: 3,
     hand: 'CA C10 CK C9 C8 C7 HA H8 SA S8',
-    pick: 'C7',
+    pick: 'C9 C8 C7',
     play: 'A small trump.',
     why: 'The jacks have to come out, and they should fall on nothing. ♣A and ♣10 wait until they are gone.',
   },
@@ -133,10 +134,10 @@ export const BOOK: readonly Entry[] = [
     game: 2,
     hand: 'DJ SA SQ S8 S7 HA H10 CA C9 D8',
     pick: 'HA',
-    play: 'Aces first.',
-    why: 'You cannot win the fight for the trumps, and ♥A goes round most easily while everybody still has hearts.',
+    play: 'Aces first, and the one with its ten before the others.',
+    why: 'You cannot win the fight for the trumps. ♥A goes round most easily while everybody still has hearts, and ♥10 comes right behind it.',
     differ: true,
-    note: 'With two or three aces the order made no measurable difference. With fewer, trumps first was better.',
+    note: 'With two or three aces, trumps first or aces first made no measurable difference on average. In this hand ♥A beat a small trump, and ♣A was worse than both.',
     say: 'doerfer',
   },
   {
@@ -181,10 +182,10 @@ export const BOOK: readonly Entry[] = [
     when: 'A fat card is led, and you have none of the suit',
     game: 2,
     hand: 'CJ HJ S10 SK SQ S8 HA H9 C8 C7',
-    pick: 'S10 SK',
+    pick: 'S10 SK SQ',
     table: 'DA',
-    play: 'Trump it, and high enough.',
-    why: 'Somebody still plays after you and may go over a small one. Only ♠J, ♦J and ♠A beat ♠10 or ♠K.',
+    play: 'Trump it high enough, but not with a jack.',
+    why: 'Somebody still plays after you and may go over a small one. ♠10, ♠K and ♠Q are equally high here: only ♠J, ♦J and ♠A beat them. The ten brings the most home if it holds. You need the jacks to pull trumps.',
   },
   {
     id: 'middle-king',
@@ -198,7 +199,7 @@ export const BOOK: readonly Entry[] = [
     play: '♠A is safe, ♠K is a gamble for the ten.',
     why: 'In last seat the king would be free. Here ♠10 may sit behind you. Ask yourself whether you need it.',
     differ: true,
-    note: 'Our computer player cannot tell the two apart.',
+    note: 'The king was ahead by two or three games in 100.',
   },
   // ------------------------------------------------------------------ alone, last to play
   {
@@ -221,10 +222,10 @@ export const BOOK: readonly Entry[] = [
     when: 'You have none of the suit, and the trick is empty',
     game: 1,
     hand: 'CJ SJ HA H10 H9 H8 SA SK S8 C8',
-    pick: 'C8',
+    pick: 'C8 S8',
     table: 'D8 D9',
     play: 'Throw a loser on it.',
-    why: 'The trick is worth nothing, and ♣8 would have cost you a fat one later.',
+    why: 'The trick is worth nothing, and the loser would have cost you a fat one later. ♣8 is a little better than ♠8: after it you have no clubs and can trump them.',
   },
   {
     id: 'finesse',
@@ -246,10 +247,10 @@ export const BOOK: readonly Entry[] = [
     when: 'The declarer plays next',
     game: 1,
     hand: 'DJ H8 SK SQ S9 S8 C10 C7 DA D9',
-    pick: 'SK',
+    pick: 'SK SQ S9 S8',
     play: 'Your long suit.',
     why: 'The declarer is probably short in it and has to decide before your partner plays. Beating ♠K costs a full or a trump.',
-    note: `Long or short made no measurable difference in ${test('suit-length').n.toLocaleString('en-US')} deals. It is what your partner expects.`,
+    note: `Long or short made no measurable difference in ${test('suit-length').n.toLocaleString('en-US')} deals, and which spade you take makes none here. The suit is what your partner expects.`,
     say: 'freunde-kurz',
   },
   {
@@ -272,9 +273,9 @@ export const BOOK: readonly Entry[] = [
     when: 'The ace of your long suit is yours',
     game: 3,
     hand: 'C9 C8 DA DQ D9 D7 SK SQ HK H8',
-    pick: 'SK',
-    play: 'Never a small card under your own ace. Take another suit.',
-    why: 'On ♦7 the declarer wins the round cheaply and trumps ♦A in the next one.',
+    pick: 'SK SQ HK H8',
+    play: 'No small card under your own ace. Take another side suit.',
+    why: 'On ♦7 the declarer wins the round cheaply and trumps ♦A in the next one. Only with five or more of the suit can it be right, see level 5.',
     note: 'The costliest habit of all in our deals.',
   },
   {
@@ -298,7 +299,7 @@ export const BOOK: readonly Entry[] = [
     game: NULL,
     hand: 'CK CQ C9 SA SJ S9 HK H10 H8 D8',
     pick: 'D8',
-    play: 'A single card, otherwise the smallest of your shortest suit.',
+    play: 'A single card, otherwise the smallest of your shortest suit. Not a seven, though: it waits.',
     why: 'Once you are out of diamonds, your partner can attack there and you cannot get in the way.',
   },
   // ------------------------------------------------------------------ defending, on lead later
@@ -309,7 +310,7 @@ export const BOOK: readonly Entry[] = [
     when: 'Your partner opened clubs, you won, and you have no better idea',
     game: 1,
     hand: 'H9 H8 CQ C7 SK S9 S8 DQ D9',
-    pick: 'CQ',
+    pick: 'CQ C7',
     play: 'Bring your partner’s suit back.',
     why: 'There was a reason for the first club. A new suit helps somebody, and you do not know whom.',
   },
@@ -320,7 +321,7 @@ export const BOOK: readonly Entry[] = [
     when: 'Your partner has no clubs, you do, and the declarer plays next',
     game: 1,
     hand: 'H8 CQ C8 SK S9 DQ D8',
-    pick: 'CQ',
+    pick: 'CQ C8',
     play: 'Clubs again.',
     why: 'The declarer has to decide first. Then your partner trumps it or puts a full on it.',
   },
@@ -331,8 +332,8 @@ export const BOOK: readonly Entry[] = [
     when: 'On a diamond the declarer threw a club',
     game: 1,
     hand: 'H8 CQ SQ S9 S7 D10 D9 D7',
-    pick: 'CQ',
-    play: 'Your partner expects you to leave the third suit alone. Here that is spades.',
+    pick: 'CQ D9 D7',
+    play: 'Your partner expects you to leave the third suit alone. Here that is spades, so lead the club or a small diamond.',
     why: 'No diamonds, clubs to spare: what the declarer wants to keep should be in spades.',
     note: 'No measurable effect. It is a habit your partner counts on, not a law.',
   },
@@ -343,9 +344,9 @@ export const BOOK: readonly Entry[] = [
     when: '♠A and ♠10 are gone, ♠K is the highest spade',
     game: 1,
     hand: 'H9 H8 CA C10 C7 SK D7',
-    pick: 'CA',
-    play: 'Leave the suit.',
-    why: 'There are no points left in spades, and the declarer trumps ♠K or throws a loser on it. Lead something that is alive.',
+    pick: 'CA C10',
+    play: 'Leave the suit. An ace that can still win comes first.',
+    why: 'Little is left in spades, and the declarer trumps ♠K or throws a loser on it. Clubs are alive, and ♣10 is as high as ♣A here.',
     note: `Going on with such a suit did ${games(test('leave-suit').diff)} games in 100 worse. That is a hint, not a proof.`,
     say: 'ass-und-zehn',
   },
@@ -356,7 +357,7 @@ export const BOOK: readonly Entry[] = [
     when: 'The declarer has nothing but trumps left',
     game: 2,
     hand: 'CJ S10 S7 CK CQ HK',
-    pick: 'HK',
+    pick: 'CK CQ HK',
     play: 'Any side suit, no trump.',
     why: 'It has to be trumped, and the next lead comes from over there, into your ♣J and ♠10.',
   },
@@ -392,10 +393,10 @@ export const BOOK: readonly Entry[] = [
     when: 'The declarer leads, and you have neither spades nor trumps',
     game: 1,
     hand: 'CA C10 C9 C8 C7 D10 DQ D9 D8 D7',
-    pick: 'CA',
+    pick: 'CA C10 D10',
     table: 'S8',
-    play: 'Give points before your partner takes it.',
-    why: 'Five spades and every trump beat ♠8, so your partner probably can. From ace and ten give the ace: the ten is then the best club.',
+    play: 'Put a full on it before your partner takes it.',
+    why: 'Five spades and every trump beat ♠8, so your partner probably can. From ace and ten most people give the ace: the ten is then the best club.',
   },
   {
     id: 'not-yet',
@@ -404,10 +405,10 @@ export const BOOK: readonly Entry[] = [
     when: 'Your partner leads, the declarer still has to play',
     game: 1,
     hand: 'SA S10 SQ S8 S7 D10 DQ D9 D8 D7',
-    pick: 'S7 D7',
+    pick: 'S8 S7 D9 D8 D7',
     table: 'CQ',
-    play: 'No full yet.',
-    why: '♣Q can be beaten or trumped, and your ten would go with it. Give a card that costs nothing.',
+    play: 'No full yet. Give a card without points.',
+    why: '♣Q can be beaten or trumped, and your ten would go with it.',
   },
   {
     id: 'lift',
@@ -442,10 +443,12 @@ export const BOOK: readonly Entry[] = [
     when: 'The declarer is winning, and you can take it',
     game: 1,
     hand: 'DJ H8 CA CK C8 S9 S7 DK D10 D7',
-    pick: 'CA',
+    pick: 'CA CK',
     table: 'CQ C7',
-    play: 'Take it, with the full.',
-    why: 'Eleven points are home before anybody can trump them. ♣K stays behind.',
+    play: 'Take it. Many players use the ace.',
+    why: 'Eleven points are home before anybody can trump them. ♣K wins as well and keeps ♣A for ♣10, unless ♣A gets trumped by then.',
+    differ: true,
+    note: 'The king did better in this hand.',
   },
   {
     id: 'lost',
@@ -543,12 +546,20 @@ const Trump = ({ game }: { game: Game }) =>
   );
 
 function Row({ e, hide }: { e: Entry; hide: boolean }) {
-  const [chosen, setChosen] = useState<Card | null>(null);
+  const [tapped, setTapped] = useState<Card | null>(null);
+  const hand = sortHand(parseCards(e.hand), e.game);
   const picks = e.pick ? parseCards(e.pick) : [];
   const asking = hide && picks.length > 0;
+  /** A card that may not be played is no answer. The question stays open. */
+  const illegal =
+    tapped === null ? null : whyIllegal(tapped, hand, e.table ? parseCards(e.table) : [], e.game);
+  const chosen = illegal ? null : tapped;
   const open = !asking || chosen !== null;
   const right = chosen !== null && picks.includes(chosen);
   const s = e.say ? saying(e.say) : null;
+  // Ten cards in one row leave a thumb too little of each, so a hand to choose from lies in two.
+  const half = Math.ceil(hand.length / 2);
+  const rows = asking && hand.length > 7 ? [hand.slice(0, half), hand.slice(half)] : [hand];
   return (
     <li class="pb-row">
       <p class="pb-when">{rich(e.when)}</p>
@@ -563,26 +574,32 @@ function Row({ e, hide }: { e: Entry; hide: boolean }) {
           </span>
         )}
       </p>
-      <Hand
-        cards={sortHand(parseCards(e.hand), e.game)}
-        size="clamp(50px, 14.5vw, 58px)"
-        align="left"
-        picked={open ? picks : []}
-        dim={asking && chosen !== null && !right ? [chosen] : []}
-        onPick={asking && chosen === null ? setChosen : undefined}
-      />
+      {rows.map((cards, k) => (
+        <Hand
+          key={k}
+          cards={cards}
+          size="clamp(50px, 14.5vw, 58px)"
+          align="left"
+          picked={open ? picks : []}
+          dim={asking && chosen !== null && !right ? [chosen] : []}
+          onPick={asking && chosen === null ? setTapped : undefined}
+          {...(rows.length > 1
+            ? { label: k === 0 ? 'your cards, first row' : 'your cards, second row' }
+            : {})}
+        />
+      ))}
       <div aria-live="polite">
         {open ? (
           <>
             <p class="pb-play">
-              {asking && <b class={right ? 'yes' : 'no'}>{right ? 'Yes.' : 'Not this one.'} </b>}
+              {asking && <b class={right ? 'yes' : 'no'}>{right ? 'Yes.' : 'Not the expected card.'} </b>}
               {rich(e.play)}
             </p>
             <p class="pb-why">{rich(e.why)}</p>
             {(e.differ || e.note) && (
               <p class="pb-note">
                 {e.differ && <b>Tables differ. </b>}
-                {e.note && <>Simulation: {e.note}</>}
+                {e.note && <>Simulation: {rich(e.note)}</>}
               </p>
             )}
             {s && (
@@ -595,7 +612,17 @@ function Row({ e, hide }: { e: Entry; hide: boolean }) {
             )}
           </>
         ) : (
-          <p class="cap">Tap the card you would play.</p>
+          <p class="cap">
+            {illegal ? (
+              <>
+                <b class="no">Not allowed.</b> {illegal}
+              </>
+            ) : e.id === 'discard' ? (
+              'Tap one of the two you would put away.'
+            ) : (
+              'Tap the card you would play.'
+            )}
+          </p>
         )}
       </div>
     </li>

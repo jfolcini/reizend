@@ -74,11 +74,10 @@ export interface Reading {
 }
 
 /**
- * Results: 300 deals per game with these ten cards in forehand. A random skat is picked up, the best two cards for that
+ * Results: 1,000 deals per game with these ten cards in forehand. A random skat is picked up, the best two cards for that
  * game are put away (fitted evaluator), and three sampling players who do not see each other's cards play it out
- * (lab/play.c, 8 layouts per decision). Standard error 1 to 3 wins out of 100.
+ * (lab/lesson-grand.sh, 8 layouts per decision). Standard error 1 to 2 wins out of 100.
  */
-
 export const READINGS: readonly Reading[] = [
   {
     cards: 'CJ HJ SA S10 SK S9 S7 HA H8 D8',
@@ -89,9 +88,9 @@ export const READINGS: readonly Reading[] = [
       'Five spades with the ace are safe here, because a lower one is always left. ♣J, the hearts and ♦8 are not.',
     ],
     results: [
-      { win: 99.8, average: 24 },
-      { win: 95, average: 46 },
-      { win: 23, average: -30 },
+      { win: 99.4, average: 24 },
+      { win: 97, average: 48 },
+      { win: 27, average: -28 },
     ],
   },
   {
@@ -103,9 +102,9 @@ export const READINGS: readonly Reading[] = [
       'The same small cards are now the best you can hold. One hole, ♣9, and you may put it into the skat.',
     ],
     results: [
-      { win: 51, average: -16 },
-      { win: 14, average: -110 },
-      { win: 91, average: 17 },
+      { win: 50, average: -17 },
+      { win: 17, average: -105 },
+      { win: 94, average: 19 },
     ],
   },
   {
@@ -118,8 +117,8 @@ export const READINGS: readonly Reading[] = [
     ],
     results: [
       { win: 97, average: 23 },
-      { win: 43, average: -32 },
-      { win: 8, average: -41 },
+      { win: 48, average: -25 },
+      { win: 11, average: -38 },
     ],
   },
 ];

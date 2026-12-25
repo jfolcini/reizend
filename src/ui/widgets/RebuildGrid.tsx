@@ -47,7 +47,7 @@ export interface RebuildPuzzle {
   /** Said when the hand is complete. */
   done: string;
   ask: string;
-  answers: Record<string, { best?: boolean; text: string }>;
+  answers: Record<string, { best?: boolean; fine?: boolean; text: string }>;
   otherwise: string;
 }
 
@@ -133,10 +133,10 @@ export const PUZZLES: readonly RebuildPuzzle[] = [
       [1, 'DJ SJ DQ'],
       [2, 'SK S7 SA'],
       [1, 'D7 CQ D8'],
-      [0, 'HK HJ H7'],
+      [0, 'HK D9 H7'],
       [1, 'C8 SQ C10'],
       [0, 'C7 C9 H9'],
-      [1, 'D9 S10 CJ'],
+      [1, 'HJ S10 CJ'],
     ],
     steps: [
       {
@@ -184,15 +184,16 @@ export const PUZZLES: readonly RebuildPuzzle[] = [
         why: 'None. And that places ♥A as well: it is with your partner.',
       },
     ],
-    done: '♦10, ♦K and ♣A. You two have 35 points and need 25 more.',
+    done: '♦10, ♦K and ♣A. You two have 37 points and need 23 more.',
     ask: 'You lead. Which card?',
     answers: {
       DA: {
         best: true,
-        text: 'The highest trump left. The declarer has to follow with ♦K or ♦10, and your partner puts ♥A on it: at least 26 points, 61 together. Defenders do not lead trumps, unless they hold the best one.',
+        text: 'The highest trump left. The declarer has to follow with ♦K or ♦10, and your partner puts ♥A on it: at least 26 points, 63 together. Defenders do not lead trumps, unless they hold the best one.',
       },
       CK: {
-        text: 'Not wrong, only slower. ♣A takes it, and you get your points with ♦A one trick later. If you can end it now, end it now.',
+        fine: true,
+        text: 'Only slower. ♣A takes it, and you get your points with ♦A one trick later. If you can end it now, end it now.',
       },
       HQ: {
         text: 'Your partner has only ♥A to follow with, and the declarer trumps it. 24 points go the wrong way, and with them the game.',
@@ -266,7 +267,7 @@ export const PUZZLES: readonly RebuildPuzzle[] = [
         why: 'Both of them, and both trumps. Four cards, four places.',
       },
     ],
-    done: '♥J, ♠9, ♥A and ♥7. You need 11 more points, and your partner has ♦A: nobody puts an ace away.',
+    done: '♥J, ♠9, ♥A and ♥7, for certain. You need 11 more points, and ♦A should be with your partner: hardly anybody puts an ace away.',
     ask: 'Only ♥7 can still lose. You lead. Which card?',
     answers: {
       S7: {

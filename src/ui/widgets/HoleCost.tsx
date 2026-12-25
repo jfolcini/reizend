@@ -12,15 +12,15 @@ export interface HoleRow {
 }
 
 /**
- * Method: sampling players on all three seats (lab/play.c, 12 to 16 layouts per decision), at least 800 random deals per
- * row, half from middlehand and half from rearhand; standard error at most 2. `open` is the open-card solver on 4,000 deals.
+ * Method: sampling players on all three seats (lab/lesson-grand.sh, 12 layouts per decision), 4,000 random deals per row,
+ * half from middlehand and half from rearhand; standard error at most 1. `open` is the open-card solver on 4,000 deals.
  */
 export const HOLE_ROWS: readonly HoleRow[] = [
-  { label: 'lone 8', cards: 'S8 HJ H9 H7 C10 C8 C7 DJ D8 D7', played: 6, open: 27 },
-  { label: '7 10', cards: 'S10 S7 HJ H9 H7 C10 C8 C7 D8 D7', played: 24, open: 50 },
-  { label: '7 J', cards: 'SJ S7 HJ H9 H7 C10 C8 C7 D8 D7', played: 45, open: 77 },
-  { label: 'lone 9', cards: 'S9 HJ H9 H7 C10 C8 C7 DJ D8 D7', played: 50, open: 67 },
-  { label: 'lone 10', cards: 'S10 HJ H9 H7 C10 C8 C7 DJ D8 D7', played: 73, open: 88 },
+  { label: 'lone 8', cards: 'S8 HJ H9 H7 C10 C8 C7 DJ D8 D7', played: 7, open: 28 },
+  { label: '7 10', cards: 'S10 S7 HJ H9 H7 C10 C8 C7 D8 D7', played: 28, open: 47 },
+  { label: '7 J', cards: 'SJ S7 HJ H9 H7 C10 C8 C7 D8 D7', played: 48, open: 77 },
+  { label: 'lone 9', cards: 'S9 HJ H9 H7 C10 C8 C7 DJ D8 D7', played: 52, open: 69 },
+  { label: 'lone 10', cards: 'S10 HJ H9 H7 C10 C8 C7 DJ D8 D7', played: 75, open: 88 },
 ];
 export const HOLE_SKAT = 'SK HA';
 export const holeCards = (r: HoleRow): number[] => parseCards(r.cards);
@@ -39,8 +39,8 @@ export const HoleCost = () => (
       ))}
     </ul>
     <figcaption style={{ marginTop: '12px' }}>
-      Lost games out of 100 when the other cards are watertight and somebody else leads. Simulation: 800 deals
-      or more per row, three computer players who do not see each other’s cards. The error is about two.
+      Lost games out of 100 when the other cards are watertight and somebody else leads. Simulation: 4,000
+      deals per row, three computer players who do not see each other’s cards. The error is about one.
     </figcaption>
   </figure>
 );

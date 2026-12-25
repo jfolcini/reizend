@@ -12,7 +12,7 @@ export interface FiveHand {
   /** Would a good player announce it? */
   play: boolean;
   why: string;
-  /** Games won out of 100 with and without the lead; 300 deals each, same method as in ThreeReadings.tsx. */
+  /** Games won out of 100 with the lead and on average over the two other seats; 1,000 deals per seat, lab/lesson-grand.sh. */
   win: { lead: number; other: number };
 }
 
@@ -22,28 +22,28 @@ export const FIVE_HANDS: readonly FiveHand[] = [
     forehand: true,
     play: true,
     why: 'Six, and better than six: the rule counts jacks and aces and does not notice that five spades from the top run by themselves.',
-    win: { lead: 98, other: 90 },
+    win: { lead: 96, other: 93 },
   },
   {
     cards: 'CJ SJ DJ SK SQ H10 H9 DK D8 C7',
     forehand: true,
     play: false,
     why: 'Five, and still a coin toss. Three jacks take three tricks, and then there is nothing to run. Without an ace a Grand has no second act.',
-    win: { lead: 48, other: 51 },
+    win: { lead: 52, other: 52 },
   },
   {
     cards: 'CJ SA S10 SK SQ S8 HA H10 DA C7',
     forehand: true,
     play: true,
     why: 'Six with a single jack. Three aces and five spades from the top carry it. The jack is not for pulling, it is there to bring you back in.',
-    win: { lead: 81, other: 81 },
+    win: { lead: 85, other: 84 },
   },
   {
     cards: 'CJ HJ CK C9 SA S8 S7 HK H9 D9',
     forehand: false,
     play: false,
     why: 'Four. One ace, and behind it nothing but holes: the two kings win no trick before their aces and tens are gone. Two jacks and an ace make a good defender.',
-    win: { lead: 31, other: 33 },
+    win: { lead: 37, other: 39 },
   },
 ];
 
@@ -110,7 +110,7 @@ export function RuleOfFive() {
           </p>
           <p class="rf-win num">
             Wins about <b>{win}</b> of 100 {fore ? 'when you lead' : 'when somebody else leads'}.{' '}
-            <span class="cap">Simulated, skat picked up, 300 deals.</span>
+            <span class="cap">Simulated, skat picked up, 1,000 deals per seat.</span>
           </p>
           <div class="rf-ask">
             <button type="button" class="btn" aria-pressed={!fore} onClick={() => setFore(!fore)}>

@@ -29,6 +29,7 @@ import {
   legalCards,
   NULL,
   newGame,
+  nextBid,
   parseCard,
   parseCards,
   pointsBySide,
@@ -145,6 +146,13 @@ function possible(t: Table): Card[][] {
   return [...found.values()];
 }
 
+/** Cards seat 0 does not see that the declarer can still have, going only by who did not follow. */
+function mayHold(t: Table): Card[] {
+  const { hands, voids } = playOut(t);
+  const gone = new Set([...t.tricks.flatMap(([, c]) => H(c)), ...hands[0]]);
+  return DECK.filter((c) => !gone.has(c) && !voids[t.declarer]!.has(leadOf(c, t.game)));
+}
+
 /** A deal in which seat 0 holds `hand` and `play` is what has happened. The hidden cards are random: only the view counts. */
 function position(game: Game, declarer: Seat, dealer: Seat, hand: string, play = '', skat = ''): GameState {
   const mine = H(hand);
@@ -187,8 +195,14 @@ function position(game: Game, declarer: Seat, dealer: Seat, hand: string, play =
   }
   throw new Error(`No legal deal for ${hand}`);
 }
-const sampled = (g: GameState): Map<string, number> =>
-  new Map(advisePlay(viewOf(g, 0), SAMPLES).options.map((o) => [cardCode(o.card), o.win]));
+/** Win chance of every card over sampled layouts. More `deals` to choose from make the weights smoother. */
+const sampled = (g: GameState, layouts = SAMPLES.layouts, deals = layouts * 13): Map<string, number> =>
+  new Map(
+    advisePlay(viewOf(g, 0), { ...SAMPLES, layouts, atLeast: layouts, deals }).options.map((o) => [
+      cardCode(o.card),
+      o.win,
+    ]),
+  );
 
 describe('the annotated game of level 7', () => {
   const states = replay(SIX_TRICKS);
@@ -252,6 +266,17 @@ describe('the annotated game of level 7', () => {
       }
   });
 
+  it('is right that ♣A is a mistake, because ♠J can only be with the defender in the last seat', () => {
+    const g = at(8);
+    expect(toAct(g)).toBe(1);
+    const mid = apply(g, { type: 'play', card: C('D9') });
+    const v = new Map(openValues(mid).map((x) => [cardCode(x.card), x.declarerPoints]));
+    for (const better of ['HJ', 'CK', 'SK', 'S9']) expect(v.get('CA')!).toBeLessThan(v.get(better)!);
+    // ♣J was the only trump left in seat 1 when ♣Q already held the trick.
+    expect(g.hands[1].some((c) => isTrump(c, 3 as Game))).toBe(false);
+    expect(g.hands[0]).toContain(C('SJ'));
+  });
+
   it('is right that three trumps, two voids and three spades are all the declarer can have', () => {
     const g = at(10);
     const table: Table = {
@@ -308,6 +333,8 @@ describe('the x-ray at the top', () => {
     const now = xrayNow(XRAY.declarer);
     expect(codes(CLUES.flatMap((c) => (c.missing ? H(c.missing) : [])))).toEqual(codes(now));
     expect(possible(t).map(codes)).toEqual([codes(now)]);
+    // Certain, not just likely: six cards that can be there, six places.
+    expect(codes(mayHold(t))).toEqual(codes(now));
     const played = XRAY.tricks.flatMap(([, c]) => H(c));
     const mine = xrayNow(0);
     const trumps = (cs: readonly Card[]) => cs.filter((c) => isTrump(c, 2 as Game)).length;
@@ -342,8 +369,8 @@ describe('rebuild a hand', () => {
       expect(codes(Object.keys(p.answers).map(C))).toEqual(codes(countGrid(p).mine));
       for (const [card, a] of Object.entries(p.answers)) {
         if (a.best) expect([p.id, card, v.get(card)! >= 60]).toEqual([p.id, card, true]);
-        // ♣K in the second position is "not wrong, only slower".
-        else expect([p.id, card, v.get(card)! < 60]).toEqual([p.id, card, card !== 'CK']);
+        // ♣K in the second position wins as well, one trick later.
+        else expect([p.id, card, v.get(card)! < 60]).toEqual([p.id, card, !a.fine]);
       }
     }
   });
@@ -351,10 +378,14 @@ describe('rebuild a hand', () => {
   it('has the points the texts mention', () => {
     const [one, two, three] = PUZZLES.map((p) => playOut(asTable(p)));
     expect(one!.got.defenders).toBe(41);
-    expect(two!.got.defenders).toBe(35);
+    expect(two!.got.defenders).toBe(37);
     expect(three!.got.defenders).toBe(49);
     // ♦A, ♥A and at least ♦K
     expect(sumPoints(H('DA HA DK'))).toBe(26);
+    expect(PUZZLES[1]!.done).toContain('37 points and need 23 more');
+    expect(PUZZLES[1]!.answers.DA!.text).toContain(`${37 + 26} together`);
+    // The third hand is certain without a rule of thumb: four cards that can be there, four places.
+    expect(codes(mayHold(asTable(PUZZLES[2]!)))).toEqual(codes(countGrid(PUZZLES[2]!).theirs));
     expect(two!.hands[2]).toContain(C('HA'));
     // ♥Q drags out ♥A, and the declarer trumps with ♦10
     expect(sumPoints(H('HQ HA D10'))).toBe(24);
@@ -424,6 +455,57 @@ describe('the decision chart', () => {
       for (const m of MOMENTS[role]) expect(BOOK.some((e) => e.role === role && e.at === m.id)).toBe(true);
   });
 
+  /**
+   * With hidden answers a card counts as right if it is in `pick`. So `pick` has to hold every legal card that does what
+   * the words say, and nothing else. Here the words are written down once more as rules.
+   */
+  const suit = (s: number) => (c: Card) => c < 32 && c >> 3 === s && rankOf(c) !== 7;
+  const [D, HE, S, CL] = [suit(0), suit(1), suit(2), suit(3)];
+  const only = (text: string) => (c: Card) => H(text).includes(c);
+  const full = (c: Card) => pointsOf(c) >= 10;
+  const FOLLOWS: Record<string, (c: Card) => boolean> = {
+    discard: D, // the badly guarded ten and the only short suit without its ace
+    top: only('CJ SJ'),
+    below: (c) => CL(c) && rankOf(c) <= 2,
+    villages: only('HA'), // the ace with its ten
+    'king-ten': only('SK'),
+    develop: (c) => S(c) && rankOf(c) <= 2,
+    enough: only('CJ'),
+    'high-enough': (c) => S(c) && strength(c, 2 as Game) >= strength(C('SQ'), 2 as Game), // no jacks, none that ♠9 beats
+    'middle-king': only('SA SK'),
+    'fulls-home': (c) => HE(c) && full(c),
+    thin: (c) => !isTrump(c, 1 as Game) && rankOf(c) <= 2,
+    finesse: only('SK'),
+    long: S,
+    short: CL,
+    'under-ace': (c) => !isTrump(c, 3 as Game) && !D(c),
+    grand: (c) => rankOf(c) === RA,
+    null: D,
+    back: CL,
+    'partner-void': CL,
+    'third-suit': (c) => CL(c) || (D(c) && !full(c)),
+    dead: (c) => CL(c) && full(c),
+    'only-trumps': (c) => !isTrump(c, 2 as Game),
+    'best-trump': only('DA'),
+    'second-high': only('SK'),
+    'partner-takes': full,
+    'not-yet': (c) => pointsOf(c) === 0,
+    lift: only('SA'),
+    smear: only('S10'),
+    take: (c) => CL(c) && strength(c, 1 as Game) > strength(C('CQ'), 1 as Game),
+    lost: only('S8'),
+    throw: only('S7'),
+  };
+
+  it('counts every card as right that does what the advice says, and no other', () => {
+    const asked = BOOK.filter((e) => e.pick);
+    expect(asked.map((e) => e.id).sort()).toEqual(Object.keys(FOLLOWS).sort());
+    for (const e of asked) {
+      const may = e.id === 'discard' ? H(e.hand) : legalCards(H(e.hand), e.table ? H(e.table) : [], e.game);
+      expect([e.id, codes(H(e.pick!))]).toEqual([e.id, codes(may.filter(FOLLOWS[e.id]!))]);
+    }
+  });
+
   /** How the first tricks went, for hands in the middle of a deal: dealer, declarer, everything played before. */
   const SETUP: Record<string, { dealer: Seat; declarer: Seat; play?: string; ten?: string; skat?: string }> =
     {
@@ -468,17 +550,20 @@ describe('the decision chart', () => {
       throw: { dealer: 0, declarer: 1, play: 'CJ H7' },
     };
 
-  it.each(Object.keys(SETUP))('%s: the computer player finds the expected card as good as any', (id) => {
-    const e = BOOK.find((x) => x.id === id)!;
-    const s = SETUP[id]!;
-    const g = position(e.game, s.declarer, s.dealer, s.ten ?? e.hand, s.play, s.skat);
-    expect(codes(g.hands[0])).toEqual(codes(H(e.hand)));
-    const v = sampled(g);
-    const top = Math.max(...v.values());
-    const pick = Math.max(...H(e.pick!).map((c) => v.get(cardCode(c))!));
-    // 90 layouts have a standard error of about 5 in 100.
-    expect([id, pick >= top - 0.1]).toEqual([id, true]);
-  });
+  it.each(Object.keys(SETUP))(
+    '%s: the computer player finds every expected card about as good as any',
+    (id) => {
+      const e = BOOK.find((x) => x.id === id)!;
+      const s = SETUP[id]!;
+      const g = position(e.game, s.declarer, s.dealer, s.ten ?? e.hand, s.play, s.skat);
+      expect(codes(g.hands[0])).toEqual(codes(H(e.hand)));
+      const v = sampled(g, 150);
+      const top = Math.max(...v.values());
+      // 150 layouts have a standard error of about 4 in 100.
+      for (const c of H(e.pick!))
+        expect([id, cardCode(c), v.get(cardCode(c))! >= top - 0.1]).toEqual([id, cardCode(c), true]);
+    },
+  );
 
   it('finds the expected card best in the late positions, over every split of the hidden cards', () => {
     const splits = (cards: Card[], n: number): Card[][] =>
@@ -505,12 +590,38 @@ describe('the decision chart', () => {
     }
   });
 
+  it('is right where it compares two cards', { timeout: 30_000 }, () => {
+    const e = (id: string) => BOOK.find((x) => x.id === id)!;
+    // ace or king in the middle: over 10,000 layouts the king is 2.6 games in 100 ahead
+    const m = sampled(position(1 as Game, 0, 1, e('middle-king').hand, 'S9', 'D10 D7'), 600);
+    expect(m.get('SK')! - m.get('SA')!).toBeGreaterThan(0);
+    expect(m.get('SK')! - m.get('SA')!).toBeLessThan(0.055);
+    // last to play: the king does better than the ace
+    const t = sampled(position(1 as Game, 1, 0, e('take').hand, 'CQ C7'), 600, 30_000);
+    expect(t.get('CK')!).toBeGreaterThan(t.get('CA')! + 0.02);
+    // weak trumps, three aces: ♥A, then a small trump, then ♣A
+    const w = sampled(position(2 as Game, 0, 2, e('villages').hand, '', 'D10 DK'), 250);
+    expect(w.get('HA')!).toBeGreaterThan(w.get('S7')! + 0.05);
+    expect(w.get('S7')!).toBeGreaterThan(w.get('CA')! + 0.03);
+    // two losers, one of them the last card of its suit
+    const l = sampled(position(1 as Game, 0, 0, e('thin').hand, 'D8 D9', 'D10 D7'), 250);
+    expect(l.get('C8')!).toBeGreaterThan(l.get('S8')!);
+    // four spades, one as good as the other
+    const k = sampled(position(1 as Game, 1, 2, e('long').hand), 250);
+    const four = H(e('long').pick!).map((c) => k.get(cardCode(c))!);
+    expect(Math.max(...four) - Math.min(...four)).toBeLessThan(0.03);
+  });
+
   it('is right about the finer points', () => {
     const e = (id: string) => BOOK.find((x) => x.id === id)!;
     // bidding
     expect(best(e('bid').hand, 3)).toBe(10);
+    expect(countGrand(H(e('bid').hand), true).total).toBeLessThan(5);
     expect(gameValue(H(e('bid').hand), contract(3)).value).toBe(24);
-    expect(best(e('two-bidders').hand, 0)).toBe(8.5);
+    expect(best(e('two-bidders').hand, 3)).toBe(8.5);
+    expect(gameValue(H(e('two-bidders').hand), contract(3)).value).toBe(24);
+    expect(nextBid(22)).toBe(23);
+    expect(nextBid(23)).toBe(24);
     // ♦10 ♦8 is the best pair to put away
     const twelve = H(e('discard').hand);
     const chance = (away: Card[]): number =>
@@ -524,20 +635,19 @@ describe('the decision chart', () => {
     const mine = chance(H(e('discard').pick!));
     for (const a of twelve)
       for (const b of twelve) if (a < b) expect(chance([a, b])).toBeLessThanOrEqual(mine);
-    // only three cards beat ♠10 or ♠K
-    const over = DECK.filter(
-      (c) =>
-        !H(e('high-enough').hand).includes(c) &&
-        isTrump(c, 2 as Game) &&
-        strength(c, 2 as Game) > strength(C('SK'), 2 as Game),
-    );
-    expect(codes(over)).toEqual(['DJ', 'SA', 'SJ']);
+    // only three cards beat ♠10, ♠K or ♠Q
+    for (const mine of H(e('high-enough').pick!)) {
+      const over = DECK.filter(
+        (c) =>
+          !H(e('high-enough').hand).includes(c) &&
+          isTrump(c, 2 as Game) &&
+          strength(c, 2 as Game) > strength(mine, 2 as Game),
+      );
+      expect(codes(over)).toEqual(['DJ', 'SA', 'SJ']);
+    }
     // 47, then at least 51, then at least 62
     expect(47 + sumPoints(H('CJ HJ'))).toBe(51);
     expect(51 + pointsOf(C('SA'))).toBe(62);
-    // ace or king in the middle: no real difference
-    const m = sampled(position(1 as Game, 0, 1, e('middle-king').hand, 'S9', 'D10 D7'));
-    expect(Math.abs(m.get('SA')! - m.get('SK')!)).toBeLessThan(0.1);
     // two hands come from the positions further up
     expect(codes(H(e('only-trumps').hand))).toEqual(codes(countGrid(PUZZLES[0]!).mine));
     expect(codes(H(e('best-trump').hand))).toEqual(codes(countGrid(PUZZLES[1]!).mine));
@@ -556,6 +666,17 @@ describe('risk', () => {
       [65, 66],
       [63, 65],
       [56, 61],
+    ]);
+  });
+
+  it('is right about the 50 points in a tournament', () => {
+    const extra = (s: 'tournament3' | 'tournament4') => {
+      const k = stakes(24, s);
+      return [2 * (k.win - 24), k.lose - 48];
+    };
+    expect([extra('tournament3'), extra('tournament4')]).toEqual([
+      [100, 90],
+      [100, 80],
     ]);
   });
 
@@ -598,12 +719,16 @@ describe('final exam and the small questions', () => {
     expect(codes(legalCards(H('DJ D7 S9'), H('DK'), 2 as Game))).toEqual(['D7']);
     expect(right(1)).toBe('Only ♦7');
     expect(String(gameValue(H(q(2).cards!), contract(1, { hand: true })).value)).toBe(right(2));
+    // 75 points are no Schneider, and with ♦J in the skat it would have been another game.
+    expect(q(2).q).toMatch(/75 points.*none in the skat/);
+    expect(gameValue([...H(q(2).cards!), C('DJ')], contract(1, { hand: true })).value).toBe(70);
     const without = H('HJ SA S10 SK S9 S8 CA C9 H8 D7');
     expect(gameValue(without, contract(2)).value).toBe(33);
     expect(gameValue([...without, C('SJ')], contract(2)).value).toBe(22);
     expect(gameValue([...without, C('SJ')], contract(2), { schneider: true }).value).toBe(33);
     expect(best(q(4).cards!, 1)).toBe(10);
     expect(gameValue(H(q(4).cards!), contract(1)).value).toBe(20);
+    expect(countGrand(H(q(4).cards!), true).total).toBeLessThan(5);
     expect(countGrand(H(q(9).cards!), true).total).toBe(7);
   });
 

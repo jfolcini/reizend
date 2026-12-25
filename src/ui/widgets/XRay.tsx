@@ -19,7 +19,7 @@ export const XRAY = {
     [0, 'D8 S9 D7'],
     [1, 'C7 CA CQ'],
     [2, 'CJ S10 S7'],
-    [2, 'HA H8 DJ'],
+    [2, 'HA H8 SA'],
   ] as const satisfies readonly (readonly [Seat, string])[],
 };
 
@@ -39,11 +39,11 @@ export const CLUES: readonly Clue[] = [
     mark: 'D8 S9',
     none: 0,
   },
-  { text: 'Trick 4. ♥A was trumped as well. **No hearts** either.', mark: 'HA DJ', none: 1 },
+  { text: 'Trick 4. ♥A was trumped as well. **No hearts** either.', mark: 'HA SA', none: 1 },
   {
     text: 'So Left holds trumps and clubs, nothing else. Trumps first: there are eleven. Five were played, you have two. **Four are missing.**',
-    mark: 'S9 CJ S10 S7 DJ SJ S8',
-    missing: 'HJ SA SK SQ',
+    mark: 'S9 CJ S10 S7 SA SJ S8',
+    missing: 'HJ DJ SK SQ',
   },
   {
     text: 'Clubs without the jack: seven. Three were played, you have two. **Two are missing.**',
@@ -51,7 +51,7 @@ export const CLUES: readonly Clue[] = [
     missing: 'C10 C8',
   },
   {
-    text: 'Four and two make six, and Left has exactly six cards. **There is no room for anything else.** From here on you play as if the cards were open.',
+    text: 'Left has six cards, and only these six are left that can be there. So it is **all of them**, and not one can be with your partner or in the skat. From here on you play as if the cards were open.',
     mark: '',
   },
 ];

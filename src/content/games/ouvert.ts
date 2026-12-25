@@ -64,7 +64,7 @@ export const SIX_TRICKS: Walkthrough = {
       do: 'D7 DJ S7',
       text: 'Your partner brings diamonds back, and the declarer trumps with ♦J. You could go over it with ♠J. For two points? You throw ♠7 and keep the jack for something fat.',
       think:
-        'No diamonds: the first box is ticked. So ♦A is with my partner, who saw ♦Q fall and was right to keep it. It would have been trumped. Five trumps are out.',
+        'No diamonds: the first box is ticked. So ♦A is almost certainly with my partner, who saw ♦Q fall and was right to keep it. It would have been trumped. Five trumps are out.',
     },
     {
       do: 'C7 CQ CJ',
@@ -95,7 +95,7 @@ export const SIX_TRICKS: Walkthrough = {
     },
     {
       do: 'D9 CA SJ',
-      text: 'Your partner leads a diamond again. The declarer trumps with ♣A, which only ♠J can beat, and hopes that it sits on the other side. It sits with you: 13 points, 41 together.',
+      text: 'Your partner leads a diamond again. The declarer trumps with ♣A, which only ♠J can beat. That is a mistake, and ♣J has just told all of you why: whoever has to spend it has no second trump, so ♠J can only be with you. 13 points, 41 together.',
       think: 'That is what I kept the jack for. Left over there: ♥J, ♣K and three cards without a name.',
     },
     {
@@ -114,7 +114,7 @@ export const SIX_TRICKS: Walkthrough = {
         ],
       },
       do: 'H8 HQ HJ',
-      text: '♥8, ♥Q, and the declarer trumps with ♥J. Five points for the other side, and the last thing you wanted to know.',
+      text: '♥8, ♥Q, and the declarer trumps with ♥J. Five points for the other side, and the last piece of the puzzle for you.',
       think:
         'No hearts. The second box. Four cards left over there: ♣K and three spades. I hold ♠10 ♠Q ♠8, ♠7 is gone, so ♠A ♠K ♠9 are missing. That is the whole hand.',
     },

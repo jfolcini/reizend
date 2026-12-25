@@ -120,7 +120,7 @@ export default function Grand() {
           <ThreeReadings />
           <p class="tr-cap">
             Ten cards, the skat unseen, and you lead. Per deal: what the game pays if it is won, minus twice
-            that if it is lost, on average over 300 simulated deals.
+            that if it is lost, on average over 1,000 simulated deals.
           </p>
         </>
       }
@@ -289,6 +289,7 @@ export default function Grand() {
               text: 'Eleven points at once, and ♥10 right after it. Your partner sees that you own the suit and can put points on it.',
             },
             H10: {
+              fine: true,
               text: 'It wins as well, but your partner does not know that you hold ♥A and will be afraid to put points on it. Ace first, then the ten.',
             },
             S8: {
@@ -329,10 +330,11 @@ export default function Grand() {
               text: 'The one card that protects nothing. ♥10 keeps its small companion, and ♣A keeps the suit together.',
             },
             C7: {
-              text: 'Close. But ♣7 is the card you give away when clubs are led and you do not want to spend ♣Q. ♠8 has no job at all.',
+              fine: true,
+              text: 'But ♣7 is the card you give away when clubs are led and you do not want to spend ♣Q. ♠8 has no job at all.',
             },
             H8: {
-              text: 'Now ♥10 stands alone and falls to ♥A. Over many layouts of the hidden cards you beat the Grand only about six times this way for every ten times with ♠8.',
+              text: 'Now ♥10 stands alone and falls to ♥A. Over many layouts of the hidden cards you beat the Grand only about half as often this way as with ♠8.',
             },
             CQ: { text: 'Three points for the declarer, when a card without points was at hand.' },
             SJ: {
@@ -466,13 +468,16 @@ export default function Grand() {
               text: 'The singleton. From now on you cannot get in the way when your partner leads a low diamond, and you can throw cards of the other suits.',
             },
             C9: {
-              text: 'Playable. But you stay in clubs for two more rounds, and as long as you do, you may have to go over the very card that should have hurt.',
+              fine: true,
+              text: 'But you stay in clubs for two more rounds, and as long as you do, you may have to go over the very card that should have hurt.',
             },
             S9: {
-              text: 'Playable, but ♠A and ♠J will then have to be played on your partner’s low spades. Get rid of a whole suit first.',
+              fine: true,
+              text: 'But ♠A and ♠J will then have to be played on your partner’s low spades. Get rid of a whole suit first.',
             },
             H8: {
-              text: 'Low, but you keep ♥K and ♥10, and they will go over your partner’s small hearts later. The singleton has no such problem.',
+              fine: true,
+              text: 'But you keep ♥K and ♥10, and they will go over your partner’s small hearts later. The singleton has no such problem.',
             },
           }}
           otherwise="A high card asks nothing. The declarer slips a middling card under it and is better off than before."
@@ -541,7 +546,7 @@ export default function Grand() {
         <p>
           <i lang="de">Null ouvert</i> means that the declarer’s cards lie on the table for all to see. The
           defenders may look as long as they like and still may not talk. It pays 46, or 59 without the skat,
-          and it needs a better hand: the lone eight that loses 6 games in 100 with hidden cards loses 27 when
+          and it needs a better hand: the lone eight that loses 7 games in 100 with hidden cards loses 28 when
           everybody sees everything.
         </p>
         <Say id="hosen-runter" />

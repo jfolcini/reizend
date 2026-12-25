@@ -54,8 +54,8 @@ const SAMPLES: PlaySettings = { layouts: 40, budget: 20_000, atLeast: 40, deals:
 const have = (g: GameState): number => pointsBySide(g).declarer + sumPoints(g.skat);
 const open = (g: GameState): Map<string, number> =>
   new Map(openValues(g).map((v) => [cardCode(v.card), v.declarerPoints]));
-const sampled = (g: GameState): Map<string, number> =>
-  new Map(advisePlay(viewOf(g, toAct(g)!), SAMPLES).options.map((o) => [cardCode(o.card), o.win]));
+const sampled = (g: GameState, settings = SAMPLES): Map<string, number> =>
+  new Map(advisePlay(viewOf(g, toAct(g)!), settings).options.map((o) => [cardCode(o.card), o.win]));
 /** The position before step n (1-based, as shown on the page), after the first `cards` cards of that step. */
 function positionAt(w: typeof LAST_JACK, n: number, cards = 0): GameState {
   let g = replay(w)[n - 1]!;
@@ -399,6 +399,19 @@ describe('the pick-a-card questions, by samples', () => {
     for (const c of ['S8', 'DJ', 'HQ', 'C9', 'D9']) expect(v.get('HA')!).toBeGreaterThan(v.get(c)! - 0.05);
   });
 
+  it('calls playable what does nearly as well against a Null', () => {
+    const g = start(
+      ['CK CQ C9 SA SJ S9 HK H10 H8 D8', 'CJ C8 C7 S10 S8 S7 HJ H9 H7 D7', 'CA C10 SK SQ HA HQ DA DK DQ DJ'],
+      'D10 D9',
+      1,
+      0,
+      5,
+    );
+    const v = sampled(g, { ...SAMPLES, layouts: 400, atLeast: 400, deals: 8000 });
+    for (const c of ['C9', 'S9', 'H8']) expect(Math.abs(v.get('D8')! - v.get(c)!)).toBeLessThan(0.08);
+    expect(v.get('D8')!).toBeGreaterThan(v.get('HK')! + 0.05);
+  });
+
   it('keeps the guard of the ten', () => {
     let g: GameState = start(
       ['CA CQ C7 SJ S8 S7 H10 H8 DJ D10', 'CJ C8 SA SQ HJ H7 DA DQ D8 D7', 'C10 CK C9 S10 SK S9 HA HK DK D9'],
@@ -409,10 +422,13 @@ describe('the pick-a-card questions, by samples', () => {
     );
     for (const c of H('CJ D9 DJ DA DK D10 D7 SK S7 D8 HK')) g = apply(g, { type: 'play', card: c });
     expect(toAct(g)).toBe(0);
-    const v = sampled(g);
-    expect(v.get('S8')!).toBeGreaterThanOrEqual(Math.max(...v.values()) - 0.08);
-    expect(v.get('S8')!).toBeGreaterThan(v.get('H10')!);
-    expect(v.get('S8')!).toBeGreaterThan(v.get('CA')!);
+    const v = sampled(g, { ...SAMPLES, layouts: 1000, atLeast: 1000, deals: 60_000 });
+    expect(v.get('S8')!).toBe(Math.max(...v.values()));
+    // "About half as often", and ♣7 is "close".
+    expect(v.get('H8')!).toBeGreaterThan(0.35 * v.get('S8')!);
+    expect(v.get('H8')!).toBeLessThan(0.65 * v.get('S8')!);
+    expect(v.get('C7')!).toBeGreaterThan(0.6 * v.get('S8')!);
+    expect(v.get('CA')!).toBeLessThan(0.1 * v.get('S8')!);
   });
 
   it('keeps ♦9 against a Null', () => {

@@ -497,6 +497,7 @@ these runs (Grand, Null, a part of the suit hands) were made.
 | `gen.c` | random declarer hands with their result, for fitting |
 | `exp.c`, `sim.c` | the experiments; whole deals with an auction |
 | `hand.c`, `pick.c`, `handgame.c`, `equal-suits.c`, `lesson-hands.sh` | the example hands of lesson 3: every discard, every suit, picking up against a hand game |
+| `hand-score.c`, `last-jack.c`, `lesson-grand.sh` | the example hands of lesson 6: one hand as suit game, Grand and Null with its average score, Nulls with one hole, keeping the last jack of a Grand |
 | `lost-tricks.c`, `lost_tricks.py` | games on normal hands, counted by the number of tricks the declarer lost |
 | `bootstrap.py`, `fit.py`, `refine.py`, `export_ts.py` | starting weights, fit on open cards, correction by played games, `weights.ts` |
 | `tables.py`, `sayings.py`, `worth.py`, `report.py` | JSON files and the tables in this document |
