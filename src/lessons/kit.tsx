@@ -242,7 +242,8 @@ function Frame({ id, lead, hero, toc, children }: LessonProps) {
           ))}
         </div>
       </nav>
-      <main>{children}</main>
+      {/* inside the trainer the screen around it is the main part already */}
+      {Head ? children : <main>{children}</main>}
       <Onward id={id} />
     </div>
   );

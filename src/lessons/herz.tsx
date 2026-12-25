@@ -375,13 +375,13 @@ export default function Herz() {
                 <div key={held}>
                   <div class="run-line">
                     <RunPicture trumps={trumps} game={1} show={4} />
-                    <h4>
+                    <h3>
                       <Both
                         en={`${m.with ? 'with' : 'without'} ${m.count}`}
                         de={`${m.with ? 'mit' : 'ohne'} ${m.count}`}
                         side
                       />
-                    </h4>
+                    </h3>
                   </div>
                   <p>{rich(note)}</p>
                 </div>
