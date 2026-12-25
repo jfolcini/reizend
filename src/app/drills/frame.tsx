@@ -43,7 +43,6 @@ export interface FrameProps {
 
 /** Not "Right": that is also the name of a player. */
 const VERDICT: Record<Outcome, string> = { right: 'Yes', close: 'Playable', wrong: 'No' };
-const VERDICT_DE: Record<Outcome, string> = { right: 'Ja', close: 'Geht auch', wrong: 'Nein' };
 
 /** "Yes, 46." "No, it is 46." "Playable, but the best is ♣10." */
 function verdictLine(o: Outcome, f: Pick<Feedback, 'answer' | 'says' | 'verdict'>): string {
@@ -208,9 +207,7 @@ export function Frame({ run, task, children, panel, feedback }: FrameProps) {
             <>
               <p class="d-verdict">
                 <Mark kind={outcome!} />
-                <span class="num">
-                  <Both en={rich(verdictLine(outcome!, feedback))} de={VERDICT_DE[outcome!]} side />
-                </span>
+                <span class="num">{rich(verdictLine(outcome!, feedback))}</span>
               </p>
               <div class="d-why">
                 {typeof feedback.why === 'string' ? <p>{rich(feedback.why)}</p> : feedback.why}

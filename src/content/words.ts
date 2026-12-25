@@ -319,7 +319,7 @@ const CARDS: readonly Word[] = [
     en: 'points on the score sheet',
     de: 'die Punkte',
     sound: 'POONK-tuh',
-    level: 'grand',
+    level: 'karo',
     forms: {
       'points (on the sheet|on your own sheet)': 'Punkte',
       '(win brings 50) points': 'Punkte',
