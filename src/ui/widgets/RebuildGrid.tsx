@@ -9,13 +9,14 @@ import {
   leadOf,
   parseCards,
   type Seat,
-  SUIT_NAME,
   type Suit,
   sortHand,
   TRUMP,
 } from '../../engine/index.ts';
 import { PickCard } from '../../lessons/kit.tsx';
+import { SuitName } from '../both.tsx';
 import { Hand, SuitIcon } from '../cards.tsx';
+import { glossed } from '../gloss.tsx';
 import { rich } from '../rich.tsx';
 import { type PlayedTrick, Tags, TrickSheet } from './TrickSheet.tsx';
 
@@ -320,18 +321,18 @@ const NUMBERS = [0, 1, 2, 3, 4, 5, 6, 7];
 export function RebuildGrid() {
   const [n, setN] = useState(0);
   const p = PUZZLES[n]!;
-  return (
+  return glossed(
     <div class="rb">
       <div class="seg" role="group" aria-label="Choose a position">
         {PUZZLES.map((x, i) => (
           <button type="button" key={x.id} aria-pressed={i === n} onClick={() => setN(i)}>
             {i + 1}
-            <span class="rb-long">: {x.title}</span>
+            <span class="rb-long">: {rich(x.title)}</span>
           </button>
         ))}
       </div>
       <Rebuild key={p.id} p={p} />
-    </div>
+    </div>,
   );
 }
 
@@ -354,7 +355,7 @@ function Rebuild({ p }: { p: RebuildPuzzle }) {
     } else setTried([...tried, x]);
   };
   const who = p.declarer === 1 ? 'Left' : 'Right';
-  return (
+  return glossed(
     <div class="rb-in">
       <div class="table rb-table">
         <p>
@@ -399,9 +400,7 @@ function Rebuild({ p }: { p: RebuildPuzzle }) {
                         <SuitIcon suit={p.game} /> <span>Trumps</span>
                       </>
                     ) : (
-                      <>
-                        <SuitIcon suit={r as Suit} /> <span>{cap(SUIT_NAME[r]!)}</span>
-                      </>
+                      <SuitName suit={r as Suit} />
                     )}
                   </th>
                   {(['out', 'decl'] as const).map((c) => (
@@ -471,8 +470,6 @@ function Rebuild({ p }: { p: RebuildPuzzle }) {
           />
         </div>
       )}
-    </div>
+    </div>,
   );
 }
-
-const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);

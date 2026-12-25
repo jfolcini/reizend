@@ -1,6 +1,8 @@
 /** The middle of the table seen from your chair: left player, right player, you at the bottom. */
 import type { ComponentChildren, CSSProperties } from 'preact';
+import { type LabelText, SEAT_NAME } from '../content/labels.ts';
 import type { Card, Seat } from '../engine/index.ts';
+import { Label } from './both.tsx';
 import { PlayingCard } from './cards.tsx';
 
 export interface TrickTableProps {
@@ -14,9 +16,27 @@ export interface TrickTableProps {
   size?: number | string;
 }
 
+/** A player, and under the name what they are in this game or about to do: "Left", "declarer". */
+export const Player = ({ seat, tags = [] }: { seat: Seat; tags?: readonly (LabelText | false)[] }) => (
+  <>
+    <Label en={SEAT_NAME[seat]} side />
+    {tags.map(
+      (tag) =>
+        tag && (
+          <span key={tag} class="tt-tag">
+            <Label en={tag} side />
+          </span>
+        ),
+    )}
+  </>
+);
+
+/** Something for each of the three seats. */
+export const perSeat = <T,>(make: (seat: Seat) => T): [T, T, T] => [make(0), make(1), make(2)];
+
 export function TrickTable({
   cards,
-  names = ['You', 'Left', 'Right'],
+  names = perSeat((seat) => <Player seat={seat} />),
   notes,
   leader,
   winner,
@@ -26,7 +46,11 @@ export function TrickTable({
     <div class={`tt-${area}`}>
       <p class="tt-name">
         {names[s]}
-        {leader === s && <span class="tt-lead">{s === 0 ? 'on lead' : 'leads'}</span>}
+        {leader === s && (
+          <span class="tt-tag">
+            <Label en={s === 0 ? 'lead' : 'leads'} side />
+          </span>
+        )}
       </p>
       {notes?.[s] ? <p class="tt-note">{notes[s]}</p> : null}
     </div>

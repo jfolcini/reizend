@@ -1,7 +1,9 @@
 import { FIRST_GAME } from '../content/games/first-game.ts';
 import { parseCard } from '../engine/cards.ts';
+import { Both } from '../ui/both.tsx';
 import { Hand, SuitIcon, TrickRow } from '../ui/cards.tsx';
 import { GameStepper } from '../ui/GameStepper.tsx';
+import { glossed } from '../ui/gloss.tsx';
 import { rich } from '../ui/rich.tsx';
 import { SpeakButton } from '../ui/speak.tsx';
 import { ScoreBar, TrumpLadder, WhoTakesIt } from '../ui/widgets/index.ts';
@@ -150,25 +152,26 @@ function SeatMap() {
   );
 }
 
-const DeckNames = () => (
-  <figure>
-    <div class="table">
-      <Hand
-        cards={['CA', 'CK', 'CQ', 'CJ', 'C10', 'C9', 'C8', 'C7'].map(C)}
-        size="clamp(62px, 18vw, 88px)"
-        align="left"
-      />
-      <div style={{ marginTop: '18px' }}>
-        <LettersSwitch />
+const DeckNames = () =>
+  glossed(
+    <figure>
+      <div class="table">
+        <Hand
+          cards={['CA', 'CK', 'CQ', 'CJ', 'C10', 'C9', 'C8', 'C7'].map(C)}
+          size="clamp(62px, 18vw, 88px)"
+          align="left"
+        />
+        <div style={{ marginTop: '18px' }}>
+          <LettersSwitch />
+        </div>
       </div>
-    </div>
-    <figcaption style={{ marginTop: '10px' }}>
-      A German deck prints B for <i lang="de">Bube</i> (jack), D for <i lang="de">Dame</i> (queen), K for{' '}
-      <i lang="de">König</i> and A for <i lang="de">Ass</i>. The switch changes every card on this page. You
-      find it again at the end of each level.
-    </figcaption>
-  </figure>
-);
+      <figcaption style={{ marginTop: '10px' }}>
+        A German deck prints B for <i lang="de">Bube</i> (jack), D for <i lang="de">Dame</i> (queen), K for{' '}
+        <i lang="de">König</i> and A for <i lang="de">Ass</i>. The switch changes every card on this page. You
+        find it again at the end of each level.
+      </figcaption>
+    </figure>,
+  );
 
 const SUITS_TABLE: [0 | 1 | 2 | 3, string, string, string][] = [
   [3, 'clubs', 'Kreuz', 'Eichel'],
@@ -260,16 +263,16 @@ export default function Karo() {
         <ul class="values">
           {(
             [
-              ['Ace', 11],
-              ['Ten', 10],
-              ['King', 4],
-              ['Queen', 3],
-              ['Jack', 2],
-              ['9 8 7', 0],
-            ] as [string, number][]
-          ).map(([name, p]) => (
+              ['Ace', 'Ass', 11],
+              ['Ten', 'Zehn', 10],
+              ['King', 'König', 4],
+              ['Queen', 'Dame', 3],
+              ['Jack', 'Bube', 2],
+              ['9 8 7', '', 0],
+            ] as const
+          ).map(([name, de, p]) => (
             <li key={name}>
-              <span>{name}</span>
+              {de ? <Both en={name} de={de} side /> : <span>{name}</span>}
               <span
                 class={`bar2 num${p === 0 ? ' zero' : ''}`}
                 style={{ width: p === 0 ? '2.2rem' : `${(p / 11) * 100}%` }}
@@ -299,7 +302,7 @@ export default function Karo() {
         </p>
         <Table
           wide
-          caption="Try another trump suit: the jacks stay on top, only the seven below them change."
+          caption="Try another trump suit: the jacks stay on top, only the seven cards below them change."
         >
           <TrumpLadder />
         </Table>
@@ -383,8 +386,8 @@ export default function Karo() {
         />
         <h3>Two games are different</h3>
         <p>
-          All of this is for the four suit games. There are two more, and you will meet both of them on your
-          first evening:
+          All of this is for the four suit games. There are two more games, and you will meet both of them on
+          your first evening:
         </p>
         <ul>
           <li>
@@ -440,16 +443,16 @@ export default function Karo() {
           </li>
         </ol>
         <p>
-          With four at the table the dealer sits out, fetches the drinks and is allowed to look but not to
-          talk.
+          With four at the table the dealer sits the deal out, fetches the drinks and is allowed to look but
+          not to talk.
         </p>
         <Say id="totgemischt" />
       </Section>
 
       <Section id="game" title="Watch a whole game">
         <p>
-          Read the thoughts more than the cards. You are the declarer, diamonds are going to be trumps, and
-          the numbers above the table are the ones a player keeps in mind.
+          Read the thoughts more than the cards. In this game you are the declarer, diamonds are going to be
+          trumps, and the numbers above the table are the ones a player keeps in mind.
         </p>
         <div class="wide">
           <GameStepper game={FIRST_GAME} />

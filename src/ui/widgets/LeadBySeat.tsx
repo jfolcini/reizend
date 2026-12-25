@@ -3,6 +3,7 @@ import { useState } from 'preact/hooks';
 import { LEAD_CHOICES, LEAD_DEAL, type LeadLine } from '../../content/games/kontra.ts';
 import { type Card, HEARTS, leadOf, parseCards, trickPoints, winningIndex } from '../../engine/index.ts';
 import { Hand, PlayingCard } from '../cards.tsx';
+import { glossed } from '../gloss.tsx';
 import { rich } from '../rich.tsx';
 import { TrumpChip } from './Spot.tsx';
 
@@ -35,7 +36,7 @@ const choiceOf = (c: Card): number =>
 function Panel({ seat, line }: { seat: LeadSeat; line: LeadLine | null }) {
   const o = line && leadOutcome(line, seat);
   const beaten = !!line && line.ours >= 60;
-  return (
+  return glossed(
     <div class="lbs-panel">
       <h2>{seat === 'next' ? 'The declarer plays next' : 'The declarer plays last'}</h2>
       <div class="trick lbs-trick">
@@ -63,17 +64,17 @@ function Panel({ seat, line }: { seat: LeadSeat; line: LeadLine | null }) {
           </p>
         </>
       )}
-    </div>
+    </div>,
   );
 }
 
 export function LeadBySeat() {
   const [k, setK] = useState<number | null>(null);
   const choice = k === null ? null : LEAD_CHOICES[k]!;
-  return (
+  return glossed(
     <div class="table lbs">
       <p class="lbs-head">
-        Trump: <TrumpChip game={HEARTS} />
+        <TrumpChip game={HEARTS} />
       </p>
       <Hand
         cards={YOURS}
@@ -94,6 +95,6 @@ export function LeadBySeat() {
         <Panel seat="next" line={choice?.next ?? null} />
         <Panel seat="last" line={choice?.last ?? null} />
       </div>
-    </div>
+    </div>,
   );
 }

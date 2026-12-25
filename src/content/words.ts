@@ -44,7 +44,7 @@ const COUNTED =
   'more|dealt|unknown|other|cards?|tricks?|points?|trumps?|games?|hands?|deals?|fulls?|hearts|spades|clubs|diamonds|seconds|minutes|percent|of|out|times|in|a|on one side';
 /** Words after which "trumps" is a number of cards, not what somebody does. */
 const HAVE =
-  'the|your|my|his|her|their|its|our|these|those|all|both|no|more|few|fewer|many|other|last|sure|small|high|highest|two|three|four|five|six|seven|eight|nine|ten|eleven|\\w+[’\']s';
+  "the|your|my|his|her|their|its|our|these|those|all|both|no|more|few|fewer|many|other|last|sure|small|high|highest|two|three|four|five|six|seven|eight|nine|ten|eleven|\\w+[’']s";
 
 /** What may follow "with two" when jacks are counted: no jacks, no cards, no suits. */
 const COUNT_ENDS = '$|[,.:;?”]|and|are|cannot|cover|do|is|it|no|or without|takes|would|makes';

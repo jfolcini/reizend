@@ -14,7 +14,9 @@ import {
   sortHand,
   sumPoints,
 } from '../../engine/index.ts';
+import { Both, Label } from '../both.tsx';
 import { Hand } from '../cards.tsx';
+import { glossed } from '../gloss.tsx';
 import { rich } from '../rich.tsx';
 import { TrickTable } from '../TrickTable.tsx';
 
@@ -28,6 +30,7 @@ export interface DealtHands {
 
 export interface PlayedLine {
   label: string;
+  de: string;
   /** Who leads to the first trick. */
   leader: Seat;
   /** The cards in the order played. */
@@ -88,7 +91,7 @@ export function LineViewer({ deal, lines }: { deal: DealtHands; lines: readonly 
       {leader === s && <span class="tt-lead">{s === 0 ? 'lead' : 'leads'}</span>}
     </>
   )) as unknown as [string, string, string];
-  return (
+  return glossed(
     <div class="table lv">
       <fieldset class="seg" aria-label="Choose a line">
         {lines.map((l, i) => (
@@ -101,7 +104,7 @@ export function LineViewer({ deal, lines }: { deal: DealtHands; lines: readonly 
               setN(0);
             }}
           >
-            {l.label}
+            <Both en={l.label} de={l.de} />
           </button>
         ))}
       </fieldset>
@@ -146,7 +149,7 @@ export function LineViewer({ deal, lines }: { deal: DealtHands; lines: readonly 
       </p>
       <div class="lv-nav">
         <button type="button" class="btn" disabled={n === 0} onClick={() => setN(n - 1)}>
-          Back
+          <Label en="Back" />
         </button>
         <button
           type="button"
@@ -154,9 +157,9 @@ export function LineViewer({ deal, lines }: { deal: DealtHands; lines: readonly 
           disabled={n === states.length - 1}
           onClick={() => setN(n + 1)}
         >
-          Next trick
+          <Label en="Next trick" />
         </button>
       </div>
-    </div>
+    </div>,
   );
 }

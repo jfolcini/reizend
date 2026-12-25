@@ -1,18 +1,61 @@
-/** A label in both languages: English to read, German to learn. */
+/** Labels in both languages: English to read, German to learn. */
 import type { ComponentChildren } from 'preact';
+import { COUNTED, type CountedThing, LABELS, type LabelText } from '../content/labels.ts';
+import { SUIT_NAME, SUIT_NAME_DE, type Suit } from '../engine/cards.ts';
+import { type Game, NULL, onlyJacks } from '../engine/rules.ts';
+import { SuitIcon } from './cards.tsx';
+import { useShown } from './gloss.tsx';
 
-export interface BothProps {
-  en: ComponentChildren;
-  de: string;
+interface Layout {
   /** On one line, where there is width but no height. Otherwise the German stands below. */
   side?: boolean;
 }
 
-export const Both = ({ en, de, side }: BothProps) => (
-  <span class={side ? 'duo is-side' : 'duo'}>
-    <span>{en}</span>{' '}
-    <span class="duo-de" lang="de">
-      {de}
+export function Both({ en, de, side }: Layout & { en: ComponentChildren; de: string }) {
+  useShown(de);
+  // "Partner", "Grand": Germans say the same, and once is enough.
+  if (typeof en === 'string' && en.toLowerCase() === de.toLowerCase()) return <>{en}</>;
+  return (
+    <span class={side ? 'duo is-side' : 'duo'}>
+      <span>{en}</span>{' '}
+      <span class="duo-de" lang="de">
+        {de}
+      </span>
     </span>
-  </span>
+  );
+}
+
+/** A label from the common list. */
+export const Label = ({ en, side = false }: Layout & { en: LabelText }) => (
+  <Both en={en} de={LABELS[en]} side={side} />
 );
+
+/** "Hand 2 of 5", "Blatt 2 von 5" */
+export const Nth = ({
+  what,
+  n,
+  of,
+  side = false,
+}: Layout & { what: CountedThing; n: number; of: number }) => (
+  <Both en={`${what} ${n} of ${of}`} de={`${COUNTED[what]} ${n} von ${of}`} side={side} />
+);
+
+/** "♣ clubs", "Kreuz". `plain` leaves the symbol in the color of the text, as on buttons. */
+export const SuitName = ({ suit, plain = false, side = false }: Layout & { suit: Suit; plain?: boolean }) => (
+  <>
+    <SuitIcon suit={suit} plain={plain} /> <Both en={SUIT_NAME[suit]} de={SUIT_NAME_DE[suit]!} side={side} />
+  </>
+);
+
+/** "♥ hearts are trumps", "Herz ist Trumpf": the sentence that is said at the table. */
+export const TrumpIs = ({ game, side = false }: Layout & { game: Game }) => {
+  if (game === NULL) return <Both en="no trumps" de="kein Trumpf" side={side} />;
+  if (onlyJacks(game))
+    return <Both en="only the jacks are trumps" de="nur die Buben sind Trumpf" side={side} />;
+  return (
+    <>
+      <SuitIcon suit={game as Suit} />{' '}
+      <Both en={`${SUIT_NAME[game]} are trumps`} de={`${SUIT_NAME_DE[game]} ist Trumpf`} side={side} />
+    </>
+  );
+};

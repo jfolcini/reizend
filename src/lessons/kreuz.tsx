@@ -3,6 +3,7 @@ import { HELMSMAN_LINES, KREUZ_SPOTS, LIMIT_GAME } from '../content/games/kreuz.
 import { parseCard } from '../engine/cards.ts';
 import { TrickRow } from '../ui/cards.tsx';
 import { GameStepper } from '../ui/GameStepper.tsx';
+import { glossed } from '../ui/gloss.tsx';
 import { rich } from '../ui/rich.tsx';
 import { AceOdds } from '../ui/widgets/AceOdds.tsx';
 import { CountDrill, type Tape } from '../ui/widgets/CountDrill.tsx';
@@ -151,14 +152,14 @@ function Villages() {
       Games won out of 100. {DRAW.played.n} deals with at least one side ace, declarer on lead, each played
       out both ways by three simulated players who do not see each other’s cards. Overall{' '}
       {pct(DRAW.played.first)} against {pct(DRAW.played.second)}; the single rows are rough (give or take 4 or
-      5). With open cards and {DRAW.openCards.n.toLocaleString('en-US')} deals the lead shrinks to{' '}
-      {pct(DRAW.openCards.diff)} points, and stays.
+      5). With open cards and {DRAW.openCards.n.toLocaleString('en-US')} deals the gap shrinks to{' '}
+      {pct(DRAW.openCards.diff)}, and stays.
     </LabPairs>
   );
 }
 
 function LostBars() {
-  return (
+  return glossed(
     <figure>
       <ul class="lostbars num">
         {LOST_TRICKS.map(([k, n, w]) => {
@@ -179,7 +180,7 @@ function LostBars() {
         games on normal hands (club count 8½ or more), three players who do not see each other’s cards. A lost
         trick was worth {Math.round(lostTricks.pointsInALostTrick)} points on average.
       </figcaption>
-    </figure>
+    </figure>,
   );
 }
 
@@ -416,8 +417,8 @@ export default function Kreuz() {
 
       <Section id="fulls" title="Bring your fulls home">
         <p>
-          Your own trump ace and ten are 21 points. They are safe only when they win a trick, and the safest
-          moment is when you play last and nobody can overtrump.
+          Your own trump ace and ten are two fulls worth 21 points. They are safe only when they win a trick,
+          and the safest moment is when you play last and nobody can overtrump.
         </p>
         <SpotPick
           spot={KREUZ_SPOTS.fulls}
@@ -589,8 +590,9 @@ export default function Kreuz() {
         </Keep>
         <Keep title="Then the eight fulls">
           <p>
-            Four aces and four tens hold 84 of the 120 points. If you remember nothing else, remember which of
-            them are still out. Tick them off by suit: spades, ace gone, ten not.
+            The fulls are the four aces and the four tens, and they hold 84 of the 120 points. If you remember
+            nothing else, remember which of them are still out. Tick them off by suit: spades, ace gone, ten
+            not.
           </p>
         </Keep>
         <p>Try all three together. The tricks come at your own pace, but you cannot go back:</p>

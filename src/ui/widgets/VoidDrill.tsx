@@ -17,8 +17,10 @@ import {
   type Trick,
   viewOf,
 } from '../../engine/index.ts';
-import { CardRef, Hand, SuitIcon } from '../cards.tsx';
+import { Both, Label, Nth, SuitName } from '../both.tsx';
+import { CardRef, Hand } from '../cards.tsx';
 import { useFocusOn } from '../focus.ts';
+import { glossed } from '../gloss.tsx';
 import { rich } from '../rich.tsx';
 import { TrickTable } from '../TrickTable.tsx';
 import { SEAT_NAME, TrumpChip } from './Spot.tsx';
@@ -98,15 +100,11 @@ export function VoidDrill({ rounds }: { rounds: readonly VoidRound[] }) {
     setTicked([]);
     setDone(false);
   };
-  return (
+  return glossed(
     <div class="table void">
       <p class="gs-info num" ref={head} tabIndex={-1}>
-        <span>
-          Trump: <TrumpChip game={game} />
-        </span>
-        <span>
-          Round {k + 1} of {rounds.length}
-        </span>
+        <TrumpChip game={game} />
+        <Nth what="Round" n={k + 1} of={rounds.length} side />
       </p>
       <div>
         <p class="cap">Your hand</p>
@@ -130,10 +128,10 @@ export function VoidDrill({ rounds }: { rounds: readonly VoidRound[] }) {
           />
           <div class="count-nav" aria-live="polite">
             <p class="num">
-              Trick {i + 1} of {n}
+              <Nth what="Trick" n={i + 1} of={n} />
             </p>
             <button type="button" class="btn primary" onClick={() => setI(i + 1)}>
-              {i + 1 < n ? 'Next trick' : 'Turn it over'}
+              {i + 1 < n ? <Label en="Next trick" /> : <Both en="Turn it over" de="Umdrehen" />}
             </button>
           </div>
         </>
@@ -159,11 +157,9 @@ export function VoidDrill({ rounds }: { rounds: readonly VoidRound[] }) {
                 <tr key={lead}>
                   <th scope="row">
                     {lead === TRUMP ? (
-                      'trump'
+                      <Both en="trump" de="Trumpf" />
                     ) : (
-                      <>
-                        <SuitIcon suit={lead as Suit} plain /> {SUIT_NAME[lead]}
-                      </>
+                      <SuitName suit={lead as Suit} plain />
                     )}
                   </th>
                   {([1, 2] as Seat[]).map((seat) => {
@@ -205,7 +201,7 @@ export function VoidDrill({ rounds }: { rounds: readonly VoidRound[] }) {
                 </ul>
                 <p>{rich(round.text)}</p>
                 <button type="button" class="btn primary" onClick={next}>
-                  {k + 1 < rounds.length ? 'Next round' : 'From the start'}
+                  <Label en={k + 1 < rounds.length ? 'Next round' : 'From the start'} />
                 </button>
               </>
             ) : (
@@ -215,13 +211,13 @@ export function VoidDrill({ rounds }: { rounds: readonly VoidRound[] }) {
                 disabled={ticked.length === 0}
                 onClick={() => setDone(true)}
               >
-                Check
+                <Label en="Check" />
               </button>
             )}
           </div>
         </div>
       )}
-    </div>
+    </div>,
   );
 }
 

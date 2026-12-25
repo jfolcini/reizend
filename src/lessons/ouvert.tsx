@@ -1,4 +1,5 @@
 import { SIX_TRICKS } from '../content/games/ouvert.ts';
+import { Both } from '../ui/both.tsx';
 import { GameStepper } from '../ui/GameStepper.tsx';
 import { rich, T } from '../ui/rich.tsx';
 import { SpeakButton } from '../ui/speak.tsx';
@@ -17,13 +18,19 @@ export const page = {
 };
 
 /** Where a hand shows through. The last word says how far to trust it. */
-export const HINTS: readonly { title: string; lines: readonly [string, string, string][] }[] = [
+export const HINTS: readonly {
+  title: string;
+  de: string;
+  lines: readonly [string, string, string][];
+}[] = [
   {
     title: 'The bidding',
+    de: 'Das Reizen',
     lines: [['Right goes along to 20 and drops out at 22.', 'Hearts, with one or without one.', 'likely']],
   },
   {
     title: 'The first lead',
+    de: 'Das erste Ausspiel',
     lines: [
       ['The declarer opens with a small trump.', 'High jacks are missing.', 'likely'],
       ['Your partner leads ♣8, and you play next.', 'A short suit, perhaps the only club.', 'likely'],
@@ -31,6 +38,7 @@ export const HINTS: readonly { title: string; lines: readonly [string, string, s
   },
   {
     title: 'Who follows',
+    de: 'Wer bedient',
     lines: [
       ['You lead a diamond, and the declarer trumps.', 'No diamonds.', 'certain'],
       ['The declarer’s ♦Q falls under your partner’s ♦10.', 'No smaller diamond over there.', 'likely'],
@@ -38,10 +46,12 @@ export const HINTS: readonly { title: string; lines: readonly [string, string, s
   },
   {
     title: 'What is thrown away',
+    de: 'Was abgeworfen wird',
     lines: [['On your diamond the declarer throws a club.', 'Strong in the third suit.', 'players say']],
   },
   {
     title: 'Where the points fall',
+    de: 'Wo die Augen hinfallen',
     lines: [
       ['Somebody gives a king to the other side.', 'There was no cheaper card.', 'likely'],
       ['The last player lets fourteen points go.', 'Could not take them.', 'likely'],
@@ -308,7 +318,7 @@ export default function Ouvert() {
       <Section id="hints" title="Five places where a hand shows through">
         <p>
           When the first card is led you see twelve of thirty-two cards if you play alone, and ten if you
-          defend. The rest comes out bit by bit, and always in the same places.
+          defend. The other hands come out bit by bit, and always in the same places.
         </p>
         <Say id="wer-spielt-was">
           The question that comes up around one in the morning. Good players ask it at every card, silently.
@@ -316,7 +326,9 @@ export default function Ouvert() {
         <ol class="hints">
           {HINTS.map((h) => (
             <li key={h.title}>
-              <h3>{h.title}</h3>
+              <h3>
+                <Both en={h.title} de={h.de} side />
+              </h3>
               {h.lines.map(([see, says, sure]) => (
                 <p key={see}>
                   <span>{rich(see)}</span> <b>{rich(says)}</b>{' '}
@@ -349,8 +361,9 @@ export default function Ouvert() {
         <h3>Your own jacks finish the sentence</h3>
         <p>
           Take the last number apart. 27 is three times nine, so diamonds. One of the three steps is the game
-          itself, which leaves with two or without two. Which of them it is you can often see in your own
-          hand. (Somebody who plans a hand game has one step more and one matador fewer. That is rare.)
+          itself, which leaves with two or without two. Which of them it is you can often see from the jacks
+          in your own hand. (Somebody who plans a hand game has one step more and one matador fewer. That is
+          rare.)
         </p>
         <Quiz questions={JACK_QUESTIONS} title="Auction" />
         <Think title="Thinking when the auction is over">

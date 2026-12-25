@@ -14,8 +14,10 @@ import {
   sortHand,
   trumpOrder,
 } from '../../engine/index.ts';
+import { Label } from '../both.tsx';
 import { Hand, PlayingCard, SuitIcon } from '../cards.tsx';
 import { useFocusOn } from '../focus.ts';
+import { glossed } from '../gloss.tsx';
 import { AnswerMark } from '../mark.tsx';
 import { rich } from '../rich.tsx';
 
@@ -71,7 +73,7 @@ const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 export function RunPicture({ trumps, game, show }: { trumps: readonly Card[]; game: Game; show?: number }) {
   const m = matadors(trumps, game);
   const order = trumpOrder(game).slice(0, show ?? Math.max(4, m.count + 1));
-  return (
+  return glossed(
     <div class="run">
       {order.map((c, i) => (
         <span key={c}>
@@ -79,7 +81,7 @@ export function RunPicture({ trumps, game, show }: { trumps: readonly Card[]; ga
           <span class={`calc-tick num${i < m.count ? '' : ' off'}`}>{i < m.count ? i + 1 : ''}</span>
         </span>
       ))}
-    </div>
+    </div>,
   );
 }
 
@@ -136,7 +138,7 @@ export function MatadorDrill({ first = 1 }: { first?: number }) {
       })}
     </fieldset>
   );
-  return (
+  return glossed(
     <div class="quiz matdrill">
       <p class="count num">{streak > 1 ? `${streak} in a row` : 'As often as you like'}</p>
       <p class="q" ref={head} tabIndex={-1}>
@@ -168,11 +170,11 @@ export function MatadorDrill({ first = 1 }: { first?: number }) {
                 setPicked(null);
               }}
             >
-              Next hand
+              <Label en="Next hand" />
             </button>
           </>
         )}
       </div>
-    </div>
+    </div>,
   );
 }

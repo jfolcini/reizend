@@ -16,6 +16,7 @@ import {
   SUITS,
 } from '../../engine/index.ts';
 import { PlayingCard, SuitIcon } from '../cards.tsx';
+import { glossed } from '../gloss.tsx';
 import { rich } from '../rich.tsx';
 import { SpeakButton } from '../speak.tsx';
 
@@ -74,26 +75,27 @@ export function chant(cards: readonly Card[], c: Contract, outcome: Outcome = {}
 }
 
 /** The count as a bill, one line per step. */
-export const Bill = ({ chant: c }: { chant: Chant }) => (
-  <div class="bill on-card">
-    <ol>
-      {c.lines.map((l, i) => (
-        <li key={l.de}>
-          <span class="bill-de" lang="de">
-            {l.de}
-          </span>
-          <span class="bill-en">{rich(l.en)}</span>
-          <span class="bill-n num">{i === c.lines.length - 1 ? `× ${l.n}` : l.n}</span>
-        </li>
-      ))}
-    </ol>
-    <p class="bill-sum">
-      <span lang="de">{germanNumber(c.value)}</span>
-      <SpeakButton text={c.spoken} label={`Say it in German: ${c.spoken}`} />
-      <b class="num">{c.value}</b>
-    </p>
-  </div>
-);
+export const Bill = ({ chant: c }: { chant: Chant }) =>
+  glossed(
+    <div class="bill on-card">
+      <ol>
+        {c.lines.map((l, i) => (
+          <li key={l.de}>
+            <span class="bill-de" lang="de">
+              {l.de}
+            </span>
+            <span class="bill-en">{rich(l.en)}</span>
+            <span class="bill-n num">{i === c.lines.length - 1 ? `× ${l.n}` : l.n}</span>
+          </li>
+        ))}
+      </ol>
+      <p class="bill-sum">
+        <span lang="de">{germanNumber(c.value)}</span>
+        <SpeakButton text={c.spoken} label={`Say it in German: ${c.spoken}`} />
+        <b class="num">{c.value}</b>
+      </p>
+    </div>,
+  );
 
 const JACKS = parseCards('CJ SJ HJ DJ');
 const GAMES: readonly Game[] = [...SUITS, GRAND];
@@ -153,7 +155,7 @@ export function ValueCalculator({ game: startGame = 1 as Game }: { game?: Game }
       {label}
     </button>
   );
-  return (
+  return glossed(
     <div class="table calc">
       <p class="calc-top">
         <span id="calc-q">Tap the jacks you hold</span>
@@ -204,6 +206,6 @@ export function ValueCalculator({ game: startGame = 1 as Game }: { game?: Game }
           </p>
         )}
       </div>
-    </div>
+    </div>,
   );
 }

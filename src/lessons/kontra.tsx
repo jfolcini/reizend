@@ -530,7 +530,7 @@ export default function Kontra() {
         <Think title="Thinking after the first trick">
           <p>
             {rich(
-              'Neither of them has a diamond. I hold five of the seven. The other two, ♦K and ♦Q, can only lie in the skat. So he starts with seven points, and I know which cards they are.',
+              'Neither of them has a diamond. I hold five of the seven cards. The other two, ♦K and ♦Q, can only lie in the skat. So he starts with seven points, and I know which cards they are.',
             )}
           </p>
           <p>
@@ -587,7 +587,7 @@ export default function Kontra() {
       <Section id="game" title="A whole game: every point counts">
         <p>
           {rich(
-            'You are in forehand, and a decent heart game sits on your left. With best play on both sides this deal ends 60 to 60. Look at what your partner throws as closely as at your own cards.',
+            'You are in forehand, and a decent heart game sits on your left. With best play on both sides this deal ends 60 to 60, without a point to spare. Look at what your partner throws as closely as at your own cards.',
           )}
         </p>
         <div class="wide">

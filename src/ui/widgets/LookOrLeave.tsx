@@ -1,8 +1,10 @@
 /** Pick up the skat or play a hand game? Decide, then compare what both are worth on average. */
 import { useState } from 'preact/hooks';
 import { contract, gameValue, parseCards, SUIT_NAME, type Suit, sortHand } from '../../engine/index.ts';
+import { Both, Label, Nth } from '../both.tsx';
 import { Hand } from '../cards.tsx';
 import { useFocusOn } from '../focus.ts';
+import { glossed } from '../gloss.tsx';
 import { rich } from '../rich.tsx';
 
 export interface LookHand {
@@ -30,10 +32,10 @@ export function LookOrLeave({ hands }: { hands: readonly LookHand[] }) {
   });
   const best = rows[0]!.average >= rows[1]!.average ? 'pickup' : 'hand';
   const head = useFocusOn<HTMLParagraphElement>(i, true, true);
-  return (
+  return glossed(
     <div class="quiz look">
       <p class="count num">
-        Hand {i + 1} of {hands.length}
+        <Nth what="Hand" n={i + 1} of={hands.length} side />
       </p>
       <p class="q" ref={head} tabIndex={-1}>
         You play {SUIT_NAME[h.game]}. Do you look at the skat?
@@ -48,7 +50,7 @@ export function LookOrLeave({ hands }: { hands: readonly LookHand[] }) {
           aria-pressed={said === 'pickup'}
           onClick={() => setSaid('pickup')}
         >
-          Pick it up
+          <Both en="Pick it up" de="Aufnehmen" />
         </button>
         <button
           type="button"
@@ -56,7 +58,7 @@ export function LookOrLeave({ hands }: { hands: readonly LookHand[] }) {
           aria-pressed={said === 'hand'}
           onClick={() => setSaid('hand')}
         >
-          Leave it, <span lang="de">Hand</span>
+          <Both en="Leave it" de="Hand spielen" />
         </button>
       </div>
       <div aria-live="polite">
@@ -77,7 +79,13 @@ export function LookOrLeave({ hands }: { hands: readonly LookHand[] }) {
               <tbody>
                 {rows.map((r) => (
                   <tr key={r.id} class={r.id === best ? 'pick' : ''}>
-                    <td>{r.id === 'pickup' ? 'Pick up' : 'Hand'}</td>
+                    <td>
+                      {r.id === 'pickup' ? (
+                        <Both en="Picked up" de="Aufgenommen" side />
+                      ) : (
+                        <Both en="Hand game" de="Handspiel" side />
+                      )}
+                    </td>
                     <td class="r">{r.value}</td>
                     <td class="r">{Math.round(100 * r.win)}</td>
                     <td class="r">{signed(r.average)}</td>
@@ -93,11 +101,11 @@ export function LookOrLeave({ hands }: { hands: readonly LookHand[] }) {
                 setSaid(null);
               }}
             >
-              {i + 1 < hands.length ? 'Next hand' : 'From the start'}
+              <Label en={i + 1 < hands.length ? 'Next hand' : 'From the start'} />
             </button>
           </>
         )}
       </div>
-    </div>
+    </div>,
   );
 }

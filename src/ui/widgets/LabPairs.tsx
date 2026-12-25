@@ -1,6 +1,7 @@
 /** Two ways to play the same deals, as measured by the lab: win rates side by side. */
 import type { ComponentChildren } from 'preact';
 import data from '../../../data/lab/sayings.json';
+import { glossed } from '../gloss.tsx';
 
 export interface LabGroup {
   group: string;
@@ -67,7 +68,7 @@ export function LabPairs({
       </dd>
     </div>
   );
-  return (
+  return glossed(
     <figure class="pairs num">
       {rows.map((r) => (
         <div key={r.title}>
@@ -79,6 +80,6 @@ export function LabPairs({
         </div>
       ))}
       <figcaption>{children}</figcaption>
-    </figure>
+    </figure>,
   );
 }

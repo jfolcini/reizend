@@ -1,7 +1,9 @@
 /** Four tricks are on the table. One clue after the other, until the six cards of the declarer lie open. */
 import { useState } from 'preact/hooks';
 import { type Card, parseCards, type Seat, type Suit } from '../../engine/index.ts';
+import { Both, Label } from '../both.tsx';
 import { PlayingCard, SuitIcon } from '../cards.tsx';
+import { glossed } from '../gloss.tsx';
 import { rich } from '../rich.tsx';
 import { type PlayedTrick, Tags, TrickSheet } from './TrickSheet.tsx';
 
@@ -72,7 +74,7 @@ export function XRay() {
   const done = n === CLUES.length;
   const mark = clue ? parseCards(clue.mark) : [];
   const six = xrayNow(XRAY.declarer);
-  return (
+  return glossed(
     <div class="xray">
       <p class="xray-q">
         Spades are trumps, and <b>Left plays alone</b>. After four tricks Left holds six cards. Which ones?
@@ -89,11 +91,17 @@ export function XRay() {
       </p>
       <div class="xray-nav">
         <button type="button" class="btn primary" onClick={() => setN(done ? 0 : n + 1)}>
-          {done ? 'Turn them over again' : n === 0 ? 'First clue' : 'Next clue'}
+          {done ? (
+            <Both en="Turn them over again" de="Wieder umdrehen" />
+          ) : n === 0 ? (
+            <Both en="First clue" de="Erster Hinweis" />
+          ) : (
+            <Both en="Next clue" de="Nächster Hinweis" />
+          )}
         </button>
         {n > 0 && !done && (
           <button type="button" class="btn" onClick={() => setN(n - 1)}>
-            Back
+            <Label en="Back" />
           </button>
         )}
         <span class="num">
@@ -118,6 +126,6 @@ export function XRay() {
       <p class="xray-mine">
         <span>You still hold</span> <Tags cards={xrayNow(0)} mark={mark} label="Your cards" />
       </p>
-    </div>
+    </div>,
   );
 }

@@ -2,6 +2,7 @@
 import { useState } from 'preact/hooks';
 import { type Card, cardText, parseCard, parseCards } from '../../engine/index.ts';
 import { Hand } from '../cards.tsx';
+import { glossed } from '../gloss.tsx';
 import { rich } from '../rich.tsx';
 
 /** Hearts are trumps, the declarer sits on your left and plays after you. */
@@ -45,7 +46,7 @@ export const ASSUME_LINES: readonly AssumeLine[] = [
 export function AssumeTable() {
   const [picked, setPicked] = useState<Card | null>(null);
   const line = ASSUME_LINES.find((l) => parseCard(l.card) === picked);
-  return (
+  return glossed(
     <div class="quiz as">
       <p class="count">Hearts are trumps. Left plays alone and is next. Three cards each.</p>
       <ul>
@@ -102,6 +103,6 @@ export function AssumeTable() {
           <p class="fb cap">Tap a card and see what it brings in both cases.</p>
         )}
       </div>
-    </div>
+    </div>,
   );
 }

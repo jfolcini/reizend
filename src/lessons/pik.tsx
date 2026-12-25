@@ -7,6 +7,7 @@ import { saying } from '../content/sayings.ts';
 import { parseCards, SPADES } from '../engine/index.ts';
 import { Hand } from '../ui/cards.tsx';
 import { GameStepper } from '../ui/GameStepper.tsx';
+import { glossed } from '../ui/gloss.tsx';
 import { rich } from '../ui/rich.tsx';
 import { SpeakButton } from '../ui/speak.tsx';
 import { type DiscardHand, DiscardTable } from '../ui/widgets/DiscardTable.tsx';
@@ -105,9 +106,9 @@ export const TWO_SUITS = { hands: 700, gain: 14, se: 2 };
 /** Eight points by the club count: which cards in the skat would help? */
 export const ODDS_HAND = 'CJ S10 SQ S9 S8 C10 HK DK DQ D7';
 export const PRESETS: Preset[] = [
-  { label: 'Trumps and aces', cards: 'SJ HJ DJ SA SK S7 CA HA DA' },
-  { label: 'Only an ace', cards: 'CA HA DA' },
-  { label: 'Only ♠A', cards: 'SA' },
+  { label: 'Trumps and aces', de: 'Trümpfe und Asse', cards: 'SJ HJ DJ SA SK S7 CA HA DA' },
+  { label: 'Only an ace', de: 'Nur ein Ass', cards: 'CA HA DA' },
+  { label: 'Only ♠A', de: 'Nur das Pik-Ass', cards: 'SA' },
 ];
 /** Wins out of 100 with none, one or two of the nine useful cards in the skat, from `ODDS_GAMES` played deals. */
 export const ODDS_WINS = [9, 51, 82];
@@ -407,7 +408,7 @@ const seat = (name: string) => seats.seats.find((s) => s.seat === name)!;
 
 const Name = ({ id, cards, text }: { id: string; cards: string; text: string }) => {
   const s = saying(id);
-  return (
+  return glossed(
     <details class="name">
       <summary>
         <Hand cards={parseCards(cards)} size="clamp(56px, 16vw, 72px)" align="left" />
@@ -420,7 +421,7 @@ const Name = ({ id, cards, text }: { id: string; cards: string; text: string }) 
       <p>
         <b>{s.en}</b> {text}
       </p>
-    </details>
+    </details>,
   );
 };
 
@@ -790,7 +791,7 @@ export default function Pik() {
           That is the careful way, card by card. If it has to go faster, count <b>ten for each lost trick</b>.
           That is the average, because some of them are thin. Level 4 starts with this shortcut.
         </p>
-        <Keep title="Say your skat before you lead">
+        <Keep title="Say your skat before the first card">
           <p>
             One sentence, silently: <b>“Fourteen points away, no clubs.”</b> It tells you where your own count
             begins, at fourteen and not at zero, and which suit you are going to trump.

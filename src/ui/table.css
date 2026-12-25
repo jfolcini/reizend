@@ -21,15 +21,13 @@
   font-weight: 600;
   line-height: 1.25;
 }
-.tt-lead,
-.tt-decl {
+.tt-tag {
   display: block;
   font-size: 13px;
   font-weight: 400;
   opacity: 0.85;
 }
-.tt-you .tt-lead,
-.tt-you .tt-decl {
+.tt-you .tt-tag {
   display: inline;
   margin-left: 8px;
 }

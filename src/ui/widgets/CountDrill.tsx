@@ -15,8 +15,10 @@ import {
   trickPoints,
   winningIndex,
 } from '../../engine/index.ts';
+import { Both, Label, Nth } from '../both.tsx';
 import { Hand, PlayingCard } from '../cards.tsx';
 import { useFocusOn } from '../focus.ts';
+import { glossed } from '../gloss.tsx';
 import { rich } from '../rich.tsx';
 import { TrickTable } from '../TrickTable.tsx';
 import { TrumpChip } from './Spot.tsx';
@@ -120,15 +122,11 @@ export function CountDrill({ tapes }: { tapes: readonly Tape[] }) {
   const ask = useFocusOn<HTMLParagraphElement>(`${k}/${asking}`, asking);
   const onward = useFocusOn<HTMLButtonElement>(done, done);
   const step = useFocusOn<HTMLButtonElement>(k, true, true);
-  return (
+  return glossed(
     <div class="table count-drill">
       <p class="gs-info num">
-        <span>
-          Trump: <TrumpChip game={tape.game} />
-        </span>
-        <span>
-          Round {k + 1} of {tapes.length}
-        </span>
+        <TrumpChip game={tape.game} />
+        <Nth what="Round" n={k + 1} of={tapes.length} side />
       </p>
       <div class="count-own">
         <div>
@@ -154,10 +152,10 @@ export function CountDrill({ tapes }: { tapes: readonly Tape[] }) {
           />
           <div class="count-nav" aria-live="polite">
             <p class="num">
-              Trick {i + 1} of {n}
+              <Nth what="Trick" n={i + 1} of={n} />
             </p>
             <button type="button" class="btn primary" ref={step} onClick={() => setI(i + 1)}>
-              {i + 1 < n ? 'Next trick' : 'Turn it over'}
+              {i + 1 < n ? <Label en="Next trick" /> : <Both en="Turn it over" de="Umdrehen" />}
             </button>
           </div>
         </>
@@ -223,7 +221,7 @@ export function CountDrill({ tapes }: { tapes: readonly Tape[] }) {
                   ref={onward}
                   onClick={() => restart((k + 1) % tapes.length)}
                 >
-                  {k + 1 < tapes.length ? 'Next round' : 'From the start'}
+                  <Label en={k + 1 < tapes.length ? 'Next round' : 'From the start'} />
                 </button>
               </>
             ) : (
@@ -233,13 +231,13 @@ export function CountDrill({ tapes }: { tapes: readonly Tape[] }) {
                 disabled={trumps === null || points === null}
                 onClick={() => setDone(true)}
               >
-                Check
+                <Label en="Check" />
               </button>
             )}
           </div>
         </div>
       )}
-    </div>
+    </div>,
   );
 }
 
@@ -251,7 +249,7 @@ function Choices(p: {
   done: boolean;
   right: number;
 }) {
-  return (
+  return glossed(
     <div class="seg num" role="group" aria-labelledby={p.id}>
       {p.of.map((n) => (
         <button
@@ -265,7 +263,7 @@ function Choices(p: {
           {n}
         </button>
       ))}
-    </div>
+    </div>,
   );
 }
 

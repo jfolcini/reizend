@@ -1,12 +1,14 @@
 /** How often a game has to be won before it pays: pub scoring and tournament scoring side by side. */
 import { useState } from 'preact/hooks';
 import data from '../../../data/lab/breakeven.json';
+import { Both } from '../both.tsx';
+import { glossed } from '../gloss.tsx';
 
 export type Scoring = 'pub' | 'tournament3' | 'tournament4';
-export const SCORINGS: { id: Scoring; label: string }[] = [
-  { id: 'pub', label: 'Pub' },
-  { id: 'tournament3', label: 'Tournament, 3 players' },
-  { id: 'tournament4', label: '4 players' },
+export const SCORINGS: { id: Scoring; label: string; de: string }[] = [
+  { id: 'pub', label: 'Pub', de: 'Kneipe' },
+  { id: 'tournament3', label: 'Tournament, 3 players', de: 'Turnier zu dritt' },
+  { id: 'tournament4', label: '4 players', de: 'zu viert' },
 ];
 export const VALUES = [18, 24, 36, 48, 72] as const;
 
@@ -35,12 +37,12 @@ export function RiskDial() {
   const won = p * k.win;
   const lost = (100 - p) * k.lose;
   const line = breakEven(value, s) * 100;
-  return (
+  return glossed(
     <div class="risk">
       <div class="seg" role="group" aria-label="Scoring">
         {SCORINGS.map((x) => (
           <button type="button" key={x.id} aria-pressed={x.id === s} onClick={() => setS(x.id)}>
-            {x.label}
+            <Both en={x.label} de={x.de} />
           </button>
         ))}
       </div>
@@ -97,6 +99,6 @@ export function RiskDial() {
           ? 'A won game brings its value, a lost one costs twice that.'
           : `Plus or minus 50 for the declarer, and ${s === 'tournament3' ? '40 for each of the two opponents' : '30 for each of the three opponents'} if the game is lost. Compared with the average of the opponents, so their points count as your loss.`}
       </p>
-    </div>
+    </div>,
   );
 }

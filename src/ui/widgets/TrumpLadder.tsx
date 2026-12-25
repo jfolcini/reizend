@@ -1,17 +1,19 @@
 /** Pick a trump suit and watch the eleven trumps line up; the other suits stay below. */
 import { useState } from 'preact/hooks';
-import { type Game, GRAND, SUIT_NAME, SUITS, trumpOrder } from '../../engine/index.ts';
-import { Hand, SuitIcon } from '../cards.tsx';
+import { type Game, GRAND, SUITS, trumpOrder } from '../../engine/index.ts';
+import { SuitName } from '../both.tsx';
+import { Hand } from '../cards.tsx';
+import { glossed } from '../gloss.tsx';
 
 export function TrumpLadder({ start = 0 as Game, grand = false }: { start?: Game; grand?: boolean }) {
   const [game, setGame] = useState<Game>(start);
   const trumps = trumpOrder(game);
-  return (
+  return glossed(
     <div class="table">
       <fieldset class="seg" aria-label="Trump suit">
         {[...SUITS].reverse().map((s) => (
           <button type="button" key={s} aria-pressed={game === s} onClick={() => setGame(s)}>
-            <SuitIcon suit={s} plain /> {SUIT_NAME[s]}
+            <SuitName suit={s} plain />
           </button>
         ))}
         {grand && (
@@ -35,6 +37,6 @@ export function TrumpLadder({ start = 0 as Game, grand = false }: { start?: Game
             <Hand key={s} cards={[6, 5, 4, 3, 2, 1, 0].map((r) => s * 8 + r)} size={46} align="left" />
           ))}
       </div>
-    </div>
+    </div>,
   );
 }

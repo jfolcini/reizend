@@ -1,5 +1,6 @@
 /** Opening leads by kind of card, as measured by the lab: better or worse than a small card from a long suit. */
 import data from '../../../data/lab/sayings.json';
+import { glossed } from '../gloss.tsx';
 
 export interface LeadRow {
   lead: string;
@@ -35,7 +36,7 @@ export const signed = (x: number): string =>
 export function LeadChart() {
   const { n, leads } = cardLeads();
   const worst = Math.max(...leads.map((l) => l.se ?? 0));
-  return (
+  return glossed(
     <figure class="leads num">
       <ul>
         {[...leads]
@@ -62,6 +63,6 @@ export function LeadChart() {
         than with a small card from a long suit. {n.toLocaleString('en-US')} simulated deals, open cards after
         the lead; give or take {(100 * worst).toFixed(0)}.
       </figcaption>
-    </figure>
+    </figure>,
   );
 }

@@ -13,14 +13,14 @@ import {
   legalCards,
   parseCards,
   type Seat,
-  SUIT_NAME,
-  type Suit,
   sortHand,
   trickPoints,
   winningIndex,
 } from '../../engine/index.ts';
 import { PickCard, type PickCardProps } from '../../lessons/kit.tsx';
-import { Hand, PlayingCard, SuitIcon } from '../cards.tsx';
+import { TrumpIs } from '../both.tsx';
+import { Hand, PlayingCard } from '../cards.tsx';
+import { glossed } from '../gloss.tsx';
 import { rich } from '../rich.tsx';
 import { TrickTable } from '../TrickTable.tsx';
 
@@ -69,14 +69,11 @@ export function playLine(s: Spot, line: string): LineResult {
   return { tricks, declarer, defenders };
 }
 
-export const TrumpChip = ({ game }: { game: Game }) =>
-  game > 3 ? (
-    <strong>only the jacks</strong>
-  ) : (
-    <strong class="chip on-card">
-      <SuitIcon suit={game as Suit} /> {SUIT_NAME[game]}
-    </strong>
-  );
+export const TrumpChip = ({ game }: { game: Game }) => (
+  <strong class="chip on-card">
+    <TrumpIs game={game} />
+  </strong>
+);
 
 const names = (declarer: Seat) =>
   SEAT_NAME.map((n, i) => (
@@ -103,16 +100,14 @@ export function SpotPick({ spot, children, facts = [], answers, otherwise }: Spo
   trick.forEach((c, i) => {
     cards[(spot.leader + i) % 3] = c;
   });
-  return (
+  return glossed(
     <div class="spot">
       <PickCard
         prompt={
           <>
             <div class="table spot-table">
               <p class="gs-info num">
-                <span>
-                  Trump: <TrumpChip game={game} />
-                </span>
+                <TrumpChip game={game} />
                 <span class="spot-facts">
                   {facts.map((f) => (
                     <span key={f}>{rich(f)}</span>
@@ -135,7 +130,7 @@ export function SpotPick({ spot, children, facts = [], answers, otherwise }: Spo
         answers={answers}
         otherwise={otherwise}
       />
-    </div>
+    </div>,
   );
 }
 
@@ -153,12 +148,10 @@ export function BothWays({ spot, title, lines }: BothWaysProps) {
   const r = line ? playLine(spot, line.cards) : null;
   const mine = spot.declarer === 0;
   const table = parseCards(spot.trick);
-  return (
+  return glossed(
     <div class="table both">
       <p class="gs-info num">
-        <span>
-          Trump: <TrumpChip game={game} />
-        </span>
+        <TrumpChip game={game} />
         <span>
           {mine ? 'You have' : 'Declarer has'} <b>{spot.declarerHas}</b>
         </span>
@@ -229,6 +222,6 @@ export function BothWays({ spot, title, lines }: BothWaysProps) {
           <p>Choose first, then look.</p>
         )}
       </div>
-    </div>
+    </div>,
   );
 }

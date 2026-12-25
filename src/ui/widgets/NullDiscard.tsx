@@ -2,8 +2,10 @@
 import { useMemo, useState } from 'preact/hooks';
 import { winLogit } from '../../ai/handEval.ts';
 import { type Card, cardText, NULL, nullHoles, parseCards, sortHand, toMask } from '../../engine/index.ts';
+import { Label } from '../both.tsx';
 import { Hand } from '../cards.tsx';
 import { useFocusOn } from '../focus.ts';
+import { glossed } from '../gloss.tsx';
 import { rich } from '../rich.tsx';
 
 export interface NullHand {
@@ -74,7 +76,7 @@ export function NullDiscard() {
     : undefined;
   const good = mine !== undefined && best.win - mine.win < 0.015;
   const head = useFocusOn<HTMLParagraphElement>(k, true, true);
-  return (
+  return glossed(
     <div class="quiz nd">
       <p class="count num">
         Hand {k + 1} of {NULL_HANDS.length}, after picking up the skat
@@ -132,7 +134,7 @@ export function NullDiscard() {
             disabled={picked.length !== 2}
             onClick={() => setShown(true)}
           >
-            Put them away
+            <Label en="Put them away" />
           </button>
         ) : (
           <>
@@ -144,7 +146,7 @@ export function NullDiscard() {
                 setPicked([]);
               }}
             >
-              Try again
+              <Label en="Try again" />
             </button>
             <button
               type="button"
@@ -155,11 +157,11 @@ export function NullDiscard() {
                 setPicked([]);
               }}
             >
-              {k + 1 < NULL_HANDS.length ? 'Next hand' : 'From the start'}
+              <Label en={k + 1 < NULL_HANDS.length ? 'Next hand' : 'From the start'} />
             </button>
           </>
         )}
       </div>
-    </div>
+    </div>,
   );
 }

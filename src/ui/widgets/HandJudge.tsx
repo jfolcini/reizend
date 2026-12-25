@@ -19,8 +19,10 @@ import {
   sortHand,
   suitOf,
 } from '../../engine/index.ts';
+import { Label, Nth } from '../both.tsx';
 import { Hand, SuitIcon } from '../cards.tsx';
 import { useFocusOn } from '../focus.ts';
+import { glossed } from '../gloss.tsx';
 import { rich } from '../rich.tsx';
 
 /** 8.5 -> "8½" */
@@ -123,7 +125,7 @@ export function CountedHand({
 }) {
   const cards = sortHand(hand, game);
   const { perCard } = countOnCards(hand, game, forehand);
-  return (
+  return glossed(
     <div>
       <Hand cards={cards} size={size} align="left" dim={only ? cards.filter((c) => !only.includes(c)) : []} />
       <div
@@ -140,7 +142,7 @@ export function CountedHand({
           );
         })}
       </div>
-    </div>
+    </div>,
   );
 }
 
@@ -186,12 +188,12 @@ export function HandJudge({ hands }: { hands: readonly JudgeHand[] }) {
   const done = said !== null;
   const head = useFocusOn<HTMLParagraphElement>(i, true, true);
   const onward = useFocusOn<HTMLButtonElement>(`${i}/${done}`, done);
-  return (
+  return glossed(
     <div class="table judge">
       <p class="judge-head" ref={head} tabIndex={-1}>
         <span>{h.forehand ? 'You are forehand.' : 'You are not on lead.'}</span>
         <span class="num">
-          Hand {i + 1} of {hands.length}
+          <Nth what="Hand" n={i + 1} of={hands.length} />
         </span>
       </p>
       <CountedHand
@@ -208,10 +210,10 @@ export function HandJudge({ hands }: { hands: readonly JudgeHand[] }) {
           </p>
           <div class="judge-say">
             <button type="button" class="btn primary" onClick={() => setSaid(true)}>
-              Play
+              <Label en="Play" />
             </button>
             <button type="button" class="btn" onClick={() => setSaid(false)}>
-              Pass
+              <Label en="Pass" />
             </button>
           </div>
         </div>
@@ -251,10 +253,10 @@ export function HandJudge({ hands }: { hands: readonly JudgeHand[] }) {
               setLine(null);
             }}
           >
-            {i + 1 < hands.length ? 'Next hand' : 'From the start'}
+            <Label en={i + 1 < hands.length ? 'Next hand' : 'From the start'} />
           </button>
         </div>
       )}
-    </div>
+    </div>,
   );
 }

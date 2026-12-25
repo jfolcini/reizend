@@ -1,6 +1,7 @@
 /** Finished tricks at a glance: one row per player, one column per trick. Used to reason about what is gone. */
 import { type Card, cardName, RANK_LABEL, rankOf, type Seat, suitOf } from '../../engine/index.ts';
 import { SUIT_PATH } from '../cards.tsx';
+import { glossed } from '../gloss.tsx';
 
 export interface PlayedTrick {
   leader: Seat;
@@ -11,18 +12,19 @@ export interface PlayedTrick {
 const PLAYER = ['You', 'Left', 'Right'] as const;
 
 /** A card as a small white tag: rank and suit, nothing else. */
-export const Tag = ({ c, on, off }: { c: Card; on?: boolean; off?: boolean }) => (
-  <span
-    class={`ov-tag on-card s${suitOf(c)}${on ? ' on' : ''}${off ? ' off' : ''}`}
-    role="img"
-    aria-label={cardName(c)}
-  >
-    <b aria-hidden="true">{RANK_LABEL[rankOf(c)]}</b>
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path d={SUIT_PATH[suitOf(c)]} />
-    </svg>
-  </span>
-);
+export const Tag = ({ c, on, off }: { c: Card; on?: boolean; off?: boolean }) =>
+  glossed(
+    <span
+      class={`ov-tag on-card s${suitOf(c)}${on ? ' on' : ''}${off ? ' off' : ''}`}
+      role="img"
+      aria-label={cardName(c)}
+    >
+      <b aria-hidden="true">{RANK_LABEL[rankOf(c)]}</b>
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d={SUIT_PATH[suitOf(c)]} />
+      </svg>
+    </span>,
+  );
 
 export const Tags = ({
   cards,
@@ -32,13 +34,14 @@ export const Tags = ({
   cards: readonly Card[];
   mark?: readonly Card[];
   label: string;
-}) => (
-  <span class="ov-tags" role="group" aria-label={label}>
-    {cards.map((c) => (
-      <Tag key={c} c={c} on={mark.includes(c)} off={mark.length > 0 && !mark.includes(c)} />
-    ))}
-  </span>
-);
+}) =>
+  glossed(
+    <span class="ov-tags" role="group" aria-label={label}>
+      {cards.map((c) => (
+        <Tag key={c} c={c} on={mark.includes(c)} off={mark.length > 0 && !mark.includes(c)} />
+      ))}
+    </span>,
+  );
 
 /** Cards in `mark` stay bright, the others step back. */
 export function TrickSheet({
@@ -50,7 +53,7 @@ export function TrickSheet({
   declarer: Seat;
   mark?: readonly Card[];
 }) {
-  return (
+  return glossed(
     <div class="ov-sheet">
       <table class="num">
         <caption class="vh">The tricks so far</caption>
@@ -94,6 +97,6 @@ export function TrickSheet({
       <p class="ov-key">
         <i aria-hidden="true" /> led to the trick
       </p>
-    </div>
+    </div>,
   );
 }

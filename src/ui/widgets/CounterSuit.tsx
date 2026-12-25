@@ -1,8 +1,10 @@
 /** The counter-suit signal in a Grand: read your partner's discard, then send one yourself. */
 import { useState } from 'preact/hooks';
 import { cardText, parseCard, parseCards, SUIT_NAME, SUIT_SYMBOL, type Suit } from '../../engine/index.ts';
-import { Hand, SuitIcon, TrickRow } from '../cards.tsx';
+import { Label, SuitName } from '../both.tsx';
+import { Hand, TrickRow } from '../cards.tsx';
 import { useFocusOn } from '../focus.ts';
+import { glossed } from '../gloss.tsx';
 import { rich } from '../rich.tsx';
 
 /** The other suit of the same color: ♦ and ♥, ♠ and ♣. */
@@ -57,7 +59,7 @@ export function CounterSuit() {
   const r = SIGNAL_ROUNDS[i]!;
   const right = signalAnswer(r);
   const head = useFocusOn<HTMLParagraphElement>(i, true, true);
-  return (
+  return glossed(
     <div class="table cs">
       <p class="cap num" ref={head} tabIndex={-1}>
         {r.kind === 'read' ? 'Your partner speaks' : 'Your turn to speak'}, {i + 1} of {SIGNAL_ROUNDS.length}
@@ -91,7 +93,7 @@ export function CounterSuit() {
             aria-label={SUIT_NAME[s]!}
             onClick={() => setPicked(s)}
           >
-            <SuitIcon suit={s} plain /> {SUIT_NAME[s]}
+            <SuitName suit={s} plain />
           </button>
         ))}
       </fieldset>
@@ -106,10 +108,10 @@ export function CounterSuit() {
               setPicked(null);
             }}
           >
-            {i + 1 < SIGNAL_ROUNDS.length ? 'Next' : 'Once more'}
+            <Label en={i + 1 < SIGNAL_ROUNDS.length ? 'Next' : 'From the start'} />
           </button>
         )}
       </div>
-    </div>
+    </div>,
   );
 }

@@ -19,7 +19,7 @@ import {
 import { useContext, useLayoutEffect, useMemo, useState } from 'preact/hooks';
 import { wordsIn } from '../content/find-words.ts';
 import type { Word } from '../content/words.ts';
-import { type Claims, claimWords, giveBack, writtenInStars } from './gloss-claims.ts';
+import { type Claims, claim, claimWords, giveBack, writtenInStars } from './gloss-claims.ts';
 
 /** Does the reader want to see them? */
 export const GermanWords = createContext(true);
@@ -58,6 +58,14 @@ export function Gloss({ children: text, within, at }: GlossProps) {
   );
 }
 
+/** For labels that bring their own German: what they show needs no second word in the texts after them. */
+export function useShown(german: string): void {
+  const claims = useContext(ScopeClaims);
+  const [me] = useState(() => ({}));
+  useLayoutEffect(() => () => claims && giveBack(claims, me), [claims, me]);
+  if (claims) claim(claims, me, wordsIn(german));
+}
+
 /** Headings and whatever can be tapped are names, and pictures and German need no German. */
 const LEFT_ALONE = new Set(['h1', 'h2', 'h3', 'h4', 'a', 'button', 'summary', 'svg', 'q', 'input', 'select']);
 
@@ -65,12 +73,13 @@ type Props = Record<string, unknown> & { children?: ComponentChildren };
 
 /**
  * Puts a <Gloss> around every text in a piece of markup. It stops at components: each of them looks after the texts it shows,
- * strings with rich(), markup with <Glossed>.
+ * by returning glossed(markup) and by sending its strings through rich().
  */
-function glossed(node: ComponentChildren): ComponentChildren {
+export function glossed(node: ComponentChildren): ComponentChildren {
   if (typeof node === 'string') return node.trim() ? <Gloss>{node}</Gloss> : node;
   if (Array.isArray(node)) return node.map(glossed);
-  if (!isValidElement(node) || typeof node.type !== 'string' || LEFT_ALONE.has(node.type)) return node;
+  if (!isValidElement(node)) return node;
+  if (typeof node.type === 'string' ? LEFT_ALONE.has(node.type) : node.type !== Fragment) return node;
   const { children, lang } = node.props as Props;
   return lang === undefined && children !== undefined
     ? cloneElement(node, undefined, glossed(children))
@@ -88,9 +97,8 @@ function writtenIn(node: ComponentChildren, found = new Set<Word>()): Set<Word> 
   if (typeof node === 'string') add(writtenInStars(node));
   else if (Array.isArray(node)) for (const x of node) writtenIn(x, found);
   else if (isValidElement(node)) {
-    const { children, lang, de, within } = node.props as Props;
+    const { children, lang, within } = node.props as Props;
     if (lang === 'de') add(wordsIn(textOf(children)));
-    if (typeof de === 'string') add(wordsIn(de));
     if (typeof within === 'string') add(writtenInStars(within));
     writtenIn(children, found);
   }
@@ -111,11 +119,7 @@ type ScopeProps = Omit<HTMLAttributes<HTMLElement>, 'as'> & {
 export function Scope({ as = 'div', page, children, ...rest }: ScopeProps) {
   const wanted = useContext(GermanWords);
   const claims = useMemo<Claims>(() => new Map(), [page, wanted]);
-  if (wanted) {
-    const written = writtenIn(children);
-    giveBack(claims, AUTHOR, written);
-    for (const word of written) if (!claims.has(word)) claims.set(word, AUTHOR);
-  }
+  if (wanted) claim(claims, AUTHOR, writtenIn(children));
   return createElement(
     as,
     { ...rest, 'data-scope': '' } as HTMLAttributes<HTMLElement>,
@@ -123,7 +127,7 @@ export function Scope({ as = 'div', page, children, ...rest }: ScopeProps) {
   );
 }
 
-/** Markup inside a component, glossed as a part of the scope around it. */
+/** The same as an element, for children that come from outside. */
 export const Glossed = ({ children }: { children: ComponentChildren }) => <>{glossed(children)}</>;
 
 /** Text that is better off without: a word in another sense, or a list that brings its own German. */

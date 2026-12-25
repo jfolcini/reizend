@@ -16,18 +16,20 @@ import {
   spokenBid,
   startBidding,
 } from '../../engine/index.ts';
+import { Label } from '../both.tsx';
 import { Hand } from '../cards.tsx';
+import { glossed } from '../gloss.tsx';
 import { rich } from '../rich.tsx';
 import { SpeakButton, useSpeech } from '../speak.tsx';
 
 export type Chair = 'forehand' | 'middlehand' | 'rearhand';
 /** You are always seat 0; the chair decides who dealt. */
 export const DEALER: Record<Chair, Seat> = { forehand: 2, middlehand: 1, rearhand: 0 };
-const CHAIRS: [Chair, string][] = [
+const CHAIRS = [
   ['forehand', 'Forehand'],
   ['middlehand', 'Middlehand'],
   ['rearhand', 'Rearhand'],
-];
+] as const;
 const CHAIR_DE: Record<Chair, string> = {
   forehand: 'Vorhand',
   middlehand: 'Mittelhand',
@@ -192,14 +194,14 @@ export function AuctionTrainer() {
   // On a phone only the last three exchanges are shown while the talk goes on, so that the answers never move.
   const before = rows.slice(0, -SHOWN).map(([e]) => (e!.kind === 'bid' ? e!.value : 'weg'));
 
-  return (
+  return glossed(
     <div class={`table auction ${done ? 'over' : 'live'}`}>
       <div class="auction-you">
         <div class="auction-head">
           <fieldset class="seg" aria-label="Your chair">
             {CHAIRS.map(([id, label]) => (
               <button type="button" key={id} aria-pressed={chair === id} onClick={() => restart(set, id)}>
-                {label}
+                <Label en={label} />
               </button>
             ))}
           </fieldset>
@@ -291,7 +293,7 @@ export function AuctionTrainer() {
           </p>
           <div class="auction-say">
             <button type="button" class="btn primary" onClick={() => restart(set, chair)}>
-              Again
+              <Label en="Again" />
             </button>
             {canSpeak && (
               <span class="hear">
@@ -301,6 +303,6 @@ export function AuctionTrainer() {
           </div>
         </div>
       )}
-    </div>
+    </div>,
   );
 }

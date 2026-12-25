@@ -16,8 +16,10 @@ import {
   suitOf,
   sumPoints,
 } from '../../engine/index.ts';
+import { Label, Nth, SuitName } from '../both.tsx';
 import { Hand, SuitIcon } from '../cards.tsx';
 import { useFocusOn } from '../focus.ts';
+import { glossed } from '../gloss.tsx';
 import { rich } from '../rich.tsx';
 
 export interface DiscardHand {
@@ -139,14 +141,14 @@ const verdict = (gap: number): string =>
           : 'That is a gift to the others.';
 
 function Bar({ label, pair, best }: { label: string; pair: RatedPair; best?: boolean }) {
-  return (
+  return glossed(
     <p class={`dt-bar${best ? ' best' : ''}`}>
       <span>{rich(label)}</span>
       <span class="dt-track">
         <i style={{ width: `${Math.max(1.5, pair.win)}%` }} />
       </span>
       <b class="num">{pair.win}</b>
-    </p>
+    </p>,
   );
 }
 
@@ -183,12 +185,12 @@ export function DiscardTable({ hands }: { hands: readonly DiscardHand[] }) {
   const label = (x: RatedPair): string =>
     `${list(parseCards(x.key))}${several ? `, ${SUIT_NAME[x.game]}` : ''}`;
 
-  return (
+  return glossed(
     <div class="table dt">
       <p class="judge-head" ref={head} tabIndex={-1}>
         <strong>{h.title}</strong>
         <span class="num">
-          Hand {i + 1} of {hands.length}
+          <Nth what="Hand" n={i + 1} of={hands.length} />
         </span>
       </p>
       <p class="cap">
@@ -226,7 +228,7 @@ export function DiscardTable({ hands }: { hands: readonly DiscardHand[] }) {
               disabled={done}
               onClick={() => setGame(g)}
             >
-              <SuitIcon suit={g} plain /> {SUIT_NAME[g]}
+              <SuitName suit={g} plain />
             </button>
           ))}
         </fieldset>
@@ -240,7 +242,7 @@ export function DiscardTable({ hands }: { hands: readonly DiscardHand[] }) {
               disabled={picked.length !== 2 || game === null}
               onClick={() => setDone(true)}
             >
-              Put them away
+              <Label en="Put them away" />
             </button>
             <p class="cap">
               {game === null
@@ -281,7 +283,7 @@ export function DiscardTable({ hands }: { hands: readonly DiscardHand[] }) {
                 ref={onward}
                 onClick={() => go((i + 1) % hands.length)}
               >
-                {i + 1 < hands.length ? 'Next hand' : 'From the start'}
+                <Label en={i + 1 < hands.length ? 'Next hand' : 'From the start'} />
               </button>
               <button
                 type="button"
@@ -291,12 +293,12 @@ export function DiscardTable({ hands }: { hands: readonly DiscardHand[] }) {
                   setDone(false);
                 }}
               >
-                Try another pair
+                <Label en="Try again" />
               </button>
             </div>
           </>
         )}
       </div>
-    </div>
+    </div>,
   );
 }

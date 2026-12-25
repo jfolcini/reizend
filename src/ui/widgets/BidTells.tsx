@@ -2,6 +2,7 @@
 import tells from '../../../data/lab/bidding-tells.json';
 import { BID_MEANS } from '../../content/glossary.ts';
 import { SUIT_NAME, type Suit } from '../../engine/index.ts';
+import { glossed } from '../gloss.tsx';
 import { rich } from '../rich.tsx';
 
 type Stop = (typeof tells.stops)[number];
@@ -39,7 +40,7 @@ export const TELLS_N = tells.about.n;
 export const PASS_SHARE = pct(stop(0).share);
 
 export function BidTells() {
-  return (
+  return glossed(
     <figure>
       <ul class="tells" aria-label="How often the usual reading of a bid was right">
         {TELLS.map((r) => (
@@ -64,6 +65,6 @@ export function BidTells() {
         further. The bar shows how often the hand really had this as its best suit, or for 23, 46 and 48 as
         its game. Give or take 1 to 3.
       </figcaption>
-    </figure>
+    </figure>,
   );
 }

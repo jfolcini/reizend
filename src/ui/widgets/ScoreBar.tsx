@@ -1,5 +1,6 @@
 /** Slide the declarer's points from 0 to 120 and see what the count means. */
 import { useState } from 'preact/hooks';
+import { glossed } from '../gloss.tsx';
 
 function verdict(p: number): { head: string; text: string } {
   if (p === 0)
@@ -34,7 +35,7 @@ function verdict(p: number): { head: string; text: string } {
 export function ScoreBar() {
   const [p, setP] = useState(61);
   const v = verdict(p);
-  return (
+  return glossed(
     <div class="scorebar">
       <p class="sb-head num">
         <span>
@@ -66,6 +67,6 @@ export function ScoreBar() {
       <p aria-live="polite">
         <strong>{v.head}.</strong> {v.text}
       </p>
-    </div>
+    </div>,
   );
 }
