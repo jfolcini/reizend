@@ -380,6 +380,9 @@
   width: 100%;
   border-collapse: collapse;
 }
+.pl-balance h3 {
+  margin-bottom: 4px;
+}
 .pl-sheet th,
 .pl-sheet td {
   padding: 7px 4px;

@@ -25,7 +25,7 @@ export const page = {
 const C = parseCard;
 
 /**
- * Suit games on hands with a club count of 8.5 or more, played to the last card by three sampling players who do not see
+ * Suit games on hands with a club count of 8 or more, played to the last card by three sampling players who do not see
  * each other's cards: [tricks the declarer lost, games, games won].
  */
 export const LOST_TRICKS: readonly [number, number, number][] = lostTricks.byLostTricks
@@ -184,7 +184,7 @@ function LostBars() {
       </ul>
       <figcaption style={{ marginTop: '10px' }}>
         Games won, by number of tricks the declarer lost. {LOST_GAMES.toLocaleString('en-US')} simulated suit
-        games on normal hands (club count 8½ or more), three players who do not see each other’s cards. A lost
+        games on hands with a club count of 8 or more, three players who do not see each other’s cards. A lost
         trick was worth {Math.round(lostTricks.pointsInALostTrick)} points on average.
       </figcaption>
     </figure>,

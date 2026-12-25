@@ -46,7 +46,9 @@ page.
 pages were shared with. Everybody else uses `npm run build`.
 
 Inside the trainer the address after the `#` decides what is on the screen (`shell-route.ts`): `#path`, `#train-pik`, `#puzzle-…`, `#drill-…`,
-`#lesson-grand-null`, `#play-ramsch`. The back button of the phone works everywhere, and every screen can be linked to.
+`#lesson-grand-null`, `#play-ramsch`. The back button of the phone works everywhere, and every screen can be linked to. Some addresses ask for something in
+passing: `#play-null` for certain cards, `#lesson-grand-null` for a section, `#read-grand` to note that a lesson has been read. That is done once, and
+then the plain address takes its place, so that a reload or a bookmark does not ask again.
 
 ## A lesson in two places
 
@@ -64,6 +66,8 @@ No English word of the game stands on a page without its German. There is one to
 - `<Scope>` for what is read in one go, such as a section, a puzzle or one step of a game. Inside it every word of the dictionary (`content/words.ts`)
   carries its German where it comes up first. Which text gets it is settled while drawing from top to bottom, so the server and the browser agree. A label or
   a phrase that the author has written in German counts as said. With `page` set to a new value a scope starts afresh.
+- `<LongText>` around a whole lesson, so that it can still be read. A word from an earlier level has its German once on the page, a word of this level once in
+  every section, whatever scopes there are inside. What is folded away in a `<details>` counts only for itself: nobody has to open it to learn a word.
 - `return glossed(<div>…</div>)` at the end of a component, because a scope does not look into components. Strings from data go through `rich()`.
 - `<Plain>` for text that is better off without: a word in another sense, or a list that brings its own translation.
 
@@ -94,6 +98,8 @@ card, a take-back, a new deal) raises a counter, and everybody who comes back fr
 | `dealing.ts`, `deal-number.ts` | cards for a wish ("I want to play a Null"), and the number that brings a deal back |
 | `regulars.ts`, `talk.ts`, `people.ts` | Renate and Jupp: when they act, and what they say about it |
 | `judge.ts`, `review.ts` | the coach's opinion in the background, and the verdict on what was played |
+| `saved.ts`, `store.ts` | the table on this device: read strictly, since a broken entry must not stop the next deal, and handed over between windows |
+| `balance.ts` | what the history of all deals says about the learner |
 | `moment.ts` | what is asked of the learner right now, as plain data: the task, the prompt, the bubbles |
 | `TableView.tsx`, `Running.tsx` | which screen is shown, and the picture of a running deal |
 | `Setup.tsx`, `Panels.tsx`, `Coach.tsx`, `Result.tsx` … | the sheets and screens around it |
@@ -108,12 +114,17 @@ wide screens), and container queries for cards, which take their width from the 
 screen it looks for text under 12 px, things to tap with less than 40 px of free room, cards of which too little shows, and anything that
 sticks out.
 
-## Exercises that are dealt in advance
+## Exercises know the answer before they ask
 
-Three exercises ask for one card: `first-lead`, `smear-or-save` and `lead-no-trump`. Which lead is better takes a thousand imagined layouts to find out.
-A phone would need many seconds for that, and with fewer layouts the answer changes from one count to the next. So `scripts/deal-drills.ts` deals and
-counts the questions once. It keeps those with a clear answer that a rule of the coach leads to, and writes them to `data/drills/`, one line each. The
-same file says how many answers changed when every question was counted a second time.
+Every generator in `app/drills/gen/` keeps only questions with a clear answer that fits the step, so nobody meets a doubtful case, not even in the first
+question. For bids, a Kontra and a Ramsch the computer player needs a few milliseconds and judges while the question is being made. Only "What to put
+away" still waits for him.
+
+Three exercises ask for one card of a normal game: `first-lead`, `smear-or-save` and `lead-no-trump`. Which lead is better takes a thousand imagined
+layouts to find out. A phone would need many seconds for that, and with fewer layouts the answer changes from one count to the next. So
+`scripts/deal-drills.ts` deals and counts these questions once. It keeps those with a clear answer that a rule of the coach leads to, and writes them to
+`data/drills/`, one line each. The same file says how many answers changed when every question was counted a second time. When a stack has been gone
+through, its questions come back in other suits: trumps stay, the side suits change places.
 
 In the app everything comes from that line: the number on a card, the verdict, and the best card the coach talks about (`gen/cards.ts`,
 `opinion.ts`). They cannot contradict each other. `tests/drills-one-card.test.ts` goes through every question with every card. If it says after a change

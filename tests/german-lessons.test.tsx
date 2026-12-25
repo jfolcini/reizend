@@ -1,12 +1,15 @@
-/** "Show the German words for everything", for the lessons: no English word of the game stands there without its German. */
+/**
+ * "Show the German words for everything", for the lessons: every word of the game has its German, a new one in each section
+ * where it comes up, and one that is known from an earlier level once on the page.
+ */
 import type { ComponentType } from 'preact';
 import { renderToString } from 'preact-render-to-string';
 import { describe, expect, it } from 'vitest';
 import { inTrainer, PAGES } from '../src/app/lesson.tsx';
-import { LEVELS, type LevelId } from '../src/content/levels.ts';
+import { LEVELS, type LevelId, level } from '../src/content/levels.ts';
 import { Where } from '../src/lessons/place.ts';
 import { GermanWords } from '../src/ui/gloss.tsx';
-import { gaps, wordsOn } from './helpers/german-visible.ts';
+import { gaps, type Reach, repeats, wordsOn } from './helpers/german-visible.ts';
 
 const insideTheTrainer = (id: LevelId, Page: ComponentType, words = true): string =>
   renderToString(
@@ -18,12 +21,22 @@ const insideTheTrainer = (id: LevelId, Page: ComponentType, words = true): strin
   );
 
 const LEVEL_IDS = LEVELS.map((l) => l.id);
+/** What was new in an earlier lesson is said once on the whole page. */
+const reachIn =
+  (id: LevelId): Reach =>
+  (word) =>
+    level(word.level).n < level(id).n ? 'page' : 'section';
 
 describe.each(LEVEL_IDS)('lesson %s', (id) => {
   it('says every word of the game in German, too', async () => {
     const { default: Page } = await PAGES[id]();
-    expect(gaps(renderToString(<Page />)), 'on a page of its own').toEqual([]);
-    expect(gaps(insideTheTrainer(id, Page)), 'inside the trainer').toEqual([]);
+    expect(gaps(renderToString(<Page />), reachIn(id)), 'on a page of its own').toEqual([]);
+    expect(gaps(insideTheTrainer(id, Page), reachIn(id)), 'inside the trainer').toEqual([]);
+  });
+
+  it('says it once: a word of this level in every section, any other on the whole page', async () => {
+    const { default: Page } = await PAGES[id]();
+    expect(repeats(renderToString(<Page />), reachIn(id))).toEqual([]);
   });
 
   it('uses no word that stands only in the list of a later lesson', async () => {
@@ -44,6 +57,6 @@ describe.each(LEVEL_IDS)('lesson %s', (id) => {
       .replace(/<span class="gl" lang="de">\u00a0[^<]*<\/span>/g, '')
       .replace(/(aria-label="[a-z]+ of [a-z]+), [^"]+"/g, '$1"'); // "jack of clubs, Kreuz-Bube"
     expect(bare).toBe(page(false));
-    expect(html.match(/class="gl"/g)?.length).toBeGreaterThan(40);
+    expect(html.match(/class="gl"/g)?.length).toBeGreaterThan(20);
   });
 });

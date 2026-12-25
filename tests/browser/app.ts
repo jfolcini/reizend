@@ -118,9 +118,27 @@ interface Fixtures {
   app: App;
 }
 
+/** The same cards in every run, and other cards in every test: a test that fails here fails again. */
+const dealtLike = (name: string): number => {
+  let h = 2166136261;
+  for (const c of name) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+  return h >>> 0;
+};
+const seedRandom = (page: Page, seed: number): Promise<unknown> =>
+  page.addInitScript((start) => {
+    let a = start;
+    Math.random = () => {
+      a = (a + 0x6d2b79f5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t ^= t + Math.imul(t ^ (t >>> 7), 61 | t);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }, seed);
+
 /** A test with the app. Fails at the end if the page has complained, or has asked the network for anything. */
 export const test = base.extend<Fixtures>({
-  app: async ({ page, baseURL }, use) => {
+  app: async ({ page, baseURL }, use, info) => {
+    await seedRandom(page, dealtLike(info.title));
     const trouble: string[] = [];
     page.on('pageerror', (e) => trouble.push(`error: ${e.message}`));
     page.on('console', (m) => {

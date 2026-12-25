@@ -85,6 +85,8 @@ What the computer player does about hand games and open Nulls follows from two m
   is therefore pulled down before it is shown, and such a game is bid for from 70% on.
 - An open Null with a hole in it is chosen before a hidden one only if it brings eight points more on average. That is what the uncertainty of
   the estimate amounts to. Where there is a hole, the note puts both numbers side by side.
+- Both changes together were played against the bidding of before, club players on all seats, every deal six times with the same cards: 0.24 ± 0.14 points
+  per deal and seat better in 600 deals. Only 13 of them ended in another game, so that says "no worse" and not more.
 
 ## *Kontra* and *Re*
 
@@ -352,7 +354,7 @@ rule costs against any legal card. The Ramsch player has been improved since the
 | `ramsch-throw-full` | 1,353 | 59% / 78% | 3.0 / 11.9 |
 | `ramsch-throw-the-last` | 145 | 60% / 76% | 4.3 / 10.5 |
 | `ramsch-throw-picture` | 211 | 50% / 81% | 4.0 / 6.3 |
-| `ramsch-jack-on-a-cheap-trick` | 117 | 59% / 67% | 5.0 / 17.3 |
+| `ramsch-jack-on-a-cheap-trick` | 73 | 74% / 77% | 4.1 / 20.3 |
 
 | warning | positions | warned card / any card | the warned card was best |
 | --- | --- | --- | --- |
@@ -360,13 +362,16 @@ rule costs against any legal card. The Ramsch player has been improved since the
 | `ramsch-small-card-too-early` | 1,596 | 14.0 / 12.1 | 7% |
 | `ramsch-dead-suit` | 501 | 46.1 / 22.5 | 8% |
 | `ramsch-high-lead` | 2,209 | 31.7 / 14.7 | 14% |
-| `ramsch-no-jack-in` | 286 | 21.8 / 16.5 | 20% |
+| `ramsch-no-jack-in` | 330 | 19.6 / 15.9 | 22% |
 
 - A rule speaks in 88% of the positions. Its card is the best in 64% and within 2.5 points in 78%, it costs 3.1 points against 11.4 for any card,
   and in 12% it is clearly worse. In 2 to 3% of the notes and 3 to 4% of the criticisms no reason in words is left, only the numbers.
 - "Get rid of the jacks early" is what people say. In the first three tricks the best jack cost 3.9 ± 0.2 points against the best other lead
   and was right in 27% (914 positions). So the rule keeps them out of the lead, and the text names the usual case for each: ♣J always wins,
   over the red ones somebody nearly always has to go.
+- When one cannot follow, the highest jack may trump in on purpose, and the small card for afterwards decides. On an empty trick it was better than
+  the best other card by 7.6 ± 3.4 points with an ace or a ten still to throw (61 positions) and by 11.9 ± 4.7 without (37). With no small card left
+  it was worse by 26.9 ± 5.3 (66) and 10.1 ± 4.3 (31), and with a higher jack still out by 14.9 ± 1.3 (269).
 - `ramsch-take-it-high` holds only if nothing that is still out can beat the high card and the low one could lose later: right in 73% (170).
   When the high card can still lose too, it was right in 19% (182), and the rule keeps quiet.
 - `ramsch-cash-while-cheap` is narrow on purpose. With one card that wins anyway, getting off lead was better by 22 points (183 positions), with
@@ -410,11 +415,18 @@ rule costs against any legal card. The Ramsch player has been improved since the
   is compared with the position, the possible deals or the numbers of the lab.
 - `tests/coach-declare.test.ts` and `tests/play-review.test.ts` hold the cases in which only the game, only the announcement or only the cards were wrong.
 
+- `tests/coach-rules.test.ts` asks the other way round: no rule may be quoted against a card that did what the rule says. `tests/helpers/rules.ts` holds
+  every rule as a question about a card, so a new rule needs a line there too.
+- `tests/coach-ramsch.test.ts`, `tests/coach-kontra.test.ts` and `tests/coach-layouts.test.ts` do the same for their games: every kind of sentence
+  is compared with the position, the possible deals or the numbers of the lab.
+- `tests/coach-declare.test.ts` and `tests/play-review.test.ts` hold the cases in which only the game, only the announcement or only the cards were wrong.
+
 The long versions:
 
 ```text
 COACH_DEALS=60 COACH_SAMPLES=6 npx vitest run tests/coach-selfplay.test.ts
 COACH_CLAIMS=400 npx vitest run tests/coach-claims.test.ts
+COACH_CLAIMS=60 npx vitest run tests/coach-ramsch.test.ts
 COACH_CLAIMS=60 npx vitest run tests/coach-ramsch.test.ts
 ```
 

@@ -667,7 +667,8 @@
   color: #fff;
 }
 .pl-fulls .gone {
-  opacity: 0.4;
+  /* struck through and pale, but still to be read */
+  opacity: 0.62;
   text-decoration: line-through;
 }
 .pl-fulls .hid {

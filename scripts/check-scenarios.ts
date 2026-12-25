@@ -3,7 +3,7 @@
  *
  *   node scripts/check-scenarios.ts                    every puzzle
  *   node scripts/check-scenarios.ts karo kreuz         these levels
- *   node scripts/check-scenarios.ts thin-trick         one puzzle, by id
+ *   node scripts/check-scenarios.ts one-trump-missing  one puzzle, by id
  *   node scripts/check-scenarios.ts --file=/tmp/x.ts   drafts: any module that exports arrays of puzzles
  *     --samples=400    layouts per puzzle (default 200)
  *     --deep           also judges every card played before and after the question, each from the seat that played it
@@ -15,7 +15,8 @@
  * to be clearly worse. The value in the actual deal is printed as well, but it decides nothing: a card that is only
  * right when you see all hands is no lesson. "bid" puzzles are judged by the lab's estimate of the best game over
  * many possible skats; passing counts as zero. Cards in a Ramsch and pairs handed on before one are judged by playing
- * the deal to its end, Kontra and Re by the players' own forecast, see check-house.ts. "choice" puzzles are only checked for form.
+ * the deal to its end, Kontra and Re by the players' own forecast, see check-house.ts. "choice" puzzles have answers in words,
+ * so only their form can be checked; the last line says how many there were.
  */
 import { pathToFileURL } from 'node:url';
 import { countGrand, countSuitGame } from '../src/ai/handcount.ts';
@@ -618,11 +619,26 @@ export function checkScenario(s: Scenario, o: CheckOptions = {}): Report {
   try {
     checkTexts(s, r.problems);
     const g = positionOf(s);
-    if (s.kind === 'play') (g.ramsch ? checkRamschCard : checkPlay)(s, g, samples, r);
-    if (s.kind === 'push') checkPush(s, g, sampleLayouts(viewOf(g, 0), o.quick ? 6 : samples), r);
-    if (s.kind === 'kontra') checkWord(s, g, r);
-    if (s.kind === 'discard') checkDiscard(s, g, samples, !o.quick, r);
-    if (s.kind === 'bid') checkBid(s, g, r);
+    // A switch, because the linter then asks for a judge as soon as there is a new kind of puzzle.
+    switch (s.kind) {
+      case 'play':
+        (g.ramsch ? checkRamschCard : checkPlay)(s, g, samples, r);
+        break;
+      case 'discard':
+        checkDiscard(s, g, samples, !o.quick, r);
+        break;
+      case 'bid':
+        checkBid(s, g, r);
+        break;
+      case 'kontra':
+        checkWord(s, g, r);
+        break;
+      case 'push':
+        checkPush(s, g, sampleLayouts(viewOf(g, 0), o.quick ? Math.min(6, samples) : samples), r);
+        break;
+      case 'choice':
+        break;
+    }
     checkAfter(s, g, r);
     if (o.deep) checkEveryCard(s, samples, r);
   } catch (e) {
@@ -822,8 +838,25 @@ export function printReport(r: Report): void {
   for (const p of r.problems) console.log(`   ✗ ${p}`);
 }
 
+/** The last line. What nobody could judge must not hide among the puzzles that passed. */
+export function summary(reports: readonly Report[]): string {
+  const bad = reports.filter((r) => r.problems.length > 0).length;
+  const line = `${reports.length} puzzles, ${bad} with problems`;
+  const words = reports.filter((r) => r.kind === 'choice').length;
+  if (words === 0) return line;
+  return `${line}, ${words} only checked for form (answers in words cannot be played out)`;
+}
+
 // ---------------------------------------------------------------------------------------------------------
 // Command line
+
+/** The puzzles that are meant by names of levels and puzzles, or all of them. A check of nothing would always pass. */
+export function choose(list: readonly Scenario[], names: readonly string[]): readonly Scenario[] {
+  if (list.length === 0) throw new Error('There are no puzzles to check.');
+  const unknown = names.filter((n) => !list.some((s) => s.level === n || s.id === n));
+  if (unknown.length > 0) throw new Error(`There is no level and no puzzle "${unknown.join('", "')}".`);
+  return list.filter((s) => names.length === 0 || names.includes(s.level) || names.includes(s.id));
+}
 
 async function main(args: string[]): Promise<void> {
   const flags = new Map(
@@ -841,23 +874,21 @@ async function main(args: string[]): Promise<void> {
     const mod = (await import(pathToFileURL(file).href)) as Record<string, unknown>;
     list = Object.values(mod).filter(Array.isArray).flat() as Scenario[];
   }
-  const chosen = list.filter((s) => names.length === 0 || names.includes(s.level) || names.includes(s.id));
   const quick = flags.has('quick');
-  let bad = 0;
-  for (const s of chosen) {
+  const reports = choose(list, names).map((s) => {
     const r = checkScenario(s, {
       samples: Number(flags.get('samples') ?? (quick ? 40 : 200)),
       quick,
       deep: flags.has('deep'),
     });
     printReport(r);
-    if (r.problems.length) bad++;
-  }
+    return r;
+  });
   const ids = list.map((s) => s.id);
   const twice = ids.filter((id, i) => ids.indexOf(id) !== i);
   if (twice.length) console.log(`\n✗ ids used twice: ${twice.join(', ')}`);
-  console.log(`\n${chosen.length} puzzles, ${bad} with problems`);
-  if (bad || twice.length) process.exitCode = 1;
+  console.log(`\n${summary(reports)}`);
+  if (twice.length || reports.some((r) => r.problems.length > 0)) process.exitCode = 1;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)

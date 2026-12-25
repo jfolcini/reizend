@@ -1,5 +1,8 @@
 # Reizend
 
+[![CI](https://github.com/jfolcini/reizend/actions/workflows/ci.yml/badge.svg)](https://github.com/jfolcini/reizend/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-00696f.svg)](LICENSE)
+
 **Learn Skat in English, the way your German friends actually play it.**
 
 *Reizend* means charming, and *reizen* also means to bid, which is where Skat starts and where most people who learn it in English give
@@ -44,7 +47,8 @@ English one where it comes up first: "the trick *Stich*", "put away *drücken*".
   which cards are left, Kontra or not.
 - **Play**: Renate bids only what is there, Jupp bids what might still come. New to bidding? Skip the auction, and the coach does it for you.
   It also explains bids, discards and cards while you play. A memory aid shows or tests what you should be keeping in mind, and after the deal
-  you see the moments that decided it. Ask for the cards you want to practice: alone, as a defender, a Grand, a Null, a Ramsch.
+  you see the moments that decided it. Ask for the cards you want to practice: alone, as a defender, a Grand, a Null, a hand that asks for a
+  Kontra, a Ramsch.
 - **By the book or as in the pub**: tournament rules, or with Kontra and Re, Ramsch when everybody passes, and pushing the skat around.
   What your friends have agreed on can be set.
 - **Phrases**: sayings, words, spoken numbers and the sentences for one evening, with sound.
@@ -89,6 +93,20 @@ in a test where nobody listens. The lessons say so where it matters.
 Renate and Jupp know what you would know in their chair: their cards, the bids, the tricks. They deal the unseen cards at random many times, in ways
 that fit everything they have seen, solve each layout and take the card that wins most often. The coach takes the same advice and
 translates it into the reasons a club player would give. Details, strength and limits: [docs/ai.md](docs/ai.md), [docs/coach.md](docs/coach.md).
+
+## Checks
+
+`npm run check` is everything a push has to pass, and CI runs the same list:
+
+- **Code:** Biome, TypeScript in its strictest setting, oxlint with types, knip for dead code, jscpd for copied code.
+- **Tests:** about 1,500 with Vitest. Property tests (fast-check) play random deals against the rules, the solver checks every puzzle and every
+  annotated game, and nobody at the table can see a card that is hidden from him.
+- **Pages:** every screen, exercise and puzzle and whole deals in a browser the size of a phone, with axe for accessibility.
+- **Every week:** Safari's and Firefox's engines, fuzzing (Jazzer.js), mutation tests (Stryker), known security holes.
+- **Supply chain:** exact versions with checksums, no install scripts, a week of patience before anything new. Workflows can only read,
+  actions are fixed to commits, and the built pages may not talk to anybody.
+
+What guards what, and what to do when it is red: [docs/tooling.md](docs/tooling.md), [docs/testing.md](docs/testing.md).
 
 ## Where things are
 

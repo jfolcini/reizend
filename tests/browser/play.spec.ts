@@ -1,5 +1,5 @@
 /** Whole deals at the table, by the official rules and by those of the pub. */
-import { expect, test } from './app.ts';
+import { App, expect, test } from './app.ts';
 
 const FAST = { speed: 'fast', coach: 'always', auction: 'bid', chatter: true } as const;
 
@@ -102,12 +102,14 @@ test.describe('by the rules of the pub', () => {
     await app.fits('the push');
     await look.click();
     await expect(page.locator('.pl-row button')).toHaveCount(12);
-    // Jacks may not be handed on, and the table says so.
-    for (let i = 0; i < 2; i++)
+    // Jacks may not be handed on. They stand in front, so the last cards are safe.
+    for (let i = 0; i < 2; i++) {
       await app.table
         .playable()
-        .nth(2 + i)
+        .last()
         .click({ position: { x: 10, y: 20 } });
+      await expect(page.locator('.pl-row button')).toHaveCount(11 - i);
+    }
     await app.fits('two cards chosen');
     await page.getByRole('button', { name: /^(Weitergeben|Drücken)/ }).click();
     await expect(page.locator('.pl-row button')).toHaveCount(10);
@@ -128,4 +130,35 @@ test.describe('by the rules of the pub', () => {
     await app.playToTheEnd();
     await expect(page.locator('.pl-mat')).toContainText(/Kontra/);
   });
+});
+
+test('a link for certain cards is followed once: coming back leaves the table as it was', async ({ app }) => {
+  await app.settings({ ...FAST, auction: 'skip' });
+  await app.load('#play-defend');
+  const { page } = app;
+  await expect(page).toHaveURL(/#play$/);
+  await expect(page.getByRole('button', { name: /^Defend/ })).toHaveAttribute('aria-pressed', 'true');
+  await app.table.deal().click();
+  await expect(app.table.turn()).toBeVisible({ timeout: 30_000 });
+  const cards = await page.locator('.pl-row button').count();
+  await app.open('#path');
+  await page.goBack();
+  await expect(page.locator('.pl-row button')).toHaveCount(cards);
+});
+
+test('two windows share one table: the older one takes over what has been played in the other', async ({
+  app,
+  context,
+}) => {
+  await app.settings({ ...FAST, auction: 'skip' });
+  await app.load('#play');
+  const { page } = app;
+  const other = new App(await context.newPage());
+  await other.load('#play');
+  await page.getByRole('button', { name: /^Defend/ }).click();
+  await app.table.deal().click();
+  await expect(app.table.turn()).toBeVisible({ timeout: 30_000 });
+  await expect(other.page.locator('.pl-row button')).toHaveCount(
+    await page.locator('.pl-row button').count(),
+  );
 });

@@ -33,8 +33,11 @@ export interface Dealer {
 /** After this many milliseconds a deal that fits by rule of thumb is good enough. */
 const LONG_ENOUGH = 5000;
 const TRIES = 400;
-/** One hand in a hundred wants to be a Null. */
+/** One hand in a hundred wants to be a Null, and not many more ask for a Kontra. */
 const MANY_TRIES = 4000;
+/** After so many the page may draw and listen: all of them in one go would hold it up for a tenth of a second. */
+const HANDFUL = 64;
+const breathe = (): Promise<void> => new Promise((done) => setTimeout(done));
 
 const newSeed = (random: () => number): number => 1 + Math.floor(random() * 99_999);
 
@@ -136,6 +139,7 @@ export async function deal(
   const tries = wish === 'null' || wish === 'kontra' ? MANY_TRIES : TRIES;
   const wanted: Wanted = { wish, suitsOnly: d.suitsOnly, question: d.random() < 0.6 ? 'yes' : 'tempting' };
   for (let i = 0; i < tries && d.live(); i++) {
+    if (i % HANDFUL === HANDFUL - 1) await breathe();
     const seed = newSeed(d.random);
     const g = newGame(seed, dealer, undefined, rules);
     if (!fits(wanted, g, await guessed(g))) continue;
