@@ -1,0 +1,150 @@
+/** The dictionary: every form is found where it should be, and only there. */
+import { describe, expect, it } from 'vitest';
+import { findWords, wordsIn } from '../src/content/find-words.ts';
+import { GAMES } from '../src/content/games/index.ts';
+import { TERMS } from '../src/content/glossary.ts';
+import { SCENARIOS } from '../src/content/scenarios/index.ts';
+import { WORDS } from '../src/content/words.ts';
+
+/** "The declarer leads" → ["declarer=Alleinspieler", "leads=spielt aus"] */
+const gloss = (text: string): string[] =>
+  findWords(text)
+    .filter((f) => !f.word.plain)
+    .map((f) => `${text.slice(f.start, f.end)}=${f.german}`);
+
+describe('the entries', () => {
+  it('have a name of their own, a respelling and at least one form', () => {
+    expect(new Set(WORDS.map((w) => w.en)).size).toBe(WORDS.length);
+    for (const w of WORDS) {
+      expect(w.de && w.sound, w.en).toBeTruthy();
+      expect(Object.keys(w.forms).length, w.en).toBeGreaterThan(0);
+      expect(w.sound, w.en).not.toMatch(/[äöüß]/i);
+    }
+  });
+
+  it('give nouns an article, except for the four suits', () => {
+    for (const w of WORDS)
+      if (/^[A-ZÄÖÜ]\S+$/.test(w.de)) expect(['Kreuz', 'Pik', 'Herz', 'Karo'], w.en).toContain(w.de);
+  });
+
+  it('agree with the glossary where both have the word', () => {
+    const plain = (en: string): string => en.replace(/^(to|the) /, '');
+    for (const t of TERMS) {
+      const same = WORDS.filter((w) => w.de === t.de);
+      if (same.length)
+        expect(
+          same.some((w) => t.en.includes(plain(w.en))),
+          `${t.de}: ${t.en}`,
+        ).toBe(true);
+    }
+  });
+});
+
+describe('the forms', () => {
+  /** The first thing a bracket allows: "(who|dealer) deals" → "who deals". */
+  const example = (form: string): string =>
+    form
+      .replace(/ ?\(![^)]*\)/g, '')
+      .replace(/\(([^)]*)\)/g, (_, inside: string) => inside.split('|').find((x) => /^[a-z\d ]+$/i.test(x))!)
+      .replace(' … ', ' ')
+      .trim();
+
+  it('are all found, each with its own German', () => {
+    for (const w of WORDS)
+      for (const [form, german] of Object.entries(w.forms)) {
+        const text = `So ${example(form)}, then.`;
+        const found = findWords(text).filter((f) => f.word === w);
+        expect(
+          found.map((f) => f.german),
+          `${form} in "${text}"`,
+        ).toContain(german);
+      }
+  });
+
+  it('do not mind capitals, bold type and an ’s', () => {
+    expect(gloss('Trumps out')).toEqual(['Trumps=Trümpfe']);
+    expect(gloss('your **trump** ace')).toEqual(['trump** ace=Trumpf-Ass']);
+    expect(gloss('the declarer’s tricks')).toEqual(['declarer’s=Alleinspieler', 'tricks=Stiche']);
+  });
+
+  it('leave a few words in between where the entry says so', () => {
+    expect(gloss('He throws ♦7 away.')).toEqual(['throws ♦7 away=wirft ab']);
+    expect(gloss('He puts any two away.')).toEqual(['puts any two away=drückt']);
+    expect(gloss('Put it down, and go away.')).toEqual([]);
+  });
+});
+
+describe('words with more than one sense', () => {
+  // Every line was wrong at some time, or could easily be.
+  const cases: readonly (readonly [string, readonly string[]])[] = [
+    ['Ten cards each, ten tricks, ten points.', ['tricks=Stiche', 'points=Augen']],
+    ['The ten beats the king.', ['ten=Zehn', 'beats=sticht', 'king=König']],
+    ['Lead the seven, not a bare ten.', ['Lead=ausspielen', 'seven=Sieben', 'bare ten=blanke Zehn']],
+    ['Seven and a half or eight is a gamble.', []],
+    ['Six trumps with ♣J on top.', ['trumps=Trümpfe']],
+    ['The declarer trumps with ♦J.', ['declarer=Alleinspieler', 'trumps=sticht']],
+    ['Then ♥10 trumps ♦10.', ['trumps=sticht']],
+    ['Whoever cannot follow may trump it.', ['follow=bedienen', 'trump=stechen']],
+    ['Hearts are trumps.', ['Hearts=Herz', 'are trumps=ist Trumpf']],
+    ['Only the jacks are trumps.', ['jacks=Buben', 'are trumps=sind Trumpf']],
+    ['You hand the declarer eleven points.', ['declarer=Alleinspieler', 'points=Augen']],
+    ['A good hand, but no hand game.', ['hand=Blatt', 'hand game=Handspiel']],
+    ['It stays in your hand.', ['in your hand=auf der Hand']],
+    ['The dealer deals.', ['dealer=Geber', 'deals=gibt']],
+    ['In one deal out of six', ['deal=Spiel']],
+    ['The lead is yours, so you lead.', ['lead=Ausspiel', 'lead=ausspielen']],
+    ['In simulated deals the lead shrinks.', ['deals=Spiele', 'lead=ausspielen']],
+    ['A bid is a promise. You bid 20.', ['bid=Reizwert', 'bid=reizen']],
+    ['Hearts with one, or without one.', ['Hearts=Herz', 'with one=mit einem', 'without one=ohne einen']],
+    ['A trainer with two computer players', []],
+    ['Forehand held 20.', ['Forehand=Vorhand', 'held=gehalten']],
+    ['The tens hold 84 of the points.', ['tens=Zehnen', 'points=Augen']],
+    ['A club, says the club player.', ['club=Kreuz']],
+    ['A full on a full mat', ['full=Volle']],
+    ['You can follow a game.', ['game=Spiel']],
+    ['Say *Hand*, not *hand game*.', []],
+  ];
+  it.each(cases)('%s', (text, expected) => {
+    expect(gloss(text)).toEqual(expected);
+  });
+});
+
+describe('any text of the course', () => {
+  const texts: string[] = [];
+  const collect = (x: unknown): void => {
+    if (typeof x === 'string') texts.push(x);
+    else if (x && typeof x === 'object') for (const v of Object.values(x)) collect(v);
+  };
+  collect(SCENARIOS);
+  collect(GAMES);
+
+  it('yields words from left to right that never overlap and never reach into German', () => {
+    expect(texts.length).toBeGreaterThan(1000);
+    for (const text of texts) {
+      let last = 0;
+      for (const { start, end } of findWords(text)) {
+        expect(start).toBeGreaterThanOrEqual(last);
+        expect(end).toBeGreaterThan(start);
+        expect(text.slice(start, end)).toMatch(/^\p{L}[^.;:!?]*[\p{L}\d’']$/u);
+        // An odd number of single stars before it would mean that it stands inside of them.
+        expect((text.slice(0, start).replaceAll('**', '').match(/\*/g) ?? []).length % 2).toBe(0);
+        last = end;
+      }
+    }
+  });
+});
+
+describe('German text', () => {
+  const said = (german: string): string[] => [...wordsIn(german)].map((w) => w.en).sort();
+  it('is recognized with or without its article, in any form, alone or in a sentence', () => {
+    expect(said('Stich')).toContain('trick');
+    expect(said('der Stich')).toContain('trick');
+    expect(said('Noch zwei Stiche.')).toContain('trick');
+    expect(said('bedienen')).toEqual(['to follow suit']);
+    expect(said('Wer kommt raus?')).toEqual([]);
+  });
+  it('does not see words inside of others', () => {
+    expect(said('Farbspiel')).toEqual(['suit game']);
+    expect(said('Trumpffarbe')).toEqual(['suit']);
+  });
+});
