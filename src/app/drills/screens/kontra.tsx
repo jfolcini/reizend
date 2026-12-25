@@ -1,6 +1,9 @@
 /** Level 5: the first lead, what to put on partner's trick, and who has run out of what. */
+
+import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import type { PlayAdvice } from '../../../ai/types.ts';
+import { SEAT_NAME } from '../../../content/labels.ts';
 import {
   type Card,
   cardText,
@@ -9,6 +12,7 @@ import {
   leadOf,
   NULL,
   nextSeat,
+  onlyJacks,
   type Seat,
   type Suit,
   spokenBid,
@@ -17,16 +21,15 @@ import {
   type View,
   whyIllegal,
 } from '../../../engine/index.ts';
-import { SuitIcon } from '../../../ui/cards.tsx';
+import { Both, Label, SuitName } from '../../../ui/both.tsx';
 import { rich } from '../../../ui/rich.tsx';
 import { Choices, type Feedback, Frame, Thoughts, Waiting } from '../frame.tsx';
-import { gameWord } from '../gen/common.ts';
+import { gameWord, gameWordDe } from '../gen/common.ts';
 import {
   type CardQuestion,
   leadName,
   leadQuestion,
   leadsOf,
-  SEAT_NAME,
   smearQuestion,
   type VoidQuestion,
   voidQuestion,
@@ -86,14 +89,16 @@ export function JudgedHand({
   run,
   hand,
   legal,
-  legend = 'Wins in 100 deals, against the best card',
+  legend = (
+    <Both en="Wins in 100 deals, against the best card" de="Siege in 100 Spielen, gegen die beste Karte" />
+  ),
 }: {
   j: CardJudgment;
   run: Run<unknown, PlayAdvice>;
   hand: readonly Card[];
   legal: readonly Card[];
   /** What the small numbers on the cards count. */
-  legend?: string;
+  legend?: ComponentChildren;
 }) {
   const done = run.outcome !== null && j.opinion !== null;
   const marks = new Map(
@@ -156,8 +161,18 @@ function OrderStrip({ declarer, game }: { declarer: Seat; game: Game }) {
     <ol class="d-order">
       {[0, 1, 2].map((s) => (
         <li key={s} class={s === declarer ? 'is-decl' : undefined}>
-          <b>{SEAT_NAME[s]}</b>
-          <span>{s === 0 ? 'lead' : s === declarer ? `plays ${gameWord(game)}` : 'your partner'}</span>
+          <b>
+            <Label en={SEAT_NAME[s]!} side />
+          </b>
+          <span>
+            {s === 0 ? (
+              <Label en="lead" />
+            ) : s === declarer ? (
+              <Both en={`plays ${gameWord(game)}`} de={`spielt ${gameWordDe(game)}`} />
+            ) : (
+              <Both en="your partner" de="dein Partner" />
+            )}
+          </span>
         </li>
       ))}
     </ol>
@@ -251,7 +266,7 @@ function Smear({ run, q }: Props<CardQuestion, PlayAdvice>) {
       <OnTable
         cards={view.trick}
         leader={view.leader}
-        roles={[0, 1, 2].map((s) => (s === state.declarer ? 'declarer' : 'your partner'))}
+        roles={[0, 1, 2].map((s) => (s === state.declarer ? 'declarer' : 'partner'))}
       />
       <JudgedHand j={j} run={run} hand={q.hand} legal={q.legal} />
     </Frame>
@@ -271,20 +286,18 @@ export function WhoHasNoneLeft(p: DrillProps) {
   return <Voids key={run.n} run={run} q={run.q} />;
 }
 
-const WHO: readonly { id: Who; label: string; said: string }[] = [
-  { id: 'left', label: 'Left', said: 'the left player' },
-  { id: 'right', label: 'Right', said: 'the right player' },
-  { id: 'both', label: 'Both of them', said: 'both of them' },
-  { id: 'nobody', label: 'Nobody so far', said: 'nobody so far' },
+const WHO: readonly { id: Who; en: string; de: string; said: string }[] = [
+  { id: 'left', en: 'Left', de: 'Links', said: 'the left player' },
+  { id: 'right', en: 'Right', de: 'Rechts', said: 'the right player' },
+  { id: 'both', en: 'Both of them', de: 'Beide', said: 'both of them' },
+  { id: 'nobody', en: 'Nobody so far', de: 'Bisher keiner', said: 'nobody so far' },
 ];
 
-export const LeadLabel = ({ lead, game }: { lead: Lead; game: Game }) =>
+const LeadLabel = ({ lead, game }: { lead: Lead; game: Game }) =>
   lead === TRUMP ? (
-    leadName(lead, game)
+    <Both en={leadName(lead, game)} de={onlyJacks(game) ? 'Buben' : 'Trümpfe'} />
   ) : (
-    <>
-      <SuitIcon suit={lead as Suit} /> {leadName(lead, game)}
-    </>
+    <SuitName suit={lead as Suit} />
   );
 
 function Voids({ run, q }: Props<VoidQuestion>) {
@@ -321,7 +334,7 @@ function Voids({ run, q }: Props<VoidQuestion>) {
           <Asking reel={reel}>
             <Choices
               cols={2}
-              items={WHO.map((w) => ({ key: w.id, label: w.label }))}
+              items={WHO.map((w) => ({ key: w.id, label: <Both en={w.en} de={w.de} /> }))}
               onPick={(i) => run.answer(WHO[i]!.id === q.answer ? 'right' : 'wrong')}
             />
           </Asking>
@@ -341,7 +354,7 @@ function Voids({ run, q }: Props<VoidQuestion>) {
                 </button>
               ))}
               <button type="button" class="btn primary" disabled={picked.length === 0} onClick={check}>
-                Check
+                <Label en="Check" />
               </button>
             </div>
           </Asking>

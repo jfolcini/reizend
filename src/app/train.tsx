@@ -1,7 +1,9 @@
 /** Practice: the mixed set on top, and for every level its lesson, games, drills and puzzles. */
+
 import type { ComponentChildren } from 'preact';
 import { useMemo } from 'preact/hooks';
 import { GAMES } from '../content/games/index.ts';
+import type { LabelText } from '../content/labels.ts';
 import { inlineTitle, LEVELS, type LevelId, level } from '../content/levels.ts';
 import { positionOf, type Scenario } from '../content/scenario.ts';
 import { SCENARIOS } from '../content/scenarios/index.ts';
@@ -15,8 +17,9 @@ import {
   positionOf as seatOf,
 } from '../engine/index.ts';
 import { LevelMark } from '../lessons/kit.tsx';
-import { Both } from '../ui/both.tsx';
+import { Both, Label } from '../ui/both.tsx';
 import { CardFace } from '../ui/cards.tsx';
+import { Scope } from '../ui/gloss.tsx';
 import { rich } from '../ui/rich.tsx';
 import { DRILLS, type Drill } from './drills/index.tsx';
 import { progressText, promise } from './learn.tsx';
@@ -40,7 +43,7 @@ export function TrainScreen() {
   const going = run && run.results.length > 0 && run.results.length < run.ids.length ? run : null;
   const missed = CONTENT.scenarios.filter((s) => p.missed[s.id]);
   return (
-    <div class="train">
+    <Scope class="train">
       <div class="train-top">
         <header class="field-head">
           <h1 lang="de">Üben</h1>
@@ -49,7 +52,9 @@ export function TrainScreen() {
         </header>
         {CONTENT.scenarios.length > 0 && (
           <Coaster ring="all" class="mixed-mat">
-            <h2>Mixed set</h2>
+            <h2>
+              <Label en="Mixed set" />
+            </h2>
             <p>
               {going
                 ? `You are at number ${going.results.length + 1} of ${going.ids.length}.`
@@ -63,7 +68,7 @@ export function TrainScreen() {
             </p>
             <p class="a-row">
               <a class="btn primary" href="#mixed" {...(going ? {} : { onClick: startOver })}>
-                {going ? 'Go on' : 'Start'}
+                <Label en={going ? 'Go on' : 'Start'} />
               </a>
               {going && (
                 <button
@@ -74,7 +79,7 @@ export function TrainScreen() {
                     go({ at: 'mixed' });
                   }}
                 >
-                  Start over
+                  <Label en="Start over" />
                 </button>
               )}
             </p>
@@ -83,7 +88,9 @@ export function TrainScreen() {
       </div>
       <div class="a-sheet">
         <section>
-          <h2 class="a-h">By level</h2>
+          <h2 class="a-h">
+            <Both en="By level" de="Nach Stufen" side />
+          </h2>
           <ul class="a-rows two">
             {LEVELS.map((l) => {
               const steps = levelSteps(l.id, p, CONTENT);
@@ -96,7 +103,9 @@ export function TrainScreen() {
                       <b class="a-item-de" lang="de">
                         {l.de}
                       </b>
-                      <small>{l.title}</small>
+                      <small>
+                        <Both en={l.title} de={l.titleDe} side />
+                      </small>
                     </span>
                     <span class="a-item-s num">
                       {`${done} of ${steps.length}`}
@@ -110,7 +119,9 @@ export function TrainScreen() {
         </section>
         {DRILLS.length > 0 && (
           <section>
-            <h2 class="a-h">All drills</h2>
+            <h2 class="a-h">
+              <Both en="All drills" de="Alle Übungen" side />
+            </h2>
             <ul class="a-chips">
               {DRILLS.map((d) => (
                 <li key={d.id} class={`lv-${d.level}`}>
@@ -118,7 +129,7 @@ export function TrainScreen() {
                     <span class="a-chip-m">
                       <LevelMark id={d.level} />
                     </span>
-                    {d.title}
+                    <Both en={d.title} de={d.titleDe} />
                   </a>
                 </li>
               ))}
@@ -126,7 +137,7 @@ export function TrainScreen() {
           </section>
         )}
       </div>
-    </div>
+    </Scope>
   );
 }
 
@@ -146,14 +157,17 @@ const LevelStrip = ({ id }: { id: LevelId }) => (
   </nav>
 );
 
-const STATE: Record<Step['state'], string> = { new: '', begun: 'begun', done: 'solved', missed: 'try again' };
+const STATE = { new: null, begun: 'begun', done: 'solved', missed: 'try again' } as const;
 
-const State = ({ state, done = STATE.done }: { state: Step['state']; done?: string }) => (
-  <span class={`a-item-s is-${state}`}>
-    {state === 'done' ? done : STATE[state]}
-    <Icon name={state === 'done' ? 'done' : state === 'missed' ? 'again' : 'next'} />
-  </span>
-);
+const State = ({ state, done = STATE.done }: { state: Step['state']; done?: LabelText }) => {
+  const word = state === 'done' ? done : STATE[state];
+  return (
+    <span class={`a-item-s is-${state}`}>
+      {word && <Label en={word} />}
+      <Icon name={state === 'done' ? 'done' : state === 'missed' ? 'again' : 'next'} />
+    </span>
+  );
+};
 
 const Row = ({
   href,
@@ -193,23 +207,25 @@ export function LevelScreen({ id }: { id: LevelId }) {
   const puzzles = SCENARIOS.filter((s) => s.level === id);
   const count = progressText(steps);
   return (
-    <div class={`train lv-${id}`}>
+    <Scope class={`train lv-${id}`}>
       <div class="lvl-top">
         <LevelStrip id={id} />
         <header class="lvl-head">
           <div>
             <h1 lang="de">{l.de}</h1>
             <p class="lvl-title">
-              Level {l.n}: {inlineTitle(l)}
+              <Both en={`Level ${l.n}: ${inlineTitle(l)}`} de={`Stufe ${l.n}: ${l.titleDe}`} />
             </p>
             <p class="lvl-promise">{promise(l)}</p>
           </div>
-          <LevelMat id={id} steps={steps} label={count ? `Done: ${count}` : `Level ${l.n}`} />
+          <LevelMat id={id} steps={steps} label={count.en ? `Done: ${count.en}` : `Level ${l.n}`} />
         </header>
       </div>
       <div class="a-sheet">
         <section>
-          <h2 class="a-h">Read and watch</h2>
+          <h2 class="a-h">
+            <Both en="Read and watch" de="Lesen und zusehen" side />
+          </h2>
           <ul class="a-rows two">
             <Row
               href={lessonHref(id)}
@@ -218,7 +234,7 @@ export function LevelScreen({ id }: { id: LevelId }) {
                   <LevelMark id={id} />
                 </span>
               }
-              title="The lesson"
+              title={<Both en="The lesson" de="Die Lektion" side />}
               sub={`${l.minutes} minutes, with things to try`}
               side={<State state={state('lesson', id)} done="read" />}
             />
@@ -228,7 +244,7 @@ export function LevelScreen({ id }: { id: LevelId }) {
                 href={`#game-${g.id}`}
                 pic={<GameCorner game={g} />}
                 title={g.title}
-                sub="A whole game with comments"
+                sub={<Both en="A whole game with comments" de="Ein ganzes Spiel, erklärt" />}
                 side={<State state={state('game', g.id)} done="watched" />}
               />
             ))}
@@ -236,7 +252,9 @@ export function LevelScreen({ id }: { id: LevelId }) {
         </section>
         {drills.length > 0 && (
           <section>
-            <h2 class="a-h">Drills</h2>
+            <h2 class="a-h">
+              <Both en="Drills" de="Übungen" side />
+            </h2>
             <p class="a-p">
               Endless and quick. {cap(countWord(DRILL_GOAL))} right answers earn a stroke on the mat, and the
               longest run is remembered.
@@ -250,7 +268,9 @@ export function LevelScreen({ id }: { id: LevelId }) {
         )}
         {puzzles.length > 0 && (
           <section>
-            <h2 class="a-h">Puzzles</h2>
+            <h2 class="a-h">
+              <Both en="Puzzles" de="Aufgaben" side />
+            </h2>
             <p class="a-p">You hold the cards and one decision matters. The reasons come afterwards.</p>
             <ul class="a-rows two">
               {puzzles.map((s, i) => (
@@ -264,7 +284,7 @@ export function LevelScreen({ id }: { id: LevelId }) {
         )}
         <LevelEnd id={id} steps={steps} />
       </div>
-    </div>
+    </Scope>
   );
 }
 const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
@@ -284,10 +304,10 @@ function DrillRow({ d, p, state }: { d: Drill; p: Progress; state: Step['state']
           <Tally n={Math.min(r?.right ?? 0, DRILL_GOAL)} of={DRILL_GOAL} />
         </span>
       }
-      title={d.title}
+      title={<Both en={d.title} de={d.titleDe} />}
       sub={
         <>
-          {d.blurb}
+          {rich(d.blurb)}
           {r && r.total > 0 && (
             <span class="a-rec num">
               {r.right} of {r.total} right, best run {r.best}
@@ -344,7 +364,7 @@ function LevelEnd({ id, steps }: { id: LevelId; steps: readonly Step[] }) {
       ))}
       {next && (
         <a class={complete ? 'btn primary' : 'btn'} href={`#train-${next.id}`}>
-          Level {next.n}: {inlineTitle(next)}
+          <Both en={`Level ${next.n}: ${inlineTitle(next)}`} de={`Stufe ${next.n}: ${next.titleDe}`} />
         </a>
       )}
     </p>

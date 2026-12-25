@@ -3,6 +3,7 @@ import '../ui/styles.css';
 import { type ComponentChildren, createContext } from 'preact';
 import { useContext, useEffect, useMemo, useState } from 'preact/hooks';
 import type { CountedThing } from '../content/labels.ts';
+import { inlineTitle, LEVELS, type LevelId, level } from '../content/levels.ts';
 import { saying } from '../content/sayings.ts';
 import { type Card, parseCards, type Suit } from '../engine/cards.ts';
 import { Both, Label, Nth } from '../ui/both.tsx';
@@ -15,7 +16,6 @@ import { quizOrder } from '../ui/mixed.ts';
 import { rich, T } from '../ui/rich.tsx';
 import { SpeakButton } from '../ui/speak.tsx';
 import { LevelWords, wordsOf } from './level-words.tsx';
-import { inlineTitle, LEVELS, type LevelId, level } from './levels.ts';
 import { type Contents, Where } from './place.ts';
 
 const SUIT_OF_LEVEL: Partial<Record<LevelId, Suit>> = { karo: 0, herz: 1, pik: 2, kreuz: 3 };

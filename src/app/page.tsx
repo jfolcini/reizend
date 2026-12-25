@@ -5,6 +5,7 @@ import { GAMES } from '../content/games/index.ts';
 import { inlineTitle, level } from '../content/levels.ts';
 import { positionOf } from '../content/scenario.ts';
 import { GermanLetters } from '../ui/cards.tsx';
+import { GermanWords } from '../ui/gloss.tsx';
 import { DRILLS } from './drills/index.tsx';
 import { PathScreen } from './learn.tsx';
 import { lessonKey } from './learn-next.ts';
@@ -34,7 +35,12 @@ function DrillScreen({ id }: { id: string }) {
   const l = level(d.level);
   return (
     <div class={`ipage lv-${d.level}`}>
-      <InnerHead back={`#train-${d.level}`} backLabel={`Back to level ${l.n}`} title={d.title} />
+      <InnerHead
+        back={`#train-${d.level}`}
+        backLabel={`Back to level ${l.n}`}
+        title={d.title}
+        titleDe={d.titleDe}
+      />
       <div class="drillbox">
         <d.Component key={id} />
       </div>
@@ -121,11 +127,13 @@ export default function App() {
   }, []);
   return (
     <GermanLetters.Provider value={settings.germanLetters}>
-      <Shell route={route}>
-        <Net name={hashOf(route)}>
-          <Screen route={route} />
-        </Net>
-      </Shell>
+      <GermanWords.Provider value={settings.germanWords}>
+        <Shell route={route}>
+          <Net name={hashOf(route)}>
+            <Screen route={route} />
+          </Net>
+        </Shell>
+      </GermanWords.Provider>
     </GermanLetters.Provider>
   );
 }

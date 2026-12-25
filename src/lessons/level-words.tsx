@@ -1,8 +1,9 @@
 /** The words that a level adds: English, German with its article, and how it sounds. */
+
+import type { LevelId } from '../content/levels.ts';
 import { WORD_GROUPS, type Word } from '../content/words.ts';
 import { Both } from '../ui/both.tsx';
 import { SpeakButton } from '../ui/speak.tsx';
-import type { LevelId } from './levels.ts';
 
 export const wordsOf = (
   level: LevelId,

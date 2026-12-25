@@ -5,7 +5,7 @@
 import { LEVELS, type LevelId } from '../content/levels.ts';
 import { WISHES, type Wish } from './play/state.ts';
 
-export const PARTS = ['sayings', 'words', 'numbers', 'sentences'] as const;
+export const PARTS = ['sayings', 'words', 'cards', 'numbers', 'sentences'] as const;
 export type Part = (typeof PARTS)[number];
 
 export type Route =

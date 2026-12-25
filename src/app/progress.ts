@@ -10,6 +10,8 @@ import { type HouseRules, PUB_RULES } from '../engine/index.ts';
 export interface Settings {
   /** B D K A instead of J Q K A on the cards. */
   germanLetters: boolean;
+  /** The German word beside an English one where it comes up first. */
+  germanWords: boolean;
   /** How the two others play. Null until the learner chooses: then it grows with the level (`strengthOf`). */
   strength: Strength | null;
   /** Who bids for the learner. Null until the learner chooses: skipped before level 2 (`skipsAuction`). */
@@ -89,6 +91,7 @@ export const DEFAULTS: Progress = {
   reading: {},
   settings: {
     germanLetters: false,
+    germanWords: true,
     strength: null,
     auction: null,
     rules: null,
@@ -179,6 +182,7 @@ export function clean(x: unknown): Progress {
     reading: bookmarks(p.reading),
     settings: {
       germanLetters: flag(s.germanLetters, d.germanLetters),
+      germanWords: flag(s.germanWords, d.germanWords),
       strength: oneOf<Strength | null>(strength, ['beginner', 'club', 'master'], d.strength),
       auction: oneOf<Settings['auction']>(s.auction, ['skip', 'bid'], d.auction),
       rules: oneOf<Settings['rules']>(s.rules, ['official', 'pub'], d.rules),

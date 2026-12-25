@@ -14,7 +14,7 @@
  * file. A word whose sense its neighbors do not settle has no business here: leave it out, or write the German into the text
  * by hand (*Stich*).
  */
-import type { LevelId } from '../lessons/levels.ts';
+import type { LevelId } from './levels.ts';
 
 export interface Word {
   /** The word as a list shows it: "trick", "to trump". No two entries have the same. */
@@ -386,6 +386,8 @@ const AUCTION: readonly Word[] = [
     sound: 'RITES-vairt',
     level: 'herz',
     forms: {
+      '(a) bid (of)': 'Reizwert',
+      '(a) bid': 'Gebot',
       [`(${THE}|lowest|highest|legal|sound) bid`]: 'Reizwert',
       [`(${THE}|legal) bids`]: 'Reizwerte',
     },
@@ -745,10 +747,10 @@ const PLAYING: readonly Word[] = [
 const AFTERWARDS: readonly Word[] = [
   {
     en: 'score sheet',
-    de: 'die Liste',
-    sound: 'LISS-tuh',
+    de: 'die Spielliste',
+    sound: 'SHPEEL-liss-tuh',
     level: 'karo',
-    forms: { 'score sheet': 'Liste', '(the) sheet': 'Liste' },
+    forms: { 'score sheet': 'Spielliste', '(the) sheet': 'Liste' },
   },
   {
     en: 'tournament',

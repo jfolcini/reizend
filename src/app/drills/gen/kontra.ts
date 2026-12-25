@@ -1,6 +1,7 @@
 /** Level 5: the first lead, partner's tricks, and who has run out of what. The first two are judged by the AI. */
 import { estimateWinMask } from '../../../ai/handEval.ts';
 import { load, movesReaching } from '../../../ai/solver.ts';
+import { SEAT_NAME } from '../../../content/labels.ts';
 import {
   type Action,
   apply,
@@ -35,8 +36,6 @@ import {
 } from '../../../engine/index.ts';
 import { cap, chance, int, list, mixed, pick, type Random, stream } from './common.ts';
 import { nextDeal, playCard, playTricks } from './sim.ts';
-
-export const SEAT_NAME: readonly [string, string, string] = ['You', 'Left', 'Right'];
 
 /** "trumps", "hearts" … */
 export const leadName = (l: Lead, game: Game): string =>
