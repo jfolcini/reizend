@@ -4,8 +4,8 @@
   "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
   "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
   "files": {
-    // Generated: data/ and the lockfile. Checked by other tools: lab/ (C, Python, shell) and Markdown.
-    "includes": ["**", "!!data", "!!lab", "!package-lock.json", "!**/*.md"]
+    // Generated: data/ and the lockfile. Checked by other tools: Markdown.
+    "includes": ["**", "!!data", "!package-lock.json", "!**/*.md"]
   },
   "formatter": { "indentStyle": "space", "indentWidth": 2, "lineWidth": 110 },
   "javascript": {
@@ -385,7 +385,7 @@
     },
     {
       // Programs for the terminal.
-      "includes": ["scripts/**", "tests/**", "*.config.ts"],
+      "includes": ["scripts/**", "lab/**", "tests/**", "*.config.ts"],
       "linter": {
         "rules": {
           "correctness": { "noNodejsModules": "off" },
