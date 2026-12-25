@@ -9,11 +9,10 @@ import { may } from './rulebook.ts';
 export const pick = <T>(all: readonly T[], n: number): T => all[n % all.length]!;
 export const manner = { auction: 'any', games: [0, 1, 2, 3, 4, 5], jumps: false, sense: true } as const;
 
-export const HOUSES: readonly HouseRules[] = [
-  { kontra: 'off', ramsch: 'off' },
-  { kontra: 'anyone', ramsch: 'plain' },
-  { kontra: 'bidders', ramsch: 'push' },
-];
+/** Every combination of house rules, the official rules first. */
+export const HOUSES: readonly HouseRules[] = (['off', 'bidders', 'anyone'] as const).flatMap((kontra) =>
+  (['off', 'plain', 'push'] as const).map((ramsch) => ({ kontra, ramsch })),
+);
 
 /** Who does this: the player to act, except for the words that may be said out of turn. */
 export function actor(g: GameState, a: Action): Seat | null {
