@@ -392,6 +392,152 @@ With open cards emptying a suit is clearly better than putting away two single c
 The badly guarded ten belongs in the skat: 8.3 ± 3.3 points more wins than keeping it when played out, 18.3 ± 0.8 points more with open cards (bare ten +33.2 ± 1.8 points, ten with one other card +13.6 ± 0.9 points).
 <!-- /lab -->
 
+### One card of a defender (`defense.json`)
+
+Suit games that people would play, 9,000 deals with open cards after the card in question. The first 1,000 were also played to the end after each choice; those columns are
+there to show whether they point another way, and they are too few to prove anything.
+
+`lab/defense.c` works differently from the comparisons above in one point. When two *groups* of cards are compared, "the best card of each group" with open cards
+favors the larger group, because hindsight finds something in it. So here the player who has to lead, and who sees his own ten cards only, names the card he would
+take from either group. Only then are the two judged, both on the real deal.
+
+First cards. Each is compared with a small card from a side suit of three or more without the ace, on the same deals; the number is the difference in wins of a hundred for
+the defenders.
+
+<!-- lab:first_cards -->
+| first card | open cards: he plays next | he plays last | played: he plays next | he plays last | n |
+|---|---|---|---|---|---|
+| single card | +2.5 ± 0.9 | +4.9 ± 0.9 | -4.4 ± 4.0 | +2.9 ± 3.6 | 2657 |
+| king with the ten | -0.2 ± 1.0 | +0.5 ± 0.9 |  |  | 1447 |
+| small from a long suit | 0 (reference) | 0 (reference) | 0 (reference) | 0 (reference) | 3841 |
+| small with five or more and the ace | -0.6 ± 2.2 | -0.9 ± 2.3 |  |  | 370 |
+| small from two | -2.0 ± 0.8 | -1.5 ± 0.9 | -5.6 ± 4.2 | -4.0 ± 2.8 | 2457 |
+| king or queen | -1.9 ± 0.7 | -2.2 ± 0.7 | -6.6 ± 3.1 | -1.4 ± 2.6 | 3369 |
+| ace from two | -6.9 ± 1.2 | -4.5 ± 1.3 |  |  | 1321 |
+| small beside an ace or a ten | -7.1 ± 0.9 | -5.1 ± 0.9 | -5.5 ± 3.2 | -2.3 ± 3.0 | 3569 |
+| ace from three or four | -7.9 ± 1.1 | -4.5 ± 1.0 | -5.9 ± 3.7 | +2.4 ± 3.7 | 2845 |
+| ace from five or more | -7.1 ± 2.9 | -11.1 ± 2.7 |  |  | 370 |
+| ten without the ace | -9.2 ± 0.9 | -9.6 ± 0.9 | -9.8 ± 3.2 | -3.4 ± 3.1 | 3254 |
+| trump | -8.8 ± 0.8 | -11.1 ± 0.8 | -10.8 ± 2.9 | -6.8 ± 2.3 | 5887 |
+<!-- /lab -->
+
+A single card is the best lead from either seat, and that includes the single ace. Without one, a small card from the long suit is ahead of one from two cards by
+two points if the declarer plays next; if he plays last, the short suit is no better. So of "short to the friend, long to the foe" the second half shows and the first does not. With king and ten the king is
+the card, as good as a small one from a long suit. An ace with others beside it costs four to eight points, and it gets worse: with up to three cards of the suit in the
+leader's hand the declarer had none of it in 48 % of first tricks, 69 % of second ones and 79 % after that. A trump and a ten without its ace are the worst first cards. The two exceptions people name for the trump
+(four or more in the leader's hand, four or five in the declarer's) change nothing.
+
+Later cards. Every deal counts once per question, at the first position that fits. For the first two questions each position is judged twice, with the two defenders
+in each other's place, so that nothing differs but the seat of the declarer.
+
+<!-- lab:defense -->
+|  | first way | second way | open cards: difference | n | played: difference |
+|---|---|---|---|---|---|
+| **dead**: Side suit the declarer is out of, ace and ten gone: that suit again, or one he may still have? | 24 | 22 | +2.0 ± 0.5 | 3586 | +3.2 ± 1.6 |
+| he plays next | 26 | 22 | +3.5 ± 0.7 | 1793 | +4.5 ± 2.3 |
+| he plays last | 22 | 21 | +0.6 ± 0.6 | 1793 | +2.0 ± 2.2 |
+| he plays last, partner out of the suit too | 23 | 21 | +1.8 ± 0.8 | 1142 | +0.0 ± 2.7 |
+| he plays last, partner not known to be out | 20 | 22 | -1.5 ± 1.1 | 651 |  |
+| he plays next, partner out of the suit too | 28 | 22 | +6.0 ± 0.9 | 1142 | +3.9 ± 2.6 |
+| he plays next, partner not known to be out | 22 | 23 | -0.9 ± 1.0 | 651 |  |
+| **void**: Any side suit the declarer is out of: that suit, or one he may still have? | 21 | 21 | -0.6 ± 0.2 | 14018 | -0.6 ± 0.9 |
+| he plays next | 22 | 22 | -0.1 ± 0.3 | 7009 | +0.4 ± 1.3 |
+| he plays last | 19 | 20 | -1.1 ± 0.3 | 7009 | -1.7 ± 1.2 |
+| he plays last, partner out of the suit too | 22 | 20 | +1.3 ± 0.7 | 1439 | -3.8 ± 2.8 |
+| he plays last, partner not known to be out | 19 | 20 | -1.8 ± 0.4 | 5570 | -1.1 ± 1.4 |
+| he plays next, partner out of the suit too | 28 | 21 | +6.4 ± 0.8 | 1439 | +8.2 ± 2.8 |
+| he plays next, partner not known to be out | 20 | 22 | -1.8 ± 0.4 | 5570 | -1.6 ± 1.5 |
+| he plays next, 0 trumps in the leader's hand | 23 | 23 | +0.6 ± 0.7 | 1758 | +2.6 ± 2.4 |
+| he plays next, 1 trumps in the leader's hand | 18 | 19 | -0.1 ± 0.6 | 1996 | -2.4 ± 2.6 |
+| he plays next, 2 trumps in the leader's hand | 20 | 20 | +0.3 ± 0.6 | 1840 | +1.9 ± 2.6 |
+| he plays next, 3 trumps in the leader's hand | 24 | 25 | -0.7 ± 1.0 | 1085 | -3.1 ± 3.6 |
+| he plays next, 4 trumps in the leader's hand | 38 | 42 | -3.8 ± 1.8 | 292 |  |
+| **ruff**: Side suit the partner is out of and the declarer is not known to be out of: that suit, or another? | 44 | 32 | +12.0 ± 1.1 | 1271 | +1.4 ± 3.5 |
+| he plays next | 47 | 34 | +12.6 ± 1.5 | 626 |  |
+| he plays last | 41 | 30 | +11.5 ± 1.6 | 645 |  |
+| **return**: Side suit the partner has led, or one that nobody has touched? | 23 | 20 | +3.1 ± 0.6 | 2608 | -2.0 ± 2.3 |
+| he plays next | 21 | 18 | +2.9 ± 0.9 | 1289 | -0.6 ± 3.2 |
+| he plays last | 25 | 22 | +3.4 ± 0.9 | 1319 | -3.7 ± 3.2 |
+| **third**: The declarer threw suit B on suit A: suit C, or something else? | 19 | 20 | -1.2 ± 0.5 | 3558 | -4.9 ± 1.5 |
+| he plays next | 20 | 20 | -0.9 ± 0.7 | 1540 | -4.7 ± 2.5 |
+| he plays last | 18 | 20 | -1.3 ± 0.6 | 2018 | -5.1 ± 2.0 |
+| **ace**: Ace in a suit nobody has touched, or a card of another suit the declarer may still have? | 28 | 33 | -4.9 ± 0.4 | 6981 | -1.3 ± 1.6 |
+| he plays next | 28 | 34 | -6.1 ± 0.6 | 3523 | -0.5 ± 2.2 |
+| he plays last | 28 | 32 | -3.6 ± 0.6 | 3458 | -2.2 ± 2.4 |
+| trick 1 | 34 | 39 | -4.9 ± 0.6 | 4011 | -2.2 ± 2.1 |
+| trick 2 | 24 | 28 | -3.7 ± 0.8 | 1803 | +1.1 ± 3.3 |
+| trick 3 or later | 16 | 22 | -6.6 ± 1.0 | 1167 | -1.5 ± 3.7 |
+| ace alone | 42 | 36 | +5.3 ± 1.6 | 472 |  |
+| 2 cards in the suit | 27 | 31 | -4.0 ± 0.8 | 2051 | -4.0 ± 2.9 |
+| 3 cards in the suit | 28 | 34 | -5.6 ± 0.7 | 2601 | +1.4 ± 2.6 |
+| 4 cards in the suit | 26 | 33 | -7.2 ± 1.0 | 1428 | -1.8 ± 3.7 |
+| 5 cards in the suit | 28 | 37 | -8.4 ± 1.9 | 391 |  |
+| the declarer really is out of the suit | 19 | 27 | -7.9 ± 0.5 | 4457 | -3.6 ± 1.9 |
+| the declarer still has some | 44 | 44 | +0.4 ± 0.7 | 2524 | +2.2 ± 2.8 |
+| **ace-low**: Suit with the ace: a small card, or the ace? | 30 | 28 | +2.6 ± 0.5 | 5889 | +0.0 ± 1.7 |
+| he plays next | 31 | 28 | +2.8 ± 0.7 | 2958 | +1.7 ± 2.3 |
+| he plays last | 30 | 28 | +2.3 ± 0.7 | 2931 | -1.9 ± 2.5 |
+| 2 cards in the suit | 23 | 24 | -0.9 ± 1.0 | 776 |  |
+| 3 cards in the suit | 28 | 26 | +1.4 ± 0.7 | 2382 | +1.2 ± 2.8 |
+| 4 cards in the suit | 33 | 30 | +3.6 ± 0.9 | 2060 | +0.8 ± 2.7 |
+| 5 cards in the suit | 40 | 33 | +7.0 ± 1.7 | 604 |  |
+| **picture**: Suit without the ace, with a king or queen and small cards: the picture, or a small one? | 29 | 29 | -0.3 ± 0.3 | 7058 | +1.7 ± 1.3 |
+| king with the ten | 37 | 34 | +2.9 ± 0.7 | 1587 | +4.1 ± 3.3 |
+| king with the ten, he plays next | 38 | 34 | +3.1 ± 1.1 | 767 |  |
+| king with the ten, he plays last | 36 | 33 | +2.7 ± 0.9 | 820 |  |
+| king without the ten | 26 | 27 | -1.4 ± 0.4 | 2791 | +2.0 ± 2.2 |
+| queen | 28 | 29 | -1.0 ± 0.4 | 2680 | +0.0 ± 1.9 |
+| queen, he plays next | 30 | 31 | -1.3 ± 0.5 | 1348 | +0.0 ± 2.7 |
+| queen, he plays last | 26 | 27 | -0.8 ± 0.5 | 1332 | +0.0 ± 2.7 |
+| **quiet**: Small card from a suit of nothing but small cards, or from a suit with something to lose? | 30 | 26 | +3.2 ± 0.4 | 4785 | +1.5 ± 1.8 |
+| he plays next | 30 | 26 | +3.0 ± 0.6 | 2346 | +3.2 ± 2.6 |
+| he plays last | 30 | 26 | +3.4 ± 0.6 | 2439 | +0.0 ± 2.5 |
+| single card | 33 | 29 | +4.3 ± 0.6 | 2728 | +3.8 ± 2.4 |
+| two or three cards | 25 | 23 | +1.8 ± 0.7 | 2057 | -1.9 ± 2.8 |
+| **ten-small**: The small card beside a ten whose ace is out, or another suit? | 22 | 27 | -5.8 ± 0.7 | 2111 | -0.4 ± 2.7 |
+| he plays next | 22 | 27 | -5.6 ± 1.1 | 1037 | -3.8 ± 3.5 |
+| he plays last | 22 | 28 | -6.1 ± 1.0 | 1074 | +2.3 ± 4.0 |
+| **boss-ten**: Trick that is safe: a ten whose ace is gone, or a smaller card? | 38 | 34 | +3.9 ± 0.9 | 1248 |  |
+| the declarer led that suit | 45 | 48 | -2.6 ± 2.2 | 269 |  |
+| the partner led that suit | 30 | 24 | +6.3 ± 2.3 | 175 |  |
+| the declarer is out of the suit | 36 | 30 | +5.5 ± 1.2 | 440 |  |
+| he may still have some | 41 | 35 | +5.8 ± 1.7 | 364 |  |
+| **bare-ten**: Trick that is safe: a bare ten whose ace is out, or a smaller card? | 36 | 28 | +7.0 ± 1.9 | 172 |  |
+| **ten-or-ace**: Trick that is safe: a bare ten whose ace is out, or an ace? | 40 | 32 | +7.4 ± 3.8 | 68 |  |
+| **lone-ace**: Trick that is safe: an ace without its ten, or a smaller card? | 37 | 33 | +4.0 ± 0.7 | 3151 |  |
+| the declarer is out of the suit | 39 | 30 | +9.9 ± 0.8 | 1468 |  |
+| he may still have some | 35 | 36 | -1.2 ± 1.0 | 1683 |  |
+| **guard**: His trick, you cannot follow: the small card beside an ace or ten that can still be caught, or another one? | 13 | 15 | -1.8 ± 0.7 | 664 |  |
+| beside the ace, the ten is out | 16 | 17 | -1.6 ± 0.9 | 365 |  |
+| beside the ten, the ace is out | 11 | 13 | -2.0 ± 1.1 | 299 |  |
+| **clear**: His trick, you cannot follow: the last small card of a suit, or one from a longer suit? | 14 | 12 | +1.8 ± 0.7 | 382 |  |
+| **over**: He led a side suit, you play second and can beat him: do it, or not? | 35 | 30 | +5.5 ± 0.9 | 1358 |  |
+| **enough**: Second seat, more than one card beats him: a lower one, or the highest of the suit? | 41 | 34 | +6.8 ± 1.1 | 1305 |  |
+| the highest is the ace | 40 | 32 | +8.3 ± 1.3 | 1104 |  |
+| **with-points**: Second seat, a picture and a small card both beat him: the picture, or the small one? | 33 | 29 | +3.4 ± 0.8 | 772 |  |
+| **jack**: He led a small card, you have none of the suit: a jack on it, or leave it to the partner? | 17 | 46 | -29.3 ± 2.0 | 564 |  |
+| **advance**: He leads, you have none of the suit, the partner still plays: a full in advance, or a small card? | 29 | 28 | +1.3 ± 1.0 | 1168 |  |
+| he led a small card | 42 | 35 | +7.5 ± 1.4 | 577 |  |
+| he led a picture | 20 | 20 | +0.4 ± 1.8 | 279 |  |
+| he led an ace or a ten | 14 | 23 | -9.3 ± 1.8 | 312 |  |
+| **not-yet**: The partner leads, the declarer plays last: a full already now, or something smaller? | 17 | 20 | -2.9 ± 0.6 | 2492 |  |
+| the partner's card is the highest of its suit | 31 | 27 | +3.9 ± 1.5 | 563 |  |
+| it is not | 13 | 18 | -4.9 ± 0.6 | 1929 |  |
+<!-- /lab -->
+
+- **A suit he is out of** (`void`). Where he sits matters, and so does the partner. He plays last: going on costs one point. He plays next: it costs two if the partner may still have to follow, and brings six
+  if the partner is out of the suit too. Once ace and ten of the suit are gone (`dead`), going on does two to four points better from
+  either seat, and the gap between the seats stays: no difference if he plays last, three to four points ahead if he plays next.
+- **The partner's trump** (`ruff`) is worth more than anything else a defender can lead later, twelve points; the partner's suit (`return`) three.
+- **Second seat.** Beating his card is right (`over`), and the lower of two cards that do it is better than the ace (`enough`). With none of the suit, a jack on a small card is the most expensive habit in this
+  table, 29 points; a full in advance brings seven or eight if he led a small card, and costs nine if he led an ace or a ten (`jack`, `advance`).
+- **A trick that is ours.** The ace of a suit he is out of goes on it (`lone-ace`). A ten whose ace is gone does too, unless he has led the suit himself (`boss-ten`).
+
+**Why the ace looks different under `card-lead`.** That test was run with the earlier weights (see "Checks" below), and its declarers were much weaker: on 1,500 deals
+with open cards the defenders won 57 of 100 after a small card from a long suit, and with the present weights 37. The same `exp cardlead` says +4.7 for the ace
+with the earlier weights and -5.5 with the present ones, -3.9 and -8.2 for the ten without its ace, +5.8 and +4.4 for the single card. For the first card of a defender, use the
+table here.
+
 ### How many tricks may the declarer lose? (`lost-tricks.json`)
 
 6,000 suit games on hands with a club count of 8½ or more, chosen by the count and played to the last card by three players who do not see each
@@ -500,6 +646,7 @@ these runs (Grand, Null, a part of the suit hands) were made.
 | `hand-score.c`, `last-jack.c`, `lesson-grand.sh` | the example hands of lesson 6: one hand as suit game, Grand and Null with its average score, Nulls with one hole, keeping the last jack of a Grand |
 | `lesson-kontra.sh` | the hands of lesson 8 on which somebody may say Kontra or Re: `sim kontra --ten` deals one hand of a defender again and again, `hand` with `TRUMPS=4` puts the trumps on one side |
 | `ramsch-lesson.ts`, `ramsch-hands.ts` | the numbers of lesson 8: how a Ramsch goes, what each maxim is worth, two hands, the price of passing. They run the players of `src/ai/ramschPlay.ts` with Node, without the C programs |
+| `defense.c`, `defense.py` | lesson 5: first cards of a defender by seat, and twenty-two questions about later ones |
 | `lost-tricks.c`, `lost_tricks.py` | games on normal hands, counted by the number of tricks the declarer lost |
 | `bootstrap.py`, `fit.py`, `refine.py`, `export_ts.py` | starting weights, fit on open cards, correction by played games, `weights.ts` |
 | `tables.py`, `sayings.py`, `worth.py`, `report.py` | JSON files and the tables in this document |
