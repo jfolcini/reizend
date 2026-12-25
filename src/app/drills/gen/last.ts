@@ -23,7 +23,7 @@ import { leadName } from './kontra.ts';
 import { nextDeal, playTricks } from './sim.ts';
 
 /** "Left has no hearts." */
-export interface Fact {
+interface Fact {
   seat: 1 | 2;
   lead: Lead;
 }
@@ -46,12 +46,7 @@ export interface LastQuestion {
 }
 
 /** Every way to split `unseen` between Left and Right that agrees with the facts. Returns Left's cards. */
-export function layouts(
-  unseen: readonly Card[],
-  sizeLeft: number,
-  facts: readonly Fact[],
-  game: Game,
-): Card[][] {
+function layouts(unseen: readonly Card[], sizeLeft: number, facts: readonly Fact[], game: Game): Card[][] {
   const found: Card[][] = [];
   const barred = (seat: 1 | 2, c: Card): boolean =>
     facts.some((f) => f.seat === seat && f.lead === leadOf(c, game));
@@ -73,7 +68,7 @@ export function layouts(
  * The smallest set of true "has none left" facts that leaves one layout, or null if even all of them together do
  * not settle it.
  */
-export function factsFor(e: Ending, r: Random): Fact[] | null {
+function factsFor(e: Ending, r: Random): Fact[] | null {
   const unseen = [...e.hands[1], ...e.hands[2]];
   const classes = [...new Set(unseen.map((c) => leadOf(c, e.game)))];
   let facts = ([1, 2] as const).flatMap((seat): Fact[] =>

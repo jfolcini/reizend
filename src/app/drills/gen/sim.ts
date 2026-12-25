@@ -38,7 +38,7 @@ export function auction(start: GameState): GameState | null {
 export const pickUp = (g: GameState): GameState => apply(g, { type: 'pickup' });
 
 /** Puts two cards away and names the game. */
-export function declare(g: GameState): GameState {
+function declare(g: GameState): GameState {
   const best = simpleDeclare(viewOf(g, g.declarer!))[0]!;
   return apply(g, { type: 'declare', contract: best.contract, discard: best.discard! });
 }
@@ -80,7 +80,7 @@ export interface Wanted {
  * The next deal in which somebody bids, with the declarer in one of the wanted seats; the skat has not been
  * picked up yet. If the dealer is fixed, deals are thrown away until it fits; otherwise the table is turned.
  */
-export function nextAuction(r: Random, w: Wanted): GameState {
+function nextAuction(r: Random, w: Wanted): GameState {
   for (;;) {
     const seed = Math.floor(r() * 2 ** 31);
     const dealer = w.dealer ?? (Math.floor(r() * 3) as Seat);

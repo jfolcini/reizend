@@ -17,7 +17,7 @@ import {
 } from '../engine/index.ts';
 import type { LevelId } from './levels.ts';
 
-export interface AskOption {
+interface AskOption {
   text: string;
   right?: boolean;
   /** Not the best answer, but no mistake either. */

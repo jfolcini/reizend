@@ -93,7 +93,7 @@ export const decks = (): fc.Arbitrary<Card[]> =>
 const wordsOf = (d: Deal): string =>
   `${d.hands.map((h, s) => `${s}: ${cardsCode(h)}`).join(' | ')} | skat: ${cardsCode(d.skat)}`;
 
-export const deals = (): fc.Arbitrary<Deal> =>
+const deals = (): fc.Arbitrary<Deal> =>
   decks().map((d) =>
     shown({ hands: [d.slice(0, 10), d.slice(10, 20), d.slice(20, 30)], skat: [d[30]!, d[31]!] }, wordsOf),
   );
@@ -281,7 +281,7 @@ export const pairsOf = (hand: readonly Card[]): Pair[] =>
 // -- in words -----------------------------------------------------------------------------------------------
 
 /** The log in the format of the annotated games (src/content/walkthrough.ts), so that a failure can be pasted there. */
-export function written(log: readonly Action[]): string {
+function written(log: readonly Action[]): string {
   const parts: string[] = [];
   let line: string[] = [];
   const flush = (): void => {
@@ -360,7 +360,7 @@ export const lookalikes = (deal: fc.Arbitrary<Played>, seat = seats()): fc.Arbit
     });
 
 /** Every card this player has had before their eyes at some moment of the deal. */
-export function seenBy({ states }: Played, seat: Seat): Set<Card> {
+function seenBy({ states }: Played, seat: Seat): Set<Card> {
   const seen = new Set<Card>();
   for (const g of states) {
     const v = viewOf(g, seat);

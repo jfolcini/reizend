@@ -136,7 +136,7 @@ export function pairs(cards: readonly Card[]): [Card, Card][] {
 }
 
 /** Nobody plays a suit with four trumps or a Grand without jacks; the quick estimate is not made for that either. */
-export function thinkable(twelve: readonly Card[], game: Game): boolean {
+function thinkable(twelve: readonly Card[], game: Game): boolean {
   if (game === NULL) return true;
   const trumps = twelve.filter((c) => isTrump(c, game)).length;
   return game === GRAND ? trumps >= 2 || countGrand(twelve, false).total >= 4 : trumps >= 5;

@@ -66,7 +66,7 @@ export function proofs(g: GameState): Proof[] {
 }
 
 /** Rows of the grid: the three side suits and trump. */
-export const rowsOf = (g: GameState): Lead[] =>
+const rowsOf = (g: GameState): Lead[] =>
   ([3, 2, 1, 0] as Lead[]).filter((s) => s !== g.contract!.game).concat(TRUMP);
 
 const key = (seat: Seat, lead: Lead): string => `${seat}-${lead}`;

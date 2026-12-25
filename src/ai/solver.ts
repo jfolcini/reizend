@@ -6,7 +6,7 @@
  *
  *  - **Small masks.** Only cards in play get a bit, weakest to strongest within a suit, trumps on top. Thirty bits
  *    are a small integer in every JavaScript engine, so no mask ever lands on the heap, and "beats" is `>`.
- *  - **Equal cards.** Neighbours in one hand with equal points are one card. If their points differ by d (ace and
+ *  - **Equal cards.** Neighbors in one hand with equal points are one card. If their points differ by d (ace and
  *    ten: 1), their values differ by at most d, which often settles the second without a search.
  *  - **Shapes.** What can happen in a position depends only on who holds the first, second, third … card of each
  *    suit. Two positions of the same shape allow the same play, and their values differ by no more than their
@@ -61,7 +61,7 @@ let ownD = 0;
 let ownL = 0;
 let ownR = 0;
 let trumps = 0;
-/** Bits whose lower neighbour has the same suit and the same points. */
+/** Bits whose lower neighbor has the same suit and the same points. */
 let same = 0;
 let aces = 0;
 let tens = 0;
@@ -137,7 +137,7 @@ function surplus(x: number, y: number): number {
   return sum;
 }
 
-/** One card per group of equal neighbours. `rem` holds every card not yet taken away, the table included. */
+/** One card per group of equal neighbors. `rem` holds every card not yet taken away, the table included. */
 function distinct(cards: number, rem: number): number {
   const gap = same & ~rem;
   let p = cards;
@@ -148,7 +148,7 @@ function distinct(cards: number, rem: number): number {
 }
 
 /** Cards in `moves` that share a hand and an unbroken stretch of the suit with card `c`. */
-function neighbours(c: number, lane: number, hand: number, moves: number, rem: number): number {
+function neighbors(c: number, lane: number, hand: number, moves: number, rem: number): number {
   const others = rem & ~hand & lane;
   const above = others & -(c << 1);
   const below = others & (c - 1);
@@ -423,10 +423,10 @@ function trick(
       bestCard = i;
       if (max ? v >= need : v < need) break;
     }
-    // This card has failed by some margin. So have its neighbours, unless their points could close the gap.
+    // This card has failed by some margin. So have its neighbors, unless their points could close the gap.
     const margin = max ? need - v : v - need + 1;
     if (margin > 1 && moves & lane) {
-      for (let q = neighbours(c, lane, hand, moves, rem); q; q &= q - 1) {
+      for (let q = neighbors(c, lane, hand, moves, rem); q; q &= q - 1) {
         const other = q & -q;
         const d = Math.abs(PTS[top(other)]! - PTS[i]!);
         if (d >= margin) continue;

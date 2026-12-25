@@ -127,7 +127,7 @@ export const scoreOf = (packed: number, seat: number): number => ((packed >> (10
 export const relative = (packed: number, seat: number): number =>
   3 * scoreOf(packed, seat) - scoreOf(packed, 0) - scoreOf(packed, 1) - scoreOf(packed, 2);
 
-/** One card per group of equal ones: neighbours in one hand, nobody else's card between them, worth the same. */
+/** One card per group of equal ones: neighbors in one hand, nobody else's card between them, worth the same. */
 export function distinct(moves: number): number {
   if ((moves & (moves - 1)) === 0) return moves;
   let present = at[LEFT]!;

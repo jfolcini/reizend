@@ -3,7 +3,7 @@ import type { LevelId } from '../content/levels.ts';
 import { maxim } from './play.ts';
 import type { MoveReview } from './types.ts';
 
-export interface Habit {
+interface Habit {
   /** Id of the maxim. */
   id: string;
   /** The rule, as a sentence. */
@@ -16,7 +16,7 @@ export interface Habit {
 }
 
 /** Every decision counts once. */
-export interface Counts {
+interface Counts {
   good: number;
   /** Points given away for nothing, but the game did not hang on it. */
   wasteful: number;

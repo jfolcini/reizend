@@ -22,7 +22,7 @@ export interface Place {
   Head?: ComponentType<{ contents: Contents }>;
 }
 
-export const OWN_PAGE: Place = {
+const OWN_PAGE: Place = {
   lesson: (id) => links[id] ?? '',
   trainer: (screen) => (links['index'] ? `${links['index']}#${screen}` : ''),
   section: (anchor) => `#${anchor}`,
