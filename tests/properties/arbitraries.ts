@@ -60,7 +60,7 @@ export const cards = (min = 0, max = DECK.length): fc.Arbitrary<Card[]> =>
     .map((cs) => shown(cs, () => `<${cardsCode(cs)}>`));
 
 /** The whole deck. A number of zeros is the sorted one; every other number exchanges two cards. */
-const decks = (): fc.Arbitrary<Card[]> =>
+export const decks = (): fc.Arbitrary<Card[]> =>
   fc.tuple(...DECK.slice(1).map((at) => fc.nat({ max: at }))).map((steps) => {
     const deck = [...DECK];
     steps.forEach((back, i) => {
