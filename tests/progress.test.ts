@@ -157,8 +157,8 @@ const saved = async (): Promise<void> => {
 };
 
 describe('with the storage of an artifact', () => {
-  /** The clock of the current test. It runs on from test to test, because the module keeps its state. */
-  let now = 0;
+  /** The clock of the current test. It runs on from the tests before and from test to test, because the module keeps its state. */
+  let now = Date.now();
   beforeEach(() => {
     now += 10_000_000;
     vi.useFakeTimers({ now });

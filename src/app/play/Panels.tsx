@@ -29,31 +29,27 @@ import { Hand, SuitIcon, TrickRow } from '../../ui/cards.tsx';
 import { Glossed } from '../../ui/gloss.tsx';
 import { rich } from '../../ui/rich.tsx';
 import { SpeakButton, useSpeech } from '../../ui/speak.tsx';
+import {
+  AUCTIONS,
+  Choose,
+  COACHES,
+  RulesChoice,
+  SPEEDS,
+  STRENGTHS,
+  setTalk,
+  TALK,
+  talkOf,
+} from '../choose.tsx';
 import { skipsAuction, strengthOf } from '../learn-next.ts';
 import { type Settings, setSettings, useProgress } from '../progress.ts';
 import { dealNumber } from './deal-number.ts';
 import { Portrait } from './Face.tsx';
 import { nameOf, PEOPLE, type Regular } from './people.ts';
-import { AIDS, AUCTIONS, aidOf, Choose, COACHES, RulesChoice, STRENGTHS, setAid } from './Setup.tsx';
+import { AIDS, aidOf, setAid } from './Setup.tsx';
 import { hasPubScores, rowScores, type SheetRow, totals } from './state.ts';
 import type { Table } from './table.ts';
 import { gameEn, list, signed } from './words.ts';
 
-const SPEEDS = [
-  { value: 'slow', label: 'Slow', de: 'langsam', about: 'Time to say every trick to yourself.' },
-  { value: 'normal', label: 'Normal', about: 'Tap the table to hurry them.' },
-  { value: 'fast', label: 'Fast', de: 'schnell', about: 'As at the club.' },
-] as const;
-const TALK = [
-  { value: 'all', label: 'All of it', de: 'alle', about: 'Sayings now and then, the coarse ones included.' },
-  {
-    value: 'polite',
-    label: 'Polite',
-    de: 'nur brave',
-    about: 'Sayings now and then, without the coarse ones.',
-  },
-  { value: 'none', label: 'None', de: 'keine', about: 'They only say what the game needs.' },
-] as const;
 const VOICE = [
   { value: 'off', label: 'Off', de: 'aus', about: 'You read what they say.' },
   { value: 'on', label: 'On', de: 'an', about: 'Bids and sayings are read aloud in German.' },
@@ -76,7 +72,6 @@ export function MenuBody({
   const [ask, setAsk] = useState<'concede' | 'drop' | null>(null);
   const speech = useSpeech();
   const p = useProgress();
-  const talk = !settings.chatter ? 'none' : settings.coarse ? 'all' : 'polite';
   const mayGiveUp = !!g && g.declarer === 0 && canConcede(g);
   const cost = mayGiveUp ? -apply(g, { type: 'concede' }).result!.score : 0;
   return (
@@ -188,8 +183,8 @@ export function MenuBody({
         title="Table talk"
         de="die Sprüche"
         options={TALK}
-        value={talk}
-        onChange={(t) => setSettings({ chatter: t !== 'none', coarse: t === 'all' })}
+        value={talkOf(settings)}
+        onChange={setTalk}
       />
       {speech && (
         <Choose

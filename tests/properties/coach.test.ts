@@ -330,8 +330,8 @@ describe('the summary of a deal', () => {
     [fc.array(review, { maxLength: 12 })],
     (reviews) => {
       const s = summarize(reviews);
-      const counted = Object.values(s.counts).reduce((a, b) => a + b, 0);
-      expect(counted).toBe(reviews.length);
+      const { good, wasteful, slip, mistake } = s.counts;
+      expect(good + wasteful + slip + mistake).toBe(reviews.length);
       expect(s.habits.length).toBeLessThanOrEqual(2);
       clean([s.headline]);
     },

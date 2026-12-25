@@ -20,7 +20,7 @@ import { PickCard } from '../PickCard.tsx';
 import { rich } from '../rich.tsx';
 import { type PlayedTrick, Tags, TrickSheet } from './TrickSheet.tsx';
 
-export interface RebuildStep {
+interface RebuildStep {
   row: Lead;
   col: 'out' | 'decl';
   q: string;

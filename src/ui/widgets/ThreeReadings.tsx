@@ -59,7 +59,7 @@ export function readHand(hand: readonly Card[], game: Game): Group[] {
 }
 
 /** Measured, not estimated: see `READINGS`. */
-export interface Measured {
+interface Measured {
   /** Games won out of 100. */
   win: number;
   /** Average on a pub score sheet: the value if won, minus twice the value if lost. */

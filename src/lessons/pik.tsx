@@ -22,7 +22,7 @@ import { Fold, Keep, Lesson, Mat, type Question, Quiz, Say, Section, Table, Thin
 export const page = {
   title: 'Skat level 3: your hand and the skat',
   description:
-    'Third of seven Skat lessons in English. Judge a hand the way club players count it, see what two unknown cards can do for you, and practice which two of twelve cards to put away. With win rates from thousands of simulated games, an annotated game and a quiz. Green page with drawn playing cards.',
+    'Third of eight Skat lessons in English. Judge a hand the way club players count it, see what two unknown cards can do for you, and practice which two of twelve cards to put away. With win rates from thousands of simulated games, an annotated game and a quiz. Green page with drawn playing cards.',
 };
 
 /**

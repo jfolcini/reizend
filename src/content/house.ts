@@ -103,7 +103,7 @@ export const TABLE_QUESTIONS: readonly TableQuestion[] = [
       {
         de: 'Einen Cent pro Punkt.',
         en: 'One cent per point.',
-        means: 'Kontra and Re multiply that. A club game lost with both costs 192 points.',
+        means: 'Kontra and Re multiply that. A club game lost with both costs 192 points on the sheet.',
       },
     ],
   },
