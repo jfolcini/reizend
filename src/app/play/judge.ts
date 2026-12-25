@@ -79,7 +79,7 @@ export class Judge {
     if (!p) {
       p = think();
       this.opinions.set(key, p);
-      p.then(() => considered.add(key));
+      void p.then(() => considered.add(key));
     }
     return p;
   }

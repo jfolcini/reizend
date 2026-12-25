@@ -49,9 +49,9 @@ const SAMPLES: PlaySettings = { layouts: 40, budget: 20_000, atLeast: 40, deals:
 function openSpot(s: Spot): Map<string, number> {
   load({
     game: spotGame(s),
-    declarer: s.declarer as Seat,
+    declarer: s.declarer,
     hands: s.hands.map((h) => toMask(H(h))) as unknown as [number, number, number],
-    leader: s.leader as Seat,
+    leader: s.leader,
     trick: H(s.trick),
     points: s.declarerHas,
   });
@@ -127,7 +127,7 @@ type Known = keyof typeof HISTORY;
 const stateOf = (id: Known): GameState => {
   const h = HISTORY[id];
   let g = startOf({
-    dealer: h.dealer as Seat,
+    dealer: h.dealer,
     hands: [...h.hands] as [string, string, string],
     skat: h.skat,
   });
@@ -264,7 +264,7 @@ describe('positions', () => {
       expect(g.leader, id).toBe(s.leader);
       expect(g.trick.map(cardCode).join(' '), id).toBe(s.trick);
       for (const p of [0, 1, 2] as Seat[])
-        expect(codes(g.hands[p]), `${id} ${p}`).toEqual(codes(H(s.hands[p]!)));
+        expect(codes(g.hands[p]), `${id} ${p}`).toEqual(codes(H(s.hands[p])));
       expect(codes(g.skat), id).toEqual(codes(H(s.skat)));
       expect(pointsBySide(g).declarer + sumPoints(g.skat), id).toBe(s.declarerHas);
     }
@@ -549,7 +549,7 @@ describe('page and quiz', () => {
       // Cards named in the options are in the hand shown.
       if (q.cards)
         for (const o of q.options) {
-          const c = o.match(/^[♦♥♠♣](?:10|[789QKAJ])/)?.[0];
+          const c = /^[♦♥♠♣](?:10|[789QKAJ])/.exec(o)?.[0];
           if (c) expect(H(q.cards), o).toContain(parseCard(c));
         }
     }

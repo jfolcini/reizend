@@ -1,5 +1,5 @@
 /** The result of a Ramsch on a beer mat: three players, three piles of points, and one of them pays. */
-import type { ComponentChildren, CSSProperties } from 'preact';
+import type { ComponentChildren } from 'preact';
 import type { GameState, RamschResult, Seat } from '../../engine/index.ts';
 import { Both } from '../../ui/both.tsx';
 import { Scope } from '../../ui/gloss.tsx';
@@ -54,7 +54,7 @@ export function RamschMat({
   const why = reasons(g, r);
   const most = Math.max(...r.points);
   return (
-    <Scope class="pl-mat" style={{ '--field': '#00696f' } as CSSProperties}>
+    <Scope class="pl-mat" style={{ '--field': '#00696f' }}>
       {faces}
       <h2 lang="de" tabIndex={-1}>
         {verdict(r)}

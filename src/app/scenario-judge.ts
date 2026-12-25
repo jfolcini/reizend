@@ -141,7 +141,7 @@ export function judge(s: Scenario, g: GameState, a: Answer): Judged {
     a.game !== null && s.options.some((o) => o.verdict === 'best' && gameOf(o.pick) === a.game);
   if (s.kind === 'push') return miss(s.otherwise ?? 'There is a better pair to hand on.');
   if (rightCards) return miss('The two cards are right, the game is not.');
-  if (rightGame) return miss(`${s.otherwise ?? 'The game is right, the two cards are not.'}`);
+  if (rightGame) return miss(s.otherwise ?? 'The game is right, the two cards are not.');
   return miss(s.otherwise ?? 'Neither the cards nor the game are what a club player would choose here.');
 }
 

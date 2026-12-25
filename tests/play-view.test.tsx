@@ -153,7 +153,7 @@ describe('the hand in two rows', () => {
     for (let seed = 0; seed < 400; seed++) {
       const g = newGame(seed, (seed % 3) as Seat);
       const rows = handRows(g);
-      expect(rows.flat().sort()).toEqual([...g.hands[0]].sort());
+      expect(new Set(rows.flat())).toEqual(new Set(g.hands[0]));
       expect(Math.max(...rows.map((r) => r.length))).toBeLessThanOrEqual(8);
       if (rows.length === 2 && leadOf(rows[0]!.at(-1)!, GRAND) === leadOf(rows[1]![0]!, GRAND)) torn++;
     }

@@ -172,7 +172,7 @@ function trumpScore(v: View, k: Knowledge, c: Card): number {
   const trump = isTrump(c, game);
 
   if (v.trick.length === 0) {
-    const higherOut = (trump ? k.trumpsOut : k.suitOut[suitOf(c)]!).filter(
+    const higherOut = (trump ? k.trumpsOut : k.suitOut[suitOf(c)]).filter(
       (x) => strength(x, game) > strength(c, game),
     );
     const master = higherOut.length === 0;

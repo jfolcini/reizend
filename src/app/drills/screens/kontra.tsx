@@ -306,7 +306,7 @@ function Voids({ run, q }: Props<VoidQuestion>) {
   const done = run.outcome !== null;
   const { game } = q;
   const leads = leadsOf(game);
-  const name = q.player === null ? '' : SEAT_NAME[q.player]!;
+  const name = q.player === null ? '' : SEAT_NAME[q.player];
   const check = (): void =>
     run.answer(picked.length === q.out.length && picked.every((l) => q.out.includes(l)) ? 'right' : 'wrong');
   const missed = (c: Card, seat: Seat, trick: number): boolean =>

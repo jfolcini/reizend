@@ -133,7 +133,7 @@ export function layoutSource(v: View, random: () => number): () => Layout {
 
   return () => {
     const got: [Card[], Card[], Card[]] = [[], [], []];
-    let [a, b, s] = caps as readonly [number, number, number];
+    let [a, b, s] = caps;
     groups.forEach(([, cards], i) => {
       const options = splits(i, a, b, s);
       let r = random() * options.reduce((sum, x) => sum + x[3], 0);
@@ -495,7 +495,7 @@ const clearlyBetter = (d: { win: number; se: number; points: number }): boolean 
 
 /** Same suit, or both jacks. */
 const sameKind = (a: Row, b: Row): boolean =>
-  a.label[0] === b.label[0] || (a.label.endsWith('J') && b.label.endsWith('J'));
+  a.label.startsWith(b.label.charAt(0)) || (a.label.endsWith('J') && b.label.endsWith('J'));
 
 /** Neighbors like ♣7 and ♣8: the app treats them as one card. */
 const sameEverywhere = (a: Row, b: Row): boolean =>

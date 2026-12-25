@@ -61,8 +61,8 @@ describe('out in time', () => {
       });
       const cost = (text: string): number => {
         const card = parseCards(
-          text
-            .match(/[♦♥♠♣](?:10|[789JQKA])/)![0]
+          /[♦♥♠♣](?:10|[789JQKA])/
+            .exec(text)![0]
             .replace(/[♦♥♠♣]/, (x) => ({ '♦': 'D', '♥': 'H', '♠': 'S', '♣': 'C' })[x]!),
         )[0]!;
         return options[0]!.score - options.find((o) => o.card === card)!.score;

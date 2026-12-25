@@ -284,11 +284,7 @@ export function Middle({ s, myTurn }: { s: TableState; myTurn: boolean }) {
         const i = at(seat);
         const c = t.cards[i];
         return (
-          <div
-            key={seat}
-            class={`pl-slot p${seat}`}
-            style={{ zIndex: c === undefined ? 0 : i + 1 } as CSSProperties}
-          >
+          <div key={seat} class={`pl-slot p${seat}`} style={{ zIndex: c === undefined ? 0 : i + 1 }}>
             {c === undefined ? (
               <span class={`pl-empty${seat === 0 && myTurn && !s.done ? ' mine' : ''}`}>
                 {seat === 0 && myTurn && !s.done ? <span>{duty(g)}</span> : null}
@@ -348,7 +344,7 @@ export function Strip({
         </span>
         {[...SUITS].reverse().map((s) => (
           <span key={s} class="pl-cell num">
-            <SuitIcon suit={s} plain /> <b>{covered ? q : k.suitOut[s]!.length}</b>
+            <SuitIcon suit={s} plain /> <b>{covered ? q : k.suitOut[s].length}</b>
           </span>
         ))}
       </button>
@@ -540,7 +536,6 @@ export function useRefusal(g: GameState | null): [string | null, (c: Card) => vo
   }, [why]);
   useEffect(() => {
     // A new position, and nothing is refused in it yet.
-    void g;
     setWhy(null);
   }, [g]);
   return [

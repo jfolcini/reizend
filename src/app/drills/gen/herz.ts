@@ -332,7 +332,7 @@ export function howHighQuestion(seed: number, step: number): HowHighQuestion {
         DECK.filter((x) => !ten.includes(x)),
       );
       // Mostly a jack turns up; that is the lesson. Sometimes nothing happens.
-      const jack = rest.filter(isJack)[0];
+      const jack = rest.find(isJack);
       skat = jack !== undefined && chance(r, 0.8) ? [jack, rest.find((x) => x !== jack)!] : rest.slice(0, 2);
     }
     const now = skat ? gameValue([...ten, ...skat], c) : limit;

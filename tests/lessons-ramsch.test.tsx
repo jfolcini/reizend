@@ -118,8 +118,8 @@ describe('Kontra and Re', () => {
     }
     for (let won = 40; won <= 95; won++) {
       const x = perDeal(24, won, 2);
-      if (/About even/.test(verdict(won))) expect(Math.abs(x)).toBeLessThan(1);
-      else expect(/declarer wins/.test(verdict(won)), String(won)).toBe(x > 0);
+      if (verdict(won).includes('About even')) expect(Math.abs(x)).toBeLessThan(1);
+      else expect(verdict(won).includes('declarer wins'), String(won)).toBe(x > 0);
     }
   });
 

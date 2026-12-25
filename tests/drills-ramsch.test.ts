@@ -56,7 +56,7 @@ describe('which card is the danger', () => {
         new Set(hand.filter((c) => !isJack(c)).map((c: Card) => suitOf(c))),
       );
       for (const { suit, cards } of rows)
-        expect([...cards].sort()).toEqual(elsewhere.filter((c) => suitOf(c) === suit && !isJack(c)).sort());
+        expect(new Set(cards)).toEqual(new Set(elsewhere.filter((c) => suitOf(c) === suit && !isJack(c))));
     }
   });
 

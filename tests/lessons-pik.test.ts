@@ -73,7 +73,7 @@ const value = (cards: string, game: Game, extra = {}): number =>
   gameValue(parseCards(cards), contract(game, extra)).value;
 /** Best suit by the club count, the dearer one if two are equal. */
 const bestSuit = (hand: readonly Card[], forehand: boolean): { total: number; game: Suit } => {
-  let best = { total: -1, game: DIAMONDS as Suit };
+  let best = { total: -1, game: DIAMONDS };
   for (const game of SUIT_GAMES) {
     const n = countSuitGame(hand, game, forehand).total;
     if (n >= best.total) best = { total: n, game };
@@ -128,7 +128,7 @@ describe('the annotated game', () => {
     // When ♣10 is led, five clubs are still in play, so four more are out.
     const before = states[FORTY_FIVE.steps.findIndex((s) => s.do === 'C10 SA C7')]!;
     expect(before.hands[1]).toHaveLength(5);
-    expect([...before.hands[1]!, ...before.hands[2]!].filter((c) => c >= 24 && c !== 31)).toHaveLength(5);
+    expect([...before.hands[1], ...before.hands[2]].filter((c) => c >= 24 && c !== 31)).toHaveLength(5);
     // Right leads ♣10 from five cards. One of the other four is ♠J, so at most three of the missing clubs are there.
     expect(before.hands[2]).toHaveLength(5);
     expect(before.hands[2]).toEqual(expect.arrayContaining(parseCards('C10 SJ')));

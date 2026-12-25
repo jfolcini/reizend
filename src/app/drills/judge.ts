@@ -164,7 +164,7 @@ export function opinionOnDiscard(
         (r.id !== 'keep-aces' || gaveFull) &&
         !mine.some((m) => m.id === r.id),
     );
-    const cost = text.match(/ That costs about \d+ wins in 100\.$/)?.[0] ?? '';
+    const cost = / That costs about \d+ wins in 100\.$/.exec(text)?.[0] ?? '';
     text = `${news?.text ?? pointsAway(discard, best, review.lost)}${cost}`;
   }
   return { outcome, best, text };

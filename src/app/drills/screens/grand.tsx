@@ -264,7 +264,9 @@ function Water({ run, q }: Props<WaterQuestion>) {
               says:
                 q.leak === null
                   ? `${whole ? 'the hand' : 'it'} is watertight`
-                  : `${whole ? `${SUIT_NAME[q.leak]} leak` : 'it leaks'}`,
+                  : whole
+                    ? `${SUIT_NAME[q.leak]} leak`
+                    : 'it leaks',
               why: text,
               say: waterSaying(inSuit(shown)),
             }

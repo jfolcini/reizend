@@ -1,6 +1,6 @@
 /** The look all exercises share: step and streak, the task, the table, and a panel in reach of the thumb. */
 import './drills.css';
-import type { ComponentChildren, CSSProperties } from 'preact';
+import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 import { saying } from '../../content/sayings.ts';
 import { Both, Label } from '../../ui/both.tsx';
@@ -264,7 +264,7 @@ export function Choices({
   return (
     <div
       class={`d-choices${big ? ' big num' : ''}`}
-      style={{ '--cols': cols } as CSSProperties}
+      style={{ '--cols': cols }}
       role="group"
       aria-label={label ?? 'Answers'}
     >

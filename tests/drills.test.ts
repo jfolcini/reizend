@@ -878,15 +878,15 @@ describe('level 7', () => {
           expect(against.some((x) => held(x, []) > 0)).toBe(true);
           expect(against.every((x) => held(x, first.cards) === 0)).toBe(true);
         }
-        if (/your partner/.test(text)) {
+        if (text.includes('your partner')) {
           seen.partner++;
           expect(declarer).not.toBe(0);
         }
-        if (/at once/.test(text)) {
+        if (text.includes('at once')) {
           seen.once++;
           expect(first.winner).toBe(0);
         }
-        if (/ get nothing\.$/.test(text)) {
+        if (text.endsWith(' get nothing.')) {
           seen.none++;
           expect(mine).toHaveLength(0);
         }
@@ -895,9 +895,10 @@ describe('level 7', () => {
       expect(whyLast(q, q.answer)).toContain(storyOf(q, q.answer));
       for (const wrong of q.legal.filter((c) => c !== q.answer)) {
         const text = whyLast(q, wrong);
-        const either = text.match(
-          /^(\S+) gets .*?\. (Left|Right) takes this trick with (\S+) either way: (\d+|1) points? with \1, only (\d+) with (\S+)\.$/,
-        );
+        const either =
+          /^(\S+) gets .*?\. (Left|Right) takes this trick with (\S+) either way: (\d+|1) points? with \1, only (\d+) with (\S+)\.$/.exec(
+            text,
+          );
         if (!either) {
           expect(text).toContain(storyOf(q, wrong));
           continue;

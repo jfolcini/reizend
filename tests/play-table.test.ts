@@ -400,7 +400,7 @@ describe('late, wrong and missing answers', () => {
   it('goes on with the rule-of-thumb player when the AI fails, cheats or falls asleep', async () => {
     const broken: Partial<Ai>[] = [
       { act: () => Promise.reject(new Error('worker died')), bid: () => Promise.reject(new Error('dead')) },
-      { act: async () => ({ type: 'play', card: 99 }) as Action },
+      { act: async () => ({ type: 'play', card: 99 }) },
       { act: () => new Promise(() => {}), play: () => new Promise(() => {}) },
     ];
     for (const [i, b] of broken.entries()) {

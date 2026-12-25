@@ -15,7 +15,6 @@ import {
   GRAND,
   isVoid,
   type Knowledge,
-  type Lead,
   leadOf,
   NULL,
   nextBid,
@@ -62,8 +61,7 @@ export function dealLayouts(v: View, k: Knowledge, want: number, random: () => n
   const b = hidden[1];
   const sizeA = a === undefined ? 0 : k.cardsLeft[a];
   const sizeB = b === undefined ? 0 : k.cardsLeft[b];
-  const fits = (s: Seat | undefined, c: Card): boolean =>
-    s !== undefined && !isVoid(k, s, leadOf(c, k.game) as Lead);
+  const fits = (s: Seat | undefined, c: Card): boolean => s !== undefined && !isVoid(k, s, leadOf(c, k.game));
   // Cards by where they may be: in both hands, only in one, or only in the skat. The skat takes anything.
   const groups: Card[][] = [[], [], [], []];
   for (const c of k.unseen) groups[(fits(a, c) ? 0 : 1) + (fits(b, c) ? 0 : 2)]!.push(c);
@@ -360,12 +358,12 @@ export function plausibility(v: View, k: Knowledge, l: Layouts): void {
     let w = 1;
     for (const h of hints) if (l.hands[h.seat][i]! & h.cards) w *= h.factor;
     for (const { seat, said: loud, spoke } of words) {
-      const odds = doubles(l.hands[seat][i]! | played[seat]!, game, spoke);
+      const odds = doubles(l.hands[seat][i]! | played[seat], game, spoke);
       w *= loud ? odds : 1 - odds;
     }
     for (let q = 0; q < 2; q++) {
       const s = seats[q]!;
-      const ten = l.hands[s][i]! | played[s]!;
+      const ten = l.hands[s][i]! | played[s];
       const lead = s === first;
       if (s === declarer) {
         if (v.open) continue;
