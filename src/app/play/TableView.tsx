@@ -13,7 +13,7 @@ import { ScoreSheet } from './Panels.tsx';
 import { Result } from './Result.tsx';
 import { Running } from './Running.tsx';
 import { Setup } from './Setup.tsx';
-import { actionCode, skipping } from './state.ts';
+import { actionCode, owesAnswer, skipping } from './state.ts';
 import { ai } from './store.ts';
 import type { Table } from './table.ts';
 
@@ -33,8 +33,8 @@ function useVoice(table: Table): void {
     heard.current = { bubbles, length };
     // After something has been taken back the last words of everybody hang there once more.
     if (!prefs.voice || closed || length < before.length) return;
-    const text = newWords(before.bubbles, bubbles);
-    if (text) speakInTurn(text);
+    const { text, isCall } = newWords(before.bubbles, bubbles);
+    if (text) speakInTurn(text, isCall);
   }, [bubbles, length, prefs.voice, closed]);
 }
 
@@ -75,7 +75,7 @@ export function TableView({ table, onLeave }: { table: Table; onLeave?: (() => v
   const [open, setOpen] = useState<Open>(null);
   const position = deal ? `${deal.base.seed}/${deal.log.map(actionCode).join(' ')}` : '';
   const { myTurn } = table;
-  const frame = useKeyboardFocus(myTurn && !open, position);
+  const frame = useKeyboardFocus((myTurn || owesAnswer(s)) && !open, position);
   useVoice(table);
 
   // A long silence on your side gets a comment now and then.

@@ -1,7 +1,8 @@
 /** When a Kontra pays: how often the declarer wins, by what one defender holds. Measured in whole deals with an auction. */
+
 import data from '../../../data/lab/kontra.json' with { type: 'json' };
+import { per100 } from '../../engine/index.ts';
 import { glossed } from '../gloss.tsx';
-import { per100 } from './RamschOdds.tsx';
 
 /** Out of 100. Below it doubling serves the defenders. */
 export const EVEN = data.about.even * 100;

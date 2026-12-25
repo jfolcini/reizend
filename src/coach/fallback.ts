@@ -1,12 +1,14 @@
 /** For positions no rule covers: what can be said about the best card all the same. */
+
 import type { PlayAdvice, PlayOption } from '../ai/types.ts';
 import type { Card } from '../engine/index.ts';
+import { cap } from '../engine/index.ts';
 import { compare, type Thought } from './compare.ts';
 import { forecast, level, per100, USUAL } from './numbers.ts';
 import { decided, stake } from './points.ts';
 import { isNull, type Pos, sameCard } from './read.ts';
 import type { Found } from './reasons.ts';
-import { cap, cards, lower, t } from './words.ts';
+import { cards, lower, t } from './words.ts';
 
 /** The best card, and the one to compare it with: the card that was played, or the best that is really another card. */
 export function rivals(

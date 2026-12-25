@@ -1,22 +1,19 @@
 /** How games, calls and values are put into words, in both languages. */
 import {
   BASE_VALUE,
-  type Card,
   type Contract,
+  cap,
   GAME_NAME,
   GAME_NAME_DE,
+  type Game,
   GRAND,
   NULL,
-  rankOf,
   SUIT_NAME,
-  SUIT_NAME_DE,
+  SUIT_SYMBOL,
   type Suit,
   spokenBid,
-  suitOf,
   type Value,
 } from '../../engine/index.ts';
-
-export const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** "Kreuz", "Kreuz Hand", "Grand Hand, Schneider angesagt", "Null ouvert Hand": what is said at the table. */
 export function gameDe(c: Contract): string {
@@ -26,6 +23,10 @@ export function gameDe(c: Contract): string {
   const said = c.schwarzAnnounced ? ', Schwarz angesagt' : c.schneiderAnnounced ? ', Schneider angesagt' : '';
   return `${name}${c.hand ? ' Hand' : ''}${said}`;
 }
+
+/** "♣ clubs", "Grand", "Null" */
+export const gameLabel = (g: Game): string =>
+  g < GRAND ? `${SUIT_SYMBOL[g]} ${GAME_NAME[g]}` : cap(GAME_NAME[g]!);
 
 /** "clubs", "clubs, hand", "Null, open" */
 export function gameEn(c: Contract): string {
@@ -49,18 +50,8 @@ export function chantEn(v: Value, c: Contract): string {
   return `${steps}, times ${BASE_VALUE[c.game]} for ${what}: ${worth}`;
 }
 
-const RANK_DE = ['Sieben', 'Acht', 'Neun', 'Dame', 'König', 'Zehn', 'Ass', 'Bube'] as const;
-/** "Kreuz-Bube", "Herz-Zehn" */
-export const cardNameDe = (c: Card): string => `${SUIT_NAME_DE[suitOf(c)]}-${RANK_DE[rankOf(c)]}`;
-
 export const callDe = (n: number): string => cap(spokenBid(n));
 
 /** Percent without decimals. The estimate is never certain, so it stays between 1 and 99 unless it is exact. */
 export const pct = (x: number): string =>
   `${x <= 0 ? 0 : x >= 1 ? 100 : Math.min(99, Math.max(1, Math.round(x * 100)))}%`;
-
-/** "+24", "−48" with a real minus sign. */
-export const signed = (n: number): string => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0');
-
-export const list = (words: readonly string[], and = 'and'): string =>
-  words.length <= 1 ? (words[0] ?? '') : `${words.slice(0, -1).join(', ')} ${and} ${words.at(-1)}`;

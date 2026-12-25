@@ -9,6 +9,7 @@ import {
   cardText,
   GRAND,
   isTrump,
+  list,
   NULL,
   R10,
   RA,
@@ -25,10 +26,10 @@ import { Both, Label } from '../../../ui/both.tsx';
 import { rich } from '../../../ui/rich.tsx';
 import type { Outcome } from '../climb.ts';
 import { Frame, Waiting } from '../frame.tsx';
-import { gameWord, list, playedAs, plural } from '../gen/common.ts';
+import { gameWord, playedAs, plural } from '../gen/common.ts';
 import { isWatertight, onAverage } from '../gen/grand.ts';
 import { type DiscardQuestion, discardQuestion, type HandQuestion, handQuestion } from '../gen/pik.ts';
-import { bidAdvice, discardAdvice, opinionOnDiscard, type Pair } from '../judge.ts';
+import { discardAdvice, opinionOnDiscard, type Pair } from '../judge.ts';
 import { Bill, type CardMark, CardRows, GameChip } from '../parts.tsx';
 import { type DrillProps, type Run, type Spec, useRun } from '../run.ts';
 
@@ -42,13 +43,10 @@ const pct = (x: number): string => `${Math.round(100 * x)}%`;
 
 // -------------------------------------------------------------------------------------------- is it a game
 
-const HAND: Spec<HandQuestion, BidAdvice> = {
+const HAND: Spec<HandQuestion, null> = {
   id: 'is-it-a-game',
   steps: ['clear cases', 'close to the mark', 'on the edge'],
   make: handQuestion,
-  judge: (q) => bidAdvice(q.view),
-  // On the first step count and computer agree. Where they do not is a matter for the later ones.
-  worth: (q, a, step) => step > 1 || q.count.total >= MARK === a.limit >= 18,
 };
 
 export function IsItAGame(p: DrillProps) {
@@ -161,20 +159,16 @@ export function whyBid(a: BidAdvice): string {
     : `As ${name} it wins ${pct(top.win)} before you know the skat. That alone is too little. But the two cards may turn another game into the better one, and you choose after you have seen them.`;
 }
 
-function TenCards({ run, q }: Props<HandQuestion, BidAdvice>) {
-  const [said, setSaid] = useState<boolean | null>(null);
-  const a = run.judged;
-  const outcome = said !== null && a ? bidOutcome(said, a) : null;
-  useEffect(() => {
-    if (outcome && !run.outcome) run.answer(outcome);
-  }, [outcome, run]);
-  const done = run.outcome !== null && a !== null;
-  const bid = a !== null && a.limit >= 18;
-  const top = a && mainGame(a);
+function TenCards({ run, q }: Props<HandQuestion, null>) {
+  const { advice: a } = q;
+  const say = (bids: boolean): void => run.answer(bidOutcome(bids, a));
+  const done = run.outcome !== null;
+  const bid = a.limit >= 18;
+  const top = mainGame(a);
   // The count that fits the best game: rule of five for Grand, club count for suits.
-  const byFive = top?.game === GRAND;
-  const isNull = bid && top!.game === NULL;
-  const suit = top && top.game < 4 ? top.game : q.suit;
+  const byFive = top.game === GRAND;
+  const isNull = bid && top.game === NULL;
+  const suit = top.game < 4 ? top.game : q.suit;
   const count = byFive ? q.grand : countSuitGame(q.hand, suit, q.seat === 'forehand');
   const mark = byFive ? FIVE : MARK;
   return (
@@ -190,18 +184,14 @@ function TenCards({ run, q }: Props<HandQuestion, BidAdvice>) {
         </>
       }
       panel={
-        said === null ? (
-          <div class="d-choices" style={{ '--cols': 2 }}>
-            <button type="button" onClick={() => setSaid(false)}>
-              <Label en="Pass" />
-            </button>
-            <button type="button" onClick={() => setSaid(true)}>
-              <Both en="Bid" de="Achtzehn" />
-            </button>
-          </div>
-        ) : (
-          <Waiting />
-        )
+        <div class="d-choices" style={{ '--cols': 2 }}>
+          <button type="button" onClick={() => say(false)}>
+            <Label en="Pass" />
+          </button>
+          <button type="button" onClick={() => say(true)}>
+            <Both en="Bid" de="Achtzehn" />
+          </button>
+        </div>
       }
       feedback={
         done
@@ -236,7 +226,7 @@ function TenCards({ run, q }: Props<HandQuestion, BidAdvice>) {
         />
       )}
       {done && !isNull && count.total >= mark !== bid && (
-        <p class="d-note">{countNote(q.hand, count.total, top!, a)}</p>
+        <p class="d-note">{countNote(q.hand, count.total, top, a)}</p>
       )}
     </Frame>
   );

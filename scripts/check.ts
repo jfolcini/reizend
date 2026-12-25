@@ -13,8 +13,8 @@ import { spawnSync } from 'node:child_process';
 import { appendFileSync } from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
-import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import { isMain } from './is-main.ts';
 
 interface Check {
   name: string;
@@ -75,13 +75,16 @@ export const CHECKS: Readonly<Record<string, readonly Check[]>> = {
 const ONLY_BY_NAME: readonly string[] = ['browsers'];
 
 const root = path.resolve(import.meta.dirname, '..');
-const folders = ['node_modules/.bin', '.venv/bin', '.cache/tools'].map((f) => path.join(root, f));
+// Tools whose checksum was verified come first: a package may bring a command of the same name.
+const folders = ['.cache/tools', '.venv/bin', 'node_modules/.bin'].map((f) => path.join(root, f));
 const env = { ...process.env, PATH: [...folders, process.env['PATH']].join(path.delimiter) };
 
 /** Runs one command, quietly if all is well. Returns whether it is. */
 function passes(name: string, command: string): boolean {
   const start = performance.now();
-  const r = spawnSync(command, { cwd: root, env, shell: 'bash', encoding: 'utf8', maxBuffer: 2 ** 28 });
+  // This Node.js, not whatever a package calls "node".
+  const ours = command.replace(/\bnode (?=scripts\/)/g, `"${process.execPath}" `);
+  const r = spawnSync(ours, { cwd: root, env, shell: 'bash', encoding: 'utf8', maxBuffer: 2 ** 28 });
   const seconds = ((performance.now() - start) / 1000).toFixed(1);
   const ok = r.status === 0;
   console.log(`${ok ? '✓' : '✗'} ${name.padEnd(44)} ${seconds.padStart(6)} s`);
@@ -132,4 +135,4 @@ function main(): number {
   return failed.length > 0 ? 1 : 0;
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) process.exitCode = main();
+if (isMain(import.meta.url)) process.exitCode = main();

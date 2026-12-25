@@ -1,5 +1,7 @@
 /** What one card of a defender is worth, as measured by lab/defense.c. All numbers are wins of the two defenders. */
+
 import data from '../../../data/lab/defense.json' with { type: 'json' };
+import { per100 } from '../../engine/index.ts';
 
 export interface Compared {
   /** Win rates with the first and with the second way to play, on the same deals. */
@@ -42,9 +44,6 @@ export function firstCard(group: LeadGroup, lead: string): FirstCard {
   if (!found) throw new Error(`The lab has no first card "${lead}"`);
   return found;
 }
-
-/** 0.226 -> 23: a win rate in games of a hundred. */
-export const per100 = (x: number): number => Math.round(100 * x);
 
 /** 0.057 -> "+6", in wins of a hundred. */
 export function signed(x: number): string {

@@ -258,6 +258,7 @@
                       "!./**",
                       "!**/engine/**",
                       "!**/content/levels.ts",
+                      "!**/content/said-alike.ts",
                       "!**/ai/types.ts",
                       "!**/ai/handcount.ts",
                       "!**/ai/handEval.ts",

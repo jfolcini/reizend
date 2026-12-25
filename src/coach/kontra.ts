@@ -9,12 +9,14 @@ import {
   BASE_VALUE,
   type Card,
   type Contract,
+  cap,
   type Game,
   GRAND,
   gameValue,
   isJack,
   isTrump,
   leadOf,
+  list,
   NULL,
   nullHoles,
   nullValue,
@@ -31,7 +33,7 @@ import {
 import { covers, pct, percent, trumpsIn } from './hands.ts';
 import { DECLARER_WON } from './kontraOdds.ts';
 import type { CoachNote, MoveReview, Names, Reason } from './types.ts';
-import { cap, cards, count, list, nameOf, num, seated, suitName } from './words.ts';
+import { cards, count, nameOf, num, seated, suitName } from './words.ts';
 
 /**
  * What people mean when they count their sure trump tricks: those these trumps take even if all the others are in one hand and are led from

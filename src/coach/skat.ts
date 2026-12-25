@@ -1,9 +1,20 @@
 /** Look at the skat, or play as it is. Section 3 of docs/knowledge.md. */
 import type { SkatAdvice } from '../ai/types.ts';
-import { contract, GRAND, gameValue, isJack, NULL, RA, rankOf, type View } from '../engine/index.ts';
+import {
+  cap,
+  contract,
+  GRAND,
+  gameValue,
+  isJack,
+  list,
+  NULL,
+  RA,
+  rankOf,
+  type View,
+} from '../engine/index.ts';
 import { half, handCount, isForehand, pct, valueReason } from './hands.ts';
 import type { CoachNote, Reason } from './types.ts';
-import { cap, count, gameName, list } from './words.ts';
+import { count, gameName } from './words.ts';
 
 type Hand = NonNullable<SkatAdvice['hand']>;
 

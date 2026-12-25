@@ -4,6 +4,7 @@ import { useState } from 'preact/hooks';
 import {
   BASE_VALUE,
   BIDS,
+  cap,
   floorBid,
   type Game,
   GRAND,
@@ -42,8 +43,6 @@ export function gamesWorth(n: number): { game: Game; steps: number; name: string
   }
   return out;
 }
-
-const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 
 export function bidText(n: number): string {
   const games = gamesWorth(n).map((x) =>

@@ -4,10 +4,12 @@ import { SEAT_NAME } from '../../../content/labels.ts';
 import {
   BIDS,
   type Card,
+  cap,
   cardNameDe,
   cardText,
   type Game,
   isTrump,
+  list,
   type Seat,
   sortHand,
   spokenBid,
@@ -17,7 +19,7 @@ import { Hand } from '../../../ui/cards.tsx';
 import { rich } from '../../../ui/rich.tsx';
 import { Player, roleOf } from '../../../ui/TrickTable.tsx';
 import { Choices, Frame, NumberChoices } from '../frame.tsx';
-import { cap, gameWord, list, word } from '../gen/common.ts';
+import { gameWord, word } from '../gen/common.ts';
 import { tricksOf } from '../gen/endgame.ts';
 import { factText, type LastQuestion, lastQuestion, whyLast } from '../gen/last.ts';
 import {

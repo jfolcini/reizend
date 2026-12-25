@@ -16,8 +16,9 @@ import { saying } from '../../content/sayings.ts';
 import {
   type Action,
   type Card,
+  cap,
+  cardNameDe,
   cardText,
-  GAME_NAME,
   type Game,
   type GameState,
   GRAND,
@@ -25,14 +26,15 @@ import {
   legalBidActions,
   NULL,
   RAMSCH,
-  SUIT_SYMBOL,
   sortHand,
   viewOf,
 } from '../../engine/index.ts';
 import { Both } from '../../ui/both.tsx';
 import { useFocusOn } from '../../ui/focus.ts';
+import { glossed } from '../../ui/gloss.tsx';
 import { rich } from '../../ui/rich.tsx';
 import { SpeakButton } from '../../ui/speak.tsx';
+import { isWide } from '../../ui/wide.ts';
 import { Ask } from '../ask.tsx';
 import { describeBidding, describeDeclaring, describePosition } from '../describe.ts';
 import { useProgress } from '../progress.ts';
@@ -40,7 +42,7 @@ import { Icon } from './icons.tsx';
 import { NAMES } from './people.ts';
 import { stake } from './review.ts';
 import { type Advice, adviceAction } from './state.ts';
-import { callDe, cap, cardNameDe, gameDe, gameEn, pct } from './words.ts';
+import { callDe, gameDe, gameEn, gameLabel, pct } from './words.ts';
 
 export interface BarRow {
   key: string;
@@ -73,10 +75,6 @@ const cards = (list: readonly Card[], game: Game): string =>
   sortHand(list, game)
     .map((c) => cardText(c))
     .join(' ');
-
-/** "♣ clubs" */
-const gameLabel = (g: Game): string =>
-  g < 4 ? `${SUIT_SYMBOL[g]} ${GAME_NAME[g]}` : g === GRAND ? 'Grand' : 'Null';
 
 export function playRows(advice: Extract<Advice, { kind: 'play' }>, yours?: Card): BarRow[] {
   return advice.data.options.map((o, i) => ({
@@ -347,11 +345,10 @@ function Fold({
   de?: string;
   children: ComponentChildren;
 }) {
-  const wide = typeof matchMedia === 'function' && matchMedia('(min-width: 860px)').matches;
-  return (
+  return glossed(
     <details
       class="pl-fold"
-      open={unfolded[id] ?? wide}
+      open={unfolded[id] ?? isWide()}
       onToggle={(e) => {
         unfolded[id] = e.currentTarget.open;
       }}
@@ -361,7 +358,7 @@ function Fold({
         <Icon name="next" />
       </summary>
       {children}
-    </details>
+    </details>,
   );
 }
 

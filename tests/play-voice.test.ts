@@ -15,19 +15,22 @@ const NOTHING: Bubbles = [null, null, null];
 describe('what is new at the table', () => {
   it('comes in the order in which it was said, not in that of the seats', () => {
     const now: Bubbles = [null, says(7, 1, 'Weg'), says(6, 2, 'Achtzehn')];
-    expect(newWords(NOTHING, now)).toBe('Achtzehn. Weg');
+    expect(newWords(NOTHING, now)).toEqual({ text: 'Achtzehn. Weg', isCall: true });
   });
   it('is said once, also if a saying joins the call afterwards', () => {
     const call = says(3, 2, 'Pik Hand');
     const joined: Bubble = { ...call, n: 4, say: 'wer-schreibt' };
     const before: Bubbles = [null, null, call];
-    expect(newWords(before, [null, null, joined])).toBe(saying('wer-schreibt').de);
-    expect(newWords([null, null, joined], [null, null, joined])).toBe('');
+    expect(newWords(before, [null, null, joined])).toEqual({
+      text: saying('wer-schreibt').de,
+      isCall: false,
+    });
+    expect(newWords([null, null, joined], [null, null, joined]).text).toBe('');
     // What has been read is taken away; the rest is nothing new.
-    expect(newWords([null, null, joined], [null, null, { ...joined, say: null }])).toBe('');
+    expect(newWords([null, null, joined], [null, null, { ...joined, say: null }]).text).toBe('');
   });
   it('is never what the learner has said', () => {
-    expect(newWords(NOTHING, [says(5, 0, 'Zwanzig'), null, null])).toBe('');
+    expect(newWords(NOTHING, [says(5, 0, 'Zwanzig'), null, null]).text).toBe('');
   });
 });
 
@@ -79,30 +82,36 @@ describe('the voice', () => {
   });
   const settle = (): Promise<void> => new Promise((r) => setTimeout(r));
 
-  it('says one thing after the other, and leaves out what comes too late', async () => {
+  it('says one thing after the other, and never leaves out the last call: that is the name of the game', async () => {
     browser.load('en-US', 'de-DE');
     const { speakInTurn } = await import('../src/ui/speak.tsx');
-    for (const word of ['Achtzehn', 'Ja', 'Zwanzig', 'Weg']) speakInTurn(word);
+    for (const word of ['Achtzehn', 'Ja', 'Zwanzig', 'Weg', 'Kreuz']) speakInTurn(word, true);
+    // A comment on it does not take the place of the call.
+    speakInTurn('Der Alte.', false);
     await settle();
     expect(browser.said).toEqual(['Achtzehn']);
     browser.finish();
     await settle();
-    expect(browser.said).toEqual(['Achtzehn', 'Ja']);
+    expect(browser.said).toEqual(['Achtzehn', 'Kreuz']);
     browser.finish();
     await settle();
+    speakInTurn('Weg', true);
     await settle();
-    speakInTurn('Weg');
+    // The voice says "weg" with a short e.
+    expect(browser.said).toEqual(['Achtzehn', 'Kreuz', 'weg']);
+    speakInTurn('Wer schreibt, der bleibt.', false);
+    browser.finish();
     await settle();
-    // "Zwanzig" was the third in the line. The voice says "weg" with a short e.
-    expect(browser.said).toEqual(['Achtzehn', 'Ja', 'weg']);
+    // Nobody is waiting, so a saying has its turn.
+    expect(browser.said.at(-1)).toBe('Wer schreibt, der bleibt.');
   });
 
   it('goes on although the browser never reports the end of a sentence', async () => {
     browser.load('de-DE');
     const { speakInTurn } = await import('../src/ui/speak.tsx');
     vi.useFakeTimers();
-    speakInTurn('Ja');
-    speakInTurn('Weg');
+    speakInTurn('Ja', true);
+    speakInTurn('Weg', true);
     await vi.advanceTimersByTimeAsync(5000);
     expect(browser.said).toEqual(['Ja', 'weg']);
   });
@@ -110,7 +119,7 @@ describe('the voice', () => {
   it('is cut off by whoever taps a loudspeaker', async () => {
     browser.load('de-DE');
     const { speakGerman, speakInTurn } = await import('../src/ui/speak.tsx');
-    speakInTurn('Achtzehn');
+    speakInTurn('Achtzehn', true);
     await settle();
     const cancel = vi.spyOn(browser, 'cancel');
     void speakGerman('Null ouvert');

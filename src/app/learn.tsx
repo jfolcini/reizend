@@ -1,6 +1,8 @@
 /** The path: one beer mat per level on the table, and one clear suggestion what to do next. */
+
 import type { LabelText } from '../content/labels.ts';
 import { inlineTitle, LEVELS, type Level } from '../content/levels.ts';
+import { cap } from '../engine/index.ts';
 import { Both, Label } from '../ui/both.tsx';
 import { PlayingCard } from '../ui/cards.tsx';
 import { Scope } from '../ui/gloss.tsx';
@@ -16,8 +18,6 @@ import { startOver } from './train-select.ts';
 const german = (s: string) => text(s.replace(/"([^"]+)"/g, '*$1*'));
 /** What you can do after a level. */
 export const promise = (l: Level) => german(l.promise);
-
-const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 
 const nothingYet = (p: Progress): boolean =>
   Object.keys(p.done).length +

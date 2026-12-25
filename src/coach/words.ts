@@ -6,6 +6,7 @@ import {
   type Game,
   GRAND,
   type Lead,
+  list,
   NULL,
   type Seat,
   SUIT_NAME,
@@ -16,7 +17,6 @@ import { following, type Pos } from './read.ts';
 import type { Names } from './types.ts';
 
 export const t = (c: Card): string => cardText(c);
-export const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 export const lower = (s: string): string => s.charAt(0).toLowerCase() + s.slice(1);
 
 const WORDS = [
@@ -42,10 +42,6 @@ export const count = (n: number, one: string, many = `${one}s`): string =>
 /** Card points are always figures: "10 points", "1 point", "no points". */
 export const pts = (n: number): string => (n === 0 ? 'no points' : `${n} ${n === 1 ? 'point' : 'points'}`);
 
-export function list(items: readonly string[], and = 'and'): string {
-  if (items.length <= 1) return items[0] ?? '';
-  return `${items.slice(0, -1).join(', ')} ${and} ${items.at(-1)}`;
-}
 export const cards = (cs: readonly Card[], and = 'and'): string => list(cs.map(t), and);
 
 export const suitName = (s: Suit): string => SUIT_NAME[s]!;

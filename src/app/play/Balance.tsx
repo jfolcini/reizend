@@ -31,7 +31,7 @@ export function BalanceTable() {
             </Line>
           )}
           {defending.of > 0 && (
-            <Line en="Defending" de="im Gegenspiel">
+            <Line en="Defending" de="Gegenspiel">
               {share(defending, 'won')}
             </Line>
           )}

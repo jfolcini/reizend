@@ -161,6 +161,9 @@
 .gs-ask .q {
   font-weight: 600;
 }
+.gs-ask .fb {
+  scroll-margin-bottom: 16px;
+}
 /* in the lessons the controls stand right under the table: one place for the thumb, and the cards stay in sight */
 .gs-ontop {
   gap: 12px;

@@ -3,7 +3,8 @@
  * worth keeping, and a trick is something to give away. Each rule was compared with the simulation; docs/coach.md has the
  * numbers, and the comments here say where the usual advice turned out to be wrong.
  */
-import { type Card, isDud, isFull, isJack, isVoid, pointsOf, TRUMP } from '../engine/index.ts';
+import { JACKS_IN_A_RAMSCH } from '../content/said-alike.ts';
+import { type Card, cap, isDud, isFull, isJack, isVoid, list, pointsOf, TRUMP } from '../engine/index.ts';
 import type { Maxim } from './maxim.ts';
 import {
   higherOut,
@@ -20,7 +21,7 @@ import {
   throwCost,
 } from './ramschRead.ts';
 import { allAre, kindOf, many, one, someAre, taker } from './ramschWords.ts';
-import { cap, cards, count, howOften, list, num, pts, seated, t, vary } from './words.ts';
+import { cards, count, howOften, num, pts, seated, t, vary } from './words.ts';
 
 type Rule = Maxim<RamschPos>;
 
@@ -60,17 +61,13 @@ function cheapest(cs: readonly Card[], cost: (c: Card) => number, slack: number)
 // ---------------------------------------------------------------------------------------------------------
 // On lead
 
-/** One rule for all jacks, word for word as in level 8. */
-const JACKS =
-  'The highest jack that is still out takes a trick in any case. Let it be an empty one, as long as you keep a small card to get out afterwards. Every other jack waits until a higher one falls. None of them may be your last card.';
-
 /**
  * "Get rid of the jacks early" is what people say. In the simulation the best other lead beat the best jack in seven positions
  * out of ten early on, and in nine out of ten once nobody else has a jack.
  */
 const keepTheJack: Rule = {
   id: 'ramsch-keep-the-jack',
-  rule: JACKS,
+  rule: JACKS_IN_A_RAMSCH,
   level: 'ramsch',
   look(p) {
     if (!leads(p) || marchInSight(p) || !p.jacks.length || p.jacks.length === p.legal.length) return null;
@@ -517,7 +514,8 @@ const throwFull: Rule = {
               `This is the moment to be rid of ${t(c)}. Its ${pointsOf(c)} points go to ${who}.`,
             ]);
       },
-      but: (c) => `${t(c)} was no burden. ${cards(pro, 'or')} was the card to be rid of here.`,
+      but: (c, instead) =>
+        `${t(c)} was no burden. ${instead === undefined ? cards(pro, 'or') : t(instead)} was the card to be rid of here.`,
       head: () => 'throw it off',
       think: (c) => [
         `No ${many(p.lead!)} in my hand, so I may throw what I like.`,
@@ -573,7 +571,8 @@ const throwPicture: Rule = {
           ? `No ace and no ten in your hand, so ${t(c)} goes. ${cap(someAre(low, kindOf(c)))} still out below it, and it could catch a trick later.`
           : `No ace and no ten in your hand, so ${t(c)} goes. It carries more points than the rest.`;
       },
-      but: (c) => `${t(c)} is a card you can go under with. ${cards(pro, 'or')} was the one to throw.`,
+      but: (c, instead) =>
+        `${t(c)} is a card you can go under with. ${instead === undefined ? cards(pro, 'or') : t(instead)} was the one to throw.`,
       head: () => 'throw it off',
       think: (c) => [
         `No ${many(p.lead!)} in my hand, so I may throw what I like.`,
@@ -610,7 +609,7 @@ const noJackIn: Rule = {
  */
 const jackOnCheap: Rule = {
   id: 'ramsch-jack-on-a-cheap-trick',
-  rule: JACKS,
+  rule: JACKS_IN_A_RAMSCH,
   level: 'ramsch',
   look(p) {
     if (!throws(p) || p.lead === TRUMP || p.pot > 4 || !hasWayOut(p)) return null;

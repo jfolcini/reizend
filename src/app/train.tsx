@@ -10,6 +10,7 @@ import { SCENARIOS } from '../content/scenarios/index.ts';
 import { replay, type Walkthrough } from '../content/walkthrough.ts';
 import {
   type Card,
+  cap,
   GAME_NAME_DE,
   type GameState,
   GRAND,
@@ -291,7 +292,6 @@ export function LevelScreen({ id }: { id: LevelId }) {
     </Scope>
   );
 }
-const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 
 function GameCorner({ game }: { game: Walkthrough }) {
   const c = useMemo(() => replay(game).at(-1)!.tricks[0]?.cards[0], [game]);

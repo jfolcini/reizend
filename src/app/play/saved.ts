@@ -5,16 +5,15 @@
  */
 import {
   type Action,
-  type Card,
   type Contract,
   contract,
   type GameState,
   type HouseRules,
   newGame,
   OFFICIAL_RULES,
-  type Pair,
   type Seat,
 } from '../../engine/index.ts';
+import { isCard, isCount, isObject, isPair, isText, only, type Stored } from '../stored.ts';
 import { type Deal, type Move, type Prefs, passedOut, replayLog, type SheetRow, WISHES } from './state.ts';
 
 /** What has to survive a reload. */
@@ -28,18 +27,8 @@ export interface Saved {
   streaks: Record<string, number>;
 }
 
-/** Something that should be a T: each of its keys may be there, with anything at all behind it. */
-type Stored<T> = { readonly [K in keyof T]?: unknown };
-
-const isObject = (x: unknown): x is Record<string, unknown> =>
-  typeof x === 'object' && x !== null && !Array.isArray(x);
-const isCount = (x: unknown): x is number => Number.isSafeInteger(x) && Number(x) >= 0;
 const isNumber = (x: unknown): x is number => Number.isFinite(x);
 const isSeat = (x: unknown): x is Seat => x === 0 || x === 1 || x === 2;
-const isCard = (x: unknown): x is Card => isCount(x) && x < 32;
-const isPair = (x: unknown): x is Pair => Array.isArray(x) && x.length === 2 && x.every(isCard);
-const isText = (x: unknown): x is string => typeof x === 'string';
-const list = <T>(x: unknown, is: (y: unknown) => y is T): T[] => (Array.isArray(x) ? x.filter(is) : []);
 const orNull = <T>(x: unknown, is: (y: unknown) => y is T): T | null => (is(x) ? x : null);
 
 function readContract(x: unknown): Contract | null {
@@ -103,7 +92,7 @@ function readRules(x: unknown): HouseRules {
 function readBase(x: unknown): GameState {
   const g: Stored<GameState> = isObject(x) ? x : {};
   const dealt: Stored<GameState['dealt']> = isObject(g.dealt) ? g.dealt : {};
-  const [a, b, c] = Array.isArray(dealt.hands) ? dealt.hands.map((h) => list(h, isCard)) : [];
+  const [a, b, c] = Array.isArray(dealt.hands) ? dealt.hands.map((h) => only(h, isCard)) : [];
   if (!isCount(g.seed) || !isSeat(g.dealer) || !a || !b || !c || !isPair(dealt.skat))
     throw new Error('Not a deal.');
   if ([a, b, c].some((h) => h.length !== 10)) throw new Error('Ten cards for everybody.');
@@ -172,11 +161,11 @@ function readDeal(x: unknown): Deal | null {
       recorded: over && d.scored === true && d.recorded === true,
       closed: over && d.closed === true,
       talkLeft: isNumber(d.talkLeft) ? d.talkLeft : 0,
-      heard: list(
+      heard: only(
         d.heard,
         (h): h is Deal['heard'][number] => isObject(h) && isSeat(h['seat']) && isText(h['id']),
       ),
-      quizAfter: list(d.quizAfter, isCount),
+      quizAfter: only(d.quizAfter, isCount),
       lastQuiz: isText(d.lastQuiz) ? d.lastQuiz : '',
       skip: d.skip === true,
       given: d.given === true,
@@ -236,7 +225,7 @@ export function readSaved(x: unknown): Saved | null {
     sheet: Array.isArray(s.sheet) ? s.sheet.flatMap(readRow) : [],
     prefs: readPrefs(s.prefs),
     dealer: isSeat(s.dealer) ? s.dealer : 0,
-    recent: list(s.recent, isText),
+    recent: only(s.recent, isText),
     streaks: Object.fromEntries(streaks) as Saved['streaks'],
   };
 }

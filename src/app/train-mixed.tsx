@@ -1,7 +1,9 @@
 /** Ten puzzles across the levels, the missed ones first, and a mat with the result. */
+
 import { useState } from 'preact/hooks';
 import { LABELS } from '../content/labels.ts';
 import { level } from '../content/levels.ts';
+import { cap } from '../engine/index.ts';
 import { Both, Label } from '../ui/both.tsx';
 import { countWord } from './learn-next.ts';
 import { progress } from './progress.ts';
@@ -97,7 +99,6 @@ export function resultText(results: readonly Verdict[]): string {
   if (bad <= n * 0.6) return `Half the battle. ${back}`;
   return `A hard set. Read the thoughts once more, they are worth more than the answers. ${back}`;
 }
-const cap = (x: string): string => x.charAt(0).toUpperCase() + x.slice(1);
 
 function Result({ run, again }: { run: Run; again: () => void }) {
   const right = run.results.filter((v) => v !== 'bad').length;

@@ -1,17 +1,10 @@
 /** What was measured about Ramsch, as pictures: the safe forty, what a card is worth, and the maxims. */
 import data from '../../../data/lab/ramsch-lesson.json' with { type: 'json' };
-import { RANK_LABEL } from '../../engine/index.ts';
+import { per100, RANK_LABEL, signed } from '../../engine/index.ts';
 import { Both } from '../both.tsx';
 import { Ranks } from '../cards.tsx';
 import { glossed } from '../gloss.tsx';
 import { rich } from '../rich.tsx';
-
-export const per100 = (share: number): number => Math.round(share * 100);
-/** Points on the sheet, with a real minus sign. */
-const signed = (x: number): string => {
-  const r = Math.round(x);
-  return `${r < 0 ? '−' : r > 0 ? '+' : ''}${Math.abs(r)}`;
-};
 
 interface InBoth {
   en: string;

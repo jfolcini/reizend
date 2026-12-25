@@ -6,6 +6,7 @@ import type { LabelText } from '../content/labels.ts';
 import type { Scenario } from '../content/scenario.ts';
 import { SCENARIOS } from '../content/scenarios/index.ts';
 import { Both, Label } from '../ui/both.tsx';
+import { isWide } from '../ui/wide.ts';
 import { DRILLS } from './drills/index.tsx';
 import type { Content } from './learn-next.ts';
 import { Icon } from './shell-icons.tsx';
@@ -128,9 +129,9 @@ export function Shell({ route, children }: { route: Route; children: ComponentCh
 const calm = (): boolean => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** Brings something into view on a phone. Side by side on a wide screen, everything is in view already. */
-export function reveal(el: Element | null | undefined, block: 'start' | 'nearest' = 'start'): void {
-  if (!el || matchMedia('(min-width: 860px)').matches) return;
-  el.scrollIntoView({ block, behavior: calm() ? 'auto' : 'smooth' });
+export function reveal(el: Element | null | undefined): void {
+  if (!el || isWide()) return;
+  el.scrollIntoView({ block: 'start', behavior: calm() ? 'auto' : 'smooth' });
 }
 
 /** Options button for phones, where there is no top bar. */

@@ -52,6 +52,8 @@ test('the way through the four tabs', async ({ app }) => {
     await tabTo(app.page, new RegExp(`^${name}`));
     await app.page.keyboard.press('Enter');
     await expect(app.page).toHaveURL(new RegExp(`${hash}$`));
+    // The new screen takes the focus when it has been drawn.
+    await app.settled();
   }
 });
 

@@ -3,14 +3,14 @@
  * simulation that plays the deal to its end many times; they are good for comparing cards and no promise.
  */
 import type { PlayAdvice, PlayOption } from '../ai/types.ts';
-import { type Card, isVoid, type Seat, sumPoints, type View } from '../engine/index.ts';
+import { type Card, cap, isVoid, list, type Seat, sumPoints, type View } from '../engine/index.ts';
 import { optionOf } from './numbers.ts';
 import { contrasts } from './ramschContrast.ts';
 import { type RamschPos, readRamsch, sameCard } from './ramschRead.ts';
 import { RAMSCH_MAXIMS } from './ramschRules.ts';
 import { compose, type Found, firstSaying, gather, sayingOf, toReason } from './reasons.ts';
 import type { CoachNote, MoveReview, Names, Reason, Verdict } from './types.ts';
-import { cap, cards, count, list, lower, pts, seated, suitName, t, vary } from './words.ts';
+import { cards, count, lower, pts, seated, suitName, t, vary } from './words.ts';
 
 const bold = (x: string | number): string => `**${x}**`;
 const name = (p: RamschPos, s: Seat): string => (s === p.me ? 'you' : seated(p.names, p.me, s));
@@ -323,7 +323,7 @@ function faultOf({ p, chosen, best, found }: Case): Fault {
     (f) => f.hit.con.includes(chosen) && f.hit.but?.(chosen) && !f.hit.con.includes(best.card),
   );
   // What was wrong with this card says more than what is right about the other one.
-  if (warned) return { why: warned.hit.but?.(chosen), lesson: warned, usual: false };
+  if (warned) return { why: warned.hit.but?.(chosen, best.card), lesson: warned, usual: false };
   const [missed] = speaksFor(found, best.card).filter(
     (f) => !f.hit.pro.includes(chosen) && !f.hit.also?.(chosen),
   );

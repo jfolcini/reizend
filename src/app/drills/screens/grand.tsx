@@ -1,32 +1,33 @@
 /** Level 6: which game, and is this Null suit watertight? */
-import { useEffect, useMemo, useState } from 'preact/hooks';
-import type { BidAdvice } from '../../../ai/types.ts';
+import { useState } from 'preact/hooks';
 import {
   type Card,
+  cap,
   cardText,
   type Game,
   NULL,
   nextSeat,
   SUIT_NAME,
+  SUIT_NAME_DE,
   type Suit,
+  signed,
   sortHand,
   suitOf,
 } from '../../../engine/index.ts';
 import { Both } from '../../../ui/both.tsx';
 import type { Outcome } from '../climb.ts';
-import { Choices, Frame, Waiting } from '../frame.tsx';
-import { cap, gameWord, playedAs } from '../gen/common.ts';
+import { Choices, Frame } from '../frame.tsx';
+import { gameWord, playedAs, playedAsDe } from '../gen/common.ts';
 import {
   attack,
   type GameQuestion,
   gameQuestion,
-  onAverage,
+  type Prospect,
   type WaterQuestion,
   waterQuestion,
   waterSaying,
   whyWater,
 } from '../gen/grand.ts';
-import { bidAdvice } from '../judge.ts';
 import { Bill, CardRows, CardTag, GameChoices } from '../parts.tsx';
 import { type DrillProps, type Run, type Spec, useRun } from '../run.ts';
 
@@ -39,38 +40,15 @@ const pct = (x: number): string => `${Math.round(100 * x)}%`;
 
 // ----------------------------------------------------------------------------------------- which game is it
 
-const GAME: Spec<GameQuestion, BidAdvice> = {
+const GAME: Spec<GameQuestion, null> = {
   id: 'grand-or-suit',
   steps: ['one stands out', 'two come close'],
   make: gameQuestion,
-  judge: (q) => bidAdvice(q.view),
-  // The first step has a clear answer, the second one two that compete.
-  worth: (_, a, step) => {
-    const [best, second] = prospects(a);
-    const gap = best!.brings - second!.brings;
-    return best!.brings >= 3 && (step <= 1 ? gap >= 10 : gap >= 2 && gap <= 14);
-  },
-  tries: 8,
 };
 
 export function WhichGame(p: DrillProps) {
   const run = useRun(GAME, p);
   return <Which key={run.n} run={run} q={run.q} />;
-}
-
-export interface Prospect {
-  game: Game;
-  value: number;
-  win: number;
-  /** Average score per deal: a loss counts double. */
-  brings: number;
-}
-
-/** All games by what they bring on average, best first. */
-export function prospects(a: BidAdvice): Prospect[] {
-  return a.games
-    .map((g) => ({ game: g.game, value: g.value, win: g.win, brings: onAverage(g.value, g.win) }))
-    .sort((x, y) => y.brings - x.brings);
 }
 
 /** Close enough to the best game to count as right: a point or two a deal is within the noise. */
@@ -84,10 +62,6 @@ export function gameOutcome(chosen: Game, all: readonly Prospect[]): Outcome {
 }
 
 const gameIn = (all: readonly Prospect[], g: Game | null): number => all.findIndex((x) => x.game === g);
-export function signed(x: number): string {
-  const n = Math.round(x);
-  return n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0';
-}
 
 /** Two chances that are the same for all practical purposes. */
 const SAME = 0.03;
@@ -108,18 +82,16 @@ export function whyGame(chosen: Game, all: readonly Prospect[]): string {
   return `As ${b} the hand is safer, ${pct(other.win)} against ${pct(best.win)}. But ${a} pays ${pays}, and in the long run that is more.`;
 }
 
-function Which({ run, q }: Props<GameQuestion, BidAdvice>) {
+function Which({ run, q }: Props<GameQuestion>) {
   const [chosen, setChosen] = useState<Game | null>(null);
-  const { judged } = run;
-  const all = useMemo(() => judged && prospects(judged), [judged]);
-  const outcome = chosen !== null && all ? gameOutcome(chosen, all) : null;
-  useEffect(() => {
-    if (outcome && !run.outcome) run.answer(outcome);
-  }, [outcome, run]);
-  const done = run.outcome !== null && all !== null && chosen !== null;
+  const { games: all } = q;
+  const choose = (g: Game): void => {
+    setChosen(g);
+    run.answer(gameOutcome(g, all));
+  };
   const forehand = nextSeat(q.view.dealer) === 0;
   // The four best, and in any case the one that was chosen.
-  const shown = all?.filter((x, i) => i < 3 || x.game === chosen || (i === 3 && gameIn(all, chosen) < 4));
+  const shown = all.filter((x, i) => i < 3 || x.game === chosen || (i === 3 && gameIn(all, chosen) < 4));
   return (
     <Frame
       run={run}
@@ -132,9 +104,9 @@ function Which({ run, q }: Props<GameQuestion, BidAdvice>) {
           </small>
         </>
       }
-      panel={chosen === null ? <GameChoices onPick={setChosen} /> : <Waiting />}
+      panel={<GameChoices onPick={choose} />}
       feedback={
-        done
+        chosen !== null
           ? {
               answer: gameWord(run.outcome === 'right' ? chosen : all[0]!.game),
               why: whyGame(chosen, all),
@@ -144,14 +116,14 @@ function Which({ run, q }: Props<GameQuestion, BidAdvice>) {
       }
     >
       <CardRows cards={q.hand} />
-      {done && (
+      {chosen !== null && (
         <Bill
           title={<Both en="Points per deal in the long run" de="Punkte pro Spiel auf Dauer" />}
-          rows={shown!.map((x) => ({
+          rows={shown.map((x) => ({
             key: String(x.game),
             text: (
               <>
-                {cap(playedAs(x))}{' '}
+                <Both en={cap(playedAs(x))} de={playedAsDe(x)} side />{' '}
                 <small>
                   {x.value}, wins {pct(x.win)}
                 </small>
@@ -222,7 +194,12 @@ function OneSuit({
   said: 'leak' | 'not' | 'rest' | null;
   onPick: () => void;
 }) {
-  if (!cards.length) return <p class="none">no {SUIT_NAME[suit]}</p>;
+  if (!cards.length)
+    return (
+      <p class="none">
+        <Both en={`no ${SUIT_NAME[suit]}`} de={`kein ${SUIT_NAME_DE[suit]}`} side />
+      </p>
+    );
   const inside = <CardRows cards={cards} cols={cards.length} label={SUIT_NAME[suit]!} />;
   const n = { '--n': cards.length };
   if (said !== null)

@@ -1,42 +1,47 @@
 /** Level 8: which card to throw away in a Ramsch, and Kontra or not. */
-import { useEffect, useMemo, useState } from 'preact/hooks';
-import type { KontraAdvice, PlayAdvice } from '../../../ai/types.ts';
+import { useState } from 'preact/hooks';
 import { explainKontra } from '../../../coach/index.ts';
 import { SEAT_NAME } from '../../../content/labels.ts';
-import {
-  type Card,
-  forehand,
-  nextSeat,
-  RAMSCH,
-  SUIT_NAME,
-  seatTally,
-  sumPoints,
-} from '../../../engine/index.ts';
+import { forehand, nextSeat, RAMSCH, SUIT_NAME, seatTally, sumPoints } from '../../../engine/index.ts';
 import { Both, Count, Label } from '../../../ui/both.tsx';
 import { SuitIcon } from '../../../ui/cards.tsx';
 import { rich } from '../../../ui/rich.tsx';
-import { Choices, Frame, Waiting } from '../frame.tsx';
-import type { Position } from '../gen/cards.ts';
+import { Choices, Frame } from '../frame.tsx';
 import { gameWord, gameWordDe } from '../gen/common.ts';
-import { doubling, type KontraQuestion, kontraQuestion, stillOut, throwQuestion } from '../gen/ramsch.ts';
-import { kontraAdvice, opinionInRamsch, playAdvice, stakes } from '../judge.ts';
-import { ChoiceHand, cardFeedback, useCardChoice } from '../one-card.tsx';
+import {
+  doubling,
+  type KontraQuestion,
+  kontraQuestion,
+  stillOut,
+  type ThrowQuestion,
+} from '../gen/ramsch.ts';
+import { ChoiceHand, cardFeedback, type Scale, useCardChoice } from '../one-card.tsx';
 import { CardRows, CardTag, GameChip, OnTable } from '../parts.tsx';
+import { opinionInRamsch, throwQuestion } from '../ramsch.ts';
 import { type DrillProps, type Run, type Spec, useRun } from '../run.ts';
 
-interface Props<Q, J> {
-  run: Run<Q, J>;
+interface Props<Q> {
+  run: Run<Q>;
   q: Q;
 }
 
 // ------------------------------------------------------------------------------------ which card is the danger
 
-const THROW: Spec<Position, PlayAdvice> = {
+const THROW: Spec<ThrowQuestion, null> = {
   id: 'which-card-is-the-danger',
   steps: ['one full to find', 'several to choose from', 'the trick is not decided'],
   make: throwQuestion,
-  judge: (q) => playAdvice(q.view),
-  worth: (_, a) => stakes(a) >= 0.06,
+};
+
+/** In a Ramsch nobody wins, so the numbers count how often you are the one who pays. */
+const PAYS: Scale = {
+  sign: '+',
+  legend: (
+    <Both
+      en="So much more often you pay than with the best card, in 100 deals"
+      de="So viel öfter zahlst du als mit der besten Karte, auf 100 Spiele"
+    />
+  ),
 };
 
 export function WhichCardIsTheDanger(p: DrillProps) {
@@ -44,14 +49,9 @@ export function WhichCardIsTheDanger(p: DrillProps) {
   return <Throw key={run.n} run={run} q={run.q} />;
 }
 
-function Throw({ run, q }: Props<Position, PlayAdvice>) {
+function Throw({ run, q }: Props<ThrowQuestion>) {
   const { view } = q;
-  const advice = run.judged;
-  const opine = useMemo(
-    () => (advice ? (c: Card) => opinionInRamsch(view, c, advice) : null),
-    [view, advice],
-  );
-  const choice = useCardChoice(run, view, q.legal, opine);
+  const choice = useCardChoice(run, view, q.legal, (c) => opinionInRamsch(q, c));
   const last = view.trick.length === 2;
   const { points } = seatTally(view.tricks);
   const pot = sumPoints(view.trick);
@@ -60,19 +60,15 @@ function Throw({ run, q }: Props<Position, PlayAdvice>) {
       run={run}
       task="A Ramsch, and you cannot follow suit. What do you throw?"
       panel={
-        choice.chosen !== null ? (
-          <Waiting />
-        ) : (
-          <p class="d-hint">
-            {last
-              ? 'The trick belongs to somebody else. Which card would hurt you most later?'
-              : `${SEAT_NAME[nextSeat(0)]} still plays after you. Which card would hurt you most later?`}
-          </p>
-        )
+        <p class="d-hint">
+          {last
+            ? 'The trick belongs to somebody else. Which card would hurt you most later?'
+            : `${SEAT_NAME[nextSeat(0)]} still plays after you. Which card would hurt you most later?`}
+        </p>
       }
-      feedback={cardFeedback(run.outcome, choice)}
+      feedback={cardFeedback(choice)}
     >
-      <p class="d-info num">
+      <p class="d-info d-ramsch num">
         <GameChip game={RAMSCH} />
         <span>
           Trick {view.tricks.length + 1}, {pot === 0 ? 'nothing' : pot} in it.
@@ -104,34 +100,17 @@ function Throw({ run, q }: Props<Position, PlayAdvice>) {
           ))}
         </tbody>
       </table>
-      <ChoiceHand
-        choice={choice}
-        outcome={run.outcome}
-        hand={q.hand}
-        legal={q.legal}
-        legend={
-          <Both
-            en="How often you get away without paying, in 100 deals, against the best card"
-            de="Wie oft du nicht zahlst, in 100 Spielen"
-          />
-        }
-      />
+      <ChoiceHand choice={choice} hand={q.hand} legal={q.legal} scale={PAYS} />
     </Frame>
   );
 }
 
 // -------------------------------------------------------------------------------------------- Kontra or not
 
-const KONTRA: Spec<KontraQuestion, KontraAdvice> = {
+const KONTRA: Spec<KontraQuestion, null> = {
   id: 'kontra-or-not',
   steps: ['clear cases', 'nearer to the line'],
   make: kontraQuestion,
-  judge: (q) => kontraAdvice(q.view),
-  worth: (_, a, step) => {
-    const off = Math.abs(a.declarerWins - a.even);
-    return step <= 1 ? off >= 0.2 : off >= 0.08 && off <= 0.25;
-  },
-  tries: 6,
 };
 
 export function KontraOrNot(p: DrillProps) {
@@ -176,35 +155,33 @@ const ANSWERS = [
   { key: 'silent', label: <Both en="Play on" de="Weiterspielen" /> },
 ];
 
-function Double({ run, q }: Props<KontraQuestion, KontraAdvice>) {
-  const [said, setSaid] = useState<boolean | null>(null);
-  const advice = run.judged;
-  const judged = said !== null && advice ? doubling(said, advice) : null;
-  const outcome = judged?.outcome;
-  useEffect(() => {
-    // The computer may have made up its mind long before the learner has, or only afterwards.
-    if (outcome && !run.outcome) run.answer(outcome);
-  }, [outcome, run]);
+function Double({ run, q }: Props<KontraQuestion>) {
+  const [judged, setJudged] = useState<ReturnType<typeof doubling> | null>(null);
+  const { advice } = q;
+  const say = (kontra: boolean): void => {
+    const now = doubling(kontra, advice);
+    setJudged(now);
+    run.answer(now.outcome);
+  };
+  const { reasons } = explainKontra(q.view, advice);
+  // Whoever was tempted by high cards hears why they are no reason.
+  const tempted = judged?.outcome === 'wrong' && reasons.find((r) => r.id === 'kontra-priced-in');
   const { contract: c, bid } = q.state;
-  const won = Math.round(100 * (advice?.declarerWins ?? 0));
-  const even = Math.round(100 * (advice?.even ?? 2 / 3));
+  const won = Math.round(100 * advice.declarerWins);
+  const even = Math.round(100 * advice.even);
   return (
     <Frame
       run={run}
       task="You defend. Do you double before the first card?"
-      panel={
-        said !== null ? (
-          <Waiting />
-        ) : (
-          <Choices cols={2} items={ANSWERS} onPick={(i) => setSaid(i === 0)} label="Double or play on" />
-        )
-      }
+      panel={<Choices cols={2} items={ANSWERS} onPick={(i) => say(i === 0)} label="Double or play on" />}
       feedback={
-        run.outcome !== null && judged && advice
+        judged
           ? {
               verdict: judged.verdict,
               why: (
                 <>
+                  <p>{rich(reasons[0]!.text)}</p>
+                  {tempted && <p>{rich(tempted.text)}</p>}
                   <div
                     class="say-it-bar num"
                     role="img"
@@ -214,10 +191,9 @@ function Double({ run, q }: Props<KontraQuestion, KontraAdvice>) {
                     <span style={{ left: `${even}%` }} />
                   </div>
                   <p>
-                    The declarer wins about <b class="num">{won}</b> of 100. The line is at{' '}
-                    <b class="num">{even}</b>.
+                    With all ten of your cards counted, the declarer wins about <b class="num">{won}</b> of
+                    100. The line is at <b class="num">{even}</b>.
                   </p>
-                  <p>{rich(explainKontra(q.view, advice).reasons[0]?.text ?? '')}</p>
                 </>
               ),
             }

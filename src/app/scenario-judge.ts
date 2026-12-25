@@ -5,6 +5,7 @@ import {
   type Action,
   apply,
   type Card,
+  cap,
   cardText,
   DECK,
   type Game,
@@ -160,8 +161,6 @@ export function sayLabel(pick: string, g: GameState): { en: string; de: string }
   const n = Number(pick);
   return Number.isFinite(n) ? { en: `Say ${n}`, de: cap(spokenBid(n)) } : { en: pick, de: '' };
 }
-
-const cap = (x: string): string => x.charAt(0).toUpperCase() + x.slice(1);
 
 /** One step of the rest of the deal. */
 export interface Frame {

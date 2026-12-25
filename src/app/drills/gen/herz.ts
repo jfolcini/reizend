@@ -6,6 +6,7 @@ import {
   BIDS,
   type Card,
   type Contract,
+  cap,
   cardText,
   contract,
   DECK,
@@ -15,6 +16,7 @@ import {
   germanNumber,
   isJack,
   isTrump,
+  list,
   type Matadors,
   matadors,
   NULL,
@@ -25,7 +27,7 @@ import {
   trumpOrder,
   type Value,
 } from '../../../engine/index.ts';
-import { cap, chance, int, list, mixed, numberChoices, pick, type Random, stream } from './common.ts';
+import { chance, int, mixed, numberChoices, pick, type Random, stream } from './common.ts';
 
 const texts = (cs: readonly Card[]): string[] => cs.map((c) => cardText(c));
 

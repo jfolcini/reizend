@@ -6,6 +6,7 @@ import {
   type Action,
   BIDS,
   type BidAction,
+  cap,
   GAME_NAME,
   type Game,
   type GameState,
@@ -16,7 +17,7 @@ import {
 } from '../../engine/index.ts';
 import { NAMES } from './people.ts';
 import { type Deal, type Move, replayLog } from './state.ts';
-import { cap, pct } from './words.ts';
+import { pct } from './words.ts';
 
 /** The number that this word is about: the one to say, or the one to say yes to. */
 export function stake(v: View, a: BidAction): number {

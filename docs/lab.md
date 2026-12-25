@@ -540,7 +540,7 @@ table here.
 
 ### How many tricks may the declarer lose? (`lost-tricks.json`)
 
-6,000 suit games on hands with a club count of 8½ or more, chosen by the count and played to the last card by three players who do not see each
+6,000 suit games on hands with a club count of 8 or more, chosen by the count and played to the last card by three players who do not see each
 other's cards.
 
 <!-- lab:losttricks -->
@@ -603,6 +603,9 @@ In suit games the number of trumps decides. With four of them the declarer is ju
 better news than two or three: then the partner has the others. The kind of trumps matters less: four trumps with at most one, with two, and
 with three or more top ones (jacks, ace, ten) leave him 70, 63 and 57 %. Side aces hardly count before the third. Against a Grand two jacks are not enough by themselves, two jacks and two aces are. A closed Null at this level fails so often
 that doubling pays unless one has no low card at all.
+
+The auction tells almost as much. Grands played for 18 were won 95.6 ± 0.3 % of the time, for 20 to 24 83.1 ± 0.8, for 27 to 46 76.6 ± 1.1, and for 48 or more 63.8 ± 1.8: there a
+Kontra breaks even with any hand. In suit games it makes less difference (82.6 ± 0.7 for 18, 72.9 ± 0.9 for 20 to 24). The numbers are in the file under `byBid`.
 
 Hand games, open Nulls and overbid games are left out. Nobody in these deals played a Grand without a jack, so nothing is known about a
 defender with all four. The computer players use a finer version of this table, see docs/ai.md.
@@ -678,7 +681,7 @@ these runs (Grand, Null, a part of the suit hands) were made.
 | `hand.c`, `pick.c`, `handgame.c`, `equal-suits.c`, `lesson-hands.sh` | the example hands of lesson 3: every discard, every suit, picking up against a hand game |
 | `hand-score.c`, `last-jack.c`, `lesson-grand.sh` | the example hands of lesson 6: one hand as suit game, Grand and Null with its average score, Nulls with one hole, keeping the last jack of a Grand |
 | `lesson-kontra.sh` | the hands of lesson 8 on which somebody may say Kontra or Re: `sim kontra --ten` deals one hand of a defender again and again, `hand` with `TRUMPS=4` puts the trumps on one side |
-| `ramsch-lesson.ts`, `ramsch-hands.ts` | the numbers of lesson 8: how a Ramsch goes, what each maxim is worth, two hands, the price of passing. They run the players of `src/ai/ramschPlay.ts` with Node, without the C programs |
+| `ramsch-lesson.ts`, `ramsch-hands.ts` | the numbers of lesson 8: how a Ramsch goes, what each maxim is worth, two hands, the price of passing, when a jack may go on a cheap trick. They run the players of `src/ai/ramschPlay.ts` with Node, without the C programs |
 | `defense.c`, `defense.py` | lesson 5: first cards of a defender by seat, and twenty-two questions about later ones |
 | `lost-tricks.c`, `lost_tricks.py` | games on normal hands, counted by the number of tricks the declarer lost |
 | `bootstrap.py`, `fit.py`, `refine.py`, `export_ts.py` | starting weights, fit on open cards, correction by played games, `weights.ts` |

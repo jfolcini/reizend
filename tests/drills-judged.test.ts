@@ -1,20 +1,13 @@
 /** The exercises whose answers come from the computer player and the coach. */
 import { describe, expect, it } from 'vitest';
 import type { BidAdvice } from '../src/ai/types.ts';
-import { onAverage } from '../src/app/drills/gen/grand.ts';
+import { gameQuestion, onAverage, prospects } from '../src/app/drills/gen/grand.ts';
 import { bestSuit, discardQuestion, handQuestion, pairs } from '../src/app/drills/gen/pik.ts';
-import {
-  bidAdvice,
-  discardAdvice,
-  opinionOnDiscard,
-  outcomeOf,
-  quickDiscards,
-  stakes,
-} from '../src/app/drills/judge.ts';
-import { gameOutcome, prospects, signed, whyGame } from '../src/app/drills/screens/grand.tsx';
+import { discardAdvice, opinionOnDiscard, outcomeOf, quickDiscards } from '../src/app/drills/judge.ts';
+import { gameOutcome, whyGame } from '../src/app/drills/screens/grand.tsx';
 import { bidOutcome, countLabel, countNote, mainGame, whyBid } from '../src/app/drills/screens/pik.tsx';
 import { whatLeaks } from '../src/coach/discard.ts';
-import { cardText, type Game, parseCards } from '../src/engine/index.ts';
+import { cardText, type Game, parseCards, signed } from '../src/engine/index.ts';
 
 /** Traces of a template that met a missing value, and things that do not belong into a sentence. */
 const clean = (text: string): void =>
@@ -56,20 +49,33 @@ describe('questions the computer player judges', () => {
     }
   });
 
-  it('a hand: clear cases are clear, and the reasons read well', async () => {
-    let off = 0;
+  it('a hand: clear cases are clear, the very first one as well, and the reasons read well', () => {
     for (const step of [1, 2, 3])
-      for (let s = 0; s < 25; s++) {
+      for (let s = 0; s < 40; s++) {
         const q = handQuestion(s, step);
-        const a = await bidAdvice(q.view);
+        const a = q.advice;
         const top = mainGame(a);
         clean(whyBid(a));
         clean(countNote(q.hand, q.count.total, top, a));
         // The game talked about is never one that wins less often than it needs to while another one would do.
         if (a.limit >= 18 && a.games.some((g) => g.win > 0.7)) expect(top.win).toBeGreaterThan(0.66);
-        if (step === 1 && q.count.total >= 8.5 !== a.limit >= 18) off++;
+        // Count and computer agree, so nobody has to choose between two teachers on the first step.
+        if (step === 1) expect(a.limit >= 18, `seed ${s}`).toBe(q.count.total >= 8.5);
       }
-    expect(off).toBeLessThanOrEqual(1);
+  });
+
+  it('a game: one stands out on the first step, two come close on the second, from the first question on', () => {
+    for (const step of [1, 2])
+      for (let s = 0; s < 40; s++) {
+        const { games } = gameQuestion(s, step);
+        const [best, second] = games;
+        const gap = best!.brings - second!.brings;
+        const at = `seed ${s}, step ${step}`;
+        expect(best!.brings, at).toBeGreaterThan(0);
+        if (step === 1) expect(gap, at).toBeGreaterThanOrEqual(10);
+        else expect(gap >= 2 && gap <= 14, at).toBe(true);
+        expect(gameOutcome(best!.game, games), at).toBe('right');
+      }
   });
 
   it('a hand: count against computer, in numbers from the lab', () => {
@@ -102,6 +108,13 @@ describe('questions the computer player judges', () => {
         const bad = opinionOnDiscard(q.view, q.game, worst, advice);
         expect(bad.outcome, worst.map((c) => cardText(c)).join(' ')).toBe('wrong');
         expect(bad.text.length).toBeGreaterThan(20);
+        // Nobody can lose more deals than the best pair wins.
+        const most = Math.round(100 * advice.options[0]!.win);
+        for (const { discard } of [all.at(-1)!, all.at(-12)!, all[33]!]) {
+          const { text } = opinionOnDiscard(q.view, q.game, discard!, advice);
+          const less = /wins about (\d+) deals less in 100/.exec(text)?.[1];
+          if (less) expect(Number(less), text).toBeLessThanOrEqual(most);
+        }
       }
   });
 
@@ -141,11 +154,6 @@ describe('questions the computer player judges', () => {
   });
 
   it('turns the five verdicts of the coach into the three of an exercise', () => {
-    const options = [
-      { card: 1, win: 0.514, points: 60, score: 1 },
-      { card: 2, win: 0.2, points: 50, score: 0 },
-    ];
-    expect(stakes({ options, samples: 20 })).toBeCloseTo(0.314, 6);
     expect((['best', 'good', 'slip', 'mistake', 'blunder'] as const).map(outcomeOf)).toEqual([
       'right',
       'right',

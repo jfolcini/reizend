@@ -355,8 +355,7 @@ export function totals(rows: readonly SheetRow[]): [SeatTotals, SeatTotals, Seat
 export function priceOfGivingUp(g: GameState): number {
   const v = viewOf(g, 0);
   const game = v.contract!.game;
-  const harmless = (c: Card): number => (isTrump(c, game) ? 1 : 0);
-  const [a, b] = [...knowledge(v).unseen].sort((x, y) => harmless(x) - harmless(y));
+  const [a, b] = knowledge(v).unseen.toSorted((x, y) => Number(isTrump(x, game)) - Number(isTrump(y, game)));
   const known = v.skat ? g : { ...g, skat: [a!, b!] };
   return -apply(known, { type: 'concede' }).result!.score;
 }
