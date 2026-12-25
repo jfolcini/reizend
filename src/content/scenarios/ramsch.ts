@@ -3,6 +3,126 @@ import type { Scenario } from '../scenario.ts';
 
 export const RAMSCH_SCENARIOS: Scenario[] = [
   {
+    id: 'pushed-to-forty-eight',
+    level: 'ramsch',
+    title: 'Pushed to forty-eight',
+    titleDe: 'Auf achtundvierzig getrieben',
+    kind: 'kontra',
+    rules: PUB_RULES,
+    dealer: 0,
+    hands: [
+      'SJ HJ H9 H8 CA CK C8 S7 DA D10',
+      'HA H7 C10 CQ SQ S9 S8 DQ D9 D8',
+      'CJ DJ H10 HK HQ C7 SA S10 SK DK',
+    ],
+    skat: 'D7 C9',
+    before:
+      'bid 18; pass; bid 20; hold; bid 22; hold; bid 23; hold; bid 24; hold; bid 27; hold; bid 30; hold; bid 33; hold; bid 35; hold; bid 36; hold; bid 40; hold; bid 44; hold; bid 45; hold; bid 46; hold; bid 48; hold; pass; pickup; declare G DK H10',
+    situation:
+      'You have said 48, Right has held it, and you passed. Now Right picks up the skat and announces a Grand. You hold ♠J ♥J, ♣A ♣K ♣8, ♦A ♦10, ♥9 ♥8 and ♠7. No card has been played yet.',
+    question: 'Do you say *Kontra*?',
+    options: [
+      {
+        pick: 'kontra',
+        verdict: 'best',
+        why: 'Two of the four trumps and two aces. We dealt the other cards around your ten again and again, and of the Grands that somebody played against them only 36 in 100 were won. Even is 67.',
+      },
+      {
+        pick: 'silent',
+        verdict: 'bad',
+        why: 'Then a lost Grand costs 96, and with the word it costs 192. If you do not say it with this hand, you will never say it.',
+      },
+    ],
+    think: [
+      'What does a Grand need? Jacks and aces. Right has two jacks at most.',
+      'And two of the four aces are mine. ♥J may fall to ♣J, but then ♠J is the highest trump and brings me in.',
+      'Do they win this two times in three? Far from it.',
+    ],
+    say: 'wers-glaubt',
+    takeaway: 'Against a Grand two jacks and two aces are enough for a Kontra.',
+    after:
+      'kontra you; HA HQ H9; D8 D7 DA; CA CQ C7; D10 D9 DJ; SA S7 S8; S10 SJ SQ; CK C10 C9; H7 HK H8; CJ HJ S9; SK C8 DQ',
+  },
+  {
+    id: 'two-aces-and-the-old-one',
+    level: 'ramsch',
+    title: 'Two aces and the old one',
+    titleDe: 'Zwei Asse und der Alte',
+    kind: 'kontra',
+    rules: PUB_RULES,
+    dealer: 0,
+    hands: [
+      'CJ HK H8 D9 D8 CA C10 SA S9 S7',
+      'DJ H10 D10 DK C9 C8 C7 S10 SK S8',
+      'SJ HJ HA HQ H7 DA DQ D7 CK CQ',
+    ],
+    skat: 'H9 SQ',
+    before: 'bid 18; pass; pass; pickup; declare H CQ CK',
+    situation:
+      'Right has said 18, and nobody wanted more. Now Right plays hearts. You hold ♣J ♥K ♥8, ♣A ♣10, ♠A ♠9 ♠7 and ♦9 ♦8. You may double, because you never had the chance to refuse 18.',
+    question: 'Do you say *Kontra*?',
+    options: [
+      {
+        pick: 'silent',
+        verdict: 'best',
+        why: 'Three trumps, and then the other missing ones are most likely split as well. Against these ten cards 85 of 100 heart games are won. That ♣J and two aces are missing was known before the bid.',
+      },
+      {
+        pick: 'kontra',
+        verdict: 'bad',
+        why: '♣J is one trick, and each ace is one if everybody follows. Even if all three come home, 60 points are far away. And now Right knows where ♣J is.',
+      },
+    ],
+    think: [
+      'It looks good: ♣J, two aces and a ten.',
+      'But what does Right not know? That ♣J and the aces are missing, they can see for themselves.',
+      'How many trumps do I have? Three. That is no surprise for anybody.',
+    ],
+    takeaway: 'Count your trumps. Three are not enough, even with two aces beside them.',
+    after:
+      'C7 SQ CA; C10 C9 HQ; SJ CJ H10; D8 DK DA; DQ D9 D10; DJ HJ H8; HA HK C8; D7 S9 S8; H7 S7 SK; H9 SA S10',
+  },
+  {
+    id: 'right-does-not-believe-it',
+    level: 'ramsch',
+    title: 'Right does not believe it',
+    titleDe: 'Rechts glaubt es nicht',
+    kind: 'kontra',
+    rules: PUB_RULES,
+    dealer: 2,
+    hands: [
+      'SJ HJ HA HK H9 H8 S9 DA DK C10',
+      'DJ SK SQ S7 DQ D9 D7 CK CQ C8',
+      'CJ H10 HQ H7 SA S10 D10 D8 CA C9',
+    ],
+    skat: 'C7 S8',
+    before: 'pass; bid 18; hold; bid 20; hold; pass; pickup; declare H S9 S8; kontra right',
+    situation:
+      'You have won the auction at 20, put ♠9 ♠8 away and play hearts. You hold ♠J ♥J ♥A ♥K ♥9 ♥8, ♦A ♦K and ♣10 ♣7. Before the first card Right says *Kontra*.',
+    question: 'What do you say?',
+    options: [
+      {
+        pick: 'silent',
+        verdict: 'best',
+        why: 'One doubling is enough. This hand wins 76 of 100 when nobody says a word, and 49 when four trumps or more are on one side. After a *Kontra* that is what you have to expect.',
+      },
+      {
+        pick: 're',
+        verdict: 'bad',
+        why: 'You would be doubling a coin toss. Lost it costs eight times 20, and somebody has just told you why it may be lost.',
+      },
+    ],
+    think: [
+      'Is it a good hand? Six trumps, ♦A and ♦K. Without a *Kontra* I would be content.',
+      'But why does Right say it? Five trumps are missing, and Right must have most of them.',
+      'I give Right four of them and play it through. It may go well or not. That is no *Re*.',
+    ],
+    say: 'hochmut',
+    takeaway: 'Say *Re* only if the game stands with all the missing trumps in one hand.',
+    after:
+      'DA D7 D8; SJ DJ H7; H9 CQ H10; SA HJ S7; HK DQ CJ; S10 HA SQ; H8 D9 HQ; C9 C10 C8; DK SK D10; CA C7 CK',
+  },
+  {
     id: 'four-aces',
     level: 'ramsch',
     title: 'Four aces',
@@ -80,13 +200,13 @@ export const RAMSCH_SCENARIOS: Scenario[] = [
       {
         pick: 'D7',
         verdict: 'bad',
-        why: 'It saves seven points now and spends the best card you have. The king stays, and it will win a trick later, when an ace or a ten may lie on it.',
+        why: 'It saves seven points now and spends the best card you have. ♣J, ♣K and ♠A are the highest of their kind and keep you on lead, and ♦7 was the card to get out with.',
       },
     ],
     think: [
       'What does the trick cost? Three for the queen, four for my king. Seven.',
       'What do I have? Nothing. Up to 40 nobody can make me pay.',
-      'And what do I keep? With ♦7 a card that nobody can get under. With ♦K a card that wins whether I like it or not.',
+      'And what do I keep? ♦7 goes under everything and gives the lead away at the end. ♦K can only hide under ♦A and ♦10.',
     ],
     takeaway: 'While you have few points, a cheap trick is a fair price for getting rid of a high card.',
     after: 'DK; CJ SJ HJ; CK DA CQ; D7 D9 D10; C8 S8 H10; HQ SA H8; HA S9 H9',
@@ -159,7 +279,7 @@ export const RAMSCH_SCENARIOS: Scenario[] = [
       {
         pick: 'C9',
         verdict: 'bad',
-        why: 'It looks just as small, but only ♣A can go over it. Left has no clubs since the second trick, so either Right has it or it lies in the skat, and that is so in two cases out of five. Then the trick is yours, and you are past 40.',
+        why: 'It looks just as small, but only ♣A can go over it. Left has been out of clubs since the second trick, so either Right has it or it lies in the skat, and that is so in two cases out of five. Then the trick is yours, and you are past 40.',
       },
       {
         pick: 'H10',
@@ -216,5 +336,55 @@ export const RAMSCH_SCENARIOS: Scenario[] = [
     takeaway:
       'A jack must not be your last card. And nothing is lost before the last trick, because the skat goes with it.',
     after: 'DJ S10 HJ; C10 SK HA',
+  },
+  {
+    id: 'three-aces-to-choose-from',
+    level: 'ramsch',
+    title: 'Three aces to choose from',
+    titleDe: 'Drei Asse zur Auswahl',
+    kind: 'push',
+    rules: { kontra: 'bidders', ramsch: 'push' },
+    dealer: 2,
+    hands: [
+      'HJ DA D9 D8 CA C9 C7 SK H8 H7',
+      'CJ DJ D10 DQ CK C8 S10 S9 S7 HK',
+      'SJ DK D7 C10 CQ SQ S8 HA HQ H9',
+    ],
+    skat: 'SA H10',
+    before: 'pass; pass; pass; pickup',
+    situation:
+      'A *Schieberamsch*. You are in forehand and have looked at the skat: ♠A and ♥10. Now you hold ♥J, ♣A ♣9 ♣7, ♠A ♠K, ♥10 ♥8 ♥7 and ♦A ♦9 ♦8.',
+    question: 'Which two cards do you hand on to Left?',
+    options: [
+      {
+        pick: 'SA DA',
+        verdict: 'best',
+        why: 'Two aces less, 22 points that can no longer land on your sheet. ♠A had nothing small beside it. ♠K is alone now and takes one trick at worst.',
+      },
+      {
+        pick: 'SA SK',
+        verdict: 'fine',
+        why: 'It empties the spades, and from then on you can throw something away whenever one is led. But a king is a small burden, and you keep two aces for that.',
+      },
+      {
+        pick: 'DA CA',
+        verdict: 'bad',
+        why: 'Both have two small cards beside them and can wait. ♠A and ♠K cannot get under anything, and they stay with you.',
+      },
+      {
+        pick: 'H8 H7',
+        verdict: 'bad',
+        why: 'The two best cards of the hand. Without them ♥10 stands alone, and at the end you have nothing to get off lead with.',
+      },
+    ],
+    otherwise: 'Aces and tens first, and first of all the one that has nothing small beside it.',
+    think: [
+      'Three aces and a ten, and I may only hand on two cards.',
+      'Clubs, diamonds, hearts: there I have two small ones each and can stay under for a while. In spades I have none.',
+      'So ♠A goes for certain. And the second one? The next most expensive card, another ace.',
+    ],
+    takeaway: 'First the ace with nothing small beside it, then the next most expensive card.',
+    after:
+      'push SA DA; pickup; push SA S10; pickup; push C10 HA; SK S9 SQ; C9 CK CQ; HK HQ H8; DJ SJ HJ; S8 CA S7; DK D9 DQ; D7 D8 D10; C8 H9 C7; CJ SA H10; DA S10 H7',
   },
 ];

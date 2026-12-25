@@ -24,7 +24,7 @@ const isRight = (h: SpokenHand, said: boolean): boolean => {
 
 const WORDS = {
   Kontra: { double: 'Double', nothing: 'Say nothing', nichts: 'Nichts sagen' },
-  Re: { double: 'Double again', nothing: 'Play on', nichts: 'Weiter' },
+  Re: { double: 'Double again', nothing: 'Play on', nichts: 'Weiterspielen' },
 } as const;
 
 /** Where the declarer stands, with the even point marked. */

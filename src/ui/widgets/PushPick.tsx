@@ -1,149 +1,100 @@
-/** Schieberamsch: twelve cards, two are handed on. Every pair is judged by what goes and by what stays behind. */
+/** Schieberamsch: twelve cards and four pairs to hand on. What each of them leads to was played out. */
 import { useMemo, useState } from 'preact/hooks';
 import data from '../../../data/lab/ramsch-hands.json' with { type: 'json' };
-import {
-  type Card,
-  cardText,
-  isJack,
-  parseCards,
-  RAMSCH,
-  RANK_LABEL,
-  rankOf,
-  type Suit,
-  sortHand,
-  suitOf,
-} from '../../engine/index.ts';
-import { Both, Label, Nth } from '../both.tsx';
+import { cardText, parseCards, RAMSCH, sortHand } from '../../engine/index.ts';
+import { Label, Nth } from '../both.tsx';
 import { Hand } from '../cards.tsx';
 import { useFocusOn } from '../focus.ts';
 import { Scope } from '../gloss.tsx';
 import { rich } from '../rich.tsx';
+import { per100 } from './RamschOdds.tsx';
 
-export interface PushHand {
-  cards: string;
-  /** Said after the choice, whatever it was. */
-  why: string;
+export interface PushChoice {
+  pair: string;
+  /** How often you pay in the end, out of 100. */
+  pays: number;
 }
+export const PUSHES: readonly { cards: string; deals: number; choices: readonly PushChoice[] }[] =
+  data.pairs.map((h) => ({
+    cards: h.cards,
+    deals: h.deals,
+    choices: h.choices.map((c) => ({ pair: c.pair, pays: per100(c.pays) })),
+  }));
 
-const HANDED_ON: Readonly<Record<string, number>> = data.worth.handedOn;
-const LEFT_BEHIND: Readonly<Record<string, number>> = data.worth.leftBehind;
-const label = (c: Card): string => RANK_LABEL[rankOf(c)]!;
-/** What it is worth to hold these cards of one suit and no others of it. */
-const suitWorth = (cards: readonly Card[]): number =>
-  LEFT_BEHIND[
-    [...cards]
-      .sort((a, b) => a - b)
-      .map(label)
-      .join(' ') || 'nothing'
-  ]!;
-
-/** Worth of handing on these two, in points on the sheet. Only differences between pairs of the same hand mean anything. */
-export function pushWorth(twelve: readonly Card[], away: readonly Card[]): number {
-  const gone = away.reduce((sum, c) => sum + HANDED_ON[label(c)]!, 0);
-  return [...new Set(away.map(suitOf))].reduce((sum, s: Suit) => {
-    const suit = twelve.filter((c) => suitOf(c) === s && !isJack(c));
-    return sum + suitWorth(suit.filter((c) => !away.includes(c))) - suitWorth(suit);
-  }, gone);
-}
-
-/** All pairs without a jack, the best first. */
-export function rankPushes(twelve: readonly Card[]): { away: Card[]; worth: number }[] {
-  const plain = twelve.filter((c) => !isJack(c));
-  return plain
-    .flatMap((a, i) => plain.slice(i + 1).map((b) => ({ away: [a, b], worth: pushWorth(twelve, [a, b]) })))
-    .sort((a, b) => b.worth - a.worth);
-}
-
-/** So close to the best that nobody could tell the difference. The coach at the table draws the same line. */
+/** So close to the best that nobody could tell the difference; the error of each number is about four. */
 export const CLOSE = 5;
-const both = (cards: readonly Card[]): string =>
-  sortHand([...cards], RAMSCH)
+export const bestPush = (choices: readonly PushChoice[]): number => Math.min(...choices.map((c) => c.pays));
+const both = (pair: string): string =>
+  sortHand(parseCards(pair), RAMSCH)
     .map((c) => cardText(c))
-    .join(' and ');
+    .join(' ');
 
-export function PushPick({ hands }: { hands: readonly PushHand[] }) {
+/** `why` is said after the choice, whatever it was: one text per hand. */
+export function PushPick({ why }: { why: readonly string[] }) {
   const [k, setK] = useState(0);
-  const [picked, setPicked] = useState<readonly Card[]>([]);
-  const [shown, setShown] = useState(false);
-  const h = hands[k]!;
+  const [said, setSaid] = useState<string | null>(null);
+  const h = PUSHES[k]!;
   const cards = useMemo(() => sortHand(parseCards(h.cards), RAMSCH), [h]);
-  const best = useMemo(() => rankPushes(cards)[0]!, [cards]);
-  const behind = shown ? Math.round(best.worth - pushWorth(cards, picked)) : 0;
-  const good = behind <= CLOSE;
+  const best = bestPush(h.choices);
+  const mine = h.choices.find((c) => c.pair === said);
+  const good = mine !== undefined && mine.pays - best <= CLOSE;
   const head = useFocusOn<HTMLParagraphElement>(k, true, true);
-  const again = (): void => {
-    setShown(false);
-    setPicked([]);
-  };
-  const tap = (c: Card): void => {
-    if (isJack(c)) return;
-    setPicked(picked.includes(c) ? picked.filter((x) => x !== c) : [...picked.slice(-1), c]);
-  };
+  const onward = useFocusOn<HTMLButtonElement>(`${k}/${said}`, said !== null);
   return (
     <Scope class="quiz pushpick" page={k}>
       <p class="count num">
-        <Nth what="Hand" n={k + 1} of={hands.length} side />
+        <Nth what="Hand" n={k + 1} of={PUSHES.length} side />
       </p>
       <p class="q" ref={head} tabIndex={-1}>
-        Twelve cards, you have looked at the skat. Which two do you hand on?
+        You are in forehand and have looked at the skat. Which two cards do you hand on?
       </p>
       <div class="cards">
-        <Hand
-          cards={shown ? cards.filter((c) => !picked.includes(c)) : cards}
-          size={62}
-          align="left"
-          label="your cards"
-          picked={shown ? [] : [...picked]}
-          onPick={shown ? undefined : tap}
-        />
+        <Hand cards={cards} size={62} align="left" label="your twelve cards" />
       </div>
-      <div aria-live="polite">
-        {shown ? (
-          <>
-            <p class="fb">
-              <b class={good ? '' : 'no'}>
-                <Label en={good ? 'Yes.' : 'Not the best.'} side />
-              </b>{' '}
-              {behind === 0
-                ? 'There is no better pair.'
-                : rich(
-                    `${good ? 'As good as' : `About ${behind} points worse on your sheet than`} ${both(best.away)}.`,
-                  )}
-            </p>
-            <p class="fb">{rich(h.why)}</p>
-          </>
-        ) : (
-          <p class="fb cap">Tap two cards. Jacks stay with you, that is the rule.</p>
-        )}
-      </div>
-      <div class="pushpick-nav">
-        {shown ? (
-          <>
-            <button type="button" class="btn" onClick={again}>
-              <Label en="Try again" />
+      {mine === undefined ? (
+        <div class="pushpick-nav">
+          {h.choices.map((c) => (
+            <button type="button" class="btn" key={c.pair} onClick={() => setSaid(c.pair)}>
+              {rich(both(c.pair))}
             </button>
-            <button
-              type="button"
-              class="btn primary"
-              onClick={() => {
-                again();
-                setK((k + 1) % hands.length);
-              }}
-            >
-              <Label en={k + 1 < hands.length ? 'Next hand' : 'From the start'} />
-            </button>
-          </>
-        ) : (
+          ))}
+        </div>
+      ) : (
+        <>
+          <ul class="bars num" style={{ '--label': '4.6rem' }} aria-label="How often you pay, out of 100">
+            {h.choices.map((c) => (
+              <li key={c.pair} class={c.pays - best > CLOSE ? 'low' : undefined}>
+                <span>{rich(both(c.pair))}</span>
+                <span class="track">
+                  <span class="fill" style={{ width: `${c.pays * 0.8}%` }} />
+                  <span class="val">{c.pays}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p class="fb" aria-live="polite">
+            <b class={good ? '' : 'no'}>
+              <Label en={good ? 'Yes.' : 'Not the best.'} side />
+            </b>{' '}
+            Afterwards you pay <span class="num">{mine.pays}</span> times in 100. {rich(why[k] ?? '')}
+          </p>
           <button
             type="button"
-            class="btn primary"
-            disabled={picked.length !== 2}
-            onClick={() => setShown(true)}
+            class="btn primary next"
+            ref={onward}
+            onClick={() => {
+              setSaid(null);
+              setK((k + 1) % PUSHES.length);
+            }}
           >
-            <Both en="Hand them on" de="Weitergeben" />
+            <Label en={k + 1 < PUSHES.length ? 'Next hand' : 'From the start'} />
           </button>
-        )}
-      </div>
+        </>
+      )}
+      <p class="cap say-it-source">
+        Each pair was handed on in the same {h.deals} deals, played by three computer players. The error is
+        about four.
+      </p>
     </Scope>
   );
 }

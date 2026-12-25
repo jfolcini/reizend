@@ -5,12 +5,12 @@ import { LevelLink, type Question, Section } from './kit.tsx';
 
 /** For the beer mat and the quiz of the page. */
 export const WORD_LINE =
-  '*Kontra* before your first card, if you hold **four trumps** or more. At a pub table, after asking';
+  '*Kontra* before your first card, with **five trumps**, or with four and an empty suit. At a pub table, after asking';
 export const WORD_QUESTION: Question = {
   q: 'A pub table. Hearts are trumps, you defend and hold ♣J, one small heart and two aces. Do you say *Kontra*?',
   options: ['No', 'Yes, that is three tricks', 'Only if my partner says it first'],
   answer: 0,
-  why: 'With two trumps in your hand the declarer wins 84 of 100. That ♣J and two aces are missing was known before the bid. Say it when you hold four trumps or more, because nobody can see that.',
+  why: 'With two trumps in your hand the declarer wins 84 of 100. That ♣J and two aces are missing was known before the bid. Say it with five trumps, or with four and an empty suit, because nobody can see that.',
 };
 
 /** Suit games the declarer wins out of 100, by the trumps one defender holds. */
@@ -31,8 +31,9 @@ export const KontraWord = () => (
     <p>
       Count your trumps, not your aces. If you hold two or three, the declarer wins <b>{won('2')}</b> of 100
       games. With four it is <b>{won('4')}</b>, with five or more <b>{won('5 or more')}</b>. He comes out even
-      at 67, so a Kontra begins at four. That aces are missing he knew when he bid. What he cannot see is that
-      so many trumps are in one hand.
+      at 67: four trumps are close to the line, five are a Kontra, and so are four if you have none of another
+      suit. That aces are missing he knew when he bid. What he cannot see is that so many trumps are in one
+      hand.
     </p>
     <p>
       Official tournaments know neither word. Ask before the first deal:{' '}
