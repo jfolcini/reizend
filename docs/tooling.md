@@ -57,6 +57,10 @@ cppcheck read the code. What is switched off, and why, is in `lab/pyproject.toml
 Vitest, then a build, then a look at the finished pages: size after gzip against a budget, the security policy, no address from outside, links that lead
 somewhere (`scripts/check-pages.ts`), and valid HTML (html-validate). A test that checks nothing fails.
 
+The pages are minified. `node scripts/build.ts --readable` keeps names and line breaks, which helps when something is wrong in a finished page. The
+trainer weighs about 620 KB after gzip (25 December 2026) and may weigh 645. The budgets of all pages are in `scripts/check-pages.ts`, and one goes up
+only together with the reason for it.
+
 ### Groups `browser` and `browsers`
 
 Playwright plays through the built pages: every screen, exercise and puzzle, whole deals, the keyboard, accessibility (axe), and the security policy.
