@@ -120,9 +120,10 @@ test.describe('by the rules of the pub', () => {
     await app.settings({ ...PUB, pub: { kontra: 'anyone', ramsch: 'off' } });
     await app.load('#play');
     const { page } = app;
-    await page.getByRole('button', { name: /^Defend/ }).click();
+    // Cards for which it is a real question. Afterwards there is one button of this name: the word itself.
+    await page.getByRole('button', { name: /^Kontra/ }).click();
     await app.table.deal().click();
-    const kontra = page.getByRole('button', { name: /Kontra/ });
+    const kontra = page.getByRole('button', { name: /^Kontra/ });
     await expect(kontra).toBeVisible({ timeout: 30_000 });
     await app.fits('the moment for a Kontra');
     await kontra.click();
@@ -146,7 +147,7 @@ test('a link for certain cards is followed once: coming back leaves the table as
   await expect(page.locator('.pl-row button')).toHaveCount(cards);
 });
 
-test('two windows share one table: the older one takes over what has been played in the other', async ({
+test('two windows share one table: whoever comes back to the other one finds it as it was left here', async ({
   app,
   context,
 }) => {
@@ -155,9 +156,18 @@ test('two windows share one table: the older one takes over what has been played
   const { page } = app;
   const other = new App(await context.newPage());
   await other.load('#play');
+  // A browser without a screen shows every window. This one is out of sight for a while.
+  const show = (visible: boolean): Promise<void> =>
+    other.page.evaluate((hidden) => {
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden });
+      document.dispatchEvent(new Event('visibilitychange'));
+    }, !visible);
+  await show(false);
   await page.getByRole('button', { name: /^Defend/ }).click();
   await app.table.deal().click();
   await expect(app.table.turn()).toBeVisible({ timeout: 30_000 });
+  await expect(other.page.locator('.pl-row button')).toHaveCount(0);
+  await show(true);
   await expect(other.page.locator('.pl-row button')).toHaveCount(
     await page.locator('.pl-row button').count(),
   );
