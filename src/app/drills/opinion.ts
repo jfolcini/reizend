@@ -5,10 +5,10 @@
 import type { PlayOption } from '../../ai/types.ts';
 import { explainPlay } from '../../coach/index.ts';
 import { consult } from '../../coach/play.ts';
-import { type Pos, read, sameCard } from '../../coach/read.ts';
+import { higherOut, type Pos, read, sameCard } from '../../coach/read.ts';
 import { type Found, sayingOf } from '../../coach/reasons.ts';
 import { LEVELS, type LevelId } from '../../content/levels.ts';
-import { type Card, cardText, type View } from '../../engine/index.ts';
+import { type Card, cardText, leadOf, pointsOf, type View } from '../../engine/index.ts';
 import type { Outcome } from './climb.ts';
 import { type CardQuestion, outcomeOf } from './gen/cards.ts';
 
@@ -123,17 +123,34 @@ export function opinionOn(q: CardQuestion, chosen: Card): CardOpinion {
 const firstRule = (rules: readonly Rule[]): Rule | undefined =>
   rules.find((f) => f.hit.pro.some((c) => speaksFor(f, c)));
 
-/** The first rule that comes to mind here, and the cards it would name. */
-export function firstThought(v: View): { rule: string; cards: readonly Card[] } | null {
-  const rule = firstRule(consult(read(v)));
-  return rule ? { rule: rule.maxim.id, cards: rule.named } : null;
-}
-
 const LEVEL_NO = new Map<LevelId, number>(LEVELS.map((l) => [l.id, l.n]));
 /** From this weight on nobody should have to go against a rule without a word about it. */
 const LOUD = 0.4;
 /** Praise is more delicate: not even a quiet warning may stand against a card that is called right. */
 const QUIET = 0.25;
+
+const warnings = (rules: readonly Rule[], c: Card): Rule[] =>
+  rules.filter((f) => f.weight >= QUIET && warnsOf(f, c));
+
+/**
+ * The first rule that comes to mind here, and the cards it would name. If another rule speaks against some of them, the others
+ * come first.
+ */
+export function firstThought(
+  v: View,
+): { rule: string; cards: readonly Card[]; clean: readonly Card[] } | null {
+  const rules = consult(read(v));
+  const rule = firstRule(rules);
+  if (!rule) return null;
+  const { named, maxim } = rule;
+  return { rule: maxim.id, cards: named, clean: named.filter((c) => !warnings(rules, c).length) };
+}
+
+/** Of equal strength, and a point apart at most, like ace and ten in one hand. Which of the two it is does not decide a game. */
+const nearlySame = (p: Pos, a: Card, b: Card): boolean =>
+  leadOf(a, p.game) === leadOf(b, p.game) &&
+  higherOut(p, a).length === higherOut(p, b).length &&
+  Math.abs(pointsOf(a) - pointsOf(b)) <= 1;
 
 /**
  * Why this is no question to learn from, or null if it is one. There has to be something to choose, and whatever is
@@ -154,7 +171,10 @@ export function whyUnfair(q: CardQuestion, level: LevelId): string | null {
   if (as('wrong').length < Math.min(2, Math.ceil(kinds.length / 3))) return 'too little is wrong';
   if (as('right').length > kinds.length / 2) return 'too much is right';
 
-  if (as('right').some((c) => rules.some((f) => f.weight >= QUIET && warnsOf(f, c))))
+  // The rule that leads to the answer may name a card in spite of a weaker warning.
+  const outdone = (f: Rule, c: Card): boolean => speaksFor(main, c) && main.weight > f.weight;
+  const twin = (c: Card): boolean => c !== best && nearlySame(p, c, best);
+  if (as('right').some((c) => !twin(c) && warnings(rules, c).some((f) => !outdone(f, c))))
     return 'a rule warns of a card that is right';
   for (const c of [...as('close'), ...as('wrong')]) {
     const against = warning(rules, c, best);

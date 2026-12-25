@@ -112,7 +112,7 @@ export function Reasons({
       {s.say && <Say id={s.say} />}
       <section class="pz-more">
         <h3>
-          <Both en="Look behind the cards" de="Hinter die Karten schauen" side />
+          <Both en="Look behind the cards" de="In die Karten schauen" side />
         </h3>
         <div class="a-row">
           <button type="button" class="btn" aria-pressed={open} onClick={onOpen}>
