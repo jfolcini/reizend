@@ -1,0 +1,1 @@
+{"v":1,"deal":null,"sheet":[],"prefs":{},"dealer":2,"recent":[],"streaks":{}}

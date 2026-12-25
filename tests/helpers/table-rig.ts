@@ -86,6 +86,8 @@ export const ready = (t: Table): Promise<void> =>
 export async function playOut(t: Table, choose: (t: Table) => Action | null = () => null): Promise<void> {
   for (let guard = 0; guard < 80; guard++) {
     await ready(t);
+    // A question about the trick that has just ended comes before the next card.
+    await tick();
     if (t.over) return;
     if (t.state.quiz) {
       if (t.state.quiz.picked === null) t.answer(0);

@@ -3,6 +3,7 @@ import { type Ai, createAi } from '../../ai/index.ts';
 import type { GameState } from '../../engine/index.ts';
 import { reached, rulesOf, skipsAuction, strengthOf } from '../learn-next.ts';
 import { progress, recordDrill, recordGame } from '../progress.ts';
+import { readSaved } from './saved.ts';
 import { PACE, type Saved } from './state.ts';
 import { type Deps, Table } from './table.ts';
 
@@ -14,16 +15,12 @@ interface Hot {
 }
 const hot = (): Hot | undefined => (globalThis as { claude?: { hot?: Hot } }).claude?.hot;
 
-const valid = (x: unknown): x is Saved =>
-  !!x && typeof x === 'object' && (x as Saved).v === 1 && Array.isArray((x as Saved).sheet);
-
 function load(): Saved | null {
   // A new version of the page was published while this one was open.
-  const kept = (hot()?.data as { table?: unknown } | undefined)?.table;
-  if (valid(kept)) return kept;
+  const kept = readSaved((hot()?.data as { table?: unknown } | undefined)?.table);
+  if (kept) return kept;
   try {
-    const x: unknown = JSON.parse(localStorage.getItem(KEY) ?? 'null');
-    return valid(x) ? x : null;
+    return readSaved(JSON.parse(localStorage.getItem(KEY) ?? 'null'));
   } catch {
     return null;
   }
