@@ -224,8 +224,15 @@ const swapsOf = (game: Game): Swap[] => SWAPS.filter((s) => game >= GRAND || s[g
 const swapped = (c: Card, to: Swap, game: Game): Card =>
   isJack(c) && game !== NULL ? c : to[suitOf(c)]! * 8 + rankOf(c);
 
-/** How many different looks a question about this game has. */
-export const looksOf = (game: Game): number => swapsOf(game).length;
+/**
+ * How many different looks the question in this line has. If somebody went beyond 18, only one: whoever says 22 has spades in mind, and in
+ * other suits that would mislead. 18 can be anything.
+ */
+export function looksOf(line: string): number {
+  const [, , limits, named] = line.split(' ') as [string, string, string, string];
+  const highest = Math.max(...limits.split('/').map(Number));
+  return highest > 18 ? 1 : swapsOf(GAMES.indexOf(named[0]!) as Game).length;
+}
 
 /**
  * The question in this line. `look` swaps the side suits, so the same problem comes back with another face: what each card is worth
@@ -241,9 +248,8 @@ export function fromLine(line: string, look = 0): CardQuestion {
     string,
   ];
   const game = GAMES.indexOf(named[0]!) as Game;
-  const swaps = swapsOf(game);
-  // Five has no divisor in common with the number of looks (6 or 24), so all of them get their turn, and neighbors look different.
-  const to = swaps[(5 * look) % swaps.length]!;
+  // Five has no divisor in common with the number of looks (1, 6 or 24), so all of them get their turn, and neighbors look different.
+  const to = swapsOf(game)[(5 * look) % looksOf(line)]!;
   const as = (c: Card): Card => swapped(c, to, game);
 
   const [a, b] = cardsIn(named.slice(1)).map(as) as [Card, Card];

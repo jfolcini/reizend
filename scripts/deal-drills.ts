@@ -4,8 +4,8 @@
  *   node scripts/deal-drills.ts mine first /tmp/deal   looks for good questions of one kind until it is stopped, and notes them
  *                                                      in /tmp/deal/first.jsonl. Stop and start again as you like.
  *                                                      Kinds: first, later, smear, grand, null
- *   node scripts/deal-drills.ts write /tmp/deal        sorts what was found into steps and writes data/drills/*.json. With the name
- *                                                      of a stack behind it, only this one.
+ *   node scripts/deal-drills.ts write /tmp/deal        adds what was found to data/drills/*.json and sorts all questions into steps.
+ *                                                      With the name of a stack behind it, only this one.
  *   node scripts/deal-drills.ts again /tmp/deal first-lead
  *                                                      counts every question of a stack once more with other random numbers and in other
  *                                                      suits, and notes in its file how many answers changed. Can be stopped, too.
@@ -206,6 +206,9 @@ interface Note extends Finding {
   n: number;
 }
 
+/** So far the numbers have been gone through for the stacks in the repository. A new folder starts behind them. */
+const DONE: Record<Kind, number> = { first: 282, later: 352, smear: 493, grand: 180, null: 212 };
+
 /** One JSON object per line. The last line may have been cut off when the program was stopped. */
 const linesIn = (file: string): string[] =>
   existsSync(file)
@@ -221,7 +224,7 @@ function mine(kind: Kind, dir: string, want: number): void {
   mkdirSync(dir, { recursive: true });
   const before = notesIn(dir, kind);
   let found = before.filter((x) => !x.no).length;
-  for (let n = (before.at(-1)?.n ?? 0) + 1; found < want; n++) {
+  for (let n = (before.at(-1)?.n ?? DONE[kind]) + 1; found < want; n++) {
     const x = examine(make(stream(`deal/${kind}`, n)), level, n);
     appendFileSync(path.join(dir, `${kind}.jsonl`), `${JSON.stringify({ n, ...x })}\n`);
     if (x.no) continue;
@@ -251,19 +254,43 @@ interface Found {
 
 /** The rules explain the answer whatever the suits are called. */
 const fairInEveryLook = (line: string, level: LevelId): boolean =>
-  Array.from({ length: looksOf(fromLine(line).state.contract!.game) }, (_, i) => i).every(
+  Array.from({ length: looksOf(line) }, (_, i) => i).every(
     (look) => whyUnfair(fromLine(line, look), level) === null,
   );
+
+/** Counted far enough, whatever the rules said at the time. */
+function isClear({ line, sure = 0, layouts = 0 }: Note): boolean {
+  if (!line) return false;
+  const twoRounds = manyFor(fromLine(line).state, ROUNDS[0]! + ROUNDS[1]!);
+  return layouts >= 0.9 * twoRounds && sure >= SURE[layouts > twoRounds ? 2 : 1]!;
+}
+
+function kindOf(line: string): Kind {
+  const [, , , named, played] = line.split(' ') as [string, string, string, string, string];
+  if (named.startsWith('N')) return 'null';
+  if (named.startsWith('G')) return 'grand';
+  return played === '-' ? 'first' : played.length % 3 === 0 ? 'later' : 'smear';
+}
+/** The line without the answers. */
+const positionIn = (line: string): string => line.slice(0, line.lastIndexOf(' '));
+
+/** The questions of a kind that are in the stacks already, and what was found since. The notes know better if both have one. */
+function linesOf(dir: string, kind: Kind): string[] {
+  const notes = notesIn(dir, kind);
+  const noted = new Set(notes.flatMap(({ line }) => (line ? [positionIn(line)] : [])));
+  const stacked = (Object.keys(STACKS) as StackId[]).flatMap((id) => readStack(id).steps.flat());
+  return [
+    ...stacked.filter((line) => kindOf(line) === kind && !noted.has(positionIn(line))),
+    ...notes.filter(isClear).map((x) => x.line!),
+  ];
+}
 
 /** All good questions of a kind, by the rules as they are now. */
 function good(dir: string, kind: Kind): Found[] {
   const { level } = KINDS[kind];
-  return notesIn(dir, kind).flatMap(({ line, sure = 0, layouts = 0 }) => {
-    if (!line) return [];
-    const q = fromLine(line);
-    const twoRounds = manyFor(q.state, ROUNDS[0]! + ROUNDS[1]!);
-    if (layouts < 0.9 * twoRounds || sure < SURE[layouts > twoRounds ? 2 : 1]!) return [];
+  return linesOf(dir, kind).flatMap((line) => {
     if (!fairInEveryLook(line, level)) return [];
+    const q = fromLine(line);
     // Counted before a rule spoke against its best card, and another one is as good: `examine` would choose that one now.
     const { rule, clean } = firstThought(q.view)!;
     if (!clean.includes(q.best) && clean.some((c) => q.behind.get(c)! <= LUCK)) return [];

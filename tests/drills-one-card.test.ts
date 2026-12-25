@@ -145,10 +145,10 @@ describe('positions', () => {
   });
 });
 
-/** Questions per step at least. More are being dealt. */
-const MANY = 10;
+/** Questions per step at least. Most of them come in 6 or 24 different suits. */
+const MANY = 20;
 /** The same for each of two kinds that a step mixes. */
-const SOME = 3;
+const SOME = 6;
 
 describe('the stacks', () => {
   it('hold enough different questions for every step', () => {
@@ -163,17 +163,30 @@ describe('the stacks', () => {
 
   it('are gone through from the first question to the last before one comes back, and then it has other suits', () => {
     const written = (q: CardQuestion): string => toLine(q.state, q.best, q.behind);
-    for (const [id, looks] of [
+    for (const [id, most] of [
       ['first-lead', 6],
       ['lead-no-trump', 24],
     ] as const) {
       const [lines] = STACKS[id].steps as [readonly string[]];
       const n = lines.length;
-      const all = Array.from({ length: looks * n }, (_, i) => written(drawn(lines, 1000 * n + i)));
-      expect(new Set(all).size).toBe(looks * n);
-      expect(new Set(all.map((x) => x.split(' ')[0])).size).toBe(n);
-      expect(new Set(all.slice(0, n).map((x) => x.split(' ')[0])).size).toBe(n);
-      expect(written(drawn(lines, 1000 * n + looks * n))).toBe(all[0]);
+      const all = Array.from({ length: most * n }, (_, i) => written(drawn(lines, 1000 * n + i)));
+      const deals = (from: number): Set<unknown> =>
+        new Set(all.slice(from, from + n).map((x) => x.split(' ')[0]));
+      expect(deals(0).size).toBe(n);
+      expect(deals(n)).toEqual(deals(0));
+      // Every question in each of its looks, and most of them have more than one.
+      const looks = lines.map(looksOf);
+      expect(new Set(all).size).toBe(looks.reduce((x, y) => x + y, 0));
+      expect(looks.filter((x) => x === most).length).toBeGreaterThan(n / 2);
+    }
+  });
+
+  it('keep their suits if a bid points to one: nobody goes to 22 without spades', () => {
+    for (const { line, q, at } of cases) {
+      const { history } = q.state.bidding;
+      const highest = Math.max(...history.flatMap((x) => ('value' in x && x.value ? [x.value] : [])), 0);
+      if (highest > 18) expect(looksOf(line), at).toBe(1);
+      else expect(looksOf(line), at).toBeGreaterThan(1);
     }
   });
 
@@ -191,7 +204,7 @@ describe('the stacks', () => {
         bid: [view.bid, state.bidding.value],
         worth: [...behind].map(([c, n]) => [c % 8, n]),
       });
-      for (let look = 0; look < looksOf(game); look++)
+      for (let look = 0; look < looksOf(line); look++)
         expect(problem(fromLine(line, look)), `${at}, look ${look}`).toEqual(problem(q));
       expect(fromLine(line).view, at).toEqual(q.view);
     }
@@ -450,7 +463,8 @@ describe('the screen shows what a player at the table would know', () => {
 
 describe('answers that hold', () => {
   it('in less than 2 of 100 questions the answer changes when everything is counted again with other numbers', () => {
-    for (const id of ids)
+    for (const id of ids) {
+      expect(STACKS[id].again, `count ${id} again, see scripts/deal-drills.ts`).toHaveLength(3);
       for (const [i, x] of STACKS[id].again.entries()) {
         const rate = (100 * x.changed) / x.questions;
         console.log(
@@ -460,9 +474,8 @@ describe('answers that hold', () => {
         expect(x.layouts).toBeGreaterThanOrEqual(600);
         expect(rate, `${id}, step ${i + 1}`).toBeLessThan(2);
       }
+    }
     const all = ids.flatMap((id) => STACKS[id].again);
-    // Until the second count is there, the sample below has to do.
-    if (all.length === 0) return expect(cases.length).toBeGreaterThan(0);
     const sum = (f: (x: (typeof all)[number]) => number): number => all.reduce((n, x) => n + f(x), 0);
     // The margin: over all steps together it has to be half of that.
     expect(sum((x) => x.changed) / sum((x) => x.questions)).toBeLessThan(0.01);
@@ -474,7 +487,7 @@ describe('answers that hold', () => {
     for (const id of ids)
       STACKS[id].steps.forEach((lines, i) => {
         // First leads against a suit game take ten times as long as the rest.
-        const some = id === 'first-lead' && i < 2 ? 1 : 3;
+        const some = id === 'first-lead' && i < 2 ? 1 : 2;
         for (let k = 0; k < some; k++) {
           const q = drawn(lines, 17 * k + i);
           if (recount(q, 500, rng(99 + k)).changed) changed++;
@@ -482,7 +495,7 @@ describe('answers that hold', () => {
         }
       });
     console.log(`counted again right now: ${changed} of ${n} answers changed`);
-    // A third of the layouts, so one or two may move that hold in the full count.
-    expect(changed).toBeLessThanOrEqual(2);
+    // With fewer layouts, so one may change that holds in the full count.
+    expect(changed).toBeLessThanOrEqual(1);
   }, 180_000);
 });
