@@ -104,11 +104,11 @@ export function rowsFor(g: GameState, advice: Advice): { rows: BarRow[]; title: 
         rows: [...advice.data.games]
           .sort((a, b) => b.win - a.win)
           .slice(0, 6)
-          .map((g) => ({
-            key: String(g.game),
-            label: rich(gameLabel(g.game)),
-            win: g.win,
-            note: `worth ${g.value}`,
+          .map((o) => ({
+            key: String(o.game),
+            label: rich(gameLabel(o.game)),
+            win: o.win,
+            note: `worth ${o.value}`,
           })),
         title: 'Chance to win each game',
         small: 'Averaged over the two cards that could lie in the skat.',
