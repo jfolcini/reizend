@@ -22,12 +22,33 @@ it('keeps what was learned on both devices', () => {
     at: 7,
     done: { b: 3, c: 2 },
     settings: { ...DEFAULTS.settings, germanLetters: true },
+    chosen: 6,
   };
   const m = merge(phone, laptop);
   expect(m.done).toEqual({ a: 1, b: 9, c: 2 });
   expect(m.settings.germanLetters).toBe(true);
-  expect(m.drills.t?.total).toBe(4);
+  expect(m.drills['t']?.total).toBe(4);
   expect(merge(laptop, phone)).toEqual(m);
+});
+
+it('goes by the settings that were chosen last, not by the device that did something last', () => {
+  const settings = { ...DEFAULTS.settings, speed: 'fast' as const };
+  const laptop: Progress = { ...DEFAULTS, at: 5, settings, chosen: 5 };
+  const phone: Progress = { ...DEFAULTS, at: 9, done: { a: 9 } };
+  expect(merge(phone, laptop)).toMatchObject({
+    at: 9,
+    done: { a: 9 },
+    settings: { speed: 'fast' },
+    chosen: 5,
+  });
+  // Older versions did not note when that was.
+  const { chosen, ...old } = laptop;
+  expect(clean(old).chosen).toBe(chosen);
+});
+
+it('comes to the same result on both devices if they have an equal number of tries, or the same moment', () => {
+  const tried = (right: number): Progress => ({ ...DEFAULTS, drills: { t: { ...drill(4, 1), right } } });
+  expect(merge(tried(1), tried(3))).toEqual(merge(tried(3), tried(1)));
 });
 
 it('knows which came later, the miss or the solution', () => {
@@ -96,11 +117,11 @@ it('joins what another tab has written instead of overwriting it', () => {
 
 it('works without a browser store', () => {
   markMissed('x');
-  expect(progress().missed.x).toBeGreaterThan(0);
+  expect(progress().missed['x']).toBeGreaterThan(0);
   markDone('x');
-  expect(progress().missed.x).toBeUndefined();
+  expect(progress().missed['x']).toBeUndefined();
   recordDrill('d', true, 3);
-  expect(progress().drills.d).toMatchObject({ right: 1, total: 1, best: 3 });
+  expect(progress().drills['d']).toMatchObject({ right: 1, total: 1, best: 3 });
 });
 
 /** A stand-in for the private storage of a claude.ai artifact. */
@@ -165,7 +186,7 @@ it('reads again before it writes, so that another device is never overwritten', 
   markDone('later');
   await saved();
   expect((box.stored as Progress).done).toMatchObject({ meanwhile: now });
-  expect(progress().done.meanwhile).toBe(now);
+  expect(progress().done['meanwhile']).toBe(now);
 });
 
 it('does not write on the strength of a cached or failed read, nor without news', async () => {

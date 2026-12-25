@@ -40,11 +40,12 @@ import {
   sumPoints,
   TRUMP,
   toAct,
+  toMask,
   viewOf,
 } from '../src/engine/index.ts';
 import { amount, type Claim, Claims, cardsIn, sentences, suitNamed, untidy } from './helpers/coach.ts';
 
-const DEALS = Number(process.env.COACH_CLAIMS ?? 12);
+const DEALS = Number(process.env['COACH_CLAIMS'] ?? 12);
 const NAMES = ['you', 'Renate', 'Jupp'] as const;
 const QUICK = { ...RAMSCH_CLUB, layouts: 30, atLeast: 30 };
 
@@ -62,7 +63,7 @@ function ramsch(seed: number): GameState {
 const S = '(hearts?|spades?|clubs?|diamonds?|jacks?)';
 const C = '([♦♥♠♣](?:10|[789QKAJ]))';
 const LIST = '((?:[♦♥♠♣]\\w+(?:, | and | or )?)+)';
-const kind = (word: string): number => (/^jack/.test(word) ? TRUMP : suitNamed(word));
+const kind = (word: string): number => (word.startsWith('jack') ? TRUMP : suitNamed(word));
 const first = (text: string): Card => cardsIn(text)[0]!;
 const held = (p: RamschPos, text: string): boolean => cardsIn(text).every((c) => p.v.hand.includes(c));
 const hidden = (p: RamschPos, text: string): boolean => cardsIn(text).every((c) => p.k.unseen.includes(c));
@@ -76,7 +77,7 @@ const goesUnder = (p: RamschPos, c: Card): boolean => p.top !== null && !beats(c
 const seatOf = (p: RamschPos, name: string): Seat => {
   const i = NAMES.indexOf(name as 'Renate');
   if (i > 0) return i as Seat;
-  return /left/.test(name) ? p.others[0] : p.others[1];
+  return name.includes('left') ? p.others[0] : p.others[1];
 };
 const WHO = '(Renate|Jupp|[Tt]he player on your (?:left|right))';
 const fact = (pattern: string, holds: Claim<RamschPos>[1]): Claim<RamschPos> => [
@@ -103,7 +104,7 @@ const SITUATION: Claim<RamschPos>[] = [
   ),
   fact('^You play last', (_, p) => p.v.trick.length === 2),
   fact(`^${WHO} still plays after you`, (m, p) => p.after.length === 1 && p.after[0] === seatOf(p, m[1]!)),
-  fact('^Jacks still out: (.+)\\.', (m, p) => cardsIn(m[1]!).sort().join() === out(p, 'jack').sort().join()),
+  fact('^Jacks still out: (.+)\\.', (m, p) => toMask(cardsIn(m[1]!)) === toMask(out(p, 'jack'))),
   fact('^No jack is out any more', (_, p) => out(p, 'jack').length === 0),
   fact(`^You can always get under in .+: ${LIST}`, (m, p) =>
     cardsIn(m[1]!).every((c) => p.v.hand.includes(c) && isWayOut(p, c)),
@@ -340,6 +341,10 @@ const ofTheComparisons = (p: RamschPos, best: Card): string[] =>
     .flatMap((x) => [x.text, x.think]);
 
 describe('a Ramsch', () => {
+  afterAll(() => {
+    if (process.env['COACH_CLAIMS']) console.log(claims.report());
+  });
+
   it(`is described and explained truly in ${DEALS} deals`, { timeout: 3_600_000 }, () => {
     const [notes, criticisms] = [
       { all: 0, bare: 0 },
@@ -382,10 +387,6 @@ describe('a Ramsch', () => {
     expect(notes.bare / notes.all).toBeLessThan(0.05);
     expect(criticisms.bare / criticisms.all).toBeLessThan(0.05);
     expect(openings.size).toBeGreaterThan(DEALS);
-  });
-
-  afterAll(() => {
-    if (process.env.COACH_CLAIMS) console.log(claims.report());
   });
 });
 

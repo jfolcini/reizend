@@ -144,12 +144,12 @@ export function TableView({ table, onLeave }: { table: Table; onLeave?: (() => v
         <Setup table={table}>
           {s.sheet.length > 0 && (
             <button type="button" class="btn" onClick={() => setOpen({ what: 'sheet' })}>
-              Score sheet
+              <Both side en="Score sheet" de="Spielliste" />
             </button>
           )}
         </Setup>
         {open?.what === 'sheet' && (
-          <Panel title="Score sheet" onClose={close}>
+          <Panel title="Score sheet" de="Spielliste" onClose={close}>
             <ScoreSheet rows={s.sheet} onClear={() => table.clearSheet()} />
           </Panel>
         )}
@@ -161,7 +161,7 @@ export function TableView({ table, onLeave }: { table: Table; onLeave?: (() => v
       <Frame german={settings.germanLetters} input={input} live={s.event}>
         <Result table={table} ai={ai} onSheet={() => setOpen({ what: 'sheet' })} onLeave={onLeave} />
         {open?.what === 'sheet' && (
-          <Panel title="Score sheet" onClose={close}>
+          <Panel title="Score sheet" de="Spielliste" onClose={close}>
             <ScoreSheet rows={s.sheet} onClear={() => table.clearSheet()} />
           </Panel>
         )}
@@ -342,7 +342,7 @@ export function TableView({ table, onLeave }: { table: Table; onLeave?: (() => v
             onClick={() => table.takeBack()}
           >
             <Icon name="back" />
-            Take back
+            <Both en="Take back" de="zurück" />
           </button>
           {mayKontra(g) && !s.quiz ? (
             <button type="button" class="pl-act kontra" onClick={() => act({ type: 'kontra', seat: 0 })}>
@@ -358,7 +358,7 @@ export function TableView({ table, onLeave }: { table: Table; onLeave?: (() => v
                 onClick={() => setOpen({ what: 'last' })}
               >
                 <Icon name="trick" />
-                <span>Last trick</span>
+                <Both en="Last trick" de="letzter Stich" />
               </button>
             )
           )}
@@ -368,7 +368,7 @@ export function TableView({ table, onLeave }: { table: Table; onLeave?: (() => v
             disabled={!mineNow && !answering}
             onClick={() => setOpen({ what: 'coach' })}
           >
-            Coach
+            <Both en="Coach" de="Trainer" />
           </button>
         </div>
 
@@ -387,6 +387,7 @@ export function TableView({ table, onLeave }: { table: Table; onLeave?: (() => v
       {open?.what === 'coach' && (
         <Panel
           title="Coach"
+          de="der Trainer"
           onClose={close}
           foot={revealed && advice && <TakeOver g={g} advice={advice} onAct={act} />}
         >
@@ -403,6 +404,7 @@ export function TableView({ table, onLeave }: { table: Table; onLeave?: (() => v
       {open?.what === 'why' && why && (
         <Panel
           title="Your last decision"
+          de="deine letzte Entscheidung"
           onClose={close}
           foot={
             <button
@@ -413,7 +415,7 @@ export function TableView({ table, onLeave }: { table: Table; onLeave?: (() => v
                 table.rewind(why.id);
               }}
             >
-              Take back and try again
+              <Both side en="Take back and try again" de="zurücknehmen" />
             </button>
           }
         >
@@ -421,7 +423,7 @@ export function TableView({ table, onLeave }: { table: Table; onLeave?: (() => v
         </Panel>
       )}
       {open?.what === 'menu' && (
-        <Panel title="At the table" onClose={close}>
+        <Panel title="At the table" de="am Tisch" onClose={close}>
           <MenuBody
             table={table}
             settings={settings}
@@ -432,12 +434,12 @@ export function TableView({ table, onLeave }: { table: Table; onLeave?: (() => v
         </Panel>
       )}
       {open?.what === 'sheet' && (
-        <Panel title="Score sheet" onClose={close}>
+        <Panel title="Score sheet" de="Spielliste" onClose={close}>
           <ScoreSheet rows={s.sheet} />
         </Panel>
       )}
       {open?.what === 'last' && (
-        <Panel title="The last trick" onClose={close}>
+        <Panel title="The last trick" de="der letzte Stich" onClose={close}>
           <LastTrickBody g={g} />
         </Panel>
       )}
@@ -447,17 +449,17 @@ export function TableView({ table, onLeave }: { table: Table; onLeave?: (() => v
         </Panel>
       )}
       {open?.what === 'you' && (
-        <Panel title="You" onClose={close}>
+        <Panel title="You" de="du" onClose={close}>
           <YouBody g={g} skipped={!!s.deal.skip} />
         </Panel>
       )}
       {open?.what === 'saying' && (
-        <Panel title="What they say" onClose={close}>
+        <Panel title="What they say" de="die Sprüche" onClose={close}>
           <SayingBody id={open.id} seat={open.seat} />
         </Panel>
       )}
       {open?.what === 'strip' && (
-        <Panel title="Memory aid" onClose={close}>
+        <Panel title="Memory aid" de="die Merkhilfe" onClose={close}>
           <StripHelp aid={aid} />
         </Panel>
       )}

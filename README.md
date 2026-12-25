@@ -84,7 +84,7 @@ translates it into the reasons a club player would give. Details, strength and l
 
 ## Where things are
 
-```
+```text
 src/engine/     rules: cards, tricks, values, auction, scoring, and what one seat may know
 src/ai/         computer players: solver, sampling, bidding and discards, worker
 src/coach/      from advice to reasons

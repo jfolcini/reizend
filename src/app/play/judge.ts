@@ -5,7 +5,14 @@
  */
 import { SimpleAi } from '../../ai/index.ts';
 import type { Ai, PlayAdvice } from '../../ai/types.ts';
-import { type MoveReview, reviewDeclare, reviewKontra, reviewPlay, reviewPush } from '../../coach/index.ts';
+import {
+  type MoveReview,
+  reviewDeclare,
+  reviewKontra,
+  reviewPlay,
+  reviewPush,
+  settle,
+} from '../../coach/index.ts';
 import { type Action, apply, type GameState, viewOf } from '../../engine/index.ts';
 import { NAMES } from './people.ts';
 import type { Patience } from './regulars.ts';
@@ -98,7 +105,7 @@ export class Judge {
         case 'push':
           return { kind: 'push', data: await ai.push(v, 'master') };
         default:
-          return { kind: 'play', data: await ai.play(v, 'master') };
+          return { kind: 'play', data: settle(v, await ai.play(v, 'master')) };
       }
     });
   }

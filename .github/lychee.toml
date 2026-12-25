@@ -1,0 +1,11 @@
+# Links to other sites in the documents, checked once a week.
+max_concurrency = 4
+max_retries = 3
+retry_wait_time = 10
+timeout = 30
+
+# "Too many requests" says that somebody is there.
+accept = ["200..=299", "429"]
+
+# The local server in the instructions.
+exclude = ['^http://localhost']

@@ -47,12 +47,13 @@ import {
   viewOf,
 } from '../src/engine/index.ts';
 import { amount, type Claim, Claims, cardsIn, sentences, suitNamed } from './helpers/coach.ts';
+import { played } from './properties/arbitraries.ts';
+import { forAll } from './properties/property.ts';
 
-const DEALS = Number(process.env.COACH_CLAIMS ?? 50);
+const DEALS = Number(process.env['COACH_CLAIMS'] ?? 50);
 const TWO_THIRDS = 2 / 3;
 
 const claims = new Claims();
-const allTrue = (): void => expect(claims.problems()).toEqual([]);
 
 // -- the auction --------------------------------------------------------------------------------------------
 
@@ -77,7 +78,7 @@ const tooHigh = (hand: readonly Card[], game: Game, bid: number): number => {
 const AUCTION: Claim<Auction>[] = [
   // The most important one: nobody is told that a hand worth 20 may go to 30.
   [/^Say .*up to (\d+)$/, (m, x) => Number(m[1]) <= x.plan.covers && Number(m[1]) > x.next],
-  [/^(Say|Play for) /, (_, x) => x.next <= x.plan.covers || /only if you dare/.test(x.headline)],
+  [/^(Say|Play for) /, (_, x) => x.next <= x.plan.covers || x.headline.includes('only if you dare')],
   [/only if you dare, .* covers (\d+)$/, (m, x) => Number(m[1]) === x.plan.covers && x.next > x.plan.covers],
   [/, no further$/, (_, x) => x.next === Math.min(x.a.limit, x.plan.covers)],
   [/covers no more$/, (_, x) => x.next === x.plan.covers && x.a.limit > x.plan.covers],
@@ -327,6 +328,10 @@ function conditions(p: Pos, id: string, pro: readonly Card[]): void {
 }
 
 describe('what the coach says is true', () => {
+  afterAll(() => {
+    if (process.env['COACH_CLAIMS']) console.log(claims.report());
+  });
+
   it(`in the auction and before the first card, ${DEALS * 2} deals`, { timeout: 3_600_000 }, () => {
     for (let i = 0; i < DEALS * 2; i++) {
       const seed = 40000 + i;
@@ -335,20 +340,21 @@ describe('what the coach says is true', () => {
         const v = viewOf(g, toAct(g)!);
         const a = adviseBid(v);
         const note = explainBid(v, a);
-        const next = inQuestion(v);
-        const plan = bidPlan(v, a, next)!;
+        const number = inQuestion(v);
+        const plan = bidPlan(v, a, number)!;
         const texts = [note.headline, ...note.reasons.map((r) => r.text), ...note.thinking];
-        claims.check(texts, AUCTION, { v, a, plan, next, headline: note.headline }, `auction ${seed}`);
+        const said: Auction = { v, a, plan, next: number, headline: note.headline };
+        claims.check(texts, AUCTION, said, `auction ${seed}`);
         g = apply(g, bidAction(v, a.limit));
       }
       if (g.phase !== 'skat') continue;
       const v0 = viewOf(g, toAct(g)!);
       const hand = adviseSkat(v0);
       const skatText = explainSkat(v0, { ...hand, pickup: !hand.hand }).reasons[0]!.text;
-      const counted = Number(skatText.match(/counts \*\*(\d+)/)?.[1]);
-      if (/From eleven on/.test(skatText)) expect(counted).toBeGreaterThanOrEqual(11);
-      if (/start thinking about a hand game at nine/.test(skatText)) expect([9, 10]).toContain(counted);
-      if (/Nine is the usual mark/.test(skatText)) expect(counted).toBeLessThan(9);
+      const counted = Number(/counts \*\*(\d+)/.exec(skatText)?.[1]);
+      if (skatText.includes('From eleven on')) expect(counted).toBeGreaterThanOrEqual(11);
+      if (skatText.includes('start thinking about a hand game at nine')) expect([9, 10]).toContain(counted);
+      if (skatText.includes('Nine is the usual mark')) expect(counted).toBeLessThan(9);
       g = apply(g, { type: 'pickup' });
       const v = viewOf(g, toAct(g)!);
       const a = adviseDeclare(v, { finalists: 6, layouts: 0, budget: 0 });
@@ -368,7 +374,7 @@ describe('what the coach says is true', () => {
         claims.check([r.text], NAMING, { v, a, game: c.game, put: pair }, at);
       }
     }
-    allTrue();
+    expect(claims.problems()).toEqual([]);
   });
 
   it(`during the play, ${DEALS} deals`, { timeout: 3_600_000 }, async () => {
@@ -401,10 +407,29 @@ describe('what the coach says is true', () => {
         g = apply(g, await ai.act(v));
       }
     }
-    allTrue();
+    expect(claims.problems()).toEqual([]);
   });
 
-  afterAll(() => {
-    if (process.env.COACH_CLAIMS) console.log(claims.report());
-  });
+  // Nobody at a table plays like this, but the same rules look at these positions, and find other things to say.
+  forAll(
+    'in any position, however oddly it has come about',
+    [played({ auction: 'alone', stop: 'play', jumps: false })],
+    ({ game }) => {
+      const found = new Claims();
+      const v = viewOf(game, toAct(game)!);
+      const p = read(v);
+      found.check(situation(v), PLAY, p, 'facts');
+      for (const { maxim, hit } of p.legal.length > 1 ? consult(p) : []) {
+        conditions(p, maxim.id, hit.con);
+        const texts = [
+          ...hit.pro.flatMap((c) => [hit.why(c), ...(hit.think?.(c) ?? []), hit.head?.(c) ?? '']),
+          ...hit.con.map((c) => hit.but?.(c) ?? ''),
+        ];
+        found.check(texts, PLAY, p, maxim.id);
+        found.check(sentences(texts), FACTS, p, maxim.id);
+      }
+      expect(found.problems()).toEqual([]);
+    },
+    { runs: 200 },
+  );
 });

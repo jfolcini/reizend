@@ -110,6 +110,7 @@ export function tally(reviews: readonly (MoveReview | null)[]): Record<Verdict, 
 
 /** Points given away for nothing get a word and a mark of their own: they are no mistake, but nothing to be proud of. */
 export const wordFor = (r: MoveReview): string => (r.wasteful ? 'Wasteful' : VERDICT_WORD[r.verdict]);
+export const wordForDe = (r: MoveReview): string => (r.wasteful ? 'verschenkt' : VERDICT_DE[r.verdict]);
 
 export const VERDICT_WORD: Record<Verdict, string> = {
   best: 'Right',
@@ -117,4 +118,11 @@ export const VERDICT_WORD: Record<Verdict, string> = {
   slip: 'Slip',
   mistake: 'Mistake',
   blunder: 'Blunder',
+};
+const VERDICT_DE: Record<Verdict, string> = {
+  best: 'richtig',
+  good: 'gut',
+  slip: 'ungenau',
+  mistake: 'Fehler',
+  blunder: 'grober Fehler',
 };

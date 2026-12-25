@@ -19,7 +19,7 @@ import type { Maxim } from './maxim.ts';
 import { NULL_MAXIMS } from './null.ts';
 import { outlook } from './outlook.ts';
 import { decided, POINTS, stake } from './points.ts';
-import { explainRamsch, reviewRamsch } from './ramsch.ts';
+import { explainRamsch, reviewRamsch, settleRamsch } from './ramsch.ts';
 import { isRamsch } from './ramschRead.ts';
 import { RAMSCH_MAXIMS } from './ramschRules.ts';
 import { after, isNull, type Pos, read, sameCard } from './read.ts';
@@ -46,6 +46,13 @@ export const maxim = (id: string): Lesson | undefined => BY_ID.get(id);
 
 /** Every maxim that has something to say about this position, strongest first. */
 export const consult = (p: Pos): Found<Pos>[] => gather(p, MAXIMS, p.legal, (a, b) => sameCard(p, a, b));
+
+/**
+ * The advice with the card in front that the coach recommends. Whoever shows the numbers next to a note asks here first, so
+ * that both talk about the same card.
+ */
+export const settle = (v: View, advice: PlayAdvice): PlayAdvice =>
+  isRamsch(v) ? settleRamsch(v, advice) : advice;
 
 /** How far two win rates may differ by chance alone, given the number of layouts looked at. */
 const noise = (samples: number): number => (samples > 0 ? Math.min(0.06, 0.3 / Math.sqrt(samples)) : 0.03);
@@ -252,11 +259,10 @@ function stand(p: Pos): string {
 export function explainPlay(v: View, advice: PlayAdvice, names?: Names): CoachNote {
   if (isRamsch(v)) return explainRamsch(v, advice, names);
   const p = read(v, names);
-  let best = advice.options[0]?.card;
-  if (best === undefined) return { headline: 'Nothing to decide', reasons: [], thinking: [] };
-  if (p.legal.length === 1)
-    return { headline: `${t(best)}, your only legal card`, reasons: [], thinking: [] };
-  if (p.legal.every((c) => sameCard(p, c, best)))
+  const top = advice.options[0]?.card;
+  if (top === undefined) return { headline: 'Nothing to decide', reasons: [], thinking: [] };
+  if (p.legal.length === 1) return { headline: `${t(top)}, your only legal card`, reasons: [], thinking: [] };
+  if (p.legal.every((c) => sameCard(p, c, top)))
     return {
       headline: `${cards(p.legal, 'or')}, it is the same card here`,
       reasons: [
@@ -270,9 +276,9 @@ export function explainPlay(v: View, advice: PlayAdvice, names?: Names): CoachNo
     };
   const found = consult(p);
   // Of two cards that do the same job, talk about the one the rule would name.
-  const first = found.find((f) => f.hit.pro.includes(best!) && f.hit.why(best!));
-  const twin = first?.named.find((c) => sameCard(p, c, best!));
-  if (first && twin !== undefined && !first.named.includes(best)) best = twin;
+  const first = found.find((f) => f.hit.pro.includes(top) && f.hit.why(top));
+  const twin = first?.named.find((c) => sameCard(p, c, top));
+  const best = first && twin !== undefined && !first.named.includes(top) ? twin : top;
   return note(p, best, advice, found);
 }
 

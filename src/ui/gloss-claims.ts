@@ -27,6 +27,12 @@ export function giveBack(claims: Claims, owner: object, keep: ReadonlySet<Word> 
   for (const [word, who] of claims) if (who === owner && !keep.has(word)) claims.delete(word);
 }
 
+/** From now on `owner` holds these words, as far as nobody else does, and no others. */
+export function claim(claims: Claims, owner: object, words: ReadonlySet<Word>): void {
+  giveBack(claims, owner, words);
+  for (const word of words) if (!claims.has(word)) claims.set(word, owner);
+}
+
 /**
  * Cuts a text behind every word that gets its German here, and claims those words for `owner`. The text may be a part of
  * something longer (`within`, from `at` on), because what stands around a word settles its sense.
@@ -47,7 +53,6 @@ export function claimWords(claims: Claims, owner: object, text: string, within =
     // "macht den Stich" has shown what a trick is, too.
     for (const shown of wordsIn(german)) if (isFree(shown)) mine.add(shown);
   }
-  giveBack(claims, owner, mine);
-  for (const word of mine) claims.set(word, owner);
+  claim(claims, owner, mine);
   return done < text.length ? [...pieces, { text: text.slice(done) }] : pieces;
 }

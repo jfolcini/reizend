@@ -1,5 +1,7 @@
 /** Before a Schieberamsch: look at the skat or hand it on unseen, and choose the two cards that go on. */
 import { type Card, cardName, type GameState, nextSeat, sumPoints, whyNotPush } from '../../engine/index.ts';
+import { Both } from '../../ui/both.tsx';
+import { Glossed, Scope } from '../../ui/gloss.tsx';
 import { Face } from './Face.tsx';
 import { nameOf } from './people.ts';
 
@@ -38,21 +40,21 @@ export function PushMiddle({
             </button>
           );
         })}
-        <p>
+        <Scope as="p" page={put.length === 0}>
           {put.length === 0 ? (
-            <>
+            <Glossed>
               Tap two cards for {receiver(g)}.<small>Not the jacks: they stay with you.</small>
-            </>
+            </Glossed>
           ) : (
-            <>
+            <Glossed>
               <b class="num">{sumPoints(put)}</b> points for {receiver(g)}
               {put.length === 1 && <small>One more card.</small>}
               {put.length === 2 && g.dealer === 0 && (
                 <small>The last trick brings them back to somebody.</small>
               )}
-            </>
+            </Glossed>
           )}
-        </p>
+        </Scope>
       </div>
     </div>
   );
@@ -82,7 +84,10 @@ export function PushButton({
           <span>{g.dealer === 0 ? 'put them into the skat' : 'hand them on'}</span>
         </>
       ) : (
-        <span>{put.length === 1 ? 'One more card' : 'Two cards'}</span>
+        <Both
+          en={put.length === 1 ? 'Choose one more card' : 'Choose two cards'}
+          de={put.length === 1 ? 'noch eine Karte' : 'zwei Karten'}
+        />
       )}
     </button>
   );

@@ -1,5 +1,5 @@
 /** After the deal: the one or two habits worth working on. */
-import type { LevelId } from '../lessons/levels.ts';
+import type { LevelId } from '../content/levels.ts';
 import { maxim } from './play.ts';
 import type { MoveReview } from './types.ts';
 

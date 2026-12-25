@@ -1,0 +1,11 @@
+{
+  // Everything that knows about Skat, without the DOM and without Node.js: it has to run in the page, in a worker, in tests and in scripts.
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2023"],
+    "types": [],
+    "tsBuildInfoFile": "node_modules/.cache/tsc/pure.tsbuildinfo"
+  },
+  "include": ["types/performance.d.ts", "src/engine", "src/ai", "src/coach", "src/content"],
+  "exclude": ["src/ai/client.ts", "src/ai/index.ts", "src/ai/worker.ts"]
+}

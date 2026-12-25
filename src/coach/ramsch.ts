@@ -76,7 +76,7 @@ function threatFact(p: RamschPos): string | null {
   const played = p.v.tricks.length;
   if (p.sweeper !== null && played >= 4)
     return p.sweeper === p.me
-      ? `You have every trick so far. All ten would be a *Durchmarsch* and bring you 120.`
+      ? 'You have every trick so far. All ten would be a *Durchmarsch* and bring you 120.'
       : `${cap(name(p, p.sweeper))} has every trick so far. All ten would be a *Durchmarsch*: 120 for them.`;
   const without = ([0, 1, 2] as Seat[]).filter((s) => p.tricks[s] === 0);
   if (played >= 5 && without.length === 1)
@@ -104,7 +104,7 @@ const optionOf = (a: PlayAdvice, c: Card): PlayOption | undefined => a.options.f
 function numbers(a: PlayAdvice, best: Card, other: Card): string | null {
   const [x, y] = [optionOf(a, best), optionOf(a, other)];
   if (!a.samples || !x || !y || y.points - x.points < 2) return null;
-  return `In the simulation you end up with ${Math.round(x.points)} points on average after ${t(best)}, and with ${Math.round(y.points)} after ${t(other)}.`;
+  return `In the simulation you end up with ${pts(Math.round(x.points))} on average after ${t(best)}, and with ${Math.round(y.points)} after ${t(other)}.`;
 }
 
 interface Plain extends Reason {
@@ -125,24 +125,29 @@ function difference(p: RamschPos, best: Card, others: readonly Card[]): Plain | 
 const USUAL = 0.4;
 
 /**
- * The card to recommend: the best one in the simulation, or one that a rule speaks for if the simulation cannot tell the two
- * apart. A learner can use the rule again tomorrow.
+ * Puts the card to recommend first: the best one in the simulation, or one that a rule speaks for if the simulation cannot
+ * tell the two apart. A learner can use the rule again tomorrow.
  */
-function pick(a: PlayAdvice, found: readonly Found<RamschPos>[]): PlayOption {
-  const top = a.options[0]!;
-  if (found.some((f) => f.hit.pro.includes(top.card))) return top;
+function settled(a: PlayAdvice, found: readonly Found<RamschPos>[]): PlayAdvice {
+  const [top] = a.options;
+  if (!top || found.some((f) => f.hit.pro.includes(top.card))) return a;
   for (const f of found) {
     if (f.weight < USUAL) continue;
     const ruled = a.options.find((o) => f.hit.pro.includes(o.card));
-    if (ruled && top.score - ruled.score < LEVEL) return ruled;
+    if (ruled && top.score - ruled.score < LEVEL)
+      return { ...a, options: [ruled, ...a.options.filter((o) => o !== ruled)] };
   }
-  return top;
+  return a;
+}
+export function settleRamsch(v: View, advice: PlayAdvice): PlayAdvice {
+  const p = readRamsch(v);
+  return p.legal.length > 1 ? settled(advice, consultRamsch(p)) : advice;
 }
 
 /** For cards no rule speaks for: the usual card if there is one, and what makes this one better. */
 function plainReasons(p: RamschPos, a: PlayAdvice, best: Card, found: readonly Found<RamschPos>[]): Plain[] {
-  const top = a.options[0]!;
-  if (a.options.every((o) => top.score - o.score < LEVEL))
+  const top = Math.max(...a.options.map((o) => o.score));
+  if (a.options.every((o) => top - o.score < LEVEL))
     return [
       {
         id: 'no-difference',
@@ -210,15 +215,16 @@ function stand(p: RamschPos): string {
   return `I have ${mine ? pts(mine) : 'nothing'}, ${them} ${most}${p.ahead.length > 1 ? ' each' : ''}. ${left}`;
 }
 
-export function explainRamsch(v: View, advice: PlayAdvice, names?: Names): CoachNote {
+export function explainRamsch(v: View, given: PlayAdvice, names?: Names): CoachNote {
   const p = readRamsch(v, names);
-  const top = advice.options[0]?.card;
+  const top = given.options[0]?.card;
   if (top === undefined) return { headline: 'Nothing to decide', reasons: [], thinking: [] };
   if (p.legal.length === 1) return { headline: `${t(top)}, your only legal card`, reasons: [], thinking: [] };
   if (p.legal.every((c) => sameCard(p, c, top)))
     return { headline: `${cards(p.legal, 'or')}, it is the same card here`, reasons: [], thinking: [] };
   const found = consultRamsch(p);
-  const best = pick(advice, found).card;
+  const advice = settled(given, found);
+  const best = advice.options[0]!.card;
   const support = found.filter((f) => f.hit.pro.includes(best) && f.hit.why(best));
   const main = support[0];
   const plain = main ? [] : plainReasons(p, advice, best, found);
@@ -271,16 +277,18 @@ function price(a: PlayAdvice, best: PlayOption, mine: PlayOption): string {
   return often ? 'It makes it more likely that you are the one who pays.' : '';
 }
 
-export function reviewRamsch(v: View, chosen: Card, advice: PlayAdvice, names?: Names): MoveReview {
+export function reviewRamsch(v: View, chosen: Card, given: PlayAdvice, names?: Names): MoveReview {
   const p = readRamsch(v, names);
-  const top = advice.options[0]!;
   const nothing = { lost: 0, lostPoints: 0, reasons: [] };
   if (p.legal.length === 1)
     return { ...nothing, verdict: 'best', text: `${t(chosen)} was your only legal card.` };
   if (p.legal.every((c) => sameCard(p, c, chosen)))
     return { ...nothing, verdict: 'best', text: `${cards(p.legal)} are the same card here.` };
   const found = consultRamsch(p);
-  const best = pick(advice, found);
+  const advice = settled(given, found);
+  const best = advice.options[0]!;
+  // Whoever plays the card with the best number is right as well, even if the coach would rather talk about another one.
+  const top = advice.options.reduce((x, o) => (o.score > x.score ? o : x), best);
   const mine = optionOf(advice, chosen) ?? top;
   const same = sameCard(p, chosen, best.card) || sameCard(p, chosen, top.card);
   const verdict = same ? 'best' : verdictOf(advice, top, mine);
@@ -324,7 +332,7 @@ export function reviewRamsch(v: View, chosen: Card, advice: PlayAdvice, names?: 
     warned[0]?.hit.but?.(chosen) ?? contrasts(p, best.card, chosen)[0]?.text ?? missed[0]?.hit.why(best.card);
   // Two cards that look alike: then the numbers are all there is to say.
   const alike = numbers(advice, best.card, chosen);
-  const text = [
+  const verdictText = [
     `Better was ${t(best.card)}.`,
     why ?? (alike ? `There is no rule behind it. ${alike}` : ''),
     why || !alike ? price(advice, best, mine) : '',
@@ -335,5 +343,5 @@ export function reviewRamsch(v: View, chosen: Card, advice: PlayAdvice, names?: 
     ? forBest.slice(0, 3).map((f) => toReason(f, f.hit.why(best.card)))
     : plainReasons(p, advice, best.card, found).map(({ id, text: x, weight }) => ({ id, text: x, weight }));
   const saying = [...warned, ...missed].map(sayingOf).find(Boolean);
-  return { ...base, text, better: best.card, reasons, broke, ...(saying ? { saying } : {}) };
+  return { ...base, text: verdictText, better: best.card, reasons, broke, ...(saying ? { saying } : {}) };
 }

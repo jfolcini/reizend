@@ -18,11 +18,11 @@ import { saveRun } from '../src/app/train-select.ts';
 import { GameScreen } from '../src/app/walk.tsx';
 import { GAMES } from '../src/content/games/index.ts';
 import { BID_MEANS, SENTENCES, TERM_GROUPS, TERMS } from '../src/content/glossary.ts';
+import { LEVELS } from '../src/content/levels.ts';
 import { SAYINGS } from '../src/content/sayings.ts';
 import { positionOf } from '../src/content/scenario.ts';
 import { SCENARIOS } from '../src/content/scenarios/index.ts';
 import { BIDS } from '../src/engine/index.ts';
-import { LEVELS } from '../src/lessons/levels.ts';
 
 const text = (html: string): string =>
   html
@@ -149,7 +149,9 @@ describe('helpers', () => {
   it('says what a puzzle is about without giving it away', () => {
     for (const s of SCENARIOS) {
       const line = roleLine(s, positionOf(s));
-      expect(line, s.id).toMatch(/^(The auction|You have won|Twelve cards|You play|You defend)/);
+      expect(line, s.id).toMatch(
+        /^(The auction|You have won|Twelve cards|You play|You defend|Ramsch|Schieberamsch)/,
+      );
     }
   });
 });

@@ -1,0 +1,52 @@
+{
+  "actionlint": {
+    "version": "1.7.12",
+    "tags": "https://github.com/rhysd/actionlint v",
+    "files": {
+      "linux-x64": {
+        "url": "https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz",
+        "sha256": "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8"
+      },
+      "linux-arm64": {
+        "url": "https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_arm64.tar.gz",
+        "sha256": "325e971b6ba9bfa504672e29be93c24981eeb1c07576d730e9f7c8805afff0c6"
+      },
+      "darwin-arm64": {
+        "url": "https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_darwin_arm64.tar.gz",
+        "sha256": "aba9ced2dee8d27fecca3dc7feb1a7f9a52caefa1eb46f3271ea66b6e0e6953f"
+      }
+    }
+  },
+  "osv-scanner": {
+    "version": "2.8.0",
+    "tags": "https://github.com/google/osv-scanner v",
+    "files": {
+      "linux-x64": {
+        "url": "https://github.com/google/osv-scanner/releases/download/v2.8.0/osv-scanner_linux_amd64",
+        "sha256": "8ef2f8645e489d8801cfa658c6e7baca2a51e8972170a09e80bedd4ccb768494"
+      },
+      "linux-arm64": {
+        "url": "https://github.com/google/osv-scanner/releases/download/v2.8.0/osv-scanner_linux_arm64",
+        "sha256": "ec0fa80a543d7d932b9dbc2e8dab5ccf683a10ca236dde51070509bb04a43f63"
+      },
+      "darwin-arm64": {
+        "url": "https://github.com/google/osv-scanner/releases/download/v2.8.0/osv-scanner_darwin_arm64",
+        "sha256": "43dae2cfd45e3ccddeef50218a098a89b35e6f72aad500b94095cea58fad3ee8"
+      }
+    }
+  },
+  "lychee": {
+    "version": "0.24.2",
+    "tags": "https://github.com/lycheeverse/lychee lychee-v",
+    "files": {
+      "linux-x64": {
+        "url": "https://github.com/lycheeverse/lychee/releases/download/lychee-v0.24.2/lychee-x86_64-unknown-linux-gnu.tar.gz",
+        "sha256": "1f4e0ef7f6554a6ed33dd7ac144fb2e1bbed98598e7af973042fc5cd43951c9a"
+      },
+      "linux-arm64": {
+        "url": "https://github.com/lycheeverse/lychee/releases/download/lychee-v0.24.2/lychee-aarch64-unknown-linux-gnu.tar.gz",
+        "sha256": "91a7bd65685da41b90ccb9bc867a3d649a7818042dae04ff405e55a25bddee4c"
+      }
+    }
+  }
+}

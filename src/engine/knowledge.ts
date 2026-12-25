@@ -74,12 +74,13 @@ export function knowledge(v: View): Knowledge {
     else suitOut[lead as 0 | 1 | 2 | 3].push(c);
   }
 
-  // If every trump (or suit) still out cannot be in a hand, that hand is void too.
   for (const s of [0, 1, 2] as Seat[]) {
-    if (s === v.seat) {
+    const inSight = s === v.seat ? v.hand : s === v.declarer ? v.open : null;
+    if (inSight) {
       for (let lead = 0; lead <= 4; lead++)
-        if (!v.hand.some((c) => leadOf(c, game) === lead)) voids[s] |= 1 << lead;
-    } else if (!(v.open && s === v.declarer)) {
+        if (!inSight.some((c) => leadOf(c, game) === lead)) voids[s] |= 1 << lead;
+    } else {
+      // If every trump (or suit) still out cannot be in a hand, that hand is void too.
       if (trumpsOut.length === 0) voids[s] |= 1 << TRUMP;
       for (let suit = 0; suit < 4; suit++) if (suitOut[suit]!.length === 0) voids[s] |= 1 << suit;
     }

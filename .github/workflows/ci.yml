@@ -1,3 +1,5 @@
+# What every push and every pull request has to pass. What is checked stands in scripts/check.ts, so the same can be run at home
+# with `npm run check`; here each job takes some groups of that list. What a red job means: docs/tooling.md.
 name: CI
 
 on:
@@ -5,29 +7,117 @@ on:
     branches: [main]
   pull_request:
 
-permissions:
-  contents: read
+# Nothing at all, unless a job asks for it.
+permissions: {}
 
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  check:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
+  static:
+    name: Static analysis
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read # to check out
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - name: Check out, with the whole history for the search for secrets
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npm run lint
-      - run: npm run typecheck
-      - run: npm test
-      - run: npm run build
-      - uses: actions/upload-artifact@v7
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Install Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - name: Install packages, without running their scripts
+        run: npm ci --ignore-scripts
+      - name: Install the other tools, checked against their checksums
+        run: node scripts/setup.ts
+      - name: Check
+        run: node scripts/check.ts code repo network
+        env:
+          # zizmor looks up whether the pinned commits belong to the versions named next to them.
+          GH_TOKEN: ${{ github.token }}
+
+  test:
+    name: Tests and build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read # to check out
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - name: Install packages, without running their scripts
+        run: npm ci --ignore-scripts
+      - name: Check
+        run: node scripts/check.ts test
+      - name: Keep the pages for a look
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: site
           path: dist
+          if-no-files-found: error
+          retention-days: 7
+
+  browser:
+    name: Browser tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read # to check out
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - name: Install packages, without running their scripts
+        run: npm ci --ignore-scripts
+      - name: Check, with the Chrome of the runner
+        run: node scripts/check.ts browser
+      - name: Keep pictures and traces of what went wrong
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: browser-report
+          path: |
+            playwright-report
+            test-results
+          if-no-files-found: ignore
+          retention-days: 7
+
+  lab:
+    name: Lab (C and Python)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read # to check out
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Node.js, which runs the list of checks
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - name: Install the tools, checked against their checksums
+        run: node scripts/setup.ts python
+      - name: Check
+        run: node scripts/check.ts lab

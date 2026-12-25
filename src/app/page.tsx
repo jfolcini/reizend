@@ -2,8 +2,8 @@
 import '../ui/styles.css';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { GAMES } from '../content/games/index.ts';
+import { inlineTitle, level } from '../content/levels.ts';
 import { positionOf } from '../content/scenario.ts';
-import { inlineTitle, level } from '../lessons/levels.ts';
 import { GermanLetters } from '../ui/cards.tsx';
 import { DRILLS } from './drills/index.tsx';
 import { PathScreen } from './learn.tsx';

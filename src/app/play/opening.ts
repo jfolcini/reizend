@@ -20,7 +20,7 @@ export function pushText(g: GameState): string {
   const seat = g.ramsch?.turn ?? null;
   if (seat === null) return '';
   if (seat !== 0) return `Everybody has passed: *Ramsch*. ${nameOf(seat)} has the skat now.`;
-  const next = seat === g.dealer ? 'put two cards back' : `pass two cards to ${nameOf(nextSeat(seat))}`;
+  const next = seat === g.dealer ? 'put two cards back' : `hand two cards on to ${nameOf(nextSeat(seat))}`;
   return `Everybody has passed: *Ramsch*. Look at the skat and ${next}, or hand it on unseen and double the deal?`;
 }
 

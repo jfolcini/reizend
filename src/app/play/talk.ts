@@ -117,9 +117,10 @@ function play(before: GameState, seat: Seat, c: Card, after: GameState, add: Add
   if (isJack(c) && suitOf(c) === 3) add('old-man', [...me, ...regulars(1, 2)], 0.12);
 
   const leads = before.trick.length === 0;
-  // Whoever has seen the skat can count that trumps are left out there. In a hand game nobody at the table knows.
-  const trumpsAgainst =
-    before.pickedUp && defenders.some((s) => before.hands[s].some((x) => isTrump(x, game)));
+  // Only as far as the learner can tell: as declarer by counting, once they have seen the skat, and as defender by their own
+  // trumps. A word about those of their partner would give them away.
+  const inSight: readonly Seat[] = declarer === 0 ? defenders : [0];
+  const trumpsAgainst = before.pickedUp && inSight.some((s) => before.hands[s].some((x) => isTrump(x, game)));
   if (leads && seat === declarer) {
     if (trump && number <= 3 && game < 4)
       add('draw-trump', [...me, ...regulars(...defenders)], 0.12, isJack(c) ? undefined : ['trumpf-seele']);
@@ -137,13 +138,25 @@ function play(before: GameState, seat: Seat, c: Card, after: GameState, add: Add
     const last = before.tricks.at(-1)!;
     const suit = leadOf(last.cards[0]!, game);
     const seen = before.tricks.flatMap((t) => t.cards);
-    if (suit !== TRUMP && suit !== leadOf(c, game) && last.winner === seat)
-      if (seen.includes(suit * 8 + RA) && seen.includes(suit * 8 + R10)) add('fulls-gone', me, 0.35);
+    if (
+      suit !== TRUMP &&
+      suit !== leadOf(c, game) &&
+      last.winner === seat &&
+      seen.includes(suit * 8 + RA) &&
+      seen.includes(suit * 8 + R10)
+    )
+      add('fulls-gone', me, 0.35);
   }
   if (before.trick.length === 1 && seat !== declarer && before.leader === declarer) {
     const led = before.trick[0]!;
-    if (!isFull(led) && (rankOf(c) >= RK || isJack(c)) && after.trick.length === 2)
-      if (leadOf(c, game) === leadOf(led, game) && rankOf(c) > rankOf(led)) add('second-hand', me, 0.18);
+    if (
+      !isFull(led) &&
+      (rankOf(c) >= RK || isJack(c)) &&
+      after.trick.length === 2 &&
+      leadOf(c, game) === leadOf(led, game) &&
+      rankOf(c) > rankOf(led)
+    )
+      add('second-hand', me, 0.18);
   }
 
   if (!done) return;
@@ -156,9 +169,14 @@ function play(before: GameState, seat: Seat, c: Card, after: GameState, add: Add
       add('smear', regulars(partner, done.winner), done.points >= 20 ? 0.4 : 0.22);
   }
   const lead = done.cards[0]!;
-  if (done.leader === declarer && rankOf(lead) === RA && !isTrump(lead, game) && !defended)
-    if (done.cards.some((x) => rankOf(x) === RK && suitOf(x) === suitOf(lead)))
-      add('king-falls', regulars(1, 2), 0.45);
+  if (
+    done.leader === declarer &&
+    rankOf(lead) === RA &&
+    !isTrump(lead, game) &&
+    !defended &&
+    done.cards.some((x) => rankOf(x) === RK && suitOf(x) === suitOf(lead))
+  )
+    add('king-falls', regulars(1, 2), 0.45);
   if (done.points >= 24) add('big-trick', regulars(done.winner, 1, 2), 0.35);
   // Only the declarer knows the skat, so only a regular who plays alone can say this before the end. In a hand game the
   // skat is closed for the declarer as well.

@@ -15,7 +15,7 @@ import {
   parseCards,
   type Seat,
 } from '../engine/index.ts';
-import type { LevelId } from '../lessons/levels.ts';
+import type { LevelId } from './levels.ts';
 
 export interface AskOption {
   text: string;

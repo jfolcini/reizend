@@ -114,10 +114,10 @@ const fromTheMiddle: Rule = {
       weight: 0.6,
       why(c) {
         const over = higherOut(p, c);
-        const taker = `${cards(over.slice(-2), 'or')} may have to take it`;
+        const above = `${cards(over.slice(-2), 'or')} may have to take it`;
         return lengthOf(p, c) === 1
-          ? `${t(c)} is your only ${one(kindOf(c))}. ${cap(taker)}, and from then on you can throw away what you like when ${many(kindOf(c))} are led.`
-          : `${t(c)} is in the middle: ${taker}, and your suit gets shorter. The small cards stay with you for later.`;
+          ? `${t(c)} is your only ${one(kindOf(c))}. ${cap(above)}, and from then on you can throw away what you like when ${many(kindOf(c))} are led.`
+          : `${t(c)} is in the middle: ${above}, and your suit gets shorter. The small cards stay with you for later.`;
       },
       head: (c) => (lengthOf(p, c) === 1 ? `your only ${one(kindOf(c))}` : 'a middle card'),
       think: (c) => [

@@ -2,10 +2,10 @@
 import { h } from 'preact';
 import renderToString from 'preact-render-to-string';
 import { describe, expect, it } from 'vitest';
-import handcount from '../data/lab/handcount.json';
-import sayingsLab from '../data/lab/sayings.json';
-import seats from '../data/lab/seats.json';
-import worth from '../data/lab/worth.json';
+import handcount from '../data/lab/handcount.json' with { type: 'json' };
+import sayingsLab from '../data/lab/sayings.json' with { type: 'json' };
+import seats from '../data/lab/seats.json' with { type: 'json' };
+import worth from '../data/lab/worth.json' with { type: 'json' };
 import { openValues } from '../src/ai/direct.ts';
 import { countGrand, countSuitGame } from '../src/ai/handcount.ts';
 import { load, reaches } from '../src/ai/solver.ts';

@@ -1,7 +1,9 @@
 /** Which trump do I lead first? Depends on the jacks you hold and the ones you miss. */
 import { useState } from 'preact/hooks';
 import { cardText, parseCards } from '../../engine/index.ts';
+import { Both } from '../both.tsx';
 import { Hand, SuitIcon } from '../cards.tsx';
+import { glossed } from '../gloss.tsx';
 import { rich } from '../rich.tsx';
 
 export interface TrumpStart {
@@ -100,10 +102,12 @@ export function FirstTrump() {
   const [k, setK] = useState(0);
   const t = TRUMP_STARTS[k]!;
   const best = parseCards(t.lead)[0]!;
-  return (
+  return glossed(
     <div class="table first">
       <fieldset class="seg">
-        <legend class="cap">Jacks in your hand</legend>
+        <legend class="cap">
+          <Both en="Jacks in your hand" de="Buben auf der Hand" side />
+        </legend>
         {TRUMP_STARTS.map((x, i) => (
           <button
             type="button"
@@ -116,7 +120,11 @@ export function FirstTrump() {
             }
             onClick={() => setK(i)}
           >
-            {x.jacks.length ? x.jacks.map((s) => <SuitIcon key={s} suit={s} plain />) : 'none'}
+            {x.jacks.length ? (
+              x.jacks.map((s) => <SuitIcon key={s} suit={s} plain />)
+            ) : (
+              <Both en="none" de="keinen" />
+            )}
           </button>
         ))}
       </fieldset>
@@ -144,6 +152,6 @@ export function FirstTrump() {
           })}
         </ul>
       </div>
-    </div>
+    </div>,
   );
 }

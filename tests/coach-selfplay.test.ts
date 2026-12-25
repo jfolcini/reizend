@@ -41,8 +41,8 @@ import {
 } from '../src/engine/index.ts';
 import { untidy } from './helpers/coach.ts';
 
-const DEALS = Number(process.env.COACH_DEALS ?? 14);
-const SAMPLES = Number(process.env.COACH_SAMPLES ?? 8);
+const DEALS = Number(process.env['COACH_DEALS'] ?? 14);
+const SAMPLES = Number(process.env['COACH_SAMPLES'] ?? 8);
 
 /** A small sampling player, enough to have realistic numbers to talk about. */
 function advise(v: View, n: number): PlayAdvice {
@@ -88,8 +88,8 @@ function lint(text: string, where: string, v: View): void {
   const bad = (what: string): never => {
     throw new Error(`${where}: ${what} in "${text}"`);
   };
-  const what = untidy(text);
-  if (what) bad(what);
+  const flaw = untidy(text);
+  if (flaw) bad(flaw);
   // Saying where a hidden card is needs a hedge, unless the hand lies open.
   if (!v.open)
     for (const s of text.split(/(?<=[.?])\s/))

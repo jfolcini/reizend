@@ -349,6 +349,9 @@ export interface HandProps {
   label?: string;
 }
 
+/** As many cards as a phone can show side by side with enough of each to hit it. More than that get two rows there. */
+const ONE_ROW = 6;
+
 /** A fanned hand that overlaps as much as the width demands. Cards appear in the order given. */
 export function Hand({
   cards,
@@ -363,10 +366,11 @@ export function Hand({
 }: HandProps) {
   const cw = typeof size === 'number' ? `${size}px` : size;
   const flat = !onPick && picked.length === 0;
+  const half = !flat && cards.length > ONE_ROW ? Math.ceil(cards.length / 2) : null;
   return (
     <div
-      class={`hand${flat ? ' flat' : ''}${align === 'left' ? ' left' : ''}`}
-      style={{ '--n': Math.max(cards.length, 2), '--cw': cw } as CSSProperties}
+      class={`hand${flat ? ' flat' : ''}${half ? ' long' : ''}${align === 'left' ? ' left' : ''}`}
+      style={{ '--n': Math.max(cards.length, 2), '--half': half, '--cw': cw } as CSSProperties}
       role="group"
       aria-label={label ?? 'hand of cards'}
     >
@@ -378,6 +382,7 @@ export function Hand({
           dim={c !== null && dim.includes(c)}
           win={c !== null && win.includes(c)}
           pressed={onPick && c !== null ? picked.includes(c) : undefined}
+          {...(half && i >= half ? { class: 'low' } : {})}
           disabled={disabled}
           onClick={onPick && c !== null ? () => onPick(c) : undefined}
         />
