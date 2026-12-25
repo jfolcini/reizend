@@ -3,7 +3,7 @@
 import hands from '../../data/lab/ramsch-hands.json' with { type: 'json' };
 import lab from '../../data/lab/ramsch-lesson.json' with { type: 'json' };
 import { OUT_IN_TIME } from '../content/games/ramsch.ts';
-import { SAID, TABLE_TALK } from '../content/house.ts';
+import { JACKS_IN_A_RAMSCH, SAID, TABLE_TALK } from '../content/house.ts';
 import { cardText, parseCards } from '../engine/index.ts';
 import { Both } from '../ui/both.tsx';
 import { GameStepper } from '../ui/GameStepper.tsx';
@@ -603,11 +603,7 @@ export default function Ramsch() {
         <h3>Tricks 1 to 3: clear up</h3>
         <Maxims lines={MAXIMS.early} />
         <Keep title="Your jacks">
-          <p>
-            The highest jack that is still out takes a trick in any case. Let it be an empty one, as long as
-            you keep a small card to get out afterwards. Every other jack waits until a higher one falls. None
-            of them may be your last card.
-          </p>
+          <p>{JACKS_IN_A_RAMSCH}</p>
         </Keep>
         <h3>Tricks 4 to 7: throw</h3>
         <Maxims lines={MAXIMS.middle} />
