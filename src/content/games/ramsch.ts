@@ -88,11 +88,11 @@ export const OUT_IN_TIME: Walkthrough = {
     },
     {
       do: 'HJ DJ CJ',
-      text: 'Left leads ♥J to get rid of it. That is a gamble, and this time it works: Right follows with ♦J, and your ♣J has to go over both. Six points. A high jack on its own takes a trick sooner or later, and this one was cheap.',
+      text: 'Left leads ♥J to get rid of it. That is a gamble, and this time it works: Right follows with ♦J, and your ♣J has to go over both. The highest jack takes a trick in any case, and six points are cheap. ♥7 is still there to get out with.',
     },
     {
       do: 'SK S10 S8',
-      text: 'You lead from the problem suit as long as the others have spades to follow with. Left could stay under with ♠7, but takes the trick with ♠10 to be rid of it. 14 points, 49 in all.',
+      text: 'You lead from the problem suit as long as the others have spades to follow with. Left could stay under with ♠7, but takes the trick with ♠10. That costs 14 points now, 49 in all. But ♠7 is the card Left needs to get off lead, and the next trick shows it.',
       think: 'Left forty-nine, I have thirteen, Right still nothing.',
     },
     {

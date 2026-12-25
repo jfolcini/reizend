@@ -1,4 +1,4 @@
-/** What was measured about Ramsch, as pictures: the safe forty, what a hand is worth, who is on lead, and the maxims. */
+/** What was measured about Ramsch, as pictures: the safe forty, what a card is worth, and the maxims. */
 import data from '../../../data/lab/ramsch-lesson.json' with { type: 'json' };
 import { RANK_LABEL } from '../../engine/index.ts';
 import { Both } from '../both.tsx';
@@ -62,25 +62,6 @@ export const FortyBars = () =>
     </figure>,
   );
 
-/** Rows with enough hands behind them to be worth printing. */
-const ENOUGH = 100;
-export const DUDS: readonly Row[] = data.hands.duds
-  .filter((r) => r.n >= ENOUGH)
-  .map((r) => ({ label: String(r.count), pays: per100(r.pays) }));
-export const DudOdds = () =>
-  glossed(
-    <figure>
-      <Bars
-        rows={DUDS}
-        name="How often a hand pays, out of 100, by the number of duds in it"
-        label="1.6rem"
-      />
-      <figcaption>
-        How often a hand pays, out of 100, by the number of duds in it. The average is a third.
-      </figcaption>
-    </figure>,
-  );
-
 /** What an average hand pays: a third of the deals, and a little more because now and then two are level and both pay. */
 export const AVERAGE =
   (100 * data.course.seatPays.reduce((sum, x) => sum + x, 0)) / data.course.seatPays.length;
@@ -122,34 +103,6 @@ export const CardOdds = () =>
       <figcaption>
         How often you pay, out of 100, if you hold this card. The line in the middle is the average. To the
         left a card helps, to the right it hurts.
-      </figcaption>
-    </figure>,
-  );
-
-/** Ten columns: whoever leads to this trick, how often do they pay in the end? */
-export const HotPotato = () =>
-  glossed(
-    <figure>
-      <ol
-        class="potato num"
-        aria-label="How often the player on lead pays in the end, trick by trick, out of 100"
-      >
-        {data.course.leaderPays.map((p, i) => (
-          <li key={i}>
-            <span class="potato-col">
-              <b>{per100(p)}</b>
-              <i aria-hidden="true" style={{ height: `${per100(p) * 1.8}px` }} />
-            </span>
-            <span>
-              <span class="vh">trick </span>
-              {i + 1}
-            </span>
-          </li>
-        ))}
-      </ol>
-      <figcaption>
-        How often the player who leads to this trick pays in the end, out of 100. Below: the number of the
-        trick.
       </figcaption>
     </figure>,
   );

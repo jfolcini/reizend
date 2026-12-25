@@ -86,6 +86,7 @@ describe('the auction', () => {
       { seat: 0, kind: 'pass', value: 20 },
     ]);
     expect(said(pass, pass, pass).history.map((e) => e.kind)).toEqual(['pass', 'pass', 'pass']);
+    expect(said(pass, pass, bid(18)).history.at(-1)).toEqual({ seat: 0, kind: 'bid', value: 18 });
   });
 
   it('has no number above 264, so that only a pass is left', () => {

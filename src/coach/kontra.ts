@@ -11,11 +11,13 @@ import {
   type Contract,
   type Game,
   GRAND,
+  gameValue,
   isJack,
   isTrump,
   leadOf,
   NULL,
   nullHoles,
+  nullValue,
   R10,
   RA,
   rankOf,
@@ -54,13 +56,25 @@ export function sureTrumpTricks(mine: readonly Card[], game: Game): number {
   return sure;
 }
 
+/** Steps of the value besides the matadors: the game itself, hand and what was announced. */
+const stepsOf = (c: Contract): number =>
+  1 + Number(c.hand) + 2 * Number(c.schneiderAnnounced) + 2 * Number(c.schwarzAnnounced) + Number(c.ouvert);
+
 /** Matadors the game needs to cover the bid without Schneider: "with or without three". */
 export function matadorsNeeded(c: Contract, bid: number): number {
   const base = BASE_VALUE[c.game];
-  if (base === undefined) return 0;
-  const extra =
-    1 + Number(c.hand) + 2 * Number(c.schneiderAnnounced) + 2 * Number(c.schwarzAnnounced) + Number(c.ouvert);
-  return Math.max(0, Math.ceil(bid / base) - extra);
+  return base === undefined ? 0 : Math.max(0, Math.ceil(bid / base) - stepsOf(c));
+}
+
+/**
+ * What the game is worth at least, as a defender can work it out: it has to cover the bid, and the declarer is without every top trump that
+ * is in my hand.
+ */
+export function leastValue(v: View, c: Contract): number {
+  const base = BASE_VALUE[c.game];
+  if (base === undefined) return nullValue(c.hand, c.ouvert);
+  const without = trumpOrder(c.game).findIndex((x) => !v.hand.includes(x));
+  return base * Math.max(Math.max(1, without) + stepsOf(c), Math.ceil(v.bid / base));
 }
 
 /**
@@ -248,6 +262,17 @@ function evenReason({ a }: Holding, { won }: News): Reason {
   };
 }
 
+/** What it costs to be wrong. A Null has a fixed value, everything else may turn out to be worth more. */
+function priceReason({ v, game, names }: Holding, c: Contract): Reason {
+  const value = leastValue(v, c);
+  const who = nameOf(names, v.declarer!) ?? 'the declarer';
+  return {
+    id: 'kontra-price',
+    text: `If you are wrong, ${who} gets ${game === NULL ? '' : 'at least '}${2 * value} instead of ${value}.`,
+    weight: 0.82,
+  };
+}
+
 function handReason({ v }: Holding): Reason | null {
   if (!v.contract?.hand) return null;
   return {
@@ -273,11 +298,12 @@ function tellReason({ v, game, trumps, names }: Holding): Reason | null {
   };
 }
 
-function defenderReasons(h: Holding): Reason[] {
+function defenderReasons(h: Holding, c: Contract): Reason[] {
   const news = newsOf(h);
   return [
     newsReason(h, news),
     evenReason(h, news),
+    priceReason(h, c),
     pricedInReason(h),
     bidReason(h),
     handReason(h),
@@ -364,9 +390,20 @@ function meantReason(c: Contract): Reason | null {
   };
 }
 
+/** A lost game counts twice, after a Kontra four times, after a Re eight times. */
+function declarerPrice(v: View, c: Contract): Reason {
+  const { value } = gameValue([...v.hand, ...(v.skat ?? [])], c);
+  return {
+    id: 're-price',
+    text: `If you are wrong, the game costs you ${8 * value} instead of ${4 * value}.`,
+    weight: 0.72,
+  };
+}
+
 const declarerReasons = (v: View, c: Contract, a: KontraAdvice): Reason[] =>
   [
     ...ownReasons(v, c.game),
+    declarerPrice(v, c),
     meantReason(c),
     {
       id: 're-even',
@@ -409,7 +446,7 @@ export function explainKontra(v: View, advice: KontraAdvice, names?: Names): Coa
   const re = v.seat === v.declarer;
   const word = re ? 'Re' : 'Kontra';
   const h = holding(v, c, advice, names);
-  const reasons = re ? declarerReasons(v, c, advice) : defenderReasons(h);
+  const reasons = re ? declarerReasons(v, c, advice) : defenderReasons(h, c);
   const call = callOf(advice, re);
   const headline = {
     say: `Say *${word}*`,

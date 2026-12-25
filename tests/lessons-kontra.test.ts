@@ -37,7 +37,15 @@ import {
   winningIndex,
 } from '../src/engine/index.ts';
 import { HOLDINGS, page, QUESTIONS, VOID_ROUNDS } from '../src/lessons/kontra.tsx';
-import { type FirstCard, firstCards, outOf, rule, signed, wins } from '../src/ui/widgets/defense-lab.ts';
+import {
+  type FirstCard,
+  firstCard,
+  firstCards,
+  outOf,
+  rule,
+  signed,
+  wins,
+} from '../src/ui/widgets/defense-lab.ts';
 import { leadOutcome, ORDER } from '../src/ui/widgets/LeadBySeat.tsx';
 import { playLine, spotGame } from '../src/ui/widgets/Spot.tsx';
 import { proofs, voidState } from '../src/ui/widgets/VoidDrill.tsx';
@@ -509,7 +517,7 @@ describe('what the lab found', () => {
   });
 
   it('is for the long suit when he plays next, and for no suit in particular when he plays last', () => {
-    expect(lead(firstCards('he plays next'), 'small from two').diff).toBeLessThan(0);
+    expect(worse(lead(firstCards('he plays next'), 'small from two'))).toBe(true);
     expect(lead(firstCards('he plays last'), 'small from two').diff).toBeLessThan(0.015);
   });
 
@@ -581,6 +589,7 @@ describe('what the lab found', () => {
     expect([wins(0.057), wins(-0.208)]).toEqual([6, 21]);
     expect(() => rule('void', 'nobody')).toThrow('nobody');
     expect(() => outOf('trick 11')).toThrow('trick 11');
+    expect(() => firstCard('all', 'a joker')).toThrow('a joker');
   });
 });
 

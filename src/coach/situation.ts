@@ -96,19 +96,27 @@ const voidFacts = (p: Pos): string[] =>
     return suits.length ? [`${cap(whoAt(p, s))} has no ${list(suits, 'and no')}.`] : [];
   });
 
-function trickFact(p: Pos): string | null {
-  const next = p.k.playersAfter;
-  if (p.turn === 0) {
-    const [a, b] = next as [Seat, Seat];
+/** Who leads, who is winning, who still plays. Before a *Re* it may be somebody else's turn, so the seats count and not the cards. */
+function trickFact(p: Pos): string {
+  const { leader, trick } = p.v;
+  const mine = (p.me - leader + 3) % 3;
+  const behind = Array.from({ length: 2 - mine }, (_, i) => ((p.me + 1 + i) % 3) as Seat);
+  if (!trick.length) {
+    if (mine > 0) return `${cap(whoAt(p, leader))} leads, you play ${mine === 1 ? 'second' : 'last'}.`;
+    const [a, b] = behind as [Seat, Seat];
     return p.solo
       ? 'You lead, both defenders answer.'
       : `You lead. ${cap(whoAt(p, a))} plays next, ${whoAt(p, b)} last.`;
   }
   const owner = p.topSeat === null ? '' : cap(whoAt(p, p.topSeat));
-  const pot = `${pts(p.pot)} on the table`;
-  return `${owner} ${owner === 'You' ? 'are' : 'is'} winning with ${t(p.top!)}, ${pot}. ${
-    next.length ? `${cap(whoAt(p, next[0]!))} still plays after you.` : 'You play last.'
-  }`;
+  const [next] = behind;
+  const rest =
+    trick.length < mine
+      ? `${cap(whoAt(p, ((p.me + 2) % 3) as Seat))} plays before you.`
+      : next === undefined
+        ? 'You play last.'
+        : `${cap(whoAt(p, next))} still plays after you.`;
+  return `${owner} ${owner === 'You' ? 'are' : 'is'} winning with ${t(p.top!)}, ${pts(p.pot)} on the table. ${rest}`;
 }
 
 function nullFacts(p: Pos): string[] {
@@ -118,8 +126,7 @@ function nullFacts(p: Pos): string[] {
       ? `Null: one trick and you have lost. ${cap(count(p.left, 'trick'))} to go.`
       : `Null: one trick for the declarer and you have won. ${cap(count(p.left, 'trick'))} left.`,
   );
-  const trick = trickFact(p);
-  if (trick) out.push(trick.replace(/, (?:no|\d+) points? on the table/, ''));
+  out.push(trickFact(p).replace(/, (?:no|\d+) points? on the table/, ''));
   const word = kontraFact(p.v, p.names);
   if (word) out.push(word);
   if (p.solo) {

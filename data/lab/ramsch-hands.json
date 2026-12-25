@@ -4,7 +4,7 @@
     "seed": 4000000,
     "date": "2026-12-25",
     "caveat": "Computer players, not people. Trust differences more than levels.",
-    "n": 450
+    "n": 9
   },
   "passing": [
     {
@@ -425,6 +425,22 @@
           "sheet": -78.8
         }
       ]
+    }
+  ],
+  "jacks": [
+    {
+      "top": true,
+      "n": 9,
+      "gain": -18.5,
+      "se": 11.5,
+      "better": 0.333
+    },
+    {
+      "top": false,
+      "n": 2,
+      "gain": -5.1,
+      "se": 1.2,
+      "better": 0
     }
   ]
 }

@@ -13,6 +13,7 @@ import {
 import { Both } from '../../ui/both.tsx';
 import { Scope } from '../../ui/gloss.tsx';
 import { SayingLine } from './Coach.tsx';
+import { Headline } from './Headline.tsx';
 import { nameOf, type Regular } from './people.ts';
 import { RamschMat } from './RamschMat.tsx';
 import { Bust, type Mood } from './Regulars.tsx';
@@ -172,6 +173,9 @@ function Written(f: Finished) {
   );
 }
 
+const WON = { de: 'Gewonnen', en: 'you win' };
+const LOST = { de: 'Verloren', en: 'you lose' };
+
 const Mat = ({
   g,
   field,
@@ -180,14 +184,12 @@ const Mat = ({
 }: {
   g: GameState;
   field: string;
-  title: string;
+  title: { de: string; en: string };
   children: ComponentChildren;
 }) => (
   <Scope class="pl-mat" style={{ '--field': field }}>
     <Faces g={g} />
-    <h2 lang="de" tabIndex={-1}>
-      {title}
-    </h2>
+    <Headline {...title} />
     {children}
   </Scope>
 );
@@ -220,7 +222,7 @@ export function ResultMat({ s, g, jump }: { s: TableState; g: GameState; jump: C
   const { result: r, declarer, contract: c } = g;
   if (!r || declarer === null || !c)
     return (
-      <Mat g={g} field={NOBODY} title="Eingepasst">
+      <Mat g={g} field={NOBODY} title={{ de: 'Eingepasst', en: 'passed in' }}>
         <p class="pl-matline">Everybody passed. No game, no score, the next dealer deals.</p>
         {below}
       </Mat>
@@ -229,7 +231,7 @@ export function ResultMat({ s, g, jump }: { s: TableState; g: GameState; jump: C
   const gaveUp = s.deal?.log.at(-1)?.type === 'concede';
   const f: Finished = { g, r, c, declarer, me, gaveUp, practice };
   return (
-    <Mat g={g} field={FIELD[c.game] ?? NOBODY} title={r.won === me ? 'Gewonnen' : 'Verloren'}>
+    <Mat g={g} field={FIELD[c.game] ?? NOBODY} title={r.won === me ? WON : LOST}>
       <p class="pl-matline">{outcome(f)}</p>
       {c.game !== NULL && !gaveUp && <Score {...f} />}
       <Chant {...f} />

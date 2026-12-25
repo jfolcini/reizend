@@ -1,7 +1,7 @@
 /** What has just happened, in one plain sentence. Screen readers say it aloud. */
 import { type Action, cardName, type GameState, type Seat } from '../../engine/index.ts';
-import { nameOf, verb } from './people.ts';
-import { gameEn, list } from './words.ts';
+import { nameOf, namesOf, verb } from './people.ts';
+import { gameEn } from './words.ts';
 
 export function eventOf(seat: Seat, a: Action, g: GameState): string {
   switch (a.type) {
@@ -39,7 +39,7 @@ export function endOf(g: GameState): string {
   if (r) {
     if (r.march !== null) return `${verb(r.march, 'have', 'has')} taken every trick and won the Ramsch.`;
     if (!r.losers.length) return 'All three have 40 points. Nobody pays.';
-    const who = list(r.losers.map(nameOf));
+    const who = namesOf(r.losers);
     const points = r.points[r.losers[0]!];
     return `${who} ${r.losers.length > 1 || r.losers[0] === 0 ? 'have' : 'has'} the most points, ${points}, and ${
       r.losers.length > 1 || r.losers[0] === 0 ? 'pay' : 'pays'

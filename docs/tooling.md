@@ -38,7 +38,7 @@ npx lefthook install     git hooks, if you want them
 | shell scripts | shellcheck, shfmt | Mistakes and format | |
 | workflows | actionlint | Mistakes that GitHub would only report after a push | |
 | security of the workflows | zizmor, strictest persona | Actions without a fixed commit, rights nobody needs, text from outside in a command, caches that can be poisoned | Repair it. There is no list of exceptions |
-| lockfile | `scripts/check-lockfile.ts` | A package from another server than registry.npmjs.org, under a wrong name, or without a SHA-512; a version in `package.json` that is not exact | Somebody has edited the lockfile by hand, or worse |
+| lockfile | `scripts/check-lockfile.ts` | A package from another server than registry.npmjs.org, in the folder of another name, inside another package, or without a SHA-512; a version in `package.json` that is not exact | Somebody has edited the lockfile by hand, or worse. An alias or a bundled package that has to be goes on the list in the script, with a reason |
 | secrets, whole history | betterleaks | Keys and tokens in any commit | Revoke the key first. Removing the commit does not make it secret again |
 
 ### Group `network`

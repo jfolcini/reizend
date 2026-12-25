@@ -38,7 +38,7 @@ import { nextWord, PEOPLE, type Regular } from './people.ts';
 import { callDe } from './words.ts';
 
 /** What kind of cards the learner wants to practice with. */
-export const WISHES = ['any', 'alone', 'defend', 'grand', 'null', 'ramsch'] as const;
+export const WISHES = ['any', 'alone', 'defend', 'grand', 'null', 'kontra', 'ramsch'] as const;
 export type Wish = (typeof WISHES)[number];
 
 export type Advice =
