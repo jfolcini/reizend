@@ -79,16 +79,23 @@ const isList = (node: ComponentChildren): node is ComponentChildren[] => Array.i
 const translates = (tag: string, cells: ComponentChildren): boolean =>
   tag === 'tr' && isList(cells) && cells.some((cell) => propsOf(cell)['lang'] === 'de');
 
-/** Puts a <Gloss> around every text in a piece of markup. It stops at components: each of them looks after its own texts. */
-function withGlosses(node: ComponentChildren): ComponentChildren {
-  if (typeof node === 'string') return node.trim() ? <Gloss>{node}</Gloss> : node;
-  if (isList(node)) return node.map(withGlosses);
+/**
+ * Puts a <Gloss> around every text in a piece of markup. It stops at components: each of them looks after its own texts.
+ *
+ * What it walks through is cloned, components as well. Preact skips markup it has seen before and draws the components in it
+ * later than the texts below: when the words are switched on again, a label would find its German taken by the sentence after it.
+ */
+function withGlosses(node: ComponentChildren, wanted = true): ComponentChildren {
+  if (typeof node === 'string') return wanted && node.trim() ? <Gloss>{node}</Gloss> : node;
+  if (isList(node)) return node.map((x) => withGlosses(x, wanted));
   if (!isValidElement(node)) return node;
+  const { type } = node;
+  if (typeof type !== 'string' && type !== Fragment) return cloneElement(node);
   const { children, lang } = propsOf(node);
-  if (children === undefined || lang !== undefined) return node;
-  if (typeof node.type === 'string' ? LEFT_ALONE.has(node.type) : node.type !== Fragment) return node;
-  if (typeof node.type === 'string' && translates(node.type, children)) return node;
-  return cloneElement(node, undefined, withGlosses(children));
+  if (children === undefined) return node;
+  const foreign =
+    lang !== undefined || (typeof type === 'string' && (LEFT_ALONE.has(type) || translates(type, children)));
+  return cloneElement(node, undefined, withGlosses(children, wanted && !foreign));
 }
 
 const textOf = (node: ComponentChildren): string =>
