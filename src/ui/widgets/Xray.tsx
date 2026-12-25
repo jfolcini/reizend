@@ -58,7 +58,7 @@ export const CLUES: readonly Clue[] = [
   },
 ];
 
-export const xrayTricks = (): PlayedTrick[] =>
+const xrayTricks = (): PlayedTrick[] =>
   XRAY.tricks.map(([leader, cards]) => ({ leader, cards: parseCards(cards) }));
 
 const played = new Set<Card>(XRAY.tricks.flatMap(([, cards]) => parseCards(cards)));

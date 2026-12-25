@@ -7,15 +7,6 @@ import {
   GRAND,
   type Lead,
   NULL,
-  R7,
-  R8,
-  R9,
-  R10,
-  RA,
-  RJ,
-  RK,
-  RQ,
-  rankOf,
   type Seat,
   SUIT_NAME,
   type Suit,
@@ -63,18 +54,6 @@ export const leadName = (l: Lead): string => (l === TRUMP ? 'trumps' : SUIT_NAME
 /** "heart", "trump" */
 export const leadOne = (l: Lead): string => (l === TRUMP ? 'trump' : SUIT_NAME[l]!.slice(0, -1));
 export const suitOne = (s: Suit): string => SUIT_NAME[s]!.slice(0, -1);
-/** "an ace", "a ten" … */
-export const rankWord = (c: Card): string =>
-  ({
-    [R7]: 'seven',
-    [R8]: 'eight',
-    [R9]: 'nine',
-    [RQ]: 'queen',
-    [RK]: 'king',
-    [R10]: 'ten',
-    [RA]: 'ace',
-    [RJ]: 'jack',
-  })[rankOf(c)]!;
 
 export const gameName = (g: Game): string => (g === GRAND ? 'Grand' : g === NULL ? 'Null' : GAME_NAME[g]!);
 

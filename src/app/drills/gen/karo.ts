@@ -27,7 +27,7 @@ import { chance, int, list, mixed, pick, stream, sumChoices } from './common.ts'
 
 // ---------------------------------------------------------------------------------------------- legal cards
 
-export type LegalKind =
+type LegalKind =
   /** You hold the suit. */
   | 'follow'
   /** You hold the suit and, as a trap, the jack printed in it. */
@@ -149,7 +149,7 @@ export interface AddQuestion {
 }
 
 /** Cards per step. */
-export const PILE: readonly number[] = [3, 5, 7, 9];
+const PILE: readonly number[] = [3, 5, 7, 9];
 
 /**
  * Groups cards the way counting is quickest: 25 (ace, ten, king), 21 (ace, ten), 20 (two tens), 22 (two aces), then

@@ -423,7 +423,7 @@ const THROW: readonly Test[] = [
   highCardLeft,
 ];
 
-export function testsFor(p: RamschPos): readonly Test[] {
+function testsFor(p: RamschPos): readonly Test[] {
   if (p.turn === 0) return p.left > 5 ? LEAD_EARLY : LEAD_LATE;
   return p.legal.every((c) => kindOf(c) === p.lead) ? FOLLOW : THROW;
 }

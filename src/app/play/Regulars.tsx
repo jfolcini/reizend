@@ -139,7 +139,7 @@ function Jupp({ mood }: { mood: Mood }) {
         fill="#e58a6a"
       />
       <Mouth mood={mood} y={-0.6} color="#8c3324" />
-      {/* moustache */}
+      {/* mustache */}
       <path
         d="M0-6.500C3-8.500 9-7.500 12.500-2.500 9-2.600 4-1.600 0-4 -4-1.600-9-2.600-12.500-2.500-9-7.500-3-8.500 0-6.500z"
         fill={hair}

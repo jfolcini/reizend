@@ -45,7 +45,7 @@ const VERDICT: Record<Outcome, string> = { right: 'Yes', close: 'Playable', wron
 const VERDICT_DE: Record<Outcome, string> = { right: 'Ja', close: 'Geht auch', wrong: 'Nein' };
 
 /** "Yes, 46." "No, it is 46." "Playable, but the best is ♣10." */
-export function verdictLine(o: Outcome, f: Pick<Feedback, 'answer' | 'says' | 'verdict'>): string {
+function verdictLine(o: Outcome, f: Pick<Feedback, 'answer' | 'says' | 'verdict'>): string {
   if (f.verdict) return f.verdict;
   if (f.says) return `${VERDICT[o]}, ${f.says}.`;
   if (!f.answer) return `${VERDICT[o]}.`;

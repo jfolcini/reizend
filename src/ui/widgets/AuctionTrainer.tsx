@@ -136,7 +136,7 @@ export function exchanges(history: readonly BidEvent[]): BidEvent[][] {
 }
 
 const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
-export const wordFor = (e: Pick<BidEvent, 'kind' | 'value'>): [string, string] =>
+const wordFor = (e: Pick<BidEvent, 'kind' | 'value'>): [string, string] =>
   e.kind === 'bid'
     ? [cap(spokenBid(e.value)), String(e.value)]
     : e.kind === 'hold'

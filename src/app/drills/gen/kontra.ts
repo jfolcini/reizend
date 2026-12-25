@@ -31,7 +31,7 @@ export const leadName = (l: Lead, game: Game): string =>
 export type Who = 'left' | 'right' | 'both' | 'nobody';
 
 /** One moment in which somebody could not follow. */
-export interface Miss {
+interface Miss {
   seat: 1 | 2;
   lead: Lead;
   /** Index of the trick. */
@@ -55,7 +55,7 @@ export interface VoidQuestion {
 }
 
 /** Every time an opponent or partner showed out, first time per suit. */
-export function missesOf(tricks: readonly Trick[], game: Game): Miss[] {
+function missesOf(tricks: readonly Trick[], game: Game): Miss[] {
   const out: Miss[] = [];
   tricks.forEach((t, trick) => {
     const led = t.cards[0]!;

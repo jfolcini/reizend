@@ -31,7 +31,7 @@ const bits = (m: number): number => {
   for (let x = m; x; x &= x - 1) n++;
   return n;
 };
-export const PATTERN = Uint8Array.from({ length: 128 }, (_, m) => (m >> 3) * 4 + bits(m & 7));
+const PATTERN = Uint8Array.from({ length: 128 }, (_, m) => (m >> 3) * 4 + bits(m & 7));
 
 /** Side cards that somebody else's higher card of the suit can take. */
 const LOSERS = Uint8Array.from({ length: 128 }, (_, m) => {
@@ -164,11 +164,4 @@ export function estimateWinAfterDiscard(
   let pts = 0;
   for (const c of skat) pts += pointsOf(c);
   return estimateWin(ten, game, { forehand, skatPoints: pts, skat, open });
-}
-
-/** Number of trumps of a game in a card mask; handy next to `winLogit`. */
-export function trumpCount(hand: number, game: Game): number {
-  if (game === NULL) return 0;
-  const jacks = ((hand >>> 7) & 1) + ((hand >>> 15) & 1) + ((hand >>> 23) & 1) + (hand >>> 31);
-  return game === GRAND ? jacks : jacks + COUNT[(hand >>> (game * 8)) & 127]!;
 }

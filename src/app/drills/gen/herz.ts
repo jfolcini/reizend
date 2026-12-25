@@ -30,7 +30,7 @@ import { cap, chance, int, list, mixed, numberChoices, pick, type Random, stream
 const texts = (cs: readonly Card[]): string[] => cs.map((c) => cardText(c));
 
 /** A hand the way most people hold it before a game is named: jacks first, then suit by suit. */
-export const freshHand = (hand: readonly Card[]): Card[] => sortHand(hand, GRAND);
+const freshHand = (hand: readonly Card[]): Card[] => sortHand(hand, GRAND);
 
 // ------------------------------------------------------------------------------------------------- matadors
 
@@ -387,7 +387,7 @@ export function shrinkChance(ten: readonly Card[], c: Contract): number {
 const lower = (s: string): string => s.charAt(0).toLowerCase() + s.slice(1);
 
 /** "Without 2, game 3, times 10" */
-export function countText(v: Value, c: Contract): string {
+function countText(v: Value, c: Contract): string {
   if (c.game === NULL) return v.steps[0]!.label;
   const [first, ...rest] = v.steps;
   const parts = [cap(first!.label), ...rest.map((s) => `${lower(s.label)} ${s.total}`)];

@@ -57,7 +57,7 @@ const logistic = (x: number): number => 1 / (1 + Math.exp(-x));
 const isForehand = (v: View): boolean => v.seat === nextSeat(v.dealer);
 
 /** Rough win chance of a game with these ten cards (before the skat is seen). */
-export function roughWin(hand: readonly Card[], game: Game, forehand: boolean): number {
+function roughWin(hand: readonly Card[], game: Game, forehand: boolean): number {
   if (game === NULL) return nullSafety(hand);
   if (game === GRAND) return logistic(1.3 * (countGrand(hand, forehand).total - 5));
   return logistic(1.1 * (countSuitGame(hand, game, forehand).total - 7.8));
@@ -143,7 +143,7 @@ export function simpleDeclare(v: View): GameEstimate[] {
 }
 
 /** Scores every legal card by rule of thumb. Higher is better; only the order means anything. */
-export function thumbScores(v: View): { card: Card; score: number }[] {
+function thumbScores(v: View): { card: Card; score: number }[] {
   const k = knowledge(v);
   const legal = legalCards(v.hand, v.trick, k.game);
   return legal.map((card) => ({

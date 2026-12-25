@@ -10,5 +10,5 @@ export { explainPlay, settle } from './play.ts';
 export { explainPush, reviewPush } from './push.ts';
 export { reviewPlay } from './review.ts';
 export { situation } from './situation.ts';
-export { type Counts, type Habit, type Summary, summarize } from './summary.ts';
+export { summarize } from './summary.ts';
 export * from './types.ts';

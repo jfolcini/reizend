@@ -1,7 +1,7 @@
 /**
  * What the table expects. When the numbers are close, a player should play the card everybody would play, because
  * the partner reads it that way. `convention` gives every card a small bonus or malus in percentage points of win
- * chance. The habits are those of docs/knowledge.md, sections 5 to 8; the sizes are our own judgement: large enough
+ * chance. The habits are those of docs/knowledge.md, sections 5 to 8; the sizes are our own judgment: large enough
  * to decide between near-equals, too small to outvote a real difference.
  */
 import {
@@ -31,7 +31,7 @@ import {
 } from '../engine/index.ts';
 
 /** Nobody else can still hold a higher card of the same suit. */
-export const isBoss = (c: Card, k: Knowledge): boolean =>
+const isBoss = (c: Card, k: Knowledge): boolean =>
   !k.unseen.some((x) => leadOf(x, k.game) === leadOf(c, k.game) && strength(x, k.game) > strength(c, k.game));
 
 const lengthOf = (v: View, k: Knowledge, c: Card): number =>
