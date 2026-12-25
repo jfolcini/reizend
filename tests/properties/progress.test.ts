@@ -27,6 +27,7 @@ const game = fc.record(
 const settings: fc.Arbitrary<Progress['settings']> = fc.record(
   {
     germanLetters: fc.boolean(),
+    germanWords: fc.boolean(),
     strength: fc.constantFrom(null, 'beginner', 'club', 'master'),
     auction: fc.constantFrom(null, 'skip', 'bid'),
     rules: fc.constantFrom(null, 'official', 'pub'),

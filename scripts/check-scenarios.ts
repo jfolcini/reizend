@@ -14,7 +14,8 @@
  * Each layout is solved with open cards. The best choice has to be best within noise on average, the bad ones have
  * to be clearly worse. The value in the actual deal is printed as well, but it decides nothing: a card that is only
  * right when you see all hands is no lesson. "bid" puzzles are judged by the lab's estimate of the best game over
- * many possible skats; passing counts as zero. "choice" puzzles are only checked for form.
+ * many possible skats; passing counts as zero. Cards in a Ramsch and pairs handed on before one are judged by playing
+ * the deal to its end, see check-house.ts. "choice" puzzles are only checked for form.
  */
 import { pathToFileURL } from 'node:url';
 import { countGrand, countSuitGame } from '../src/ai/handcount.ts';
@@ -65,6 +66,7 @@ import {
   viewOf,
   winningIndex,
 } from '../src/engine/index.ts';
+import { checkPush, checkRamschCard, weakCard } from './check-house.ts';
 
 const logistic = (x: number): number => 1 / (1 + Math.exp(-x));
 const codes = (cards: readonly Card[]): string => cards.map((c) => cardText(c)).join(' ');
@@ -570,7 +572,8 @@ export function checkScenario(s: Scenario, o: CheckOptions = {}): Report {
   try {
     checkTexts(s, r.problems);
     const g = positionOf(s);
-    if (s.kind === 'play') checkPlay(s, g, samples, r);
+    if (s.kind === 'play') (g.ramsch ? checkRamschCard : checkPlay)(s, g, samples, r);
+    if (s.kind === 'push') checkPush(s, g, sampleLayouts(viewOf(g, 0), o.quick ? 12 : samples), r);
     if (s.kind === 'discard') checkDiscard(s, g, samples, !o.quick, r);
     if (s.kind === 'bid') checkBid(s, g, r);
     checkAfter(s, g, r);
@@ -710,9 +713,20 @@ function checkAfter(s: Scenario, g: GameState, r: Report): void {
     )
       r.problems.push('"after" does not start with the best discard');
   }
+  if (
+    s.kind === 'push' &&
+    (first.type !== 'push' || !pickCards(best.pick).every((c) => first.cards.includes(c)))
+  )
+    r.problems.push('"after" does not start with the best pair');
   let end = g;
   for (const a of actions) end = apply(end, a);
-  if (end.phase === 'done' && end.result)
+  const ramsch = end.ramsch?.result;
+  if (ramsch) {
+    r.notes.push(
+      `played out: ${ramsch.points.join(', ')}, seat ${ramsch.losers.join(' and ') || 'nobody'} pays`,
+    );
+    if (ramsch.losers.includes(0)) r.problems.push('the best choice ends with a Ramsch that you pay for');
+  } else if (end.phase === 'done' && end.result)
     r.notes.push(
       `played out: declarer ${end.result.declarerPoints}, defenders ${end.result.defenderPoints}, score ${end.result.score}`,
     );
@@ -724,7 +738,10 @@ function checkEveryCard(s: Scenario, samples: number, r: Report): void {
   let g = startOf(s);
   const actions = [...parseActions(s.before ?? ''), ...parseActions(s.after ?? '')];
   for (const a of actions) {
-    if (a.type === 'play') {
+    if (a.type === 'play' && g.ramsch) {
+      const weak = weakCard(g, a.card, 200);
+      if (weak) r.notes.push(weak);
+    } else if (a.type === 'play') {
       const seat = toAct(g)!;
       const rows = judgePlay(g, Math.min(samples, 40), 7);
       const mine = rows.find((x) => x.label === cardText(a.card))!;

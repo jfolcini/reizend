@@ -7,13 +7,14 @@ static int cls(int bit, int game) {
   return bit / 7;
 }
 
+/* NOLINTNEXTLINE(readability-function-cognitive-complexity): one long list of things that have to hold */
 int main(int argc, char **argv) {
   long n = arg_int(argc, argv, "--n", 300), show = arg_int(argc, argv, "--show", 0);
   if (weights_load(arg_str(argc, argv, "--weights", "lab/weights.txt"))) return 1;
   int only = (int)arg_int(argc, argv, "--game", -1);
   Solver *s = solver_new(14);
   Skill k = SKILL_DEFAULT;
-  long checked = 0, same = 0, total = 0;
+  long checked = 0;
   double dt[2] = {0}, dn[2] = {0}; /* trumps given to the declarer by defenders' layouts vs truth */
   for (long i = 0; i < n; i++) {
     Rng r = rng_for(77, i);
@@ -42,7 +43,7 @@ int main(int argc, char **argv) {
       int me = pos_turn(&t.pos);
       Rng q = rng_for(i, 1000 + POP(t.played));
       u32 hands[64][3], sk[64];
-      double w[64], sum = 0;
+      double w[64];
       int m = sample_layouts(&t, &k, &q, 20, hands, sk, w);
       if (m < 1) return printf("no layout found\n"), 1;
       for (int j = 0; j < m; j++) {
@@ -62,9 +63,6 @@ int main(int argc, char **argv) {
           dt[phase] += w[j] * (POP(hands[j][0] & T) - POP(t.pos.h[0] & T));
           dn[phase] += w[j];
         }
-        same += hands[j][0] == t.pos.h[0];
-        total++;
-        sum += w[j];
         checked++;
       }
       Choice c;
@@ -77,15 +75,16 @@ int main(int argc, char **argv) {
       }
       int was = t.taken, wl = t.lost;
       table_play(&t, bit);
-      if (show && t.pos.n == 0) printf("  -> %s %d (%d : %d)\n", t.pos.leader == 0 ? "declarer" : "defenders",
-                                       t.taken - was + t.lost - wl, t.taken + bits_points(t.skat), t.lost);
+      if (show && t.pos.n == 0)
+        printf("  -> %s %d (%d : %d)\n", t.pos.leader == 0 ? "declarer" : "defenders", t.taken - was + t.lost - wl,
+               t.taken + bits_points(t.skat), t.lost);
     }
     if (show) printf("%s\n", table_result(&t) ? "won" : "lost");
     if (show && i + 1 >= show) break;
   }
   if (!show)
-    printf("ok: %ld layouts fit; the defenders give the declarer %.2f trumps too many in tricks 1-3, %.2f later\n", checked,
-           dt[0] / dn[0], dt[1] / dn[1]);
+    printf("ok: %ld layouts fit; the defenders give the declarer %.2f trumps too many in tricks 1-3, %.2f later\n",
+           checked, dt[0] / dn[0], dt[1] / dn[1]);
   solver_free(s);
   return 0;
 }

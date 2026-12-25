@@ -27,6 +27,7 @@ import {
   sortHand,
   viewOf,
 } from '../../engine/index.ts';
+import { Both } from '../../ui/both.tsx';
 import { rich } from '../../ui/rich.tsx';
 import { SpeakButton } from '../../ui/speak.tsx';
 import { Ask } from '../ask.tsx';
@@ -36,7 +37,7 @@ import { Icon } from './icons.tsx';
 import { NAMES } from './people.ts';
 import { stake } from './review.ts';
 import { type Advice, adviceAction } from './state.ts';
-import { cap, gameEn, pct } from './words.ts';
+import { callDe, cap, cardNameDe, gameDe, gameEn, pct } from './words.ts';
 
 export interface BarRow {
   key: string;
@@ -178,8 +179,11 @@ export function noteFor(g: GameState, advice: Advice): CoachNote | null {
   }
 }
 
-/** What the coach would do, as an action the learner can take over, and what it says on the button. */
-export function suggestion(g: GameState, advice: Advice): { action: Action; label: string } | null {
+/** What the coach would do, as an action the learner can take over, and what it says on the button in both languages. */
+export function suggestion(
+  g: GameState,
+  advice: Advice,
+): { action: Action; label: string; de: string } | null {
   const a = adviceAction(g, advice);
   if (!a) return null;
   switch (a.type) {
@@ -191,27 +195,33 @@ export function suggestion(g: GameState, advice: Advice): { action: Action; labe
       return {
         action: a,
         label: a.type === 'pass' ? 'Pass' : a.type === 'hold' ? `Say yes to ${n}` : `Say ${n}`,
+        de: a.type === 'pass' ? 'weg' : a.type === 'hold' ? 'ja' : callDe(n),
       };
     }
     case 'pickup':
-      return { action: a, label: 'Pick up the skat' };
+      return { action: a, label: 'Pick up the skat', de: 'aufnehmen' };
     case 'declare':
       return {
         action: a,
         label: a.discard
           ? `${cap(gameEn(a.contract))}, put away ${cards(a.discard, a.contract.game)}`
           : `Play ${gameEn(a.contract)}`,
+        de: gameDe(a.contract),
       };
     case 'push':
-      return { action: a, label: `Hand on ${cards(a.cards, RAMSCH)}` };
+      return {
+        action: a,
+        label: `Hand on ${cards(a.cards, RAMSCH)}`,
+        de: g.dealer === 0 ? 'drücken' : 'weitergeben',
+      };
     case 'shove':
-      return { action: a, label: 'Hand the skat on unseen' };
+      return { action: a, label: 'Hand the skat on unseen', de: 'schieben' };
     case 'kontra':
-      return { action: a, label: 'Say Kontra' };
+      return { action: a, label: 'Double', de: 'Kontra' };
     case 're':
-      return { action: a, label: 'Answer Re' };
+      return { action: a, label: 'Double again', de: 'Re' };
     case 'play':
-      return { action: a, label: `Play ${cardText(a.card)}` };
+      return { action: a, label: `Play ${cardText(a.card)}`, de: cardNameDe(a.card) };
     default:
       return null;
   }
@@ -267,7 +277,9 @@ export function Note({ note }: { note: CoachNote }) {
       {known(said) && <SayingLine id={said} />}
       {note.thinking.length > 0 && (
         <div class="pl-think">
-          <h3>How a player gets there</h3>
+          <h3>
+            <Both side en="How a player gets there" de="so denkt ein Spieler" />
+          </h3>
           <Thoughts list={note.thinking} />
         </div>
       )}
@@ -277,7 +289,17 @@ export function Note({ note }: { note: CoachNote }) {
 
 /** What is open stays open for the next decision. On a wide screen there is room for everything. */
 const unfolded: Record<string, boolean | undefined> = {};
-function Fold({ id, title, children }: { id: string; title: string; children: ComponentChildren }) {
+function Fold({
+  id,
+  title,
+  de,
+  children,
+}: {
+  id: string;
+  title: string;
+  de?: string;
+  children: ComponentChildren;
+}) {
   const wide = typeof matchMedia === 'function' && matchMedia('(min-width: 860px)').matches;
   return (
     <details
@@ -288,7 +310,7 @@ function Fold({ id, title, children }: { id: string; title: string; children: Co
       }}
     >
       <summary>
-        {title}
+        {de ? <Both en={title} de={de} /> : title}
         <Icon name="next" />
       </summary>
       {children}
@@ -306,7 +328,7 @@ function Answer({ note }: { note: CoachNote }) {
       <Reasons list={note.reasons.slice(0, 1)} />
       {known(said) && <SayingLine id={said} />}
       {note.thinking.length > 0 || rest.length > 0 ? (
-        <Fold id="thinking" title="How a player gets there">
+        <Fold id="thinking" title="How a player gets there" de="so denkt ein Spieler">
           <Thoughts list={note.thinking} />
           <Reasons list={rest} />
         </Fold>
@@ -395,7 +417,9 @@ export function CoachBody({
     <div class="pl-coach">
       {facts.length > 0 && (
         <section>
-          <h3>Have this in mind</h3>
+          <h3>
+            <Both side en="Have this in mind" de="im Kopf behalten" />
+          </h3>
           <ul class="pl-facts">
             {facts.map((f) => (
               <li key={f}>{rich(f)}</li>
@@ -405,7 +429,11 @@ export function CoachBody({
       )}
       {!open ? (
         <button type="button" class="btn primary pl-reveal" onClick={onOpen}>
-          {kind === 'play' ? 'Show me the card' : 'Show me the answer'}
+          {kind === 'play' ? (
+            <Both side en="Show me the card" de="zeig mir die Karte" />
+          ) : (
+            <Both side en="Show me the answer" de="zeig mir die Antwort" />
+          )}
         </button>
       ) : !advice || !note ? (
         <p class="pl-wait" aria-live="polite">
@@ -420,7 +448,7 @@ export function CoachBody({
             </Fold>
           )}
           {bars && bars.rows.length > 0 && (
-            <Fold id="odds" title={bars.title}>
+            <Fold id="odds" title={bars.title} de="die Gewinnchancen">
               <Bars rows={bars.rows} label={bars.title} />
               {bars.small && <p class="pl-small">{bars.small}</p>}
             </Fold>
@@ -443,7 +471,7 @@ export function TakeOver({ g, advice, onAct }: { g: GameState; advice: Advice; o
   const x = suggestion(g, advice);
   return x ? (
     <button type="button" class="btn primary" onClick={() => onAct(x.action)}>
-      {rich(x.label)}
+      <Both side en={rich(x.label)} de={x.de} />
     </button>
   ) : null;
 }

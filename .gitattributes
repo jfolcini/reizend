@@ -1,0 +1,7 @@
+# One line ending everywhere, whatever the machine.
+* text=auto eol=lf
+*.png binary
+
+# Written by programs. GitHub folds them away in a comparison; the lockfiles stay visible on purpose.
+data/lab/*.json linguist-generated
+src/ai/weights.ts linguist-generated

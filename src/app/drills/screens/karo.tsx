@@ -1,6 +1,8 @@
 /** Level 1: who takes the trick, what may be played, how much is in the pile. */
 import { useRef, useState } from 'preact/hooks';
+import type { LabelText } from '../../../content/labels.ts';
 import { type Card, cardText, winningIndex } from '../../../engine/index.ts';
+import { Both, Label } from '../../../ui/both.tsx';
 import { rich } from '../../../ui/rich.tsx';
 import { whyWins } from '../../../ui/widgets/explain.ts';
 import type { TrickQuestion } from '../../../ui/widgets/WhoTakesIt.tsx';
@@ -28,7 +30,7 @@ export function WhoTakesTheTrick(p: DrillProps) {
   return <WhoQuestion key={run.n} run={run} q={run.q} />;
 }
 
-const ORDER = ['led', 'second', 'last'];
+const ORDER = ['led', 'second', 'last'] as const satisfies readonly LabelText[];
 
 function WhoQuestion({ run, q }: Props<TrickQuestion>) {
   const w = winningIndex(q.cards, q.game);
@@ -59,7 +61,9 @@ function WhoQuestion({ run, q }: Props<TrickQuestion>) {
               dim={() => done && i !== w}
               glow={() => done && i === w}
             />
-            <figcaption>{ORDER[i]}</figcaption>
+            <figcaption>
+              <Label en={ORDER[i]!} />
+            </figcaption>
           </figure>
         ))}
       </div>
@@ -113,10 +117,14 @@ function LegalCards({ run, q }: Props<LegalQuestion>) {
               class="btn"
               onClick={() => setPicked(picked.length === all ? [] : [...q.hand])}
             >
-              {picked.length === all ? 'Clear all' : 'Mark all'}
+              {picked.length === all ? (
+                <Both en="Clear all" de="Auswahl aufheben" />
+              ) : (
+                <Both en="Mark all" de="Alle markieren" />
+              )}
             </button>
             <button type="button" class="btn primary" disabled={picked.length === 0} onClick={check}>
-              Check
+              <Label en="Check" />
             </button>
           </div>
         </>
@@ -131,7 +139,9 @@ function LegalCards({ run, q }: Props<LegalQuestion>) {
           {q.trick.map((c, i) => (
             <figure key={c}>
               <CardRows cards={[c]} label={ORDER[i]!} />
-              <figcaption>{ORDER[i]}</figcaption>
+              <figcaption>
+                <Label en={ORDER[i]!} />
+              </figcaption>
             </figure>
           ))}
         </div>

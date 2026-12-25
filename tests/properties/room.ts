@@ -19,6 +19,7 @@ import type { Ai, BidAdvice } from '../../src/ai/types.ts';
 import { limitFor } from '../../src/app/play/people.ts';
 import {
   actionCode,
+  type Deal,
   mayKontra,
   owesAnswer,
   type Prefs,
@@ -35,6 +36,8 @@ import {
   type Action,
   apply,
   type Card,
+  cardsCode,
+  type GameState,
   legalCards,
   nextSeat,
   OFFICIAL_RULES,
@@ -67,6 +70,7 @@ export class Room {
     strength: 'club',
     auction: 'bid',
     house: OFFICIAL_RULES,
+    suitsOnly: false,
   };
   questions: Question[] = [];
   recorded: GameRecord[] = [];
@@ -85,9 +89,9 @@ export class Room {
   private page = 0;
   private before!: TableState;
   /** What the regulars have done in the positions of these cards. */
-  private minds = new Map<string, string>();
+  private readonly minds = new Map<string, string>();
   /** How high somebody has been told to go with a hand. */
-  private limits = new Map<string, number>();
+  private readonly limits = new Map<string, number>();
 
   constructor(seed: number, settings: Partial<Room['settings']> = {}, prefs: Partial<Prefs> = {}) {
     vi.useFakeTimers({ now: 1_000_000, toFake: ['setTimeout', 'clearTimeout', 'Date'] });
@@ -244,9 +248,8 @@ export class Room {
   private watchQuestion(v: View): void {
     const { deal, shuffling } = this.table.state;
     if (shuffling) return;
-    let g = deal?.base;
-    const positions = g ? [g, ...deal!.log.map((a) => (g = apply(g!, a)))] : [];
-    const known = positions.some((x) => String(x.hands[v.seat]) === String(v.hand));
+    const hands = deal ? positionsOf(deal).map((g) => g.hands[v.seat]) : [];
+    const known = hands.some((h) => cardsCode(h) === cardsCode(v.hand));
     expect(known, `seat ${v.seat} is asked about cards that nobody holds`).toBe(true);
   }
 
@@ -341,7 +344,14 @@ export class Room {
   }
 }
 
-const handOf = (seat: Seat, hand: readonly Card[]): string => `${seat}: ${hand}`;
+/** From the first position of a deal to the one on the table. */
+function positionsOf(d: Deal): GameState[] {
+  const all = [d.base];
+  for (const a of d.log) all.push(apply(all.at(-1)!, a));
+  return all;
+}
+
+const handOf = (seat: Seat, hand: readonly Card[]): string => `${seat}: ${cardsCode(hand)}`;
 
 function alwaysTrue(s: TableState): void {
   const { deal, game: g } = s;

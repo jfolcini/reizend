@@ -9,41 +9,54 @@
     "node": ">=22.18"
   },
   "scripts": {
-    "dev": "node scripts/build.mjs --serve",
-    "build": "node scripts/build.mjs",
-    "build:artifacts": "node scripts/build.mjs --links=artifacts --out=dist/artifacts",
-    "typecheck": "tsc --noEmit",
+    "setup": "node scripts/setup.ts",
+    "dev": "node scripts/build.ts --serve",
+    "build": "node scripts/build.ts",
+    "build:artifacts": "node scripts/build.ts --links=artifacts --out=dist/artifacts",
+    "check": "node scripts/check.ts",
+    "fix": "node scripts/check.ts --fix",
+    "lint": "node scripts/check.ts code",
+    "typecheck": "tsc -b",
+    "format": "biome check --write .",
     "test": "vitest run",
-    "lint": "biome check .",
-    "format": "biome check --write ."
+    "test:coverage": "vitest run --coverage",
+    "test:browser": "node scripts/check.ts browser"
   },
   "dependencies": {
-    "preact": "^11.3.0"
+    "preact": "11.3.0"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.12",
-    "@fontsource-variable/grenze-gotisch": "^5.3.1",
-    "@fontsource/fira-sans": "^5.3.1",
-    "@jazzer.js/core": "^4.0.0",
-    "@stryker-mutator/core": "^10.2.0",
-    "@stryker-mutator/vitest-runner": "^10.2.0",
-    "@types/node": "^26.6.12",
-    "@vitest/coverage-v8": "^5.1.2",
-    "esbuild": "^0.28.2",
-    "fast-check": "^5.0.1",
-    "preact-render-to-string": "^6.8.4",
-    "typescript": "^7.1.2",
-    "vitest": "^5.1.2"
+    "@axe-core/playwright": "4.14.1",
+    "@biomejs/biome": "2.6.11",
+    "@fontsource-variable/grenze-gotisch": "5.3.1",
+    "@fontsource/fira-sans": "5.3.1",
+    "@jazzer.js/core": "4.0.0",
+    "@playwright/test": "1.66.1",
+    "@stryker-mutator/core": "10.1.1",
+    "@stryker-mutator/vitest-runner": "10.1.1",
+    "@types/node": "22.20.8",
+    "@vitest/coverage-v8": "5.1.2",
+    "esbuild": "0.28.2",
+    "fast-check": "5.0.1",
+    "html-validate": "11.29.0",
+    "jscpd": "5.4.4",
+    "knip": "6.56.2",
+    "lefthook": "2.3.3",
+    "oxlint": "1.98.0",
+    "oxlint-tsgolint": "7.1.2000",
+    "preact-render-to-string": "6.8.4",
+    "typescript": "7.1.2",
+    "vitest": "5.1.2"
   },
   "overrides": {
     "@stryker-mutator/core": {
-      "minimatch": "^11.0.23"
+      "minimatch": "11.0.18"
     },
     "cmake-js": {
-      "tar": "^8.2.1"
+      "tar": "8.1.9"
     },
     "typed-rest-client": {
-      "qs": "^6.17.2"
+      "qs": "6.17.2"
     }
   }
 }

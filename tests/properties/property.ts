@@ -18,8 +18,8 @@ declare module 'vitest' {
 }
 
 const env = process.env;
-export const TIMES = Math.max(1, Number(env.PROPERTY_TIMES ?? 1));
-const SEED = env.PROPERTY_SEED ? Number(env.PROPERTY_SEED) : TIMES > 1 ? Date.now() % 2 ** 31 : 32;
+export const TIMES = Math.max(1, Number(env['PROPERTY_TIMES'] ?? 1));
+const SEED = env['PROPERTY_SEED'] ? Number(env['PROPERTY_SEED']) : TIMES > 1 ? Date.now() % 2 ** 31 : 32;
 /** Values per property, unless it says otherwise. */
 const RUNS = 100;
 
@@ -40,6 +40,7 @@ export function forAll<Ts extends [unknown, ...unknown[]]>(
   { runs = RUNS, examples = [] }: Extent<Ts> = {},
 ): void {
   const numRuns = runs * TIMES + examples.length;
+  // biome-ignore lint/suspicious/useExpect: what is expected stands in the property.
   it(sentence, { timeout: 60_000 * TIMES, meta: { runs: numRuns } }, async ({ task }) => {
     // What fast-check adds as a last argument is not for the property.
     const predicate = async (...values: [...Ts, fc.PredicateExecutionContext]): Promise<boolean> =>
@@ -51,7 +52,7 @@ export function forAll<Ts extends [unknown, ...unknown[]]>(
         if (d.failed && d.counterexamplePath) failed = { seed: d.seed, path: d.counterexamplePath };
       },
     });
-    const path = env.PROPERTY_PATH;
+    const path = env['PROPERTY_PATH'];
     try {
       await fc.assert(property, {
         seed: SEED,
@@ -69,6 +70,7 @@ export function forAll<Ts extends [unknown, ...unknown[]]>(
 
 /** The same where there are only a few values: all of them, every time. */
 export function forEvery<T>(sentence: string, all: readonly T[], holds: (value: T) => unknown): void {
+  // biome-ignore lint/suspicious/useExpect: what is expected stands in the property.
   it(sentence, { meta: { runs: all.length } }, () => {
     for (const value of all)
       try {

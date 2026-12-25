@@ -142,8 +142,8 @@ describe('the cards that may be played', () => {
     for (const c of hand) {
       const why = whyIllegal(c, hand, trick, game);
       if (why === null) continue;
-      expect(/^Trump was led/.test(why)).toBe(leadOf(trick[0]!, game) === TRUMP);
-      expect(/A jack is a trump/.test(why)).toBe(isJack(c) && game !== NULL);
+      expect(why.startsWith('Trump was led')).toBe(leadOf(trick[0]!, game) === TRUMP);
+      expect(why.includes('A jack is a trump')).toBe(isJack(c) && game !== NULL);
     }
   });
 });
@@ -219,7 +219,7 @@ describe('a Null hand', () => {
       const [hole] = nullHoles(hand);
       fc.pre(hole !== undefined);
       const out = order.filter((c) => !hand.includes(c));
-      const suit = out.filter((c) => suitOf(c) === suitOf(hole!));
+      const suit = out.filter((c) => suitOf(c) === suitOf(hole));
       expect(nullGame(hand, [...suit, ...out.filter((c) => !suit.includes(c))], 1)).toBe(1);
     },
     { runs: 60 },

@@ -85,6 +85,21 @@ describe('words with more than one sense', () => {
     ['The declarer trumps with ♦J.', ['declarer=Alleinspieler', 'trumps=sticht']],
     ['Then ♥10 trumps ♦10.', ['trumps=sticht']],
     ['Whoever cannot follow may trump it.', ['follow=bedienen', 'trump=stechen']],
+    ['Your trumps ♣J, ♠J and ♦8 take two tricks.', ['trumps=Trümpfe', 'tricks=Stiche']],
+    ['With four trumps or fewer', ['trumps=Trümpfe']],
+    [
+      'Make the declarer trump: a trump is gone.',
+      ['declarer=Alleinspieler', 'trump=stechen', 'trump=Trumpf'],
+    ],
+    [
+      'Trump the fat tricks, with a trump they can spare.',
+      ['Trump=stechen', 'tricks=Stiche', 'trump=Trumpf'],
+    ],
+    ['♣9 and ♣8 follow each other.', []],
+    ['Two more exchanges follow.', []],
+    ['That points to strength in clubs.', ['clubs=Kreuz']],
+    ['Expect the other seven on one side.', []],
+    ['Ten points that are off your hands', ['points=Augen']],
     ['Hearts are trumps.', ['Hearts=Herz', 'are trumps=ist Trumpf']],
     ['Only the jacks are trumps.', ['jacks=Buben', 'are trumps=sind Trumpf']],
     ['You hand the declarer eleven points.', ['declarer=Alleinspieler', 'points=Augen']],
@@ -93,8 +108,10 @@ describe('words with more than one sense', () => {
     ['The dealer deals.', ['dealer=Geber', 'deals=gibt']],
     ['In one deal out of six', ['deal=Spiel']],
     ['The lead is yours, so you lead.', ['lead=Ausspiel', 'lead=ausspielen']],
-    ['In simulated deals the lead shrinks.', ['deals=Spiele', 'lead=ausspielen']],
-    ['A bid is a promise. You bid 20.', ['bid=Reizwert', 'bid=reizen']],
+    ['In simulated deals the lead shrinks.', ['deals=Spiele']],
+    ['A quiet lead: do not lead a queen.', ['lead=Ausspiel', 'lead=ausspielen', 'queen=Dame']],
+    ['A bid is a promise. You bid 20.', ['bid=Gebot', 'bid=reizen']],
+    ['It covers a bid of 23, the next bid is 24.', ['bid=Reizwert', 'bid=Reizwert']],
     ['Hearts with one, or without one.', ['Hearts=Herz', 'with one=mit einem', 'without one=ohne einen']],
     ['A trainer with two computer players', []],
     ['Forehand held 20.', ['Forehand=Vorhand', 'held=gehalten']],
@@ -141,7 +158,8 @@ describe('German text', () => {
     expect(said('der Stich')).toContain('trick');
     expect(said('Noch zwei Stiche.')).toContain('trick');
     expect(said('bedienen')).toEqual(['to follow suit']);
-    expect(said('Wer kommt raus?')).toEqual([]);
+    expect(said('Wer kommt raus?')).toEqual(['to lead']);
+    expect(said('Mach hin!')).toEqual([]);
   });
   it('does not see words inside of others', () => {
     expect(said('Farbspiel')).toEqual(['suit game']);

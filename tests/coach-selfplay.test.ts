@@ -39,9 +39,10 @@ import {
   viewOf,
   winningIndex,
 } from '../src/engine/index.ts';
+import { untidy } from './helpers/coach.ts';
 
-const DEALS = Number(process.env.COACH_DEALS ?? 14);
-const SAMPLES = Number(process.env.COACH_SAMPLES ?? 8);
+const DEALS = Number(process.env['COACH_DEALS'] ?? 14);
+const SAMPLES = Number(process.env['COACH_SAMPLES'] ?? 8);
 
 /** A small sampling player, enough to have realistic numbers to talk about. */
 function advise(v: View, n: number): PlayAdvice {
@@ -87,17 +88,8 @@ function lint(text: string, where: string, v: View): void {
   const bad = (what: string): never => {
     throw new Error(`${where}: ${what} in "${text}"`);
   };
-  if (!text) bad('nothing');
-  if (/undefined|NaN|null\b|\[object|Infinity/.test(text)) bad('a hole');
-  if (/ {2}|\s[.,:;?]|\.\.|,,/.test(text)) bad('odd spacing or punctuation');
-  if (/!|—|–/.test(text)) bad('an exclamation mark or a dash');
-  if ((text.match(/\*\*/g) ?? []).length % 2) bad('open emphasis');
-  if (/\b(he|him|his|she|her|hers)\b/i.test(text)) bad('a guess about somebody’s sex');
-  if (/\b(one|1) (trumps|points|cards|jacks|tricks|hearts|spades|clubs|diamonds)\b/i.test(text))
-    bad('a wrong plural');
-  if (/^[a-z]/.test(text)) bad('a lower-case start');
-  if (/\d\s+%/.test(text)) bad('a space before the percent sign');
-  if (text.length > 330) bad(`${text.length} characters`);
+  const flaw = untidy(text);
+  if (flaw) bad(flaw);
   // Saying where a hidden card is needs a hedge, unless the hand lies open.
   if (!v.open)
     for (const s of text.split(/(?<=[.?])\s/))

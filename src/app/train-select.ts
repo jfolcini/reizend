@@ -1,6 +1,7 @@
 /** Picks the puzzles of a "mixed set" and keeps a run that is under way. */
+
+import { LEVELS } from '../content/levels.ts';
 import { rng, shuffled } from '../engine/game.ts';
-import { LEVELS } from '../lessons/levels.ts';
 import { type Content, currentLevel } from './learn-next.ts';
 import type { Progress } from './progress.ts';
 

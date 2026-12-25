@@ -1,0 +1,571 @@
+/* -- before the deal --------------------------------------------------------------------------------------------- */
+.pl-setup {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+}
+.pl-setuptop {
+  --photo: clamp(56px, 19cqw, 104px);
+  flex: none;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  padding: 14px 16px;
+}
+.pl-setuptop figure {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+}
+.pl-setuptop figcaption {
+  font-size: 14px;
+  line-height: 1.25;
+}
+.pl-setuptop b {
+  display: block;
+  font-size: 17px;
+}
+.pl-setupform {
+  --accent: light-dark(#7a4a24, #d9a273);
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border-radius: 20px 20px 0 0;
+  background: var(--bg);
+  color: var(--ink);
+}
+.pl-setupbody {
+  flex: 1;
+  display: grid;
+  align-content: start;
+  gap: 15px;
+  overflow-y: auto;
+  padding: 16px 16px 18px;
+}
+.pl-number {
+  display: grid;
+  grid-template-columns: 1fr 8.5rem;
+  align-items: center;
+}
+.pl-number label {
+  font-weight: 600;
+}
+.pl-number input {
+  min-height: 44px;
+  width: 100%;
+  padding: 6px 12px;
+  border: 2px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  text-align: right;
+}
+.pl-number p,
+.pl-number .pl-seg {
+  grid-column: 1 / -1;
+}
+.pl-setupgo,
+.pl-resultgo {
+  flex: none;
+  padding: 10px 16px 12px;
+  border-top: 1px solid var(--line);
+  background: var(--bg);
+}
+.pl-setupgo .pl-big,
+.pl-resultgo .pl-big {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 10px;
+  min-height: 52px;
+  padding-top: 9px;
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--bg);
+}
+
+/* -- after the last trick ------------------------------------------------------------------------------------------ */
+.pl-result {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  color: var(--ink);
+  --accent: light-dark(#7a4a24, #d9a273);
+}
+.pl-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+.pl-resulttop {
+  display: grid;
+  gap: 14px;
+  padding: 18px 14px 16px;
+  background: var(--f-table);
+  color: #fff;
+}
+.pl-mat {
+  position: relative;
+  width: 100%;
+  max-width: 30rem;
+  margin-inline: auto;
+  padding: 24px 24px 22px;
+  border-radius: 30px;
+  background: var(--paper);
+  color: var(--paper-ink);
+  box-shadow:
+    inset 0 0 0 8px var(--field),
+    0 4px 0 #0000002e;
+}
+.pl-mat h2 {
+  font: 700 42px / 0.95 var(--gothic);
+  outline: none;
+}
+.pl-faces {
+  float: right;
+  display: flex;
+  gap: 4px;
+  margin: -4px -6px 0 8px;
+}
+.pl-faces .pl-bust {
+  width: 46px;
+  height: 46px;
+  border-radius: 10px;
+}
+.pl-matline {
+  margin-top: 8px;
+  line-height: 1.4;
+}
+.pl-score {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 14px;
+  font-size: 15px;
+}
+.pl-score span:last-child {
+  text-align: right;
+}
+.pl-score b {
+  display: block;
+  font-size: 40px;
+  line-height: 1;
+}
+.pl-pointbar {
+  position: relative;
+  height: 16px;
+  margin: 8px 0 24px;
+  border-radius: 5px;
+  background: #17130f1f;
+}
+.pl-pointbar > span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 5px 0 0 5px;
+  background: var(--field);
+}
+.pl-pointbar i {
+  position: absolute;
+  top: -3px;
+  height: 22px;
+  border-left: 2px solid #17130f;
+  padding: 21px 0 0 0;
+  font-size: 14px;
+  font-style: normal;
+  line-height: 1;
+  text-indent: -0.55em;
+}
+.pl-chantline {
+  margin-top: 16px;
+  padding: 10px 0 11px;
+  border-top: 1.5px solid #17130f26;
+}
+.pl-chantline b {
+  display: block;
+  font-size: 18px;
+  line-height: 1.25;
+}
+.pl-mat small {
+  display: block;
+  margin-top: 3px;
+  font-size: 14px;
+  line-height: 1.3;
+  color: #5c544a;
+}
+.pl-value {
+  margin: 0;
+}
+.pl-value > div {
+  display: grid;
+  grid-template-columns: 6.6rem minmax(0, 1fr);
+  gap: 10px;
+  padding: 8px 0;
+  border-top: 1.5px solid #17130f26;
+  line-height: 1.35;
+}
+.pl-value dt {
+  color: #5c544a;
+}
+.pl-value dd {
+  margin: 0;
+}
+.pl-matsay {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1.5px solid #17130f26;
+}
+.pl-matsay small {
+  font-size: 14px;
+  color: #5c544a;
+}
+.pl-mat .pl-saying span {
+  color: #5c544a;
+}
+/* the way from the result to the review below it */
+.pl-jump {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 10px;
+  padding: 8px 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: none;
+  color: inherit;
+  font-weight: 600;
+  text-align: left;
+}
+.pl-jump svg {
+  flex: none;
+  width: 20px;
+  rotate: 90deg;
+}
+.pl-again {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.pl-again button {
+  min-height: 44px;
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 99px;
+  background: var(--shade);
+  color: #fff;
+}
+.pl .pl-again button {
+  font-size: 15px;
+  font-weight: 600;
+}
+.pl-dealno {
+  font-size: 14px;
+  text-align: center;
+}
+.pl-look {
+  display: grid;
+  gap: 30px;
+  width: 100%;
+  max-width: 46rem;
+  margin-inline: auto;
+  padding: 24px 14px 20px;
+}
+.pl-look h2 {
+  font-size: 23px;
+}
+.pl-look h2 + p {
+  margin-top: 6px;
+}
+.pl-look h3 {
+  font-size: 15px;
+  color: var(--muted);
+}
+.pl-look > .btn {
+  justify-self: start;
+}
+.pl-habits {
+  display: grid;
+  gap: 6px;
+  margin-top: 12px;
+  padding: 13px 16px 15px;
+  border-radius: 12px;
+  background: var(--soft);
+}
+.pl-habits a {
+  font-weight: 600;
+  color: var(--accent);
+}
+
+/* the ten tricks */
+.pl-tricks {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pl-trickhead,
+.pl-trickrow {
+  display: grid;
+  grid-template-columns: 1.5em repeat(3, minmax(0, 1fr)) 1.9em 16px;
+  align-items: center;
+  gap: 6px;
+}
+.pl-trickhead {
+  margin-top: 14px;
+  padding: 0 4px 4px;
+  font-size: 14px;
+  color: var(--muted);
+  text-align: center;
+}
+.pl-tricks > li {
+  border-top: 1px solid var(--line);
+}
+.pl-tricks > li:last-child {
+  border-bottom: 1px solid var(--line);
+}
+.pl-trickrow {
+  width: 100%;
+  min-height: 46px;
+  padding: 4px;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: center;
+}
+.pl-trickrow:disabled {
+  cursor: default;
+}
+.pl-trickrow .n {
+  color: var(--muted);
+  text-align: left;
+}
+.pl-trickrow .c {
+  justify-self: center;
+  min-width: 50px;
+  padding: 3px 7px;
+  border-radius: 7px;
+  background: #fff;
+  color: #17130f;
+  box-shadow: inset 0 0 0 1px #17130f2e;
+  line-height: 1.35;
+}
+.pl-trickrow .took {
+  box-shadow: 0 0 0 2.5px light-dark(#17130f, var(--gold));
+}
+.pl-trickrow .lead .cardref {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+.pl-trickrow .p {
+  font-weight: 600;
+  text-align: right;
+}
+.pl-trickrow .theirs {
+  color: var(--muted);
+  font-weight: 400;
+}
+.pl-dot {
+  width: 14px;
+  height: 14px;
+  justify-self: end;
+  border-radius: 50%;
+}
+.pl-marks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+}
+.pl-marks > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.pl-dot.good {
+  background: var(--good);
+}
+.pl-dot.soso {
+  background: light-dark(#d98a00, #ffae35);
+  border-radius: 3px;
+  transform: rotate(45deg) scale(0.86);
+}
+/* hollow: the points went over for nothing, the game did not hang on them */
+.pl-dot.waste {
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 2.5px light-dark(#d98a00, #ffae35);
+  transform: rotate(45deg) scale(0.86);
+}
+.pl-dot.bad {
+  background: var(--bad);
+  border-radius: 2px;
+}
+.pl-dot.none {
+  box-shadow: inset 0 0 0 2px var(--line);
+}
+.pl-words .pl-trickrow {
+  grid-template-columns: minmax(0, 1fr) 16px;
+  text-align: left;
+}
+.pl-look section > .pl-words {
+  margin-top: 10px;
+}
+.pl-tricks > .on {
+  background: var(--soft);
+  border-radius: 12px;
+  border-color: transparent;
+}
+.pl-tricks > .on + li {
+  border-color: transparent;
+}
+.pl-tricks .pl-detail {
+  padding: 6px 12px 18px;
+}
+.pl-tricks .pl-think,
+.pl-tricks .pl-bartrack {
+  background: var(--bg);
+}
+
+/* one decision, looked at again */
+.pl-before {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--f-table);
+  color: #fff;
+}
+.pl-ontable {
+  --cw: 54px;
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+}
+.pl-ontable figure {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  font-size: 14px;
+}
+.pl-row.marked {
+  --cw: clamp(50px, 15cqw, 68px);
+  padding-top: 12px;
+}
+.pl-row.marked .yours,
+.pl-row.marked .better {
+  transform: translateY(-11px);
+}
+.pl-row.marked .better {
+  box-shadow:
+    0 0 0 2px var(--gold),
+    0 0 12px 3px #ffce3acc;
+}
+.pl-row.marked .yours::after,
+.pl-row.marked .better::after {
+  content: "";
+  position: absolute;
+  left: 13%;
+  top: 44%;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+}
+.pl-row.marked .yours::after {
+  background: #17130f;
+}
+.pl-row.marked .better::after {
+  background: #00713a;
+}
+.pl-legend {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  font-size: 14px;
+}
+.pl-legend > span::before {
+  content: "";
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: #17130f;
+  box-shadow: 0 0 0 2px #fff;
+}
+.pl-legend > .better::before {
+  background: #00713a;
+}
+.pl-look .pl-saying + .pl-saying,
+.pl-look h2 + .pl-saying {
+  margin-top: 12px;
+}
+.pl-verdict {
+  line-height: 1.45;
+}
+.pl-tick .pl-icon {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  opacity: 1;
+  stroke-width: 3.2;
+  vertical-align: -3px;
+  color: #00713a;
+}
+.pl-verdict .pl-tick .pl-icon {
+  color: var(--good);
+}
+.pl-verdict.soso b {
+  color: var(--diamond);
+}
+.pl-verdict.bad b {
+  color: var(--bad);
+}
+.pl-detail .pl-more summary {
+  text-align: left;
+}
+.pl-open {
+  display: grid;
+  gap: 8px;
+}
+.pl-open ul {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pl-open li {
+  display: grid;
+  grid-template-columns: 2.6em minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: baseline;
+}
+.pl-open small {
+  font-size: 14px;
+  color: var(--muted);
+}
+.pl-open .yours {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.pl-hands {
+  display: grid;
+  gap: 12px;
+  margin-top: 10px;
+}
+.pl-hands p {
+  margin-bottom: 5px;
+}
+.pl-skats {
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  gap: 28px;
+}
+.pl-skats .hand {
+  width: calc(var(--cw) * 2.1);
+}

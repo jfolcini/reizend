@@ -27,7 +27,7 @@ it('keeps what was learned on both devices', () => {
   const m = merge(phone, laptop);
   expect(m.done).toEqual({ a: 1, b: 9, c: 2 });
   expect(m.settings.germanLetters).toBe(true);
-  expect(m.drills.t?.total).toBe(4);
+  expect(m.drills['t']?.total).toBe(4);
   expect(merge(laptop, phone)).toEqual(m);
 });
 
@@ -117,11 +117,11 @@ it('joins what another tab has written instead of overwriting it', () => {
 
 it('works without a browser store', () => {
   markMissed('x');
-  expect(progress().missed.x).toBeGreaterThan(0);
+  expect(progress().missed['x']).toBeGreaterThan(0);
   markDone('x');
-  expect(progress().missed.x).toBeUndefined();
+  expect(progress().missed['x']).toBeUndefined();
   recordDrill('d', true, 3);
-  expect(progress().drills.d).toMatchObject({ right: 1, total: 1, best: 3 });
+  expect(progress().drills['d']).toMatchObject({ right: 1, total: 1, best: 3 });
 });
 
 /** A stand-in for the private storage of a claude.ai artifact. */
@@ -186,7 +186,7 @@ it('reads again before it writes, so that another device is never overwritten', 
   markDone('later');
   await saved();
   expect((box.stored as Progress).done).toMatchObject({ meanwhile: now });
-  expect(progress().done.meanwhile).toBe(now);
+  expect(progress().done['meanwhile']).toBe(now);
 });
 
 it('does not write on the strength of a cached or failed read, nor without news', async () => {

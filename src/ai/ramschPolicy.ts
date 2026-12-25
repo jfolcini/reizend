@@ -32,10 +32,17 @@ function rank(seat: number): number {
   return (points[(seat + 1) % 3]! < p ? 1 : 0) + (points[(seat + 2) % 3]! < p ? 1 : 0);
 }
 
+/** How much the fast player likes each card it was last asked about. Only differences mean anything. */
+export const liking = new Int32Array(32);
+
 /** The card this player puts down now. */
 export function pick(): number {
   const moves = legal();
-  if ((moves & (moves - 1)) === 0) return lowest(moves);
+  return (moves & (moves - 1)) === 0 ? lowest(moves) : favorite(moves);
+}
+
+/** Writes down how much it likes each of these cards and returns the best. */
+export function favorite(moves: number): number {
   const place = at[PLACE]!;
   const leader = at[LEADER]!;
   const seat = (leader + place) % 3;
@@ -104,6 +111,7 @@ export function pick(): number {
       TASTE[base + 405 + (takes * 4 + load) * 3 + phase]! +
       TASTE[base + 429 + kind * 3 + cover]! +
       TASTE[base + 462 + (takes * 5 + higher) * 5 + lower]!;
+    liking[c] = v;
     if (v > best) {
       best = v;
       card = c;

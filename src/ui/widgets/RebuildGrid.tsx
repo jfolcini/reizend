@@ -9,13 +9,14 @@ import {
   leadOf,
   parseCards,
   type Seat,
-  SUIT_NAME,
   type Suit,
   sortHand,
   TRUMP,
 } from '../../engine/index.ts';
 import { PickCard } from '../../lessons/kit.tsx';
+import { Both, Label, SuitName } from '../both.tsx';
 import { Hand, SuitIcon } from '../cards.tsx';
+import { glossed } from '../gloss.tsx';
 import { rich } from '../rich.tsx';
 import { type PlayedTrick, Tags, TrickSheet } from './TrickSheet.tsx';
 
@@ -320,18 +321,18 @@ const NUMBERS = [0, 1, 2, 3, 4, 5, 6, 7];
 export function RebuildGrid() {
   const [n, setN] = useState(0);
   const p = PUZZLES[n]!;
-  return (
+  return glossed(
     <div class="rb">
       <div class="seg" role="group" aria-label="Choose a position">
         {PUZZLES.map((x, i) => (
           <button type="button" key={x.id} aria-pressed={i === n} onClick={() => setN(i)}>
             {i + 1}
-            <span class="rb-long">: {x.title}</span>
+            <span class="rb-long">: {rich(x.title)}</span>
           </button>
         ))}
       </div>
       <Rebuild key={p.id} p={p} />
-    </div>
+    </div>,
   );
 }
 
@@ -353,8 +354,7 @@ function Rebuild({ p }: { p: RebuildPuzzle }) {
       setTried([]);
     } else setTried([...tried, x]);
   };
-  const who = p.declarer === 1 ? 'Left' : 'Right';
-  return (
+  return glossed(
     <div class="rb-in">
       <div class="table rb-table">
         <p>
@@ -381,11 +381,15 @@ function Rebuild({ p }: { p: RebuildPuzzle }) {
               <th scope="col">
                 <span class="vh">Suit</span>
               </th>
-              <th scope="col">Still out</th>
               <th scope="col">
-                Declarer <small>({who})</small>
+                <Both en="Still out" de="Noch draußen" />
               </th>
-              <th scope="col">Partner, skat</th>
+              <th scope="col">
+                <Label en="Declarer" />
+              </th>
+              <th scope="col">
+                <Both en="Partner, skat" de="Partner, Skat" />
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -396,12 +400,10 @@ function Rebuild({ p }: { p: RebuildPuzzle }) {
                   <th scope="row">
                     {r === TRUMP ? (
                       <>
-                        <SuitIcon suit={p.game} /> <span>Trumps</span>
+                        <SuitIcon suit={p.game} /> <Label en="Trumps" />
                       </>
                     ) : (
-                      <>
-                        <SuitIcon suit={r as Suit} /> <span>{cap(SUIT_NAME[r]!)}</span>
-                      </>
+                      <SuitName suit={r as Suit} />
                     )}
                   </th>
                   {(['out', 'decl'] as const).map((c) => (
@@ -416,7 +418,9 @@ function Rebuild({ p }: { p: RebuildPuzzle }) {
           </tbody>
           <tfoot>
             <tr>
-              <th scope="row">Cards</th>
+              <th scope="row">
+                <Both en="Cards" de="Karten" />
+              </th>
               <td>{g.unseen}</td>
               <td>{g.theirs.length}</td>
               <td>{g.unseen - g.theirs.length}</td>
@@ -471,8 +475,6 @@ function Rebuild({ p }: { p: RebuildPuzzle }) {
           />
         </div>
       )}
-    </div>
+    </div>,
   );
 }
-
-const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);

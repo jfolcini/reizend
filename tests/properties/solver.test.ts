@@ -30,7 +30,7 @@ import { bruteForce } from './bruteforce.ts';
 import { forAll, shown } from './property.ts';
 
 const inWords = (p: OpenPosition): string =>
-  `${GAME_NAME[p.game]}, ${SEATS.map((s) => `${s}${s === p.declarer ? ' alone' : ''}: ${cardsCode(fromMask(p.hands[s]!))}`).join(' | ')}, ` +
+  `${GAME_NAME[p.game]}, ${SEATS.map((s) => `${s}${s === p.declarer ? ' alone' : ''}: ${cardsCode(fromMask(p.hands[s]))}`).join(' | ')}, ` +
   `${p.leader} leads ${cardsCode(p.trick) || 'now'}, ${p.points} points before`;
 
 /** The end of a deal: up to `most` cards for everybody, in any game, up to two of them on the table already. */
@@ -141,8 +141,8 @@ describe('the open-card solver', () => {
     const game = p.game < GRAND ? (names[p.game]! as Game) : p.game;
     return { ...p, game, hands: masks, trick: p.trick.map(name) };
   };
-  const names = fc.shuffledSubarray<Suit>([0, 1, 2, 3], { minLength: 4, maxLength: 4 });
-  forAll('does not care what the suits are called', [endings(7), names], (p, suits) => {
+  const newNames = fc.shuffledSubarray<Suit>([0, 1, 2, 3], { minLength: 4, maxLength: 4 });
+  forAll('does not care what the suits are called', [endings(7), newNames], (p, suits) => {
     expect(worthOf(renamed(p, suits))).toBe(worthOf(p));
   });
 

@@ -2,8 +2,10 @@
 import { Component, type ComponentChildren, type JSX } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { GAMES } from '../content/games/index.ts';
+import type { LabelText } from '../content/labels.ts';
 import type { Scenario } from '../content/scenario.ts';
 import { SCENARIOS } from '../content/scenarios/index.ts';
+import { Both, Label } from '../ui/both.tsx';
 import { DRILLS } from './drills/index.tsx';
 import type { Content } from './learn-next.ts';
 import { Icon } from './shell-icons.tsx';
@@ -29,7 +31,7 @@ export const go = (r: Route): void => {
   location.hash = hashOf(r);
 };
 
-const TABS: readonly { id: Tab; label: string }[] = [
+const TABS: readonly { id: Tab; label: LabelText }[] = [
   { id: 'path', label: 'Path' },
   { id: 'train', label: 'Train' },
   { id: 'play', label: 'Play' },
@@ -91,7 +93,7 @@ export function Shell({ route, children }: { route: Route; children: ComponentCh
               <span class="app-mat">
                 <Icon name={t.id} />
               </span>
-              {t.label}
+              <Label en={t.label} />
             </a>
           );
         })}
@@ -138,11 +140,14 @@ export function InnerHead({
   back,
   backLabel,
   title,
+  titleDe,
   children,
 }: {
   back: string;
   backLabel: string;
   title: ComponentChildren;
+  /** Its German, if there is one; puzzles and games have English titles only. */
+  titleDe?: string | undefined;
   children?: ComponentChildren;
 }) {
   return (
@@ -150,7 +155,7 @@ export function InnerHead({
       <a class="ihead-back" href={back} aria-label={backLabel}>
         <Icon name="back" />
       </a>
-      <h1>{title}</h1>
+      <h1>{titleDe ? <Both en={title} de={titleDe} /> : title}</h1>
       {children && <div class="ihead-side num">{children}</div>}
     </header>
   );
@@ -164,7 +169,7 @@ interface NetProps {
 /** Catches an error inside one screen, so that the rest of the app stays usable. */
 export class Net extends Component<NetProps, { error: Error | null; name: string }> {
   override state = { error: null as Error | null, name: this.props.name };
-  static getDerivedStateFromProps(
+  static override getDerivedStateFromProps(
     p: NetProps,
     s: { error: Error | null; name: string },
   ): { error: Error | null; name: string } | null {
@@ -185,10 +190,10 @@ export class Net extends Component<NetProps, { error: Error | null; name: string
         <p>Your progress is safe, and the other screens still work.</p>
         <p class="a-row">
           <button type="button" class="btn primary" onClick={() => this.setState({ error: null })}>
-            Try again
+            <Label en="Try again" />
           </button>
           <a class="btn" href="#path">
-            Back to the path
+            <Label en="Back to the path" />
           </a>
         </p>
       </div>
@@ -203,7 +208,7 @@ export const Missing = ({ what }: { what: string }) => (
     <p>This {what} does not exist, or it has a new name.</p>
     <p class="a-row">
       <a class="btn primary" href="#train">
-        See everything there is to train
+        <Both en="See everything there is to train" de="Alle Übungen ansehen" />
       </a>
     </p>
   </div>

@@ -4,7 +4,7 @@
  */
 import * as fc from 'fast-check';
 import { describe } from 'vitest';
-import { owesAnswer, type Wish } from '../../src/app/play/state.ts';
+import { owesAnswer, WISHES } from '../../src/app/play/state.ts';
 import { type Action, apply, type GameState, newGame, toAct } from '../../src/engine/index.ts';
 import { decide, SEATS } from './arbitraries.ts';
 import { act, choice, HOUSES, manner, pick, takeBack } from './learner.ts';
@@ -20,16 +20,19 @@ type Deed = (room: Room, n: number, m: Model) => void | Promise<void>;
 
 /** One thing that happens at the table, with a number that says how. Everything can happen at any time. */
 class Command implements fc.AsyncCommand<Model, Room> {
-  constructor(
-    private readonly name: string,
-    private readonly n: number,
-    private readonly deed: Deed,
-  ) {}
+  private readonly name: string;
+  private readonly n: number;
+
+  constructor(name: string, n: number) {
+    this.name = name;
+    this.n = n;
+  }
+
   check(): boolean {
     return true;
   }
   async run(m: Model, room: Room): Promise<void> {
-    await this.deed(room, this.n, m);
+    await DEEDS[this.name]!(room, this.n, m);
     await room.breathe();
     room.inspect();
   }
@@ -62,7 +65,6 @@ function position(n: number): GameState {
   return g;
 }
 
-const WISHES: readonly Wish[] = ['any', 'alone', 'defend', 'ramsch'];
 /** What may be said out of turn, the first two by the learner. The others are for somebody else to say. */
 const OUT_OF_TURN: readonly Action[] = [
   { type: 'kontra', seat: 0 },
@@ -130,6 +132,7 @@ const AROUND_IT: Record<string, Deed> = {
       strength: pick(['beginner', 'club', 'master'], n),
       house: pick(HOUSES, n >> 2),
       chatter: n % 5 > 0,
+      suitsOnly: n % 2 > 0,
     };
   },
   clearSheet: ({ table }) => table.clearSheet(),
@@ -170,7 +173,7 @@ const PLAY_OUT: Record<string, Deed> = {
 
 const DEEDS = { ...AT_THE_TABLE, ...AROUND_IT, ...THE_OTHERS, ...PLAY_OUT };
 const command = (name: string): fc.Arbitrary<Command> =>
-  fc.nat({ max: 999 }).map((n) => new Command(name, n, DEEDS[name]!));
+  fc.nat({ max: 999 }).map((n) => new Command(name, n));
 /**
  * Two kinds of evenings: a restless one, in which hardly anybody waits for anybody, and one in which deals are played to
  * the end. To what always happens comes a small portion of the rest: with fewer kinds of events those that are left meet
@@ -195,7 +198,11 @@ const beginnings = fc.record(
     auction: fc.constantFrom('bid', 'bid', 'skip'),
     chatter: fc.boolean(),
     test: fc.boolean(),
-    wish: fc.constantFrom(...WISHES),
+    // One hand in a hundred wants to be a Null, so that shuffling takes its time.
+    wish: fc.oneof(
+      { weight: 14, arbitrary: fc.constantFrom(...WISHES.filter((w) => w !== 'null')) },
+      { weight: 1, arbitrary: fc.constant('null') },
+    ),
   },
   { noNullPrototype: true },
 );
@@ -217,7 +224,7 @@ async function evening(b: Beginning, events: Iterable<fc.AsyncCommand<Model, Roo
 
 /** An evening as a failure prints it: "deal(860),playOut(92)". */
 const script = (text: string): Command[] =>
-  [...text.matchAll(/(\w+)\((\d+)\)/g)].map(([, name, n]) => new Command(name!, Number(n), DEEDS[name!]!));
+  [...text.matchAll(/(\w+)\((\d+)\)/g)].map(([, name, n]) => new Command(name!, Number(n)));
 const PLAIN: Beginning = {
   seed: 0,
   house: HOUSES[0]!,

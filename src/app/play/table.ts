@@ -10,8 +10,11 @@ import type { Ai, Strength } from '../../ai/types.ts';
 import {
   type Action,
   apply,
+  type Game,
   type GameState,
+  GRAND,
   type HouseRules,
+  NULL,
   newGame,
   nextSeat,
   type Seat,
@@ -57,7 +60,13 @@ import { gameDe, gameEn } from './words.ts';
 export interface Deps {
   ai: Ai;
   /** With the choices that may still be open made for the learner. */
-  settings: () => Settings & { strength: Strength; auction: 'skip' | 'bid'; house: HouseRules };
+  settings: () => Settings & {
+    strength: Strength;
+    auction: 'skip' | 'bid';
+    house: HouseRules;
+    /** Grand and Null have not come up in the lessons yet. */
+    suitsOnly: boolean;
+  };
   random: () => number;
   pace: (s: Settings['speed']) => Pace;
   /** How long to wait for a computer player before the rule-of-thumb player steps in. */
@@ -68,6 +77,8 @@ export interface Deps {
 }
 
 const RECENT = 16;
+/** So often the cards are dealt anew because the skat has made another game of them. */
+const MOST_REDEALS = 6;
 type Bubbles = [Bubble | null, Bubble | null, Bubble | null];
 const SILENT: TableState['bubbles'] = [null, null, null];
 /** Nothing on the table, nothing said, nobody thinking. */
@@ -100,6 +111,7 @@ export class Table {
   /** A saying was just heard: give it a moment before the next card. */
   private linger = 0;
   private asleep = false;
+  private redeals = 0;
 
   constructor(deps: Deps, saved?: Saved | null) {
     this.deps = deps;
@@ -171,14 +183,15 @@ export class Table {
     this.forget();
     const dealer = opts.dealer ?? this.state.dealer;
     const { wish } = this.state.prefs;
-    const { house, pub } = this.deps.settings();
+    const { house, pub, suitsOnly } = this.deps.settings();
     const rules = rulesFor(wish, house, pub);
     if (opts.seed !== undefined) return this.begin(newGame(opts.seed, dealer, undefined, rules), null, true);
     this.set({ ...CLEAR, shuffling: true, deal: null, game: null, event: 'Shuffling.' });
     const base = await dealCards(wish, dealer, rules, {
       random: this.deps.random,
-      mine: (g) => this.judge.limitOf(g),
-      theirs: (g, seat) => this.regulars.limitOf(g, seat),
+      mine: (g) => this.judge.outlook(g),
+      theirs: (g, seat) => this.regulars.outlook(g, seat),
+      suitsOnly,
       forget: () => this.forget(),
       live: () => my === this.turn,
     });
@@ -419,7 +432,16 @@ export class Table {
       const a = await (seat === 0
         ? this.judge.decide(g, this.key())
         : this.regulars.reply(g, seat, this.key()));
-      if (live()) this.commit(a, seat);
+      if (!live()) return false;
+      if (a.type === 'declare') {
+        if (this.redeals < MOST_REDEALS && this.isUnwanted(seat, a.contract.game)) {
+          this.redeals++;
+          void this.next();
+          return false;
+        }
+        this.redeals = 0;
+      }
+      this.commit(a, seat);
       return true;
     }
     const pace = this.deps.pace(this.deps.settings().speed);
@@ -444,6 +466,25 @@ export class Table {
     if (!live()) return false;
     this.commit(a, seat);
     return this.clearTrick(live);
+  }
+
+  /**
+   * Has the skat made another game of the cards than the learner wished for? Nobody has seen them yet, so they can be
+   * dealt again.
+   */
+  private isUnwanted(seat: Seat, game: Game): boolean {
+    const { deal, prefs } = this.state;
+    if (!deal || deal.given) return false;
+    switch (prefs.wish) {
+      case 'grand':
+        return seat !== 0 || game !== GRAND;
+      case 'null':
+        return seat !== 0 || game !== NULL;
+      case 'defend':
+        return this.deps.settings().suitsOnly && game >= GRAND;
+      default:
+        return false;
+    }
   }
 
   /** The regular who speaks up: Kontra as soon as the game has been named, or Re as soon as Kontra has been said. */

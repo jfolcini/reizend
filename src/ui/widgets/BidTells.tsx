@@ -1,7 +1,8 @@
 /** What a bidder holds who stops at a certain number: the table from the course, checked against 12,000 simulated hands. */
-import tells from '../../../data/lab/bidding-tells.json';
+import tells from '../../../data/lab/bidding-tells.json' with { type: 'json' };
 import { BID_MEANS } from '../../content/glossary.ts';
-import { SUIT_NAME, type Suit } from '../../engine/index.ts';
+import { SUIT_SYMBOL, type Suit } from '../../engine/index.ts';
+import { glossed } from '../gloss.tsx';
 import { rich } from '../rich.tsx';
 
 type Stop = (typeof tells.stops)[number];
@@ -28,7 +29,7 @@ export const TELLS: readonly TellRow[] = TELL_BIDS.map((bid) => {
   if (bid === 23) return { bid, means, parts: [{ label: 'Null', pct: pct(game.null) }] };
   if (bid === 46) return { bid, means, parts: [{ label: 'Null open', pct: pct(game.nullOpen) }] };
   if (bid === 48) return { bid, means, parts: [{ label: 'Grand', pct: pct(game.grand) }] };
-  const suits = SUIT_KEYS.map((k, i) => ({ label: SUIT_NAME[i as Suit]!, pct: pct(s.bestSuit[k]) })).sort(
+  const suits = SUIT_KEYS.map((k, i) => ({ label: SUIT_SYMBOL[i as Suit]!, pct: pct(s.bestSuit[k]) })).sort(
     (a, b) => b.pct - a.pct,
   );
   return { bid, means, parts: suits.slice(0, bid === 36 ? 2 : 1) };
@@ -39,7 +40,7 @@ export const TELLS_N = tells.about.n;
 export const PASS_SHARE = pct(stop(0).share);
 
 export function BidTells() {
-  return (
+  return glossed(
     <figure>
       <ul class="tells" aria-label="How often the usual reading of a bid was right">
         {TELLS.map((r) => (
@@ -51,7 +52,7 @@ export function BidTells() {
                 <span key={p.label} class={i ? 'second' : undefined}>
                   <span class="tells-fill" style={{ width: `${p.pct * 0.6}%` }} />
                   <span class="tells-val">
-                    {p.pct}%{r.parts.length > 1 && ` ${p.label}`}
+                    {p.pct}%{r.parts.length > 1 && <> {rich(p.label)}</>}
                   </span>
                 </span>
               ))}
@@ -64,6 +65,6 @@ export function BidTells() {
         further. The bar shows how often the hand really had this as its best suit, or for 23, 46 and 48 as
         its game. Give or take 1 to 3.
       </figcaption>
-    </figure>
+    </figure>,
   );
 }

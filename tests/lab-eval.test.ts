@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import fixture from '../data/lab/eval-fixture.json';
+import fixture from '../data/lab/eval-fixture.json' with { type: 'json' };
 import { estimateWin, estimateWinAfterDiscard, estimateWinMask, winLogit } from '../src/ai/handEval.ts';
 import { type Game, GRAND, NULL, parseCards, sumPoints, toMask } from '../src/engine/index.ts';
 
@@ -18,7 +18,7 @@ describe('hand evaluation', () => {
       const p = estimateWin(H(ten), game, {
         forehand: fore === 1,
         skatPoints: points,
-        skat: known ? H(skat) : undefined,
+        ...(known ? { skat: H(skat) } : {}),
         open,
       });
       expect(p).toBeCloseTo(1 / (1 + Math.exp(-got)), 10);

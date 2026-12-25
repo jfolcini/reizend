@@ -16,6 +16,7 @@ export const RACE_DEAL: DealtHands = {
 export const RACE_LINES: readonly PlayedLine[] = [
   {
     label: 'You lead',
+    de: 'Du spielst aus',
     leader: 0,
     play: 'CJ SJ DJ SA S9 SQ S10 D7 C7 SK D8 C8 S8 H7 C9 S7 DK CK HA H9 HQ H8 HK H10 CA HJ D10 D9 DA C10',
     notes: [
@@ -34,6 +35,7 @@ export const RACE_LINES: readonly PlayedLine[] = [
   },
   {
     label: 'Right leads',
+    de: 'Rechts spielt aus',
     leader: 2,
     play: 'CA CJ S9 HJ SJ DJ DA H10 D9 D10 C10 H8 DK CK S7 D7 HQ S8 D8 SQ SK HK C7 HA SA H7 C8 S10 H9 C9',
     notes: [

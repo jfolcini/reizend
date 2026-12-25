@@ -2,6 +2,8 @@
  * The vocabulary of the table (docs/knowledge.md, section 12), the numbers of the auction and the sentences for a
  * first evening. German nouns come with their article, because that is how you will need them.
  */
+import { TABLE_QUESTIONS, TABLE_TALK } from './house.ts';
+
 export type TermGroup = 'people' | 'cards' | 'play' | 'auction' | 'result' | 'house' | 'everyday';
 
 export interface Term {
@@ -16,14 +18,14 @@ export interface Term {
   group: TermGroup;
 }
 
-export const TERM_GROUPS: readonly { id: TermGroup; title: string }[] = [
-  { id: 'people', title: 'People and seats' },
-  { id: 'cards', title: 'Cards' },
-  { id: 'auction', title: 'Auction and announcement' },
-  { id: 'play', title: 'Playing' },
-  { id: 'result', title: 'The result' },
-  { id: 'house', title: 'House rules' },
-  { id: 'everyday', title: 'Everyday German with cards in it' },
+export const TERM_GROUPS: readonly { id: TermGroup; title: string; de: string }[] = [
+  { id: 'people', title: 'People and seats', de: 'Leute und Plätze' },
+  { id: 'cards', title: 'Cards', de: 'Karten' },
+  { id: 'auction', title: 'Auction and announcement', de: 'Reizen und Ansage' },
+  { id: 'play', title: 'Playing', de: 'Spielen' },
+  { id: 'result', title: 'The result', de: 'Das Ergebnis' },
+  { id: 'house', title: 'House rules', de: 'Hausregeln' },
+  { id: 'everyday', title: 'Everyday German with cards in it', de: 'Karten im Alltag' },
 ];
 
 export const TERMS: readonly Term[] = [
@@ -272,7 +274,7 @@ export const TERMS: readonly Term[] = [
   {
     de: 'Kontra, Re',
     en: 'double, redouble',
-    note: 'A defender does not believe the declarer; the declarer may answer.',
+    note: 'A defender does not believe the declarer; the declarer may answer. Whoever says it *gibt Kontra*.',
     group: 'house',
   },
   {
@@ -284,12 +286,39 @@ export const TERMS: readonly Term[] = [
   },
   {
     de: 'der Schieberamsch',
-    en: 'Ramsch in which the skat is passed round first',
+    en: 'Ramsch in which the skat goes round first',
+    note: 'Everybody in turn may exchange two cards with it. Jacks stay in the hand.',
     lit: 'pushing Ramsch',
     group: 'house',
   },
-  { de: 'die Jungfrau', en: 'no trick at all in Ramsch', lit: 'the virgin', group: 'house' },
-  { de: 'der Durchmarsch', en: 'every trick in Ramsch', lit: 'the march through', group: 'house' },
+  {
+    de: 'schieben',
+    en: 'to hand the skat on unseen',
+    note: 'It doubles the deal. Said as *Ich schiebe.*',
+    lit: 'to push',
+    group: 'house',
+  },
+  {
+    de: 'die Jungfrau',
+    en: 'a player without a single trick in Ramsch',
+    note: 'Whoever loses then pays double.',
+    lit: 'the maiden',
+    group: 'house',
+  },
+  {
+    de: 'der Durchmarsch',
+    en: 'all ten tricks in Ramsch',
+    note: 'Plus 120, and nobody else pays.',
+    lit: 'the march through',
+    group: 'house',
+  },
+  {
+    de: 'die Rückspielkarte',
+    en: 'a card that gives the lead away',
+    note: 'In a Ramsch, a small card that somebody else has to go over. Keep one for the end.',
+    lit: 'the card to play back with',
+    group: 'house',
+  },
   {
     de: 'die Bockrunde',
     en: 'a round that counts double',
@@ -384,9 +413,10 @@ export interface Sentence {
 }
 
 /** Enough German for an evening at the table, in the order the evening goes. */
-export const SENTENCES: readonly { title: string; list: readonly Sentence[] }[] = [
+export const SENTENCES: readonly { title: string; de: string; list: readonly Sentence[] }[] = [
   {
     title: 'Before the first deal',
+    de: 'Vor dem ersten Spiel',
     list: [
       { de: 'Ich lerne noch.', en: 'I am still learning.', when: 'Say it early. It buys patience.' },
       {
@@ -399,7 +429,13 @@ export const SENTENCES: readonly { title: string; list: readonly Sentence[] }[] 
     ],
   },
   {
+    title: 'House rules, before the first deal',
+    de: 'Hausregeln',
+    list: TABLE_QUESTIONS.map(({ de, en }) => ({ de, en })),
+  },
+  {
     title: 'In the auction',
+    de: 'Beim Reizen',
     list: [
       { de: 'Ich höre.', en: 'I am listening.', when: 'In forehand, to get middlehand going.' },
       { de: 'Ich passe.', en: 'I pass.', when: 'A plain *weg* does it too.' },
@@ -408,6 +444,7 @@ export const SENTENCES: readonly { title: string; list: readonly Sentence[] }[] 
   },
   {
     title: 'While you play',
+    de: 'Beim Spielen',
     list: [
       { de: 'Wer kommt raus?', en: 'Who leads?' },
       { de: 'Du kommst raus.', en: 'You lead.' },
@@ -422,9 +459,14 @@ export const SENTENCES: readonly { title: string; list: readonly Sentence[] }[] 
     ],
   },
   {
+    title: 'When Kontra and Ramsch are played',
+    de: 'Bei Kontra und Ramsch',
+    list: TABLE_TALK.map(([de, en]) => ({ de, en })),
+  },
+  {
     title: 'Afterwards',
+    de: 'Danach',
     list: [
-      { de: 'Wie viele Augen hast du?', en: 'How many points do you have?' },
       { de: 'Gut gespielt.', en: 'Well played.' },
       {
         de: 'Was hätte ich spielen sollen?',

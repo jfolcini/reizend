@@ -10,6 +10,8 @@ import { type HouseRules, PUB_RULES } from '../engine/index.ts';
 export interface Settings {
   /** B D K A instead of J Q K A on the cards. */
   germanLetters: boolean;
+  /** The German word beside an English one where it comes up first. */
+  germanWords: boolean;
   /** How the two others play. Null until the learner chooses: then it grows with the level (`strengthOf`). */
   strength: Strength | null;
   /** Who bids for the learner. Null until the learner chooses: skipped before level 2 (`skipsAuction`). */
@@ -89,6 +91,7 @@ export const DEFAULTS: Progress = {
   reading: {},
   settings: {
     germanLetters: false,
+    germanWords: true,
     strength: null,
     auction: null,
     rules: null,
@@ -121,39 +124,46 @@ const bookmarks = (x: unknown): Record<string, Bookmark> =>
   isObject(x)
     ? Object.fromEntries(
         Object.entries(x).flatMap(([id, b]) =>
-          isObject(b) && typeof b.part === 'string' && isCount(b.at)
-            ? [[id, { part: b.part, at: b.at }]]
+          isObject(b) && typeof b['part'] === 'string' && isCount(b['at'])
+            ? [[id, { part: b['part'], at: b['at'] }]]
             : [],
         ),
       )
     : {};
 
-const isDrillRecord = (x: unknown): x is DrillRecord =>
-  isObject(x) && isCount(x.right) && isCount(x.total) && isCount(x.best) && isCount(x.last);
+/** Something that should be a T: each of its keys may be there, with anything at all behind it. */
+type Stored<T> = { readonly [K in keyof T]?: unknown };
+
+const isDrillRecord = (x: unknown): x is DrillRecord => {
+  if (!isObject(x)) return false;
+  const r: Stored<DrillRecord> = x;
+  return isCount(r.right) && isCount(r.total) && isCount(r.best) && isCount(r.last);
+};
 
 const isSeat = (x: unknown): boolean => x === 0 || x === 1 || x === 2;
 const isTriple = (x: unknown): boolean => Array.isArray(x) && x.length === 3 && x.every(Number.isFinite);
 const VERDICTS = ['best', 'good', 'slip', 'mistake', 'blunder'];
 const isGameRecord = (x: unknown): x is GameRecord => {
   if (!isObject(x)) return false;
-  const { verdicts: v } = x;
+  const g: Stored<GameRecord> = x;
+  const v = g.verdicts;
   return (
-    Number.isFinite(x.seed) &&
-    isCount(x.at) &&
-    isSeat(x.dealer) &&
-    (x.declarer === null || isSeat(x.declarer)) &&
-    typeof x.won === 'boolean' &&
-    isTriple(x.scores) &&
-    (x.pub === undefined || isTriple(x.pub)) &&
+    Number.isFinite(g.seed) &&
+    isCount(g.at) &&
+    isSeat(g.dealer) &&
+    (g.declarer === null || isSeat(g.declarer)) &&
+    typeof g.won === 'boolean' &&
+    isTriple(g.scores) &&
+    (g.pub === undefined || isTriple(g.pub)) &&
     (v === undefined || (isObject(v) && VERDICTS.every((k) => isCount(v[k]))))
   );
 };
 
 /** Whatever was stored, by an older or a newer version or by accident: only what this version understands gets through. */
 export function clean(x: unknown): Progress {
-  const p = isObject(x) ? x : {};
-  const s = isObject(p.settings) ? p.settings : {};
-  const pub = isObject(s.pub) ? s.pub : {};
+  const p: Stored<Progress> = isObject(x) ? x : {};
+  const s: Stored<Settings> = isObject(p.settings) ? p.settings : {};
+  const pub: Stored<HouseRules> = isObject(s.pub) ? s.pub : {};
   const d = DEFAULTS.settings;
   // Before the auction could be skipped, "club" was written down for everybody, chosen or not.
   const strength = s.strength === 'club' && !('auction' in s) ? null : s.strength;
@@ -172,6 +182,7 @@ export function clean(x: unknown): Progress {
     reading: bookmarks(p.reading),
     settings: {
       germanLetters: flag(s.germanLetters, d.germanLetters),
+      germanWords: flag(s.germanWords, d.germanWords),
       strength: oneOf<Strength | null>(strength, ['beginner', 'club', 'master'], d.strength),
       auction: oneOf<Settings['auction']>(s.auction, ['skip', 'bid'], d.auction),
       rules: oneOf<Settings['rules']>(s.rules, ['official', 'pub'], d.rules),

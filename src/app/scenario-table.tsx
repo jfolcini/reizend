@@ -1,16 +1,18 @@
 /** The table of a puzzle as you see it from your chair: contract, count, trick or auction, and what is past. */
 import { type ComponentChildren, Fragment } from 'preact';
+import { type LabelText, SEAT_NAME } from '../content/labels.ts';
 import {
   type Card,
-  GAME_NAME_DE,
   type GameState,
   knowledge,
   minimumCall,
   NULL,
   POSITION_DE,
   positionOf,
+  RAMSCH,
   type Seat,
   type Suit,
+  seatTally,
   sortHand,
   spokenBid,
   sumPoints,
@@ -18,35 +20,43 @@ import {
   toAct,
   viewOf,
 } from '../engine/index.ts';
+import { Both, Label, Nth } from '../ui/both.tsx';
 import { CardRef, Hand, PlayingCard, SuitIcon } from '../ui/cards.tsx';
+import { glossed } from '../ui/gloss.tsx';
 import { rich } from '../ui/rich.tsx';
-import { TrickTable } from '../ui/TrickTable.tsx';
+import { Player, perSeat, roleOf, TrickTable } from '../ui/TrickTable.tsx';
+import { gameDe, gameEn } from './play/words.ts';
 import { sortGame } from './scenario-judge.ts';
 
 const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
-export const SEAT_NAME: readonly string[] = ['You', 'Left', 'Right'];
 
-/** "partner" or "declarer", seen from you; nothing while the sides are not fixed. */
-function role(g: GameState, s: Seat): string {
-  if (!g.contract || g.declarer === null) return '';
-  if (s === g.declarer) return s === 0 ? 'alone' : 'declarer';
-  return s !== 0 && g.declarer !== 0 ? 'partner' : '';
+/** "partner" or "declarer", seen from you; nothing while the sides are not fixed, or where there are none. */
+function role(g: GameState, s: Seat): LabelText | false {
+  if (!g.contract || g.declarer === null) return false;
+  return s === 0 && g.declarer === 0 ? 'alone' : roleOf(s, g.declarer);
 }
 
 /** The game on a white chip: suit and name, or just the name. */
 export const GameChip = ({ g }: { g: GameState }) => {
   const c = g.contract!;
+  const doubled = g.kontra ? (g.kontra.re ? ', Kontra, Re' : ', Kontra') : '';
   return (
     <span class="chip on-card">
       {c.game < 4 && <SuitIcon suit={c.game as Suit} />}
-      <b lang="de">
-        {GAME_NAME_DE[c.game]}
-        {c.hand && ' Hand'}
-        {c.ouvert && ' ouvert'}
+      <b>
+        <Both en={gameEn(c) + doubled} de={gameDe(c) + doubled} />
       </b>
     </span>
   );
 };
+
+/** A Schieberamsch before the first card: whose turn it is with the skat, and what that means. */
+function pushLine(g: GameState): string {
+  if (g.ramsch?.turn !== 0) return 'The skat goes round.';
+  return g.hands[0].length > 10
+    ? 'You have looked at the skat. Two cards go on, jacks stay.'
+    : 'The skat is with you. Look at it, or hand it on unseen.';
+}
 
 /** Where the auction stands and what your part in it is: listening (hören) or calling (sagen). */
 function auctionLine(g: GameState): string {
@@ -78,17 +88,44 @@ function Info({ g, past }: { g: GameState; past: boolean }) {
   const n = past || g.phase === 'done' ? g.tricks.length : g.tricks.length + 1;
   return (
     <div class="pz-info num">
-      <GameChip g={g} /> for {g.bid}
-      <span class="pz-no">
-        Trick <b>{n}</b> of 10
-      </span>
+      <GameChip g={g} /> {g.contract.game !== RAMSCH && <Both en={`for ${g.bid}`} de={`für ${g.bid}`} />}
+      {g.phase === 'push' ? (
+        <span>{pushLine(g)}</span>
+      ) : (
+        <span class="pz-no">
+          <Nth what="Trick" n={n} of={10} />
+        </span>
+      )}
     </div>
+  );
+}
+
+/** In a Ramsch everybody counts for himself. Whoever has the most stands out, because he pays as things are. */
+function RamschCounts({ g }: { g: GameState }) {
+  const points = g.ramsch?.result?.points ?? seatTally(g.tricks).points;
+  const most = Math.max(...points);
+  const jacks = knowledge(viewOf(g, 0)).trumpsOut.length;
+  return (
+    <>
+      <p class="pz-count num">
+        {SEAT_NAME.map((name, s) => (
+          <Fragment key={name}>
+            <Label en={name} side />{' '}
+            <b class={most > 0 && points[s] === most ? 'is-most' : undefined}>{points[s]}</b>
+          </Fragment>
+        ))}
+      </p>
+      <p class="pz-count is-right num">
+        <Label en="Jacks out" /> <b>{jacks}</b>
+      </p>
+    </>
   );
 }
 
 /** The numbers a player keeps in mind, in the free corners beside your card. */
 function Counts({ g, covered }: { g: GameState; covered: boolean }) {
   if (g.contract?.game === NULL) return null;
+  if (g.contract?.game === RAMSCH) return <RamschCounts g={g} />;
   const k = knowledge(viewOf(g, 0));
   const alone = g.declarer === 0;
   const mine = alone
@@ -98,14 +135,11 @@ function Counts({ g, covered }: { g: GameState; covered: boolean }) {
   return (
     <>
       <p class="pz-count num">
-        <span>{alone ? 'You' : 'You two'} </span>
-        <b>{mine}</b>
-        <span>{alone ? 'They' : 'Declarer'} </span>
+        <Label en={alone ? 'You' : 'You two'} /> <b>{mine}</b> <Label en={alone ? 'They' : 'Declarer'} />{' '}
         <b>{theirs}</b>
       </p>
       <p class="pz-count is-right num">
-        <span>Trumps out </span>
-        <b>{covered ? '?' : k.trumpsOut.length}</b>
+        <Label en="Trumps out" /> <b>{covered ? '?' : k.trumpsOut.length}</b>
       </p>
     </>
   );
@@ -134,10 +168,7 @@ function Auction({ g }: { g: GameState }) {
   };
   const name = (s: Seat): ComponentChildren => (
     <p class="tt-name">
-      {SEAT_NAME[s]}
-      <span class="tt-decl">
-        {positionOf(s, g.dealer)}, <i lang="de">{POSITION_DE[positionOf(s, g.dealer)]}</i>
-      </span>
+      <Player seat={s} tags={[positionOf(s, g.dealer)]} />
     </p>
   );
   return (
@@ -174,13 +205,13 @@ export const Mini = ({ c, win }: { c: Card; win?: boolean }) => (
 /** Everything that has happened: the auction word by word, your own discards, and every finished trick. */
 function Past({ g }: { g: GameState }) {
   const points = g.contract?.game !== NULL;
-  return (
+  return glossed(
     <div class="pz-past">
       <p>
         You sit in {positionOf(0, g.dealer)}, <i lang="de">{POSITION_DE[positionOf(0, g.dealer)]}</i>.
       </p>
       <p>
-        Auction:{' '}
+        <Both en="Auction:" de="Reizen:" side />{' '}
         {g.bidding.history.map((e, i) => (
           <Fragment key={i}>
             {i > 0 && ', '}
@@ -201,6 +232,29 @@ function Past({ g }: { g: GameState }) {
           {points && `, ${sumPoints(g.skat)} points`}.
         </p>
       )}
+      {g.kontra && (
+        <p>
+          {SEAT_NAME[g.kontra.by]}: <i lang="de">Kontra</i>.
+          {g.kontra.re && g.declarer !== null && (
+            <>
+              {' '}
+              {SEAT_NAME[g.declarer]}: <i lang="de">Re</i>.
+            </>
+          )}
+        </p>
+      )}
+      {g.ramsch?.shoved.map((s) => (
+        <p key={s}>{SEAT_NAME[s]} handed the skat on unseen. The deal counts double.</p>
+      ))}
+      {g.ramsch?.passed[0] && (
+        <p>
+          You handed on{' '}
+          {g.ramsch.passed[0].map((c) => (
+            <Mini key={c} c={c} />
+          ))}
+          .
+        </p>
+      )}
       {g.tricks.length > 0 && (
         <>
           <table>
@@ -211,12 +265,12 @@ function Past({ g }: { g: GameState }) {
                 </th>
                 {([1, 0, 2] as Seat[]).map((s) => (
                   <th key={s} scope="col">
-                    {SEAT_NAME[s]}
+                    <Label en={SEAT_NAME[s]} />
                   </th>
                 ))}
                 {points && (
                   <th scope="col" class="r">
-                    Points
+                    <Both en="Points" de="Augen" />
                   </th>
                 )}
               </tr>
@@ -245,13 +299,13 @@ function Past({ g }: { g: GameState }) {
           <p class="cap">Gold took the trick, ◂ led to it.</p>
         </>
       )}
-    </div>
+    </div>,
   );
 }
 
-const Fan = ({ g, s, title }: { g: GameState; s: Seat; title?: string }) => (
+const Fan = ({ g, s, title }: { g: GameState; s: Seat; title?: ComponentChildren }) => (
   <div>
-    <p class="cap">{title ?? `${SEAT_NAME[s]}${role(g, s) && `, ${role(g, s)}`}`}</p>
+    <p class="cap">{title ?? <Player seat={s} tags={[role(g, s)]} />}</p>
     {g.hands[s].length ? (
       <Hand
         cards={sortHand(g.hands[s], sortGame(g))}
@@ -260,7 +314,9 @@ const Fan = ({ g, s, title }: { g: GameState; s: Seat; title?: string }) => (
         label={`cards of the player on your ${SEAT_NAME[s]!.toLowerCase()}`}
       />
     ) : (
-      <p class="cap">no cards left</p>
+      <p class="cap">
+        <Both en="no cards left" de="keine Karten mehr" side />
+      </p>
     )}
   </div>
 );
@@ -270,7 +326,17 @@ function OpenHands({ g, all }: { g: GameState; all: boolean }) {
   if (!all)
     return g.contract?.ouvert && g.declarer !== null && g.declarer !== 0 ? (
       <div class="pz-open is-one">
-        <Fan g={g} s={g.declarer} title="The declarer’s cards, open on the table" />
+        <Fan
+          g={g}
+          s={g.declarer}
+          title={
+            <Both
+              en="The declarer’s cards, open on the table"
+              de="Die Karten des Alleinspielers, offen auf dem Tisch"
+              side
+            />
+          }
+        />
       </div>
     ) : null;
   return (
@@ -279,7 +345,7 @@ function OpenHands({ g, all }: { g: GameState; all: boolean }) {
       <Fan g={g} s={2} />
       {g.skat.length > 0 && (
         <div>
-          <p class="cap">{g.pickedUp ? 'Put away' : 'Skat'}</p>
+          <p class="cap">{g.pickedUp ? <Label en="Put away" side /> : 'Skat'}</p>
           <Hand cards={sortHand(g.skat, sortGame(g))} size={46} align="left" label="skat" />
         </div>
       )}
@@ -309,16 +375,18 @@ export function PuzzleTable({ g, trick, open, past, onPast, hand, foot, covered 
     cards[(shown.leader + i) % 3] = c;
   });
   const after = g.contract && !trick && toAct(g) === 0 ? knowledge(viewOf(g, 0)).playersAfter : [];
-  const names = ([0, 1, 2] as Seat[]).map((s) => (
-    <>
-      {SEAT_NAME[s]}
-      {role(g, s) && <span class="tt-decl">{role(g, s)}</span>}
-      {after.includes(s) && (
-        <span class="tt-decl">{after.length === 2 && after[0] === s ? 'plays next' : 'plays last'}</span>
-      )}
-    </>
-  )) as unknown as [ComponentChildren, ComponentChildren, ComponentChildren];
-  const history = g.contract && !trick;
+  const names = perSeat((s) => (
+    <Player
+      seat={s}
+      tags={[
+        role(g, s),
+        after.includes(s) && (after.length === 2 && after[0] === s ? 'plays next' : 'plays last'),
+      ]}
+    />
+  ));
+  const history = g.contract && g.phase !== 'push' && !trick;
+  const said = g.tricks.length > 0 ? ' the auction and all tricks' : ' the auction';
+  const saidDe = g.tricks.length > 0 ? 'Reizen und alle Stiche ' : 'Reizen ';
   return (
     <div class="table pz-table">
       <Info g={g} past={!!trick} />
@@ -339,7 +407,7 @@ export function PuzzleTable({ g, trick, open, past, onPast, hand, foot, covered 
       {hand}
       {history && (
         <button type="button" class="pz-pastbtn" aria-expanded={past} onClick={onPast}>
-          {past ? 'Hide' : 'Show'} {g.tricks.length > 0 ? 'the auction and all tricks' : 'the auction'}
+          <Both en={(past ? 'Hide' : 'Show') + said} de={saidDe + (past ? 'verdecken' : 'zeigen')} side />
         </button>
       )}
       {past && history && <Past g={g} />}

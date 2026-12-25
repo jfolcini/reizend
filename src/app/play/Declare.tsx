@@ -6,6 +6,7 @@ import {
   type Card,
   type Contract,
   cardName,
+  cardText,
   contract,
   GAME_NAME,
   type Game,
@@ -14,12 +15,17 @@ import {
   gameValue,
   matadors,
   NULL,
+  nullHoles,
   nullValue,
   type Suit,
+  sortHand,
   sumPoints,
   whyNotDeclare,
 } from '../../engine/index.ts';
+import { Both } from '../../ui/both.tsx';
 import { PlayingCard, SuitIcon } from '../../ui/cards.tsx';
+import { Glossed, Scope } from '../../ui/gloss.tsx';
+import { rich } from '../../ui/rich.tsx';
 import { Face } from './Face.tsx';
 import { chantEn, gameDe, gameEn } from './words.ts';
 
@@ -47,7 +53,7 @@ const EMPTY: Declaration = {
 export interface Declaring extends Declaration {
   contract: Contract | null;
   /** Why it cannot be announced yet, or null. */
-  missing: string | null;
+  missing: { en: string; de: string } | null;
   set(p: Partial<Declaration>): void;
   toggle(c: Card): void;
   action(): Action | null;
@@ -69,10 +75,16 @@ export function useDeclaration(g: GameState | null): Declaring {
           ouvert: d.ouvert,
           ...(d.game === NULL ? {} : { schneiderAnnounced: d.schneider, schwarzAnnounced: d.schwarz }),
         });
-  let missing: string | null = null;
-  if (!d.hand && d.put.length < 2) missing = d.put.length ? 'Put one more card away' : 'Put two cards away';
-  else if (!c) missing = 'Choose a game';
-  else if (g) missing = whyNotDeclare(g, c, d.hand ? undefined : d.put);
+  let missing: Declaring['missing'] = null;
+  if (!d.hand && d.put.length < 2)
+    missing = d.put.length
+      ? { en: 'Put one more card away', de: 'noch eine Karte drücken' }
+      : { en: 'Put two cards away', de: 'zwei Karten drücken' };
+  else if (!c) missing = { en: 'Choose a game', de: 'Spiel ansagen' };
+  else if (g) {
+    const why = whyNotDeclare(g, c, d.hand ? undefined : d.put);
+    missing = why ? { en: why, de: 'geht nicht' } : null;
+  }
   return {
     ...d,
     contract: c,
@@ -184,11 +196,13 @@ function Extras({ g, d }: { g: GameState; d: Declaring }) {
     return (
       <div class="pl-extras">
         <Toggle on={!d.ouvert} onClick={() => d.set({ ouvert: false })}>
-          closed {shut}
-          {shut < g.bid ? ', too little' : ''}
+          <Both
+            en={`closed ${shut}${shut < g.bid ? ', too little' : ''}`}
+            de={shut < g.bid ? 'zu, das reicht nicht' : 'zu'}
+          />
         </Toggle>
         <Toggle on={d.ouvert} onClick={() => d.set({ ouvert: true })}>
-          open {open}
+          <Both en={`open ${open}`} de="ouvert" />
         </Toggle>
       </div>
     );
@@ -196,7 +210,9 @@ function Extras({ g, d }: { g: GameState; d: Declaring }) {
   if (!d.hand || d.game === null) return null;
   return (
     <details class="pl-more">
-      <summary>Announce more</summary>
+      <summary>
+        <Both side en="Announce more" de="mehr ansagen" />
+      </summary>
       <div class="pl-extras">
         <Toggle
           on={d.schneider || d.schwarz || d.ouvert}
@@ -213,10 +229,58 @@ function Extras({ g, d }: { g: GameState; d: Declaring }) {
           Schwarz
         </Toggle>
         <Toggle on={d.ouvert} onClick={() => d.set({ ouvert: !d.ouvert, schwarz: true, schneider: true })}>
-          open cards
+          <Both en="open cards" de="ouvert" />
         </Toggle>
       </div>
     </details>
+  );
+}
+
+/** What the two cards are good for. In a Null points mean nothing, there the question is what can still be caught. */
+function PutText({ g, d }: { g: GameState; d: Declaring }) {
+  const { put } = d;
+  const oneMore = put.length === 1 && <small>One more card.</small>;
+  if (d.game === NULL) {
+    const rest = g.hands[0].filter((c) => !put.includes(c));
+    const caught = nullHoles(rest, put);
+    return (
+      <Scope as="p" page={put.length === 0}>
+        <Glossed>
+          {put.length === 0 ? 'Put away what can be caught.' : ''}
+          <small>
+            {caught.length ? (
+              <>
+                Can be caught:{' '}
+                {rich(
+                  sortHand(caught, NULL)
+                    .map((c) => cardText(c))
+                    .join(' '),
+                )}
+              </>
+            ) : (
+              'Nothing can be caught: this hand is watertight.'
+            )}
+          </small>
+          {oneMore}
+        </Glossed>
+      </Scope>
+    );
+  }
+  const points = sumPoints(put);
+  return (
+    <Scope as="p" page={put.length === 0}>
+      {put.length === 0 ? (
+        <Glossed>
+          Tap two cards to put them away.
+          <small>They count for you, and nobody can catch them there.</small>
+        </Glossed>
+      ) : (
+        <Glossed>
+          <b class="num">{points}</b> {points === 1 ? 'point' : 'points'} safe in the skat
+          {oneMore}
+        </Glossed>
+      )}
+    </Scope>
   );
 }
 
@@ -229,7 +293,6 @@ export function DeclareMiddle({
   d: Declaring;
   T: (s: string) => ComponentChildren;
 }) {
-  const points = sumPoints(d.put);
   const value = d.contract && gameValue(g.hands[0], d.contract);
   const warn = d.contract && warning(g, d.contract);
   return (
@@ -252,19 +315,7 @@ export function DeclareMiddle({
               </button>
             );
           })}
-          <p>
-            {d.put.length === 0 ? (
-              <>
-                Tap two cards for the skat.
-                <small>They count for you, and nobody can catch them there.</small>
-              </>
-            ) : (
-              <>
-                <b class="num">{points}</b> {points === 1 ? 'point' : 'points'} safe in the skat
-                {d.put.length === 1 && <small>One more card.</small>}
-              </>
-            )}
-          </p>
+          <PutText g={g} d={d} />
         </div>
       )}
       <GameChips g={g} d={d} />
@@ -301,7 +352,7 @@ export function DeclareButton({ d, onGo }: { d: Declaring; onGo: (a: Action) => 
           <span>announce {gameEn(d.contract)}</span>
         </>
       ) : (
-        <span>{d.missing}</span>
+        d.missing && <Both en={d.missing.en} de={d.missing.de} />
       )}
     </button>
   );

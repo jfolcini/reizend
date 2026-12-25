@@ -1,6 +1,8 @@
 /** How the missing trumps lie: exact odds as bars, and what pulling them would cost you. */
 import { useState } from 'preact/hooks';
 import { percent, splits } from '../../content/odds.ts';
+import { Both } from '../both.tsx';
+import { glossed } from '../gloss.tsx';
 
 const COMMENT: Record<number, string> = {
   5: 'With five trumps you cannot pull everything: against a 4-2 split a single one would be left to you. Draw a round or two, then stop and use the others for trumping.',
@@ -13,13 +15,13 @@ export function Splits() {
   const [mine, setMine] = useState(6);
   const out = 11 - mine;
   const rows = splits(out).sort((a, b) => a.more - b.more);
-  return (
+  return glossed(
     <figure class="splits">
       <fieldset class="seg num" aria-label="Trumps in your hand">
         <legend class="cap">You hold</legend>
         {[5, 6, 7, 8].map((n) => (
           <button type="button" key={n} aria-pressed={mine === n} onClick={() => setMine(n)}>
-            {n} trumps
+            <Both en={`${n} trumps`} de={`${n} Trümpfe`} />
           </button>
         ))}
       </fieldset>
@@ -60,6 +62,6 @@ export function Splits() {
         <p>{COMMENT[mine]}</p>
         <p>Exact, for two hands of ten unknown cards. If both others were bidding, expect it to be worse.</p>
       </figcaption>
-    </figure>
+    </figure>,
   );
 }

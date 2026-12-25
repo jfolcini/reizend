@@ -18,11 +18,11 @@ import { saveRun } from '../src/app/train-select.ts';
 import { GameScreen } from '../src/app/walk.tsx';
 import { GAMES } from '../src/content/games/index.ts';
 import { BID_MEANS, SENTENCES, TERM_GROUPS, TERMS } from '../src/content/glossary.ts';
+import { LEVELS } from '../src/content/levels.ts';
 import { SAYINGS } from '../src/content/sayings.ts';
 import { positionOf } from '../src/content/scenario.ts';
 import { SCENARIOS } from '../src/content/scenarios/index.ts';
 import { BIDS } from '../src/engine/index.ts';
-import { LEVELS } from '../src/lessons/levels.ts';
 
 const text = (html: string): string =>
   html
@@ -128,10 +128,11 @@ describe('helpers', () => {
   });
   it('counts what a level has, and what is done once something is', () => {
     const c = { ...CONTENT, scenarios: all, games: [], drills: [] };
-    expect(progressText(levelSteps('karo', p({}), c))).toBe('3 puzzles');
-    expect(progressText(levelSteps('karo', p({ done: { a: 1 } }), c))).toBe('1 of 3 puzzles');
-    expect(progressText(levelSteps('herz', p({}), c))).toBe('1 puzzle');
-    expect(progressText(levelSteps('pik', p({}), c))).toBe('');
+    const count = (x: Progress, level: 'karo' | 'herz' | 'pik') => progressText(levelSteps(level, x, c));
+    expect(count(p({}), 'karo')).toEqual({ en: '3 puzzles', de: '3 Aufgaben' });
+    expect(count(p({ done: { a: 1 } }), 'karo')).toEqual({ en: '1 of 3 puzzles', de: '1 von 3 Aufgaben' });
+    expect(count(p({}), 'herz')).toEqual({ en: '1 puzzle', de: '1 Aufgabe' });
+    expect(count(p({}), 'pik')).toEqual({ en: '', de: '' });
   });
   it('has an honest word for every result', () => {
     const r = (best: number, fine: number, bad: number) =>
@@ -149,7 +150,9 @@ describe('helpers', () => {
   it('says what a puzzle is about without giving it away', () => {
     for (const s of SCENARIOS) {
       const line = roleLine(s, positionOf(s));
-      expect(line, s.id).toMatch(/^(The auction|You have won|Twelve cards|You play|You defend)/);
+      expect(line, s.id).toMatch(
+        /^(The auction|You have won|Twelve cards|You play|You defend|Ramsch|Schieberamsch)/,
+      );
     }
   });
 });

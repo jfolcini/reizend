@@ -1,4 +1,6 @@
 /** Level 7: what a bid gives away, which cards must be where, and the last three tricks. */
+
+import { SEAT_NAME } from '../../../content/labels.ts';
 import {
   apply,
   BASE_VALUE,
@@ -11,7 +13,6 @@ import {
   isJack,
   isTrump,
   isVoid,
-  type Knowledge,
   knowledge,
   type Lead,
   leadOf,
@@ -36,7 +37,7 @@ import {
 import { cap, chance, gameWord, int, list, mixed, pick, type Random, stream, word } from './common.ts';
 import { after, best, type Ending, linesOf } from './endgame.ts';
 import { gamesWorth } from './herz.ts';
-import { leadName, leadsOf, SEAT_NAME } from './kontra.ts';
+import { leadName, leadsOf } from './kontra.ts';
 import { nextDeal, playTricks } from './sim.ts';
 
 // ----------------------------------------------------------------------------------- what the bid gives away
@@ -70,6 +71,16 @@ export function readings(stop: number, mine: readonly Card[] = []): Reading[] {
     out.push({ game: w.game, with: false, run: w.run, holds: next, lacks: top });
   }
   return out.filter((x) => !x.holds.some((c) => mine.includes(c)));
+}
+
+/** Fewer trumps than this, and nobody goes that far. */
+const FEWEST = { suit: 5, grand: 2 };
+
+/** Can the bidder hold enough trumps for this, or do you see too many of them yourself? */
+export function believable(x: Reading, mine: readonly Card[]): boolean {
+  if (x.game === NULL) return true;
+  const could = trumpOrder(x.game).filter((c) => !mine.includes(c) && !x.lacks.includes(c));
+  return could.length >= (x.game === GRAND ? FEWEST.grand : FEWEST.suit);
 }
 
 /** Which of the two black jacks: both, only the jack of clubs, only the jack of spades, neither. */
@@ -146,7 +157,7 @@ export function stopQuestion(seed: number, step: number): StopQuestion {
     const hand = step <= 1 ? [] : mixed(r, DECK).slice(0, 10);
     const all = readings(stop);
     const left = readings(stop, hand);
-    if (!left.length) continue;
+    if (!left.length || !left.every((x) => believable(x, hand))) continue;
     const games = [...new Set(left.map((x) => x.game))];
     let jacks: BlackJacks | null = null;
     if (kind === 'jacks') {
@@ -214,20 +225,13 @@ const same = (a: Reading, b: Reading): boolean => a.game === b.game && a.with ==
 
 // ---------------------------------------------------------------------------------------- rebuild the hand
 
-export interface RebuildQuestion {
-  game: Game;
+export interface RebuildQuestion extends Hidden {
   declarer: 1 | 2;
   partner: 1 | 2;
   /** Your cards at the start and now. */
   hand: Card[];
   now: Card[];
   tricks: Trick[];
-  /** Cards you cannot see: the declarer's, your partner's and the skat. */
-  unseen: Card[];
-  /** What each of the other two has shown out of. */
-  voids: { declarer: Lead[]; partner: Lead[] };
-  /** Cards still in the declarer's hand. */
-  cardsLeft: number;
   /** Cards the declarer must hold, if nobody put a trump or an ace into the skat. */
   must: Card[];
   trumps: number;
@@ -236,38 +240,46 @@ export interface RebuildQuestion {
 }
 
 /** Places an unseen card can be. */
-type Bin = 0 | 1 | 2; // declarer, partner, skat
+type Place = 'declarer' | 'partner' | 'skat';
+const PLACES: readonly Place[] = ['declarer', 'partner', 'skat'];
+
+/** What a defender knows about the cards of the two others. */
+export interface Hidden {
+  game: Game;
+  unseen: readonly Card[];
+  /** What each has shown out of. */
+  voids: { declarer: readonly Lead[]; partner: readonly Lead[] };
+  /** Cards still in the declarer's hand. The skat has two, the partner the rest. */
+  cardsLeft: number;
+}
 
 /**
- * Cards that are with the declarer in every layout that fits: nobody holds a suit they have shown out of, hands
- * have the right size, and the skat holds two cards that are neither trumps nor aces. A card is certain if moving
- * it anywhere else leaves no layout at all; by Hall's theorem that can be read off by counting.
+ * Where each unseen card can be: nobody holds a suit they have shown out of, hands have the right size, and the skat
+ * holds two cards that are neither trumps nor aces. A place is possible if the other cards still fit once this card is
+ * there; by Hall's theorem that can be read off by counting.
  */
-export function mustHold(
-  k: Pick<Knowledge, 'game' | 'unseen' | 'voids' | 'cardsLeft'>,
-  declarer: Seat,
-  partner: Seat,
-): Card[] {
-  const size = [k.cardsLeft[declarer], k.cardsLeft[partner], 2];
-  const may = (c: Card, b: Bin): boolean => {
-    if (b === 2) return !isTrump(c, k.game) && rankOf(c) !== RA;
-    return ((k.voids[b === 0 ? declarer : partner] >> leadOf(c, k.game)) & 1) === 0;
-  };
-  const allowed = k.unseen.map((c) =>
-    ([0, 1, 2] as Bin[]).reduce<number>((m, b) => m | (may(c, b) ? 1 << b : 0), 0),
+export function placesOf({ game, unseen, voids, cardsLeft }: Hidden): Map<Card, Place[]> {
+  const size = { declarer: cardsLeft, partner: unseen.length - 2 - cardsLeft, skat: 2 };
+  const may = (c: Card, at: Place): boolean =>
+    at === 'skat' ? !isTrump(c, game) && rankOf(c) !== RA : !voids[at].includes(leadOf(c, game));
+  const allowed = unseen.map((c) => PLACES.filter((at) => may(c, at)));
+  const sets = [0, 1, 2, 3, 4, 5, 6].map((n) => PLACES.filter((_, i) => (n >> i) & 1));
+  const fits = (all: readonly (readonly Place[])[]): boolean =>
+    sets.every((set) => {
+      const room = set.reduce((n, at) => n + size[at], 0);
+      return all.filter((ps) => ps.every((at) => set.includes(at))).length <= room;
+    });
+  return new Map(
+    unseen.map((c, i) => [
+      c,
+      allowed[i]!.filter((at) => fits(allowed.map((ps, j) => (j === i ? [at] : ps)))),
+    ]),
   );
-  const fits = (masks: readonly number[]): boolean => {
-    for (let set = 0; set < 8; set++) {
-      const room = size.reduce((n, x, b) => n + ((set >> b) & 1 ? x : 0), 0);
-      if (masks.filter((m) => (m & ~set) === 0).length > room) return false;
-    }
-    return true;
-  };
-  return k.unseen.filter((_, i) => {
-    const elsewhere = [1, 2].filter((b) => (allowed[i]! >> b) & 1);
-    return !elsewhere.some((b) => fits(allowed.map((m, j) => (j === i ? 1 << b : m))));
-  });
 }
+
+/** Cards that are with the declarer in every layout that fits. */
+export const mustHold = (h: Hidden): Card[] =>
+  [...placesOf(h)].filter(([, at]) => at.length === 1 && at[0] === 'declarer').map(([c]) => c);
 
 const REBUILD: readonly [number, number][] = [
   [4, 6],
@@ -291,7 +303,14 @@ export function rebuildQuestion(seed: number, step: number): RebuildQuestion {
     const declarer = end.declarer as 1 | 2;
     const partner = (3 - declarer) as 1 | 2;
     if (!isVoid(k, partner, TRUMP) || k.trumpsOut.length < 1) continue;
-    const must = mustHold(k, declarer, partner);
+    const side = (seat: Seat): Lead[] => leadsOf(game).filter((l) => isVoid(k, seat, l));
+    const hidden: Hidden = {
+      game,
+      unseen: sortHand(k.unseen, game),
+      voids: { declarer: side(declarer), partner: side(partner) },
+      cardsLeft: k.cardsLeft[declarer],
+    };
+    const must = mustHold(hidden);
     // Ask only what follows from watching: partner's voids place every trump and ace of those suits.
     const plain = k.unseen.filter(
       (c) => isVoid(k, partner, leadOf(c, game)) && (isTrump(c, game) || rankOf(c) === RA),
@@ -302,17 +321,13 @@ export function rebuildQuestion(seed: number, step: number): RebuildQuestion {
     // well lie in the skat.
     const doubtful = k.unseen.some((c) => isVoid(k, partner, leadOf(c, game)) && !must.includes(c));
     if (step >= 2 && !doubtful && must.every((c) => isTrump(c, game)) && chance(r, 0.8)) continue;
-    const side = (s: Seat): Lead[] => leadsOf(game).filter((l) => isVoid(k, s, l));
     return {
-      game,
+      ...hidden,
       declarer,
       partner,
       hand: sortHand(g.hands[0], game),
       now: sortHand(end.hands[0], game),
       tricks: end.tricks,
-      unseen: sortHand(k.unseen, game),
-      voids: { declarer: side(declarer), partner: side(partner) },
-      cardsLeft: k.cardsLeft[declarer],
       must: sortHand(must, game),
       trumps: k.trumpsOut.length,
       truth: sortHand(end.hands[declarer], game),
@@ -342,6 +357,34 @@ export function whyRebuild(q: RebuildQuestion): string {
 /** Unseen cards in a suit partner lacks that could still lie in the skat. */
 export const maybe = (q: RebuildQuestion): Card[] =>
   q.unseen.filter((c) => !q.must.includes(c) && q.voids.partner.includes(leadOf(c, q.game)));
+
+/** The whole explanation: first what is wrong with the cards you have marked, then what is certain and why. */
+export function aboutRebuilt(q: RebuildQuestion, marked: readonly Card[]): string {
+  const places = placesOf(q);
+  const wrong = marked.filter((c) => !q.must.includes(c));
+  const theirs = sortHand(
+    wrong.filter((c) => places.get(c)!.includes('partner')),
+    q.game,
+  );
+  const missing = q.must.filter((c) => !marked.includes(c));
+  const doubtful = maybe(q);
+  const inSkat = doubtful.length ? `${texts(doubtful)} may just as well lie in the skat.` : '';
+  const suits = [...new Set(theirs.map((c) => leadName(leadOf(c, q.game), q.game)))];
+  const early = wrong.some((c) => doubtful.includes(c));
+  return [
+    theirs.length &&
+      `${texts(theirs)} may be with ${SEAT_NAME[q.partner]}, who has not run out of ${list(suits, 'or')} so far.`,
+    early && inSkat,
+    marked.length &&
+      !wrong.length &&
+      missing.length &&
+      `${texts(missing)} ${missing.length === 1 ? 'is' : 'are'} missing.`,
+    whyRebuild(q),
+    !early && inSkat,
+  ]
+    .filter(Boolean)
+    .join(' ');
+}
 
 // -------------------------------------------------------------------------------------- the last three tricks
 

@@ -18,6 +18,7 @@ import {
   type Suit,
   suitOf,
 } from '../engine/cards.ts';
+import { useRoving } from './roving.ts';
 
 /** Which letters are printed on the court cards: J Q K A or the B D K A of a German deck. */
 export const GermanLetters = createContext(false);
@@ -296,6 +297,9 @@ export interface PlayingCardProps {
   german?: boolean;
   class?: string;
   style?: CSSProperties;
+  /** Of the button, if it is one. */
+  tabIndex?: number;
+  onFocus?: () => void;
 }
 
 /** One card. `null` shows the back. With `onClick` it is a button. Size it with the CSS variable --cw. */
@@ -310,6 +314,8 @@ export function PlayingCard({
   german,
   class: k,
   style,
+  tabIndex,
+  onFocus,
 }: PlayingCardProps) {
   const cls = ['card', up && 'up', dim && 'dim', win && 'win', k].filter(Boolean).join(' ');
   const face =
@@ -325,6 +331,7 @@ export function PlayingCard({
         disabled={disabled}
         aria-label={name}
         aria-pressed={pressed}
+        {...(tabIndex === undefined ? {} : { tabIndex, onFocus })}
       >
         {face}
       </button>
@@ -349,6 +356,9 @@ export interface HandProps {
   label?: string;
 }
 
+/** As many cards as a phone can show side by side with enough of each to hit it. More than that get two rows there. */
+const ONE_ROW = 6;
+
 /** A fanned hand that overlaps as much as the width demands. Cards appear in the order given. */
 export function Hand({
   cards,
@@ -363,12 +373,15 @@ export function Hand({
 }: HandProps) {
   const cw = typeof size === 'number' ? `${size}px` : size;
   const flat = !onPick && picked.length === 0;
+  const half = !flat && cards.length > ONE_ROW ? Math.ceil(cards.length / 2) : null;
+  const roving = useRoving(cards, (c) => c !== null && !dim.includes(c));
   return (
     <div
-      class={`hand${flat ? ' flat' : ''}${align === 'left' ? ' left' : ''}`}
-      style={{ '--n': Math.max(cards.length, 2), '--cw': cw } as CSSProperties}
+      class={`hand${flat ? ' flat' : ''}${half ? ' long' : ''}${align === 'left' ? ' left' : ''}`}
+      style={{ '--n': Math.max(cards.length, 2), '--half': half, '--cw': cw } as CSSProperties}
       role="group"
       aria-label={label ?? 'hand of cards'}
+      onKeyDown={onPick && roving.onKeyDown}
     >
       {cards.map((c, i) => (
         <PlayingCard
@@ -378,8 +391,10 @@ export function Hand({
           dim={c !== null && dim.includes(c)}
           win={c !== null && win.includes(c)}
           pressed={onPick && c !== null ? picked.includes(c) : undefined}
+          {...(half && i >= half ? { class: 'low' } : {})}
           disabled={disabled}
           onClick={onPick && c !== null ? () => onPick(c) : undefined}
+          {...(onPick && c !== null ? roving.props(c) : {})}
         />
       ))}
     </div>

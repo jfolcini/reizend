@@ -393,7 +393,7 @@
   align-items: center;
   font-weight: 400;
 }
-.spot-table .gs-info span:first-child {
+.spot-table .gs-info > span:first-child {
   font-weight: 400;
 }
 .spot-facts {
@@ -424,7 +424,7 @@
 .both .gs-info {
   align-items: center;
 }
-.both .gs-info span:first-child {
+.both .gs-info > span:first-child {
   font-weight: 400;
 }
 .both-title {
@@ -492,7 +492,7 @@
 .count-drill .gs-info {
   align-items: center;
 }
-.count-drill .gs-info span:first-child {
+.count-drill .gs-info > span:first-child {
   font-weight: 400;
 }
 .count-own {
@@ -568,7 +568,7 @@
 .seats .gs-info {
   align-items: center;
 }
-.seats .gs-info span:first-child {
+.seats .gs-info > span:first-child {
   font-weight: 400;
 }
 .seats-foot {
