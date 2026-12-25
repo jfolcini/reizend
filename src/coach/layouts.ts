@@ -15,7 +15,7 @@ import {
   TRUMP,
 } from '../engine/index.ts';
 import { classMask, isNull, type Pos, type World, worlds } from './read.ts';
-import { leadName, t, who, whoI } from './words.ts';
+import { howOften, leadName, odds, t, who, whoI } from './words.ts';
 
 export interface Key {
   seat: Seat;
@@ -27,34 +27,43 @@ export interface Key {
   share: number;
   /** Whenever the key fits, the better card wins and the other one does not. Otherwise it only may. */
   firm: boolean;
+  /** Where the key fits: how often each of the two cards wins. */
+  wins: { best: number; other: number };
   /** What happens in the other layouts. */
   otherwise: 'lost' | 'won' | 'mixed';
 }
 
-/** The finding as a sentence, second person. */
-export function keyText(p: Pos, k: Key, best: Card, other: Card): string {
-  const whom = who(p, k.seat);
-  const win = isNull(p)
+/** What a side is after, as a verb and its object. */
+const aim = (p: Pos): [verb: string, object: string] =>
+  isNull(p)
     ? p.solo
-      ? 'usually gets you through'
-      : 'usually catches the declarer'
+      ? ['gets', 'you through']
+      : ['catches', 'the declarer']
     : p.solo
-      ? 'usually wins the game'
-      : 'usually beats the declarer';
-  const rest =
-    k.otherwise === 'lost'
-      ? ' If not, nothing helps.'
-      : k.otherwise === 'won'
-        ? ' If not, you probably win either way.'
-        : '';
+      ? ['wins', 'the game']
+      : ['beats', 'the declarer'];
+
+const OTHERWISE: Record<Key['otherwise'], string> = {
+  lost: ' If not, nothing helps.',
+  won: ' If not, you probably win either way.',
+  mixed: ' If not, it makes little difference.',
+};
+
+/** The finding as a sentence, second person. Null if it would only sound like one. */
+export function keyText(p: Pos, k: Key, best: Card, other: Card): string | null {
+  const whom = who(p, k.seat);
+  const [verb, object] = aim(p);
   const condition =
     k.card !== undefined ? `${whom} has ${t(k.card)}` : `${whom} has no ${leadName(k.void!)} left`;
-  // "If … it wins" is only claimed if the layouts bear it out. Otherwise it is the case in which the choice counts most.
-  if (!k.firm)
-    return `The choice matters above all if ${condition}. Play as if that were so, and ${t(best)} is the card.`;
-  return k.card !== undefined
-    ? `It all depends on ${t(k.card)}. If ${whom} has it, ${t(best)} ${win} and ${t(other)} does not.${rest}`
-    : `It all depends on whether ${condition}. If so, ${t(best)} ${win} and ${t(other)} does not.${rest}`;
+  const matter = k.card !== undefined ? t(k.card) : `whether ${condition}`;
+  const If = k.card !== undefined ? `If ${whom} has it` : 'If so';
+  if (k.firm)
+    return `It all depends on ${matter}. ${If}, ${t(best)} usually ${verb} ${object} and ${t(other)} does not.${
+      k.otherwise === 'mixed' ? '' : OTHERWISE[k.otherwise]
+    }`;
+  // The layouts do not bear out a plain "it wins", so the note says how often.
+  if (odds(k.wins.best) === odds(k.wins.other)) return null;
+  return `Much depends on ${matter}. ${If}, ${t(best)} ${howOften(k.wins.best, verb, object)}, ${t(other)} ${howOften(k.wins.other, verb, object)}.${OTHERWISE[k.otherwise]}`;
 }
 
 /** The same as two thoughts, first person. */
@@ -100,14 +109,13 @@ interface Sorted {
   /** The better card wins, the other one does not. */
   good: World[];
   rest: World[];
-  /** Of the rest: won with both cards, lost with both, won with the other card only. */
-  both: number;
-  neither: number;
-  other: number;
+  /** The rest in which both win, and those in which only the other card does. */
+  wonByBoth: World[];
+  wonByOther: World[];
 }
 
 function sorted(p: Pos, all: readonly World[], best: Card, other: Card): Sorted {
-  const out: Sorted = { good: [], rest: [], both: 0, neither: 0, other: 0 };
+  const out: Sorted = { good: [], rest: [], wonByBoth: [], wonByOther: [] };
   for (const w of all) {
     const wins = winning(p, w);
     const [mine, theirs] = [(wins >>> best) & 1, (wins >>> other) & 1];
@@ -116,9 +124,7 @@ function sorted(p: Pos, all: readonly World[], best: Card, other: Card): Sorted 
       continue;
     }
     out.rest.push(w);
-    if (mine) out.both++;
-    else if (theirs) out.other++;
-    else out.neither++;
+    if (theirs) (mine ? out.wonByBoth : out.wonByOther).push(w);
   }
   return out;
 }
@@ -173,18 +179,25 @@ export function keyCard(p: Pos, best: Card, other: Card, n = 90): Key | null {
   if (all.length < 20) return null;
   const s = sorted(p, all, best, other);
   // In these layouts the other card is the better one: that is a choice between two hopes, not one card that decides.
-  if (s.other > s.good.length * 0.2) return null;
+  if (s.wonByOther.length > s.good.length * 0.2) return null;
   if (s.good.length < Math.max(4, all.length * 0.05) || s.rest.length < 5) return null;
   const clue = bestClue(p, s);
   if (!clue) return null;
-  const { seat, card, void: lead, firm } = clue;
+  const { seat, card, void: lead, firm, holds } = clue;
   const most = s.rest.length * 0.8;
+  const lost = s.rest.length - s.wonByBoth.length - s.wonByOther.length;
+  const fits = (ws: readonly World[]): number => ws.filter(holds).length;
+  const there = fits(all);
   return {
     seat,
     ...(card === undefined ? {} : { card }),
     ...(lead === undefined ? {} : { void: lead }),
     firm,
+    wins: {
+      best: (fits(s.good) + fits(s.wonByBoth)) / there,
+      other: (fits(s.wonByBoth) + fits(s.wonByOther)) / there,
+    },
     share: s.good.length / all.length,
-    otherwise: s.neither >= most ? 'lost' : s.both >= most ? 'won' : 'mixed',
+    otherwise: lost >= most ? 'lost' : s.wonByBoth.length >= most ? 'won' : 'mixed',
   };
 }

@@ -16,6 +16,7 @@ import {
   NULL,
   nextBid,
   type Outcome,
+  reasonOf,
   settle,
   spokenBid,
   tournamentScores,
@@ -254,6 +255,11 @@ describe('a finished game', () => {
     expect(r.reason.startsWith('Overbid')).toBe(r.overbid);
     if (!r.won && c.game !== NULL && tally.declarerPoints === 60 && !r.overbid)
       expect(r.reason).toMatch(/^Sixty each/);
+    // To the declarer in person the same thing is said with the same numbers, and never as if somebody else had played.
+    const you = reasonOf(r, c, bid, 'You');
+    expect(you).toMatch(/^[A-Z].*\.$/);
+    expect(you).not.toMatch(/declarer/);
+    expect(you.match(/\d+/g)).toEqual(r.reason.match(/\d+/g));
   });
 
   forAll(

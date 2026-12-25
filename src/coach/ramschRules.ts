@@ -20,7 +20,7 @@ import {
   throwCost,
 } from './ramschRead.ts';
 import { allAre, kindOf, many, one, someAre, taker } from './ramschWords.ts';
-import { cap, cards, count, list, num, pts, seated, t, vary } from './words.ts';
+import { cap, cards, count, howOften, list, num, pts, seated, t, vary } from './words.ts';
 
 type Rule = Maxim<RamschPos>;
 
@@ -80,11 +80,16 @@ const keepTheJack: Rule = {
       but(c) {
         if (!p.jacksOut.length)
           return `Nobody else has a jack any more. ${t(c)} takes the trick for certain, and both others throw their worst cards on it.`;
-        if (!lowerOut(p, c).length && higherOut(p, c).length)
-          return `${t(c)} is a jack that somebody else has to go over as long as jacks are out. That is a way off lead, and you need it later, not now.`;
-        return higherOut(p, c).length
-          ? `Whoever has a lower jack stays under ${t(c)}, and whoever has none throws an ace or a ten on it. Wait until a higher jack is on the table.`
-          : `${t(c)} takes every trick it is led to, and whoever has no jack throws an ace or a ten on it. Keep it out of the lead.`;
+        if (!higherOut(p, c).length)
+          return `${t(c)} takes every trick it is led to, and whoever has no jack throws an ace or a ten on it. Keep it out of the lead.`;
+        // How often nobody has to go over it, counted over the ways the hidden cards can lie.
+        const mine = keepsLead(p, c);
+        const wait = 'Wait until a higher jack is on the table.';
+        if (mine > 0.35)
+          return `${t(c)} ${howOften(mine, 'wins', 'the trick')}, and whoever has no jack throws an ace or a ten on it. ${wait}`;
+        return mine > 0.1
+          ? `Usually somebody has to go over ${t(c)}, and that way off lead you need at the end, not now. If nobody has to, the trick is yours, with an ace or a ten on it. ${wait}`
+          : `Somebody nearly always has to go over ${t(c)} as long as higher jacks are out. That is a way off lead, and you need it at the end, not now.`;
       },
     };
   },
@@ -131,7 +136,7 @@ const fromTheMiddle: Rule = {
 
 const bareTop: Rule = {
   id: 'ramsch-bare-ace',
-  rule: 'A bare ace takes its trick anyway. Early it is only one, and the suit is gone.',
+  rule: 'A bare ace takes a trick anyway. Lead it early, while the trick is cheap, and the suit is gone.',
   level: 'ramsch',
   look(p) {
     if (!leads(p) || p.left < YOUNG) return null;
@@ -156,7 +161,7 @@ const bareTop: Rule = {
 
 const wayOut: Rule = {
   id: 'ramsch-way-out',
-  rule: 'Near the end, lead a card that somebody else has to take: your way out, the *Rückspielkarte*.',
+  rule: 'Near the end, lead a card that somebody else has to take: your way out, *eine Karte, mit der ich vom Spiel komme*.',
   level: 'ramsch',
   look(p) {
     if (!leads(p) || p.left > YOUNG) return null;
@@ -560,7 +565,7 @@ const jackOnCheap: Rule = {
         `${t(c)} takes a trick one day, and this one has only ${pts(p.pot)} in it. Afterwards ${t(exits[0]!)} gets you off lead again.`,
       head: () => 'on a cheap trick',
       think: (c) => [
-        `${t(c)} will take a trick, now or later. How dear is this one? ${cap(pts(p.pot))} so far.`,
+        `${t(c)} will take a trick, now or later. How expensive is this one? ${cap(pts(p.pot))} so far.`,
         `Then rather now. With ${t(exits[0]!)} I get rid of the lead.`,
       ],
     };

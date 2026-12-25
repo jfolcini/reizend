@@ -240,7 +240,7 @@ function beyond({ plan }: Case): string {
     return ` Above ${plan.covers} it works only with open cards: worth ${further.value}, but then it wins about ${pct(further.win)} instead of ${pct(best.win)}.`;
   const end = best.game === NULL ? '' : ` ${covers(best.game, plan.covers)} and no more.`;
   if (!more)
-    return `${end} Beyond that you would bet on two cards you have not seen: one more jack, or a dearer game.`;
+    return `${end} Beyond that you would bet on two cards you have not seen: one more jack, or a game that is worth more.`;
   return more.win < best.win - 0.01
     ? `${end} ${cap(aGame(more.game))} would be worth ${more.value}, but it wins less often, about ${pct(more.win)}.`
     : `${end} ${cap(aGame(more.game))} would be worth ${more.value} and wins about ${pct(more.win)}: think of it if they push you.`;
@@ -369,13 +369,13 @@ function limitThought({ v, plan, next, limit, go }: Case): string {
     return `Nothing here is a game by itself, ${
       go
         ? 'but there are two more cards to come. That is worth a look, not a fight.'
-        : `and ${next} is too dear for a look at two cards.`
+        : `and ${next} is too much for a look at two cards.`
     }`;
   if (limit < far)
     return `Worth ${far} on paper, but I stop at ${limit}. I fix that now, not when somebody pushes me.`;
   if (further?.how === 'hand')
     return next > far && next <= further.value
-      ? `Worth ${far} with the skat, ${further.value} from the hand. So at ${next} either the two cards bring something dearer, or I leave them alone.`
+      ? `Worth ${far} with the skat, ${further.value} from the hand. So at ${next} either the two cards bring something worth more, or I leave them alone.`
       : `Worth ${far} with the skat, ${further.value} from the hand. Up to ${far} I may look at the two cards, above that no longer.`;
   if (further?.how === 'open')
     return `Worth ${far}. Above that only with open cards, and that is another decision.`;

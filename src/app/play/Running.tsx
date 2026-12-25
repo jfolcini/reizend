@@ -245,6 +245,7 @@ export function Running({
         onOpen={onOpen}
         table={table}
         g={g}
+        game={choosing ? d.game : null}
         settings={settings}
         aid={aid}
         position={position}

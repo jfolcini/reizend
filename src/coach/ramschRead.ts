@@ -146,7 +146,7 @@ const known = new WeakMap<RamschPos, World[]>();
 const LAYOUTS = 160;
 
 /** Random layouts that agree with what everybody has shown. */
-function worlds(p: RamschPos): World[] {
+export function worlds(p: RamschPos): World[] {
   const cached = known.get(p);
   if (cached) return cached;
   const l = dealLayouts(p.v, p.k, LAYOUTS, rng(p.salt ^ 0x5bd1e995));
