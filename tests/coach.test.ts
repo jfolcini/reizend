@@ -171,7 +171,8 @@ describe('what it says', () => {
     expect(plain.text).toContain('Your chances drop from 60 in 100 to 40.');
     const b = { ...a, options: a.options.map((o) => ({ ...o, chance: o.win / 2 })) };
     const corrected = reviewPlay(v, parseCard('H9'), b);
-    expect(corrected.text).toContain('Your chances drop from 30 in 100 to 20.');
+    // The sentence and the bars show the same number.
+    expect(corrected.text).toContain('♥9 costs about 10 wins in 100.');
     expect([corrected.verdict, corrected.lost]).toEqual([plain.verdict, plain.lost]);
   });
 

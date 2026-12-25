@@ -1,12 +1,13 @@
 /** Everything lesson 8 claims about cards, points and odds is recomputed here or compared with the measured data. */
 import { renderToString } from 'preact-render-to-string';
 import { describe, expect, it } from 'vitest';
+import kontra from '../data/lab/kontra.json' with { type: 'json' };
 import hands from '../data/lab/ramsch-hands.json' with { type: 'json' };
 import lab from '../data/lab/ramsch-lesson.json' with { type: 'json' };
 import { adviseBid } from '../src/ai/bidding.ts';
 import { adviseRamsch } from '../src/ai/ramschPlay.ts';
 import { sureTrumpTricks } from '../src/coach/kontra.ts';
-import { TABLE_QUESTIONS, TABLE_TALK } from '../src/content/house.ts';
+import { SAID, TABLE_QUESTIONS, TABLE_TALK } from '../src/content/house.ts';
 import {
   apply,
   type Card,
@@ -17,6 +18,7 @@ import {
   HEARTS,
   isDud,
   isJack,
+  isTrump,
   leadOf,
   newGame,
   PUB_RULES,
@@ -26,7 +28,9 @@ import {
   rng,
   type Seat,
   settle,
+  settleRamsch,
   shuffled,
+  suitOf,
   trumpOrder,
   viewOf,
   whyNotKontra,
@@ -34,7 +38,9 @@ import {
 } from '../src/engine/index.ts';
 import Ramsch, { BILL, MAXIMS, QUESTIONS, SURE, WAY_OUT } from '../src/lessons/ramsch.tsx';
 import { perDeal, verdict, WORDS } from '../src/ui/widgets/EvenPoint.tsx';
+import { BY_TRUMPS, EVEN, holding } from '../src/ui/widgets/KontraOdds.tsx';
 import { AVERAGE, CARDS, DUDS, FORTY } from '../src/ui/widgets/RamschOdds.tsx';
+import { rightAnswer } from '../src/ui/widgets/SayIt.tsx';
 
 const H = parseCards;
 const SEATS: readonly Seat[] = [0, 1, 2];
@@ -142,6 +148,58 @@ describe('Kontra and Re', () => {
   });
 });
 
+describe('when a Kontra pays', () => {
+  const [all] = kontra.suit.all;
+
+  it('is decided by the number of trumps, and four are the line', () => {
+    const won = BY_TRUMPS.map((r) => r.won);
+    expect(BY_TRUMPS.map((r) => r.label)).toEqual(['none', '1', '2', '3', '4', '5 or more']);
+    const average = all!.declarerWins * 100;
+    for (const t of [2, 3]) expect(won[t]!).toBeGreaterThan(average + 2);
+    expect(EVEN - won[4]!).toBeGreaterThan(2);
+    expect(EVEN - won[4]!).toBeLessThan(10);
+    expect(won[5]!).toBeLessThan(50);
+    expect(won[0]!).toBeLessThan(EVEN);
+  });
+
+  it('is hardly changed by sure tricks and aces, but by an empty suit', () => {
+    const gap = holding('4 trumps, 1 sure trick') - holding('4 trumps, 2 sure tricks');
+    expect(gap).toBeLessThan(2);
+    expect(holding('0 aces outside') - holding('2 aces outside')).toBeLessThan(5);
+    expect(
+      holding('4 trumps, no empty side suit') - holding('4 trumps and an empty side suit'),
+    ).toBeGreaterThanOrEqual(8);
+    // Against a Grand two jacks need aces beside them, and nothing else is enough.
+    expect(holding('2 jacks, no ace')).toBeGreaterThan(EVEN);
+    expect(Math.abs(holding('2 jacks and an ace') - EVEN)).toBeLessThan(5);
+    expect(holding('2 jacks and two or more aces')).toBeLessThan(50);
+    for (const r of [...kontra.grand.byJacks.slice(0, 2), ...kontra.grand.byAces])
+      expect(r.declarerWins * 100, r.hand).toBeGreaterThan(EVEN + 10);
+    expect(() => holding('nine trumps')).toThrow(/measured/);
+  });
+
+  it('asks about real hands, sorted into yes, close and no with a margin', () => {
+    expect(rightAnswer({ word: 'Kontra', won: 59 })).toBe('say');
+    expect(rightAnswer({ word: 'Kontra', won: 66 })).toBe('close');
+    expect(rightAnswer({ word: 'Kontra', won: 74 })).toBe('quiet');
+    expect(rightAnswer({ word: 'Re', won: 74 })).toBe('say');
+    expect(rightAnswer({ word: 'Re', won: 59 })).toBe('quiet');
+    for (const h of SAID) {
+      expect(new Set(H(h.cards)).size, h.story).toBe(10);
+      expect(h.won, h.story).toBeGreaterThan(0);
+    }
+    expect(new Set(SAID.map(rightAnswer))).toEqual(new Set(['say', 'close', 'quiet']));
+    // Two hands with the same four trumps, once with a diamond and once without.
+    const trumps = (i: number) =>
+      H(SAID[i]!.cards)
+        .filter((c) => isTrump(c, HEARTS))
+        .map(cardCode)
+        .join(' ');
+    expect(trumps(2)).toBe(trumps(1));
+    expect(H(SAID[2]!.cards).some((c) => suitOf(c) === 0)).toBe(false);
+  });
+});
+
 describe('Ramsch', () => {
   it('is never paid with 40 points or fewer and always with 60 or more', () => {
     for (let a = 0; a <= 120; a++)
@@ -185,6 +243,14 @@ describe('Ramsch', () => {
     expect(lab.course.trickPoints[9]!).toBeGreaterThan(15);
     // Nobody marches after a plain deal.
     expect(lab.course.march).toBe(0);
+  });
+
+  it('makes a stopped march dear: one trick of 30 for me, the other nine for somebody else', () => {
+    const trick = (winner: Seat, points: number) => ({ leader: winner, winner, points, cards: [] });
+    const nine = Array.from({ length: 9 }, () => trick(1, 10));
+    expect(settleRamsch([...nine, trick(1, 30)], [], 0).scores).toEqual([0, 120, 0]);
+    expect(settleRamsch([trick(0, 30), ...nine], [], 0).scores).toEqual([0, -180, 0]);
+    expect(text).toContain('from plus 120 to minus 180');
   });
 
   it('has one way out that is certain, however the hidden cards lie', () => {

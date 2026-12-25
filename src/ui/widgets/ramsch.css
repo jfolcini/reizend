@@ -191,6 +191,20 @@
   line-height: 1.45;
 }
 
+/* when a Kontra pays: the bars are read from the side of the defenders, the numbers stand clear of the dashed line */
+.col .kontra-odds li {
+  grid-template-columns: var(--label) minmax(0, 1fr) 1.6rem;
+}
+.kontra-odds b {
+  text-align: right;
+}
+.kontra-odds .fill {
+  background: var(--bar-low);
+}
+.kontra-odds .pays .fill {
+  background: var(--good);
+}
+
 /* Kontra or not */
 .say-it-nav,
 .pushpick-nav {

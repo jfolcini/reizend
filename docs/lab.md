@@ -498,6 +498,7 @@ these runs (Grand, Null, a part of the suit hands) were made.
 | `exp.c`, `sim.c` | the experiments; whole deals with an auction |
 | `hand.c`, `pick.c`, `handgame.c`, `equal-suits.c`, `lesson-hands.sh` | the example hands of lesson 3: every discard, every suit, picking up against a hand game |
 | `hand-score.c`, `last-jack.c`, `lesson-grand.sh` | the example hands of lesson 6: one hand as suit game, Grand and Null with its average score, Nulls with one hole, keeping the last jack of a Grand |
+| `lesson-kontra.sh` | the hands of lesson 8 on which somebody may say Kontra or Re: `sim kontra --ten` deals one hand of a defender again and again, `hand` with `TRUMPS=4` puts the trumps on one side |
 | `ramsch-lesson.ts`, `ramsch-hands.ts` | the numbers of lesson 8: how a Ramsch goes, what each maxim is worth, two hands, the price of passing. They run the players of `src/ai/ramschPlay.ts` with Node, without the C programs |
 | `lost-tricks.c`, `lost_tricks.py` | games on normal hands, counted by the number of tricks the declarer lost |
 | `bootstrap.py`, `fit.py`, `refine.py`, `export_ts.py` | starting weights, fit on open cards, correction by played games, `weights.ts` |

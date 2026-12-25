@@ -5,9 +5,18 @@
 import { estimateWinAfterDiscard } from '../../ai/handEval.ts';
 import { createAi } from '../../ai/index.ts';
 import { SimpleAi } from '../../ai/simple.ts';
-import type { Ai, BidAdvice, DeclareAdvice, GameEstimate, KontraAdvice, PlayAdvice } from '../../ai/types.ts';
+import type {
+  Ai,
+  BidAdvice,
+  DeclareAdvice,
+  GameEstimate,
+  KontraAdvice,
+  PlayAdvice,
+  PlayOption,
+} from '../../ai/types.ts';
 import {
   explainPlay,
+  forecast,
   type MoveReview,
   reviewDeclare,
   reviewPlay,
@@ -55,53 +64,47 @@ const OUTCOME: Record<Verdict, Outcome> = {
 };
 export const outcomeOf = (v: Verdict): Outcome => OUTCOME[v];
 
-/** Little verdicts the coach likes to begin with. In an exercise the verdict is already on the screen. */
-const OPENERS =
-  /^(Exactly( that)?|That is the card|Right|Yes|Good( enough)?|Fine|Nothing wrong with that|Not quite|Almost|There was a better card|Not the moment for that|No, think again|That one was expensive|That hurts)\. (?=\S)/;
-/** The better choice, which the verdict names as well. */
-const BETTER = /(Better was \S+\.|Better: put [^.]+ away\.|(?<=\. )\S+ was better\.) ?/;
-const reason = (r: MoveReview): string => {
-  const text = r.text.replace(OPENERS, '');
-  return text.replace(BETTER, '').trim() || text;
-};
+/** The verdict is already on the screen, and so is the better card: only the reason, and what it cost. */
+const reason = ({ parts, text }: MoveReview): string =>
+  [parts?.why, parts?.price].filter(Boolean).join(' ') || text;
 
 /** With fewer layouts than this the chances are too rough to be shown, or to call a close decision a mistake. */
 const ENOUGH = 20;
-/** The price of a card as the coach puts it. In an exercise it is told in the numbers that stand on the cards. */
-const PRICE =
-  / ?(On average that costs you about \d+ points|It makes it more likely that you are the one who pays)\./;
 
-/** What every card is behind the best one, in deals out of 100. Empty if nothing hangs on the choice, or if too little was counted. */
-function behindBest({ options, samples }: PlayAdvice, best: Card): Map<Card, number> {
-  if (samples < ENOUGH || stakes({ options, samples }) < 0.015) return new Map();
-  const top = options.find((o) => o.card === best)!.win;
+/**
+ * What every card is behind the best one, in deals out of 100: the numbers of the bars at the table. Empty if nothing hangs
+ * on the choice, or if too little was counted.
+ */
+function behindBest(advice: PlayAdvice, best: PlayOption): Map<Card, number> {
+  if (advice.samples < ENOUGH || stakes(advice) < 0.015) return new Map();
   // A card that did a little better by luck is not behind.
-  return new Map(options.map((o) => [o.card, Math.max(0, Math.round(100 * (top - o.win)))]));
+  const cost = (o: PlayOption): number => Math.max(0, Math.round(100 * (forecast(best) - forecast(o))));
+  return new Map(advice.options.map((o) => [o.card, cost(o)]));
 }
 
-/** The coach on a card in a Ramsch, backed by what the computer player has just counted. */
+/**
+ * The coach on a card in a Ramsch, backed by what the computer player has just counted. What the card costs is told in the
+ * numbers that stand on the cards, not in points.
+ */
 export function opinionInRamsch(v: View, chosen: Card, advice: PlayAdvice): CardOpinion {
   const review = reviewPlay(v, chosen, advice);
   const note = explainPlay(v, advice);
-  const best = advice.options[0]!.card;
-  const behind = behindBest(advice, best);
+  const first = advice.options[0]!;
+  const best = first.card;
+  const behind = behindBest(advice, first);
   const n = behind.get(chosen) ?? 0;
   const rough = advice.samples > 0 && advice.samples < ENOUGH;
   const verdict = outcomeOf(review.verdict);
   const outcome = verdict === 'wrong' && rough && review.lost < 0.2 ? 'close' : verdict;
-  const text = reason(review);
+  const right = outcome === 'right';
+  const price = `After ${cardText(chosen)} you have to pay in about ${n} more of 100 deals.`;
   return {
     outcome,
-    text:
-      outcome === 'right' || n === 0
-        ? text
-        : `${text.replace(PRICE, '')} After ${cardText(chosen)} you have to pay in about ${n} more of 100 deals.`,
+    text: right || n === 0 ? reason(review) : [review.parts?.why, price].filter(Boolean).join(' '),
     best,
     behind,
     thinking:
-      outcome === 'right' && review.verdict !== 'best'
-        ? [alsoFine(chosen, best, n), ...note.thinking]
-        : note.thinking,
+      right && review.verdict !== 'best' ? [alsoFine(chosen, best, n), ...note.thinking] : note.thinking,
     saying: review.saying ?? note.saying ?? null,
   };
 }
@@ -138,9 +141,6 @@ export async function discardAdvice(v: View, game: Game): Promise<DeclareAdvice>
   return { options: mine.length ? mine : quickDiscards(v, game).slice(0, 12) };
 }
 
-/** The price as the coach puts it. "That" could be either pair, the one he has just praised or the one that was chosen. */
-const COST = / ?That costs about (\d+) wins in 100\.$/;
-
 export function opinionOnDiscard(
   v: View,
   game: Game,
@@ -152,9 +152,7 @@ export function opinionOnDiscard(
   const outcome = outcomeOf(review.verdict);
   const top = advice.options[0]!;
   const best = top.discard!;
-  const said = reason(review);
-  const price = COST.exec(said)?.[1];
-  let why = said.replace(COST, '');
+  let text = reason(review);
   if (outcome !== 'right' && !review.broke?.length) {
     // Nothing was wrong with the choice as such: say what the other pair has over it, not what both have.
     const mine = reviewDeclare(v, chosen, { options: [{ ...top, discard }] }).reasons;
@@ -165,9 +163,11 @@ export function opinionOnDiscard(
         (r.id !== 'keep-aces' || gaveFull) &&
         !mine.some((m) => m.id === r.id),
     );
-    why = news?.text ?? pointsAway(discard, best, review.lost);
+    text = [news?.text ?? pointsAway(discard, best, review.lost), review.parts?.price]
+      .filter(Boolean)
+      .join(' ');
   }
-  return { outcome, best, text: price ? `${why} Your pair costs about ${price} wins in 100.` : why };
+  return { outcome, best, text };
 }
 
 /** Two pairs that do the same job differ in the points they bring home. If much was lost, that is not the reason. */

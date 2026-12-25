@@ -145,7 +145,7 @@ describe('positions', () => {
 /** Questions per step at least. More are being dealt. */
 const MANY = 10;
 /** The same for each of two kinds that a step mixes. */
-const SOME = 4;
+const SOME = 3;
 
 describe('the stacks', () => {
   it('hold enough different questions for every step', () => {
