@@ -28,7 +28,7 @@ test('a lesson remembers where the reader was, and when he has reached the end',
   const { page } = app;
   const contents = page.getByRole('button', { name: /Contents/ });
   await contents.click();
-  const third = page.getByRole('navigation', { name: 'Contents' }).getByRole('button').nth(2);
+  const third = page.getByRole('navigation', { name: 'Contents' }).locator('ol button').nth(2);
   await third.click();
   await expect(contents).toContainText(/^Contents, section 3/);
   // A click of Playwright scrolls to the head of the lesson first, although it is in sight. A finger does not.
@@ -55,7 +55,7 @@ test('the contents of a lesson are no address: a reload comes back to where the 
   const contents = page.getByRole('button', { name: /Contents/ });
   const go = async (i: number): Promise<void> => {
     await contents.click();
-    await page.getByRole('navigation', { name: 'Contents' }).getByRole('button').nth(i).click();
+    await page.getByRole('navigation', { name: 'Contents' }).locator('ol button').nth(i).click();
     await expect(contents).toContainText(new RegExp(`^Contents, section ${i + 1}`));
   };
   await go(2);
