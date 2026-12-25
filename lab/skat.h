@@ -33,8 +33,8 @@ typedef uint8_t u8;
 enum { GRAND = 4, NULLGAME = 5 };
 
 /* Points by solver bit in trump games. */
-static const u8 BIT_PTS[32] = {0, 0, 0, 3, 4, 10, 11, 0, 0, 0, 3, 4, 10, 11, 0, 0,
-                               0, 3, 4, 10, 11, 0, 0, 0, 3, 4, 10, 11, 2, 2, 2, 2};
+static const u8 BIT_PTS[32] = {0, 0, 0, 3,  4,  10, 11, 0, 0, 0, 3,  4,  10, 11, 0, 0,
+                               0, 3, 4, 10, 11, 0,  0,  0, 3, 4, 10, 11, 2,  2,  2, 2};
 #define M_Q 0x01020408u
 #define M_K 0x02040810u
 #define M_T 0x04081020u
@@ -46,8 +46,8 @@ static inline int bits_points(u32 m) {
 
 /* Points of a set of cards in engine order. */
 static inline int card_points(u32 m) {
-  return 3 * POP(m & 0x08080808u) + 4 * POP(m & 0x10101010u) + 10 * POP(m & 0x20202020u) +
-         11 * POP(m & 0x40404040u) + 2 * POP(m & 0x80808080u);
+  return 3 * POP(m & 0x08080808u) + 4 * POP(m & 0x10101010u) + 10 * POP(m & 0x20202020u) + 11 * POP(m & 0x40404040u) +
+         2 * POP(m & 0x80808080u);
 }
 
 /* Position (0..3) of an engine suit inside the solver order. */
@@ -127,9 +127,9 @@ static inline u32 rng_subset(Rng *r, u32 set, int n) {
   return out;
 }
 
-static const char *CARD_NAME[32] = {"D7", "D8", "D9", "DQ", "DK", "D10", "DA", "DJ", "H7", "H8", "H9",
-                                    "HQ", "HK", "H10", "HA", "HJ", "S7", "S8", "S9", "SQ", "SK", "S10",
-                                    "SA", "SJ", "C7", "C8", "C9", "CQ", "CK", "C10", "CA", "CJ"};
+static const char *CARD_NAME[32] = {"D7", "D8", "D9",  "DQ", "DK", "D10", "DA", "DJ",  "H7", "H8", "H9",
+                                    "HQ", "HK", "H10", "HA", "HJ", "S7",  "S8", "S9",  "SQ", "SK", "S10",
+                                    "SA", "SJ", "C7",  "C8", "C9", "CQ",  "CK", "C10", "CA", "CJ"};
 static inline void print_cards(FILE *f, u32 m) {
   int first = 1;
   for (int c = 31; c >= 0; c--)

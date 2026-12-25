@@ -82,6 +82,15 @@ tables() {
 case "${1:-all}" in
   build) build ;;
   tables) tables ;;
-  all) build; fit_open; play_hands; experiments; fit_played; tables ;;
-  *) echo "usage: lab/run.sh [build|tables]"; exit 1 ;;
+  all)
+    build
+    fit_open
+    play_hands
+    experiments
+    fit_played
+    tables
+    ;;
+  *)
+    echo "usage: lab/run.sh [build|tables]"; exit 1
+    ;;
 esac

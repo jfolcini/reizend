@@ -18,9 +18,9 @@ typedef struct {
 extern const Skill SKILL_DEFAULT;
 
 typedef struct {
-  int game;     /* 0..5 */
-  int open;     /* Null ouvert: the declarer's cards are visible */
-  int first;    /* who led to the first trick */
+  int game;  /* 0..5 */
+  int open;  /* Null ouvert: the declarer's cards are visible */
+  int first; /* who led to the first trick */
   Pos pos;
   u32 start[3]; /* the ten cards everybody started with */
   u32 skat;

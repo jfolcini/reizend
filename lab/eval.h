@@ -7,27 +7,27 @@
  */
 #ifndef EVAL_H
 #define EVAL_H
-#include <math.h>
 #include "skat.h"
+#include <math.h>
 
 /* Every table is a flat float array with a name; lab/fit.py writes them to lab/weights.txt. */
-#define TABLES(X)                                                                          \
+#define TABLES(X)                                                                         \
   X(s_cnt, 12)       /* number of trumps */                                               \
-  X(s_jack, 6 * 16)  /* [trump bucket][jacks held, bit 3 = clubs] */                       \
-  X(s_own, 128)      /* the cards of the trump suit held (7 8 9 Q K 10 A) */               \
-  X(s_side, 6 * 128) /* [trump bucket][cards held in a side suit] */                       \
-  X(s_lose, 6 * 10)  /* [trump bucket][side losers] */                                     \
-  X(s_fore, 6)       /* [trump bucket] forehand */                                         \
-  X(s_pts, 6)        /* [trump bucket] per ten points in the skat */                       \
-  X(g_jack, 2 * 16)  /* [forehand][jacks held] */                                          \
-  X(g_side, 4 * 128) /* [jack bucket][cards held in a suit] */                             \
-  X(g_sidef, 128)    /* extra when on lead */                                              \
-  X(g_lose, 4 * 12)  /* [jack bucket][losers] */                                           \
-  X(g_pts, 4)        /* [jack bucket] per ten points in the skat */                        \
-  X(g_noace, 1)      /* no ace in any suit */                                              \
-  X(n_suit, 256)     /* Null: risk of a suit, cards held in the order 7 8 9 10 J Q K A */  \
-  X(n_misc, 4)       /* base risk, factor for forehand, extra risk for forehand, 0 */      \
-  X(o_suit, 256)     /* open Null */                                                       \
+  X(s_jack, 6 * 16)  /* [trump bucket][jacks held, bit 3 = clubs] */                      \
+  X(s_own, 128)      /* the cards of the trump suit held (7 8 9 Q K 10 A) */              \
+  X(s_side, 6 * 128) /* [trump bucket][cards held in a side suit] */                      \
+  X(s_lose, 6 * 10)  /* [trump bucket][side losers] */                                    \
+  X(s_fore, 6)       /* [trump bucket] forehand */                                        \
+  X(s_pts, 6)        /* [trump bucket] per ten points in the skat */                      \
+  X(g_jack, 2 * 16)  /* [forehand][jacks held] */                                         \
+  X(g_side, 4 * 128) /* [jack bucket][cards held in a suit] */                            \
+  X(g_sidef, 128)    /* extra when on lead */                                             \
+  X(g_lose, 4 * 12)  /* [jack bucket][losers] */                                          \
+  X(g_pts, 4)        /* [jack bucket] per ten points in the skat */                       \
+  X(g_noace, 1)      /* no ace in any suit */                                             \
+  X(n_suit, 256)     /* Null: risk of a suit, cards held in the order 7 8 9 10 J Q K A */ \
+  X(n_misc, 4)       /* base risk, factor for forehand, extra risk for forehand, 0 */     \
+  X(o_suit, 256)     /* open Null */                                                      \
   X(o_misc, 4)
 
 typedef struct {

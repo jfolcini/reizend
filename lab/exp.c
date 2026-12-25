@@ -12,8 +12,9 @@
  *   exp leave   --n N     a suit whose ace and ten are gone: go on or switch
  *   exp void    --n N     discard: empty a suit or two single cards
  *   exp ten     --n N     discard: a badly protected ten away or kept
- *   exp seats   --n N     the same hands with the declarer in forehand, rearhand and middlehand (--kind suit|grand|null)
- *   exp strength --n N    does more thinking change the win rate? (24 layouts, wider search, for either side)
+ *   exp seats   --n N     the same hands with the declarer in forehand, rearhand and middlehand (--kind
+ * suit|grand|null) exp strength --n N    does more thinking change the win rate? (24 layouts, wider search, for either
+ * side)
  *
  * hands and grands with --noplay 1 write the dealt ten cards and the result of the discard as binary records
  * instead of playing; tables.py uses such a large sample to sharpen the averages.
@@ -149,7 +150,8 @@ static void item_grands(void *ctx, int th, long i) {
   if (jacks + aces < 3) return; /* nobody plays these */
   play_grand(e, th, i, jacks, aces);
 }
-/* Grands at the edge of what anybody would play. The evaluator needs many of them, because this is where bids are decided. */
+/* Grands at the edge of what anybody would play. The evaluator needs many of them, because this is where bids are
+ * decided. */
 static void item_weakgrands(void *ctx, int th, long i) {
   static const int CELL[6][2] = {{3, 0}, {2, 1}, {1, 2}, {4, 0}, {3, 1}, {2, 2}};
   Exp *e = ctx;
@@ -400,16 +402,16 @@ static void item_discard(Exp *e, int th, long i, int ten_test) {
       }
     if (!pick[0] || !pick[1]) continue;
     if (e->dry) {
-      EMIT(e, "%s,%s,%ld,%d,%d,%u,%u,%u\n", ten_test ? "ten" : "void", e->openmode ? "open" : "play", i, g, leader, twelve,
-           bits_to_cards(pick[0], g), bits_to_cards(pick[1], g));
+      EMIT(e, "%s,%s,%ld,%d,%d,%u,%u,%u\n", ten_test ? "ten" : "void", e->openmode ? "open" : "play", i, g, leader,
+           twelve, bits_to_cards(pick[0], g), bits_to_cards(pick[1], g));
       return;
     }
     u64 seed = e->seed * 1000003ull + i;
     int w1 = after_discard(e, th, twelve, bits_to_cards(pick[0], g), &h[1], g, leader, seed);
     int w2 = after_discard(e, th, twelve, bits_to_cards(pick[1], g), &h[1], g, leader, seed);
     int bare = ten_test ? POP(all & (0x7Fu << (7 * (LOW(pick[0] & tens) / 7)))) : 0;
-    EMIT(e, "%s,%s,%ld,%d,%d,%d,%d,%d,%d,%.4f,%.4f,%.4f\n", ten_test ? "ten" : "void", e->openmode ? "open" : "play",
-         i, leader, bare, bits_points(pick[0]), bits_points(pick[1]), w1, w2, p, sigmoid(best[0]), sigmoid(best[1]));
+    EMIT(e, "%s,%s,%ld,%d,%d,%d,%d,%d,%d,%.4f,%.4f,%.4f\n", ten_test ? "ten" : "void", e->openmode ? "open" : "play", i,
+         leader, bare, bits_points(pick[0]), bits_points(pick[1]), w1, w2, p, sigmoid(best[0]), sigmoid(best[1]));
     return;
   }
 }
@@ -500,10 +502,18 @@ int main(int argc, char **argv) {
     const char *name;
     ItemFn fn;
     int cells, open;
-  } ALL[] = {{"hands", item_hands, 24, 0},        {"grands", item_grands, 20, 0},  {"weakgrands", item_weakgrands, 6, 0}, {"suitlead", item_suitlead, 1, 1},
-             {"trumplead", item_trumplead, 1, 1}, {"cardlead", item_cardlead, 1, 1}, {"drawing", item_drawing, 1, 1},
-             {"grandlead", item_grandlead, 1, 1}, {"leave", item_leave, 1, 0},       {"void", item_void, 1, 1},
-             {"ten", item_ten, 1, 1},{"strength", item_strength, 1, 0},
+  } ALL[] = {{"hands", item_hands, 24, 0},
+             {"grands", item_grands, 20, 0},
+             {"weakgrands", item_weakgrands, 6, 0},
+             {"suitlead", item_suitlead, 1, 1},
+             {"trumplead", item_trumplead, 1, 1},
+             {"cardlead", item_cardlead, 1, 1},
+             {"drawing", item_drawing, 1, 1},
+             {"grandlead", item_grandlead, 1, 1},
+             {"leave", item_leave, 1, 0},
+             {"void", item_void, 1, 1},
+             {"ten", item_ten, 1, 1},
+             {"strength", item_strength, 1, 0},
              {"seats", item_seats, 1, 1}};
   int threads = (int)arg_int(argc, argv, "--threads", 2);
   Exp e = {0};

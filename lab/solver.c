@@ -12,9 +12,9 @@
  */
 #include "solver.h"
 
-static u32 CLS[3][32];   /* follow class by card: [0] suit game, [1] Grand, [2] Null */
+static u32 CLS[3][32]; /* follow class by card: [0] suit game, [1] Grand, [2] Null */
 static u32 TRUMPS[3];
-static u32 BEAT[3][32];  /* cards that beat a given card when played after it */
+static u32 BEAT[3][32]; /* cards that beat a given card when played after it */
 static u8 RED3[64], RED4[256];
 
 struct Solver {
@@ -28,8 +28,8 @@ struct Solver {
   u32 size;
   u32 gen;
   u64 nodes;
-  u8 dud[4][8];  /* remaining duds of a suit -> lowest set with the same owners in the same order */
-  u8 jack[16];   /* the same for the jacks */
+  u8 dud[4][8];                      /* remaining duds of a suit -> lowest set with the same owners in the same order */
+  u8 jack[16];                       /* the same for the jacks */
   u8 max_leads[12], max_replies[12]; /* by number of cards held, see solver_width */
 };
 
@@ -208,8 +208,8 @@ static inline void push(Moves *m, int c, int score) {
  * leads to the same game except that the points of the two cards are swapped. The results can then differ by at
  * most the difference in points, so one result bounds the other. STEP adds these differences up along a suit.
  */
-static const u8 STEP[32] = {0, 0, 0, 3, 4, 10, 11, 0,  0,  0,  3,  4,  10, 11, 0, 0,
-                            0, 3, 4, 10, 11, 0, 0, 0,  3,  4,  10, 11, 20, 20, 20, 20};
+static const u8 STEP[32] = {0, 0, 0, 3,  4,  10, 11, 0, 0, 0, 3,  4,  10, 11, 0,  0,
+                            0, 3, 4, 10, 11, 0,  0,  0, 3, 4, 10, 11, 20, 20, 20, 20};
 static inline int distance(int a, int b, u32 others) {
   if (a > b) {
     int t = a;

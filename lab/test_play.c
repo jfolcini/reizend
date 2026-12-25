@@ -77,15 +77,16 @@ int main(int argc, char **argv) {
       }
       int was = t.taken, wl = t.lost;
       table_play(&t, bit);
-      if (show && t.pos.n == 0) printf("  -> %s %d (%d : %d)\n", t.pos.leader == 0 ? "declarer" : "defenders",
-                                       t.taken - was + t.lost - wl, t.taken + bits_points(t.skat), t.lost);
+      if (show && t.pos.n == 0)
+        printf("  -> %s %d (%d : %d)\n", t.pos.leader == 0 ? "declarer" : "defenders", t.taken - was + t.lost - wl,
+               t.taken + bits_points(t.skat), t.lost);
     }
     if (show) printf("%s\n", table_result(&t) ? "won" : "lost");
     if (show && i + 1 >= show) break;
   }
   if (!show)
-    printf("ok: %ld layouts fit; the defenders give the declarer %.2f trumps too many in tricks 1-3, %.2f later\n", checked,
-           dt[0] / dn[0], dt[1] / dn[1]);
+    printf("ok: %ld layouts fit; the defenders give the declarer %.2f trumps too many in tricks 1-3, %.2f later\n",
+           checked, dt[0] / dn[0], dt[1] / dn[1]);
   solver_free(s);
   return 0;
 }

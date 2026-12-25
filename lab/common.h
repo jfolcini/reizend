@@ -1,11 +1,11 @@
 /* Threads, timing and small statistics shared by the programs of the lab. */
 #ifndef COMMON_H
 #define COMMON_H
+#include "eval.h"
+#include "solver.h"
 #include <pthread.h>
 #include <stdatomic.h>
 #include <time.h>
-#include "eval.h"
-#include "solver.h"
 
 typedef void (*ItemFn)(void *ctx, int thread, long item);
 

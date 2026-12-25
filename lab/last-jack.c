@@ -1,10 +1,11 @@
-/* A Grand with the jack of clubs and one small jack. The first lead has caught one of the two missing jacks, the other one is
- * still out and beats the small jack. Keep it and run a suit, or lead it to drive the last jack out?
+/* A Grand with the jack of clubs and one small jack. The first lead has caught one of the two missing jacks, the other
+ * one is still out and beats the small jack. Keep it and run a suit, or lead it to drive the last jack out?
  *
  * usage: last-jack <ten> <skat> <deals> [seed]     cards: CJ,DJ,SA,...
  *
- * Deals the other twenty cards at random and looks at the layouts in which one defender holds both missing jacks. Everybody sees all
- * cards and plays as well as possible, the declarer with the one choice left open. Needs no weights. */
+ * Deals the other twenty cards at random and looks at the layouts in which one defender holds both missing jacks.
+ * Everybody sees all cards and plays as well as possible, the declarer with the one choice left open. Needs no weights.
+ */
 #include "play.h"
 
 static u32 parse(const char *text) {
@@ -53,13 +54,16 @@ int main(int argc, char **argv) {
     for (u32 m = pos_legal(&p, GRAND); m; m &= m - 1) {
       Pos q = p;
       int got = pos_play(&q, LOW(m), GRAND), v = have + got + solve_exact(s, &q, 61 - have - got);
-      if (LOW(m) == small) small_leads = v;
-      else if (v > others) others = v;
+      if (LOW(m) == small)
+        small_leads = v;
+      else if (v > others)
+        others = v;
     }
     keep += others >= 61;
     lead += small_leads >= 61;
   }
-  printf("%s | %s: %ld deals, %ld with both missing jacks in one hand; won %ld (%.0f%%) keeping the small jack, %ld (%.0f%%) leading it\n",
+  printf("%s | %s: %ld deals, %ld with both missing jacks in one hand; won %ld (%.0f%%) keeping the small jack, %ld "
+         "(%.0f%%) leading it\n",
          argv[1], argv[2], deals, split, keep, 100.0 * keep / split, lead, 100.0 * lead / split);
   solver_free(s);
   return 0;

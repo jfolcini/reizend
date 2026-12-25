@@ -41,7 +41,7 @@ static int matadors(u32 twelve, int game) {
 }
 
 typedef struct {
-  int game;   /* 0..6 */
+  int game; /* 0..6 */
   int value;
   double p, score;
   u32 skat;
@@ -85,9 +85,9 @@ static int options(u32 twelve, int fore, Option out[7]) {
 }
 
 typedef struct {
-  int limit;        /* highest bid worth saying, 0 = pass */
-  double suit[4];   /* average chance per suit game */
-  double use[7];    /* how often each game would be chosen at the limit */
+  int limit;      /* highest bid worth saying, 0 = pass */
+  double suit[4]; /* average chance per suit game */
+  double use[7];  /* how often each game would be chosen at the limit */
 } Plan;
 
 #define PASS_VALUE 5.0 /* what passing is worth: now and then the others lose and one gets 40 */
@@ -234,8 +234,8 @@ static void item_tell(void *ctx, int th, long i) {
     int k = POP(ten >> (8 * s) & 0x7F);
     if (k >= len) len = k, longest = s;
   }
-  snprintf(line, sizeof line, "tell,%ld,%d,%d,%d,%d,%d,%.3f,%.3f,%d,%.3f\n", i, seat, p.limit, suit, p.limit ? game : -1,
-           longest, p.suit[suit], p.limit ? p.use[game] : 0, POP(ten & 0x80808080u), p.use[suit]);
+  snprintf(line, sizeof line, "tell,%ld,%d,%d,%d,%d,%d,%.3f,%.3f,%d,%.3f\n", i, seat, p.limit, suit,
+           p.limit ? game : -1, longest, p.suit[suit], p.limit ? p.use[game] : 0, POP(ten & 0x80808080u), p.use[suit]);
   pthread_mutex_lock(&e->lock);
   fputs(line, e->out);
   pthread_mutex_unlock(&e->lock);

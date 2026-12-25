@@ -1,5 +1,5 @@
-/* What ten dealt cards bring in one game. A random skat is picked up, the evaluator chooses the two cards that go away, and
- * three sampling players who do not see each other's cards play the deal to the end.
+/* What ten dealt cards bring in one game. A random skat is picked up, the evaluator chooses the two cards that go away,
+ * and three sampling players who do not see each other's cards play the deal to the end.
  *
  * usage: hand-score <ten> <game> <leader> <deals> [seed]
  *   ten     CJ,SA,S10,...
@@ -7,9 +7,9 @@
  *   leader  0 the declarer, 1 the player on the left (declarer in rearhand), 2 the one on the right (middlehand)
  *   LAYOUTS in the environment: layouts per decision
  *
- * Prints the games won out of 100 and the average on a pub score sheet: the value if won, minus twice the value if lost.
- * The matadors are counted in all twelve cards; Schneider does not count. The same seed deals the same cards for every
- * game and leader, so rows can be compared. */
+ * Prints the games won out of 100 and the average on a pub score sheet: the value if won, minus twice the value if
+ * lost. The matadors are counted in all twelve cards; Schneider does not count. The same seed deals the same cards for
+ * every game and leader, so rows can be compared. */
 #include "play.h"
 
 static u32 parse(const char *text) {
@@ -40,7 +40,8 @@ static int value_of(u32 twelve, int game) {
 
 int main(int argc, char **argv) {
   const char *games = "DHSCGN";
-  if (argc < 5 || !strchr(games, argv[2][0])) return fprintf(stderr, "usage: hand-score <ten> <game> <leader> <deals> [seed]\n"), 1;
+  if (argc < 5 || !strchr(games, argv[2][0]))
+    return fprintf(stderr, "usage: hand-score <ten> <game> <leader> <deals> [seed]\n"), 1;
   if (weights_load("lab/weights.txt")) return fprintf(stderr, "lab/weights.txt not found\n"), 1;
   u32 ten = parse(argv[1]);
   int game = strchr(games, argv[2][0]) - games, leader = atoi(argv[3]);
@@ -67,8 +68,8 @@ int main(int argc, char **argv) {
     squares += x * x;
   }
   double p = (double)won / deals, mean = sum / deals;
-  printf("%-34s %c lead %d: won %5.1f%% +- %.1f, average %6.1f +- %.1f  (%ld deals)\n", argv[1], games[game], leader, 100 * p,
-         100 * sqrt(p * (1 - p) / deals), mean, sqrt((squares / deals - mean * mean) / deals), deals);
+  printf("%-34s %c lead %d: won %5.1f%% +- %.1f, average %6.1f +- %.1f  (%ld deals)\n", argv[1], games[game], leader,
+         100 * p, 100 * sqrt(p * (1 - p) / deals), mean, sqrt((squares / deals - mean * mean) / deals), deals);
   solver_free(s);
   return 0;
 }
