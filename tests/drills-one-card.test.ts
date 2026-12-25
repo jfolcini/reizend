@@ -402,7 +402,7 @@ describe('one text recommends one card', () => {
         expect(given ?? low, where).toBe(cardText(best));
       }
       // Nobody is told to lead low and then to lead a king.
-      if (/worries about low cards/.test(text)) expect('789', where).toContain(cardText(best).slice(1));
+      if (text.includes('worries about low cards')) expect('789', where).toContain(cardText(best).slice(1));
     });
     expect(named).toBeGreaterThan(100);
   });

@@ -38,7 +38,7 @@ const PAYS: Scale = {
   sign: '+',
   legend: {
     en: 'So much more often you pay than with the best card, in 100 deals',
-    de: 'so viel öfter zahlst du in 100 Spielen als mit der besten Karte',
+    de: 'So viel öfter zahlst du als mit der besten Karte, auf 100 Spiele',
   },
 };
 

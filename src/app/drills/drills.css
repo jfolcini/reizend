@@ -1153,6 +1153,10 @@
   border-radius: 7px;
 }
 
+/* at the table this hangs under the photo, here it stands in line with the words */
+.drill .pl-voids {
+  position: static;
+}
 .d-order .pl-voids {
   display: inline-flex;
   font-size: 13px;
