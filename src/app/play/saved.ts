@@ -99,7 +99,7 @@ function readRules(x: unknown): HouseRules {
   };
 }
 
-/** The first position, dealt anew from its 32 cards. Puzzles are never stored, so every deal begins with the first word. */
+/** The first position, dealt anew from its 32 cards. */
 function readBase(x: unknown): GameState {
   const g: Stored<GameState> = isObject(x) ? x : {};
   const dealt: Stored<GameState['dealt']> = isObject(g.dealt) ? g.dealt : {};
@@ -110,6 +110,16 @@ function readBase(x: unknown): GameState {
   const fresh = newGame(g.seed, g.dealer, { hands: [a, b, c], skat: dealt.skat }, readRules(g.rules));
   // A Ramsch that was asked for begins after an auction in which nobody has said a word.
   return isObject(g.ramsch) ? passedOut(fresh) : fresh;
+}
+
+/** A puzzle begins in the middle of a deal. Its position is taken as it stands, if all 32 cards are in it. */
+function readPosition(x: unknown): GameState {
+  const fresh = readBase(x);
+  const g = x as GameState;
+  const cards: unknown[] = [g.hands, g.skat, g.trick, g.tricks.map((t) => t.cards)].flat(3);
+  if (cards.length !== 32 || new Set(cards).size !== 32 || !cards.every(isCard))
+    throw new Error('Some cards are missing.');
+  return { ...fresh, ...g };
 }
 
 /** The list that belongs to each kind of opinion. The screens go through it, so it has to be one. */
@@ -149,7 +159,7 @@ function readDeal(x: unknown): Deal | null {
   if (!isObject(x)) return null;
   const d: Stored<Deal> = x;
   try {
-    const base = readBase(d.base);
+    const base = d.practice === 'puzzle' ? readPosition(d.base) : readBase(d.base);
     const log = (Array.isArray(d.log) ? d.log : []).map(readAction);
     const over = replayLog(base, log).phase === 'done';
     const chance: Stored<NonNullable<Deal['chance']>> = isObject(d.chance) ? d.chance : {};
