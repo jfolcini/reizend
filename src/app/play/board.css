@@ -1,0 +1,1154 @@
+/*
+ * The table. One brown field that fills whatever height the app gives it; nothing scrolls while cards are played.
+ * Sizes hang on the size of that field (container units), not on the window.
+ */
+.pl {
+  --paper: #fffdf8;
+  --paper-ink: #17130f;
+  --gold: #ffce3a;
+  --accent: var(--gold);
+  --shade: #00000038;
+  --cw: min(19cqw, 13.4cqh, 84px);
+  position: relative;
+  height: 100%;
+  min-height: 430px;
+  overflow: hidden;
+  container: pl / size;
+  background: var(--f-table);
+  color: #fff;
+  font-size: 16px;
+  line-height: 1.35;
+}
+.pl button {
+  font: inherit;
+}
+.pl-board {
+  position: absolute;
+  inset: 0;
+  -webkit-user-select: none;
+  user-select: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 10px 12px;
+}
+.pl-board > * {
+  flex: none;
+}
+.pl-icon {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.pl .iconbtn .pl-icon {
+  width: 22px;
+  height: 22px;
+  fill: none;
+}
+
+/* -- the regulars ----------------------------------------------------------------------------------------- */
+.pl-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: start;
+  gap: 6px;
+  min-height: 66px;
+}
+.pl-plate {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  column-gap: 7px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+}
+.pl-plate.p2 {
+  grid-template-columns: minmax(0, 1fr) auto;
+  text-align: right;
+}
+.pl-plate.p2 .pl-photo {
+  order: 1;
+}
+.pl-plate.p2 .pl-who {
+  justify-items: end;
+}
+.pl-photo {
+  position: relative;
+  display: block;
+  width: var(--photo, clamp(48px, 14.4cqw, 60px));
+  aspect-ratio: 1;
+  border-radius: 14px;
+  background: var(--paper);
+}
+.pl-bust {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+}
+.pl-plate.turn .pl-photo {
+  box-shadow: 0 0 0 3px var(--gold);
+}
+.pl-who {
+  display: grid;
+  justify-items: start;
+  line-height: 1.15;
+}
+.pl-who b {
+  font-weight: 600;
+}
+.pl-who [lang="de"] {
+  /* "Hinterhand" and "Kreuz" have to fit side by side on a phone */
+  font-size: clamp(12px, 3.35cqw, 15px);
+  opacity: 0.88;
+}
+.pl-alone {
+  padding: 1px 8px 2px;
+  border-radius: 99px;
+  background: var(--gold);
+  color: #17130f;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 17px;
+}
+.pl-alone {
+  white-space: nowrap;
+}
+/* wider than the photo, so it starts at the edge of the table and grows towards the middle */
+.pl-photo .pl-alone {
+  position: absolute;
+  left: 0;
+  bottom: -5px;
+}
+.p2 .pl-photo .pl-alone {
+  right: 0;
+  left: auto;
+}
+.pl-alone.with {
+  background: var(--paper);
+}
+.pl-voids {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 20px;
+  margin-top: 3px;
+  padding: 0 7px 1px;
+  border-radius: 99px;
+  background: var(--paper);
+  color: var(--paper-ink);
+  font-size: 13px;
+  line-height: 1;
+}
+.pl-voids .suit {
+  width: 13px;
+  height: 13px;
+}
+.pl-dots {
+  position: absolute;
+  inset: 4px 0 auto;
+  height: 9px;
+  margin-inline: auto;
+  width: 30px;
+  border-radius: 9px;
+  background:
+    radial-gradient(circle 2px, #fff 98%, #0000) 3px 0 / 8px 100%,
+    #17130fcc;
+  opacity: 0;
+  animation: pl-show 0.2s 0.9s forwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pl-dots {
+    opacity: 1;
+  }
+}
+@keyframes pl-show {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* -- contract in the middle of the top row ------------------------------------------------------------------ */
+.pl-contract {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  padding-top: 4px;
+  text-align: center;
+}
+.pl-contract small {
+  font-size: 14px;
+  line-height: 1.2;
+}
+.pl-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 11px 6px 9px;
+  border-radius: 99px;
+  background: var(--paper);
+  color: var(--paper-ink);
+  font: 600 clamp(17.5px, 5.1cqw, 24px) / 1.05 var(--gothic);
+  white-space: nowrap;
+}
+.pl-chip .suit {
+  width: 18px;
+  height: 18px;
+}
+.pl-bidnow {
+  font-size: 34px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+/* -- the middle --------------------------------------------------------------------------------------------- */
+.pl-board > .pl-mid {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 96px;
+  container: mid / size;
+}
+.pl-trick {
+  --tw: min(25cqw, 39cqh, 128px);
+  position: absolute;
+  inset: 0;
+  margin: auto auto 2px;
+  width: calc(var(--tw) * 2.5);
+  height: calc(var(--tw) * 2.34);
+}
+.pl-slot {
+  --cw: var(--tw);
+  position: absolute;
+  width: var(--tw);
+}
+.pl-slot.p1 {
+  left: calc(var(--tw) * 0.12);
+  top: 0;
+  transform: rotate(-3deg);
+}
+.pl-slot.p2 {
+  right: calc(var(--tw) * 0.12);
+  top: 0;
+  transform: rotate(3deg);
+}
+.pl-slot.p0 {
+  left: calc(var(--tw) * 0.75);
+  bottom: 0;
+}
+.pl-empty {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 5 / 7.2;
+  border-radius: calc(var(--cw) * 0.09);
+  box-shadow: inset 0 0 0 1.5px #ffffff40;
+  text-align: center;
+}
+/* the cards of the others cover the upper part of your place */
+.pl-slot.p0 .pl-empty {
+  align-items: end;
+  padding-bottom: 18%;
+  background: var(--f-table);
+}
+.pl-empty.mine {
+  box-shadow: inset 0 0 0 2.5px var(--gold);
+}
+.pl-empty > span {
+  padding: 4px;
+  font-size: clamp(13px, calc(var(--tw) * 0.185), 18px);
+  font-weight: 600;
+  line-height: 1.15;
+}
+.pl-empty .suit {
+  color: #fff;
+}
+.pl-led {
+  position: absolute;
+  left: 50%;
+  top: -9px;
+  translate: -50% 0;
+  padding: 0 8px 1px;
+  border-radius: 99px;
+  background: #17130f;
+  color: #fff;
+  font-size: 13px;
+  line-height: 18px;
+  white-space: nowrap;
+}
+.pl-slot.p0 .pl-led {
+  top: auto;
+  bottom: 5px;
+}
+/*
+ * Shadows, glow and dimming as boxes instead of SVG filters: a phone paints them many times faster. Cards overlap
+ * here, so the ones out of play are darkened, never made transparent.
+ */
+.pl .card {
+  position: relative;
+  isolation: isolate;
+  border-radius: calc(var(--cw, 72px) * 0.09);
+  box-shadow: 0 1px 2px #0000004d;
+}
+.pl .card svg,
+.pl .card.dim svg,
+.pl .card.win svg {
+  opacity: 1;
+  filter: none;
+}
+.pl .card.dim::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  background: #17130f61;
+}
+.pl .card.win {
+  box-shadow:
+    0 0 0 2px var(--gold),
+    0 0 16px 4px #ffce3acc;
+}
+.pl-slot .card {
+  animation: 0.24s cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+}
+.pl-slot.p0 .card {
+  animation-name: pl-from0;
+}
+.pl-slot.p1 .card {
+  animation-name: pl-from1;
+}
+.pl-slot.p2 .card {
+  animation-name: pl-from2;
+}
+@keyframes pl-from0 {
+  from {
+    transform: translateY(90%);
+  }
+}
+@keyframes pl-from1 {
+  from {
+    transform: translate(-90%, -70%) scale(0.6);
+    opacity: 0;
+  }
+}
+@keyframes pl-from2 {
+  from {
+    transform: translate(90%, -70%) scale(0.6);
+    opacity: 0;
+  }
+}
+.pl-trick.gone {
+  transition:
+    transform 0.32s ease-in,
+    opacity 0.32s ease-in;
+}
+.pl-trick.gone {
+  opacity: 0;
+}
+.pl-trick.to0 {
+  transform: translateY(75%) scale(0.4);
+}
+.pl-trick.to1 {
+  transform: translate(-55%, -60%) scale(0.3);
+}
+.pl-trick.to2 {
+  transform: translate(55%, -60%) scale(0.3);
+}
+.pl-openhand {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 4;
+}
+
+/* waiting: the skat face down and the numbers of the auction */
+.pl-wait0 {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 12px;
+}
+.pl-skat {
+  --cw: min(22cqw, 38cqh, 92px);
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+}
+.pl-backs {
+  display: flex;
+}
+.pl-backs .card + .card {
+  margin-left: calc(var(--cw) * -0.5);
+  transform: rotate(6deg);
+}
+.pl-backs .card:first-child {
+  transform: rotate(-4deg);
+}
+.pl-skat [lang="de"] {
+  font: 500 19px / 1 var(--gothic);
+}
+.pl-shuffle {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  animation: pl-show 0.2s 0.25s backwards;
+}
+.pl-shuffle .pl-skat {
+  --cw: 84px;
+  gap: 14px;
+}
+.pl-shuffle b[lang="de"] {
+  display: block;
+  font: 600 30px / 1.1 var(--gothic);
+}
+.pl-ladder {
+  display: flex;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pl-ladder li {
+  min-width: 34px;
+  padding: 4px 4px;
+  border-radius: 99px;
+  text-align: center;
+  font-size: 15px;
+  line-height: 1.3;
+  background: var(--shade);
+}
+.pl-ladder .now {
+  background: var(--paper);
+  color: var(--paper-ink);
+  font-weight: 700;
+}
+.pl-ladder .past {
+  background: none;
+  opacity: 0.75;
+}
+
+/* -- speech -------------------------------------------------------------------------------------------------- */
+.pl-bubble {
+  position: absolute;
+  z-index: 6;
+  max-width: 62%;
+  padding: 6px 14px 8px;
+  border-radius: 16px;
+  background: var(--paper);
+  color: var(--paper-ink);
+  box-shadow: 0 2px 0 #0000002b;
+  animation: pl-pop 0.18s ease-out;
+}
+@keyframes pl-pop {
+  from {
+    transform: scale(0.8);
+    opacity: 0;
+  }
+}
+.pl-bubble::before {
+  content: "";
+  position: absolute;
+  top: -9px;
+  width: 18px;
+  height: 10px;
+  background: inherit;
+  clip-path: polygon(20% 0, 100% 100%, 0 100%);
+}
+.pl-bubble.from1 {
+  left: 0;
+  top: 2px;
+  transform-origin: 20px 0;
+}
+.pl-bubble.from1::before {
+  left: 18px;
+}
+.pl-bubble.from2 {
+  right: 0;
+  top: 2px;
+  transform-origin: calc(100% - 20px) 0;
+}
+.pl-bubble.from2::before {
+  right: 18px;
+  clip-path: polygon(80% 0, 100% 100%, 0 100%);
+}
+.pl-bubble.from0 {
+  left: 50%;
+  bottom: 4px;
+  translate: -50% 0;
+}
+.pl-bubble.from0::before {
+  top: auto;
+  bottom: -9px;
+  left: calc(50% - 9px);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+.pl-bubble.says {
+  max-width: none;
+  width: min(100%, 420px);
+  z-index: 7;
+}
+/* Short screens: a saying goes beside the speaker, over the contract, so that the trick stays in sight. */
+@container pl (max-height: 659px) {
+  .pl-bubble.says:not(.from0) {
+    top: -72px;
+    width: auto;
+    padding: 6px 12px 8px;
+  }
+  .pl-bubble.says.from1 {
+    left: calc(clamp(48px, 14.4cqw, 60px) + 11px);
+    right: 0;
+  }
+  .pl-bubble.says.from2 {
+    left: 0;
+    right: calc(clamp(48px, 14.4cqw, 60px) + 11px);
+  }
+  .pl-bubble.says:not(.from0)::before {
+    top: 16px;
+    width: 10px;
+    height: 18px;
+    clip-path: polygon(0 20%, 100% 0, 100% 100%);
+  }
+  .pl-bubble.says.from1::before {
+    left: -9px;
+  }
+  .pl-bubble.says.from2::before {
+    right: -9px;
+    clip-path: polygon(100% 20%, 0 0, 0 100%);
+  }
+  .pl-bubble.says .pl-say q {
+    font-size: 20px;
+  }
+  .pl-bubble.says .pl-say span {
+    font-size: 14px;
+    line-height: 1.25;
+  }
+}
+.pl-call {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.pl-call b {
+  font-size: 20px;
+  line-height: 1.2;
+}
+.pl-call span {
+  font-size: 15px;
+  color: #5c544a;
+}
+.pl-say {
+  display: block;
+  width: 100%;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+}
+.pl-say q {
+  display: block;
+  quotes: none;
+  font: 600 23px / 1.08 var(--gothic);
+}
+.pl-say span {
+  display: block;
+  margin-top: 3px;
+  font-size: 15px;
+  line-height: 1.3;
+  color: #5c544a;
+}
+
+/* -- memory aid ----------------------------------------------------------------------------------------------- */
+.pl-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 46px;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--shade);
+  color: inherit;
+  text-align: left;
+}
+.pl-cell {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.pl-cell b {
+  min-width: 1ch;
+  font-size: 25px;
+  line-height: 1;
+}
+.pl-cell .made {
+  color: var(--gold);
+}
+.pl-lab {
+  text-align: left;
+  white-space: nowrap;
+  font-size: 13px;
+  line-height: 1.1;
+}
+.pl-cell .suit {
+  color: inherit;
+}
+.pl-fulls {
+  display: flex;
+  gap: 5px;
+}
+.pl-fulls > span {
+  display: flex;
+  gap: 1px;
+}
+.pl-fulls i {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  width: 20px;
+  height: 34px;
+  border-radius: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  font-style: normal;
+  line-height: 1.05;
+  letter-spacing: -0.04em;
+}
+.pl-fulls em {
+  font-style: normal;
+}
+.pl-fulls .suit {
+  width: 11px;
+  height: 11px;
+}
+.pl-fulls .out {
+  background: #fff;
+  color: #17130f;
+}
+.pl-fulls .held {
+  box-shadow: inset 0 0 0 1.5px #ffffffb0;
+}
+.pl-fulls .held .suit {
+  color: #fff;
+}
+.pl-fulls .gone {
+  opacity: 0.4;
+  text-decoration: line-through;
+}
+.pl-fulls .hid {
+  box-shadow: inset 0 0 0 1.5px #ffffff50;
+}
+
+/* -- the slip of paper ---------------------------------------------------------------------------------------- */
+.pl-slip {
+  display: flex;
+  align-items: center;
+  font-size: 15.5px;
+  line-height: 1.3;
+}
+.pl-slip.plain {
+  justify-content: center;
+  text-align: center;
+  text-wrap: balance;
+}
+/* on the brown of the table the suit colors are too dark to read */
+.pl-slip.plain .suit,
+.pl-slip.plain .cardref {
+  color: inherit;
+}
+.pl-board {
+  --lines: 2;
+}
+/* two lines are just enough for the sentence itself, and a small card for one short word */
+.pl-slip .gl,
+.pl-led .is-side .duo-de {
+  display: none;
+}
+@container pl (min-height: 660px) {
+  .pl-board {
+    --lines: 3;
+  }
+  .pl-slip .gl {
+    display: inline;
+  }
+}
+.pl-slip {
+  height: calc(var(--lines) * 19.2px + 14px);
+}
+.pl-slip.note {
+  width: 100%;
+  border: 0;
+  text-align: left;
+  gap: 8px;
+  padding: 6px 8px 6px 12px;
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--paper-ink);
+}
+.pl-sliptext {
+  flex: 1;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--lines);
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: 15px;
+  line-height: 1.28;
+  text-align: left;
+}
+.pl-sliptext b {
+  color: #00713a;
+}
+.v-slip .pl-sliptext b {
+  color: #a35600;
+}
+.v-mistake .pl-sliptext b,
+.v-blunder .pl-sliptext b {
+  color: #c8102e;
+}
+.pl-sliptext q {
+  display: inline-block;
+  quotes: none;
+  font: 600 17px / 1.05 var(--gothic);
+}
+.pl-slip .pl-icon {
+  width: 17px;
+  height: 17px;
+  margin-right: 2px;
+  opacity: 0.5;
+}
+/* -- answers and actions --------------------------------------------------------------------------------------- */
+.pl-bigs {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.pl-bigs.off {
+  opacity: 0.45;
+}
+.pl-big {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  min-height: 58px;
+  padding: 5px 10px 7px;
+  border: 2px solid #fff;
+  border-radius: 14px;
+  background: none;
+  color: #fff;
+  text-align: center;
+}
+.pl-big b {
+  font-size: 20px;
+  line-height: 1.2;
+}
+.pl-big span {
+  font-size: 15px;
+  line-height: 1.2;
+}
+.pl-big.yes {
+  background: var(--paper);
+  color: var(--paper-ink);
+  border-color: var(--paper);
+}
+.pl-big.full {
+  width: 100%;
+}
+.pl-bigs .pl-big.full {
+  grid-column: auto / span 2;
+}
+.pl-big:disabled {
+  cursor: default;
+}
+.pl-big.full:disabled {
+  background: none;
+  color: #fff;
+  border: 2px dashed #ffffff8c;
+}
+.pl-bar {
+  display: flex;
+  gap: 6px;
+}
+.pl-act {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 44px;
+  padding: 6px clamp(8px, 2.7cqw, 13px);
+  border: 0;
+  border-radius: 99px;
+  background: var(--shade);
+  color: #fff;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.pl .pl-act {
+  font-size: clamp(14px, 3.95cqw, 16px);
+  font-weight: 600;
+}
+.pl-act.icon {
+  width: 44px;
+  padding: 0;
+  flex: none;
+}
+.pl-act.coach {
+  flex: 1;
+  background: var(--gold);
+  color: #17130f;
+}
+.pl-act.offer {
+  background: var(--paper);
+  color: #c8102e;
+}
+.pl-act:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* -- your hand: always as high as two rows, so that nothing above it moves when the cards get fewer ------------- */
+.pl-hand {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  height: calc(min(19cqw, 13.4cqh, 84px) * 2.22);
+}
+.pl-hand.rows1 {
+  --cw: min(23.5cqw, 17cqh, 102px);
+}
+.pl-row {
+  display: grid;
+  grid-template-columns: repeat(calc(var(--n) - 1), minmax(0, calc(var(--cw) + 4px))) var(--cw);
+  justify-content: center;
+}
+/* the middle of a card in the back row has to stay free: that is where people aim */
+.pl-row + .pl-row {
+  margin-top: calc(var(--cw) * -0.66);
+}
+.pl-hand.dealing .card {
+  animation: pl-deal 0.26s ease-out backwards;
+}
+.pl-hand.dealing .card:nth-child(2) {
+  animation-delay: 0.05s;
+}
+.pl-hand.dealing .card:nth-child(3) {
+  animation-delay: 0.1s;
+}
+.pl-hand.dealing .card:nth-child(4) {
+  animation-delay: 0.15s;
+}
+.pl-hand.dealing .card:nth-child(5) {
+  animation-delay: 0.2s;
+}
+.pl-hand.dealing .card:nth-child(n + 6) {
+  animation-delay: 0.25s;
+}
+@keyframes pl-deal {
+  from {
+    transform: translateY(-70px);
+    opacity: 0;
+  }
+}
+@media (hover: hover) {
+  .pl-row > button.card:not([aria-disabled="true"]):hover {
+    transform: translateY(-7%);
+  }
+}
+.pl-row > .card.fresh::after {
+  content: "";
+  position: absolute;
+  left: 32%;
+  top: 7%;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #1c4f9c;
+}
+
+/* your corner and the points on the table */
+.pl-you,
+.pl-pot {
+  position: absolute;
+  bottom: 0;
+  display: grid;
+  justify-items: start;
+  line-height: 1.15;
+  pointer-events: none;
+}
+.pl-you {
+  left: 0;
+  z-index: 5;
+  min-height: 44px;
+  align-content: end;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  pointer-events: auto;
+}
+.pl-you b {
+  font-weight: 600;
+}
+.pl-you [lang="de"] {
+  font-size: 14px;
+  opacity: 0.88;
+}
+.pl-you .pl-alone {
+  margin-top: 3px;
+}
+.pl-pot {
+  right: 0;
+  justify-items: end;
+  font-size: 14px;
+}
+.pl-pot b {
+  font-size: 25px;
+  line-height: 1;
+}
+.pl-contract > b[lang="de"] {
+  font: 600 27px / 1.1 var(--gothic);
+}
+
+/* -- putting cards away and naming the game ------------------------------------------------------------------- */
+.pl-declare {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: clamp(6px, 3cqh, 16px);
+}
+.pl-put {
+  --cw: min(20cqw, 23cqh, 96px);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.pl-put > * {
+  flex: none;
+}
+.pl-put .pl-empty {
+  width: var(--cw);
+}
+.pl-put p {
+  flex: 1;
+  padding-left: 6px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.pl-put small {
+  display: block;
+  margin-top: 3px;
+  font-size: 14px;
+  font-weight: 400;
+}
+/* on the brown of the table the suit colors are too dark to read */
+.pl-put p .suit,
+.pl-put p .cardref {
+  color: inherit;
+}
+.pl-put p b {
+  font-size: 27px;
+  line-height: 1;
+}
+.pl-in0 {
+  animation: pl-from0 0.2s ease-out;
+}
+.pl-games {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 1.25fr) minmax(0, 1.1fr);
+  gap: 5px;
+}
+.pl-game {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 2px;
+  min-height: 54px;
+  padding: 4px 2px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--paper-ink);
+}
+.pl-game [lang="de"] {
+  display: grid;
+  place-items: center;
+  height: 24px;
+  font-weight: 600;
+  line-height: 1;
+}
+.pl-game .suit {
+  width: 23px;
+  height: 23px;
+}
+.pl-game .num {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+.pl-game.over .num {
+  color: #c8102e;
+  text-decoration: line-through;
+}
+.pl-game.over {
+  background: #e4d7c8;
+}
+.pl-game[aria-pressed="true"] {
+  box-shadow: 0 0 0 3px var(--gold);
+}
+.pl-chant {
+  display: grid;
+  align-content: center;
+  min-height: 42px;
+  text-align: center;
+}
+.pl-chant [lang="de"] {
+  font-size: 16.5px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.pl-chant small {
+  font-size: 14px;
+  line-height: 1.3;
+}
+.pl-chant .warn {
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--paper-ink);
+  font-size: 15px;
+  line-height: 1.3;
+}
+.pl-extras {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+}
+.pl-toggle {
+  min-height: 44px;
+  padding: 6px 14px;
+  border: 2px solid #ffffff80;
+  border-radius: 99px;
+  background: none;
+  color: #fff;
+  font-weight: 600;
+}
+.pl .pl-toggle {
+  font-size: 15px;
+}
+.pl-toggle[aria-pressed="true"] {
+  background: var(--paper);
+  border-color: var(--paper);
+  color: var(--paper-ink);
+}
+.pl-more summary {
+  min-height: 44px;
+  align-content: center;
+  text-align: center;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* -- the memory test ------------------------------------------------------------------------------------------ */
+.pl-quiz {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 12px;
+  margin: auto;
+  height: fit-content;
+  max-width: 420px;
+  padding: 16px 14px;
+  border-radius: 20px;
+  background: var(--paper);
+  color: var(--paper-ink);
+  text-align: center;
+  --accent: #7a4a24;
+}
+.pl-quiz .q {
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.pl-quiz > div:not(.pl-answers) {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+}
+.pl-answers {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+.pl-answers button {
+  min-width: 48px;
+  min-height: 48px;
+  padding: 6px 14px;
+  border: 2px solid #17130f;
+  border-radius: 12px;
+  background: none;
+  color: inherit;
+  font-size: 18px;
+  font-weight: 600;
+}
+.pl .pl-answers button {
+  font-size: 18px;
+  font-weight: 600;
+}
+.pl-skip {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  background: none;
+  color: #5c544a;
+  text-decoration: underline;
+}
+.pl-quiz .good {
+  color: #00713a;
+}
+.pl-quiz .bad {
+  color: #c8102e;
+}
+.pl-quiz .btn {
+  border-color: #17130f;
+  background: #17130f;
+  color: #fff;
+}
+.pl-quiz .s0 {
+  color: #b45f00;
+}
+.pl-quiz .s1 {
+  color: #c8102e;
+}
+.pl-quiz .s2 {
+  color: #00713a;
+}
+.pl-quiz .s3 {
+  color: #17130f;
+}

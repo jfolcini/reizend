@@ -19,7 +19,7 @@ import type { Maxim } from './maxim.ts';
 import { NULL_MAXIMS } from './null.ts';
 import { outlook } from './outlook.ts';
 import { decided, POINTS, stake } from './points.ts';
-import { explainRamsch, reviewRamsch } from './ramsch.ts';
+import { explainRamsch, reviewRamsch, settleRamsch } from './ramsch.ts';
 import { isRamsch } from './ramschRead.ts';
 import { RAMSCH_MAXIMS } from './ramschRules.ts';
 import { after, isNull, type Pos, read, sameCard } from './read.ts';
@@ -46,6 +46,13 @@ export const maxim = (id: string): Lesson | undefined => BY_ID.get(id);
 
 /** Every maxim that has something to say about this position, strongest first. */
 export const consult = (p: Pos): Found<Pos>[] => gather(p, MAXIMS, p.legal, (a, b) => sameCard(p, a, b));
+
+/**
+ * The advice with the card in front that the coach recommends. Whoever shows the numbers next to a note asks here first, so
+ * that both talk about the same card.
+ */
+export const settle = (v: View, advice: PlayAdvice): PlayAdvice =>
+  isRamsch(v) ? settleRamsch(v, advice) : advice;
 
 /** How far two win rates may differ by chance alone, given the number of layouts looked at. */
 const noise = (samples: number): number => (samples > 0 ? Math.min(0.06, 0.3 / Math.sqrt(samples)) : 0.03);

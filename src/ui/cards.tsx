@@ -18,6 +18,7 @@ import {
   type Suit,
   suitOf,
 } from '../engine/cards.ts';
+import { useRoving } from './roving.ts';
 
 /** Which letters are printed on the court cards: J Q K A or the B D K A of a German deck. */
 export const GermanLetters = createContext(false);
@@ -295,6 +296,9 @@ export interface PlayingCardProps {
   german?: boolean;
   class?: string;
   style?: CSSProperties;
+  /** Of the button, if it is one. */
+  tabIndex?: number;
+  onFocus?: () => void;
 }
 
 /** One card. `null` shows the back. With `onClick` it is a button. Size it with the CSS variable --cw. */
@@ -309,6 +313,8 @@ export function PlayingCard({
   german,
   class: k,
   style,
+  tabIndex,
+  onFocus,
 }: PlayingCardProps) {
   const cls = ['card', up && 'up', dim && 'dim', win && 'win', k].filter(Boolean).join(' ');
   const face =
@@ -324,6 +330,7 @@ export function PlayingCard({
         disabled={disabled}
         aria-label={name}
         aria-pressed={pressed}
+        {...(tabIndex === undefined ? {} : { tabIndex, onFocus })}
       >
         {face}
       </button>
@@ -366,12 +373,14 @@ export function Hand({
   const cw = typeof size === 'number' ? `${size}px` : size;
   const flat = !onPick && picked.length === 0;
   const half = !flat && cards.length > ONE_ROW ? Math.ceil(cards.length / 2) : null;
+  const roving = useRoving(cards, (c) => c !== null && !dim.includes(c));
   return (
     <div
       class={`hand${flat ? ' flat' : ''}${half ? ' long' : ''}${align === 'left' ? ' left' : ''}`}
       style={{ '--n': Math.max(cards.length, 2), '--half': half, '--cw': cw }}
       role="group"
       aria-label={label ?? 'hand of cards'}
+      onKeyDown={onPick && roving.onKeyDown}
     >
       {cards.map((c, i) => (
         <PlayingCard
@@ -384,6 +393,7 @@ export function Hand({
           {...(half && i >= half ? { class: 'low' } : {})}
           disabled={disabled}
           onClick={onPick && c !== null ? () => onPick(c) : undefined}
+          {...(onPick && c !== null ? roving.props(c) : {})}
         />
       ))}
     </div>

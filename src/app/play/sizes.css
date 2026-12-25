@@ -1,0 +1,378 @@
+/* -- short phones: the trick is worth more than the decoration ------------------------------------------------------ */
+@container pl (max-height: 559px) {
+  .pl-board {
+    gap: 6px;
+    padding-block: 6px 8px;
+  }
+  .pl-top {
+    min-height: 58px;
+  }
+  .ph-bidding .pl-skat {
+    display: none;
+  }
+  .ph-play .pl-slip.plain:empty {
+    display: none;
+  }
+  .pl-big {
+    min-height: 52px;
+  }
+}
+
+@container pl (max-width: 379px) {
+  .pl-strip {
+    gap: 5px;
+    padding-inline: 8px;
+  }
+  .pl-strip .pl-fulls {
+    gap: 3px;
+  }
+  .pl-strip .pl-fulls i {
+    width: 18px;
+  }
+}
+@container pl (max-width: 345px) {
+  .pl-act.last .duo {
+    display: none;
+  }
+}
+
+/* -- tablets: nothing gets wider than it is useful ------------------------------------------------------------------ */
+@container pl (min-width: 600px) {
+  .pl-board {
+    --cw: min(13cqw, 13.4cqh, 104px);
+  }
+  .pl-hand,
+  .pl-hand.rows1 {
+    --cw: min(13cqw, 13.4cqh, 104px);
+    height: calc(var(--cw) * 2.22);
+  }
+  .pl-strip,
+  .pl-slip,
+  .pl-bigs,
+  .pl-bar,
+  .pl-declare {
+    width: 100%;
+    max-width: 600px;
+    margin-inline: auto;
+  }
+}
+
+/* -- wide screens: one row of cards with a gap after the trumps, panels at the side ------------------------------- */
+@container pl (min-width: 860px) {
+  .pl-board {
+    --cw: min(9.5cqw, 17cqh, 112px);
+    max-width: 860px;
+    margin-inline: auto;
+    padding: 18px 24px 20px;
+    gap: 12px;
+  }
+  .pl-top {
+    min-height: 92px;
+  }
+  .pl-photo {
+    width: var(--photo, 84px);
+    border-radius: 20px;
+  }
+  .pl-plate {
+    column-gap: 12px;
+    font-size: 19px;
+  }
+  .pl-who [lang="de"] {
+    font-size: 16px;
+  }
+  .pl-chip {
+    font-size: 30px;
+    padding: 6px 18px 9px 15px;
+  }
+  .pl-chip .suit {
+    width: 24px;
+    height: 24px;
+  }
+  .pl-contract > b[lang="de"] {
+    font-size: 34px;
+  }
+  .pl-contract small {
+    font-size: 16px;
+  }
+  .pl-trick {
+    --tw: min(20cqw, 40cqh, 150px);
+  }
+  .pl-led .is-side .duo-de {
+    display: inline;
+  }
+  .pl-bubble {
+    max-width: 420px;
+  }
+  .pl-bubble.says,
+  .pl-bubble.says:not(.from0) {
+    width: 400px;
+  }
+  .pl-hand {
+    flex-direction: row;
+    justify-content: center;
+    align-items: flex-end;
+    gap: 26px;
+    height: calc(var(--cw) * 1.5);
+  }
+  .pl-hand.rows1 {
+    --cw: min(9.5cqw, 17cqh, 112px);
+  }
+  .pl-hand .pl-row {
+    grid-template-columns: repeat(calc(var(--n) - 1), minmax(0, calc(var(--cw) * 0.64))) var(--cw);
+  }
+  .pl-row + .pl-row {
+    margin-top: 0;
+  }
+  .pl-declare,
+  .pl-bigs {
+    width: 100%;
+    max-width: 620px;
+    margin-inline: auto;
+  }
+  .pl-strip {
+    align-self: center;
+    width: auto;
+    gap: 34px;
+    padding: 6px 18px;
+  }
+  .pl-slip {
+    align-self: center;
+    width: 100%;
+    max-width: 620px;
+    height: 58px;
+  }
+  .pl-bar {
+    justify-content: center;
+    gap: 10px;
+  }
+  .pl-act {
+    padding-inline: 18px;
+  }
+  .pl-act.icon {
+    padding: 0;
+  }
+  .pl-act.coach {
+    flex: 0 0 170px;
+  }
+  .pl-you,
+  .pl-pot {
+    font-size: 18px;
+  }
+  .pl-you [lang="de"] {
+    font-size: 16px;
+  }
+  .pl-pot b {
+    font-size: 32px;
+  }
+
+  .pl-panel {
+    inset: 0 0 0 auto;
+    width: 400px;
+    max-height: none;
+    border-radius: 0;
+    box-shadow: -1px 0 0 var(--line);
+  }
+  .pl-shade {
+    display: none;
+  }
+  .pl-board:has(~ .pl-panel) {
+    right: 400px;
+  }
+
+  .pl-setup {
+    flex-direction: row;
+  }
+  .pl-setuptop {
+    --photo: clamp(120px, 26cqh, 190px);
+    flex: 1;
+    grid-template-columns: 1fr;
+    align-content: center;
+    justify-items: center;
+    gap: 34px;
+  }
+  .pl-setuptop figure {
+    width: 380px;
+    gap: 22px;
+  }
+  .pl-setuptop figcaption {
+    font-size: 18px;
+  }
+  .pl-setuptop b {
+    font-size: 26px;
+  }
+  .pl-setupform {
+    flex: 0 0 min(520px, 52%);
+    border-radius: 0;
+  }
+  .pl-setupbody {
+    align-content: safe center;
+    padding: 28px 40px;
+  }
+  .pl-setupgo {
+    padding-inline: 40px;
+  }
+
+  .pl-scroll {
+    display: grid;
+    grid-template-columns: minmax(400px, 0.8fr) minmax(0, 1fr);
+    overflow: hidden;
+  }
+  .pl-resulttop,
+  .pl-look {
+    overflow-y: auto;
+  }
+  .pl-resulttop {
+    align-content: safe center;
+    padding: 24px;
+  }
+  .pl-look {
+    align-content: start;
+    max-width: none;
+    padding: 28px 34px;
+  }
+  .pl-resultgo {
+    display: flex;
+    justify-content: center;
+  }
+  .pl-resultgo .pl-big {
+    max-width: 420px;
+  }
+  /* here the review stands beside the result */
+  .pl-jump {
+    display: none;
+  }
+}
+
+/* -- a phone on its side: the table on the left, answers on the right ------------------------------------------------ */
+@media (max-height: 480px) and (min-width: 600px) {
+  /* every pixel of height goes to the cards; the menu leads away from the table */
+  .app:has(.pl-board) .app-tabs {
+    display: none;
+  }
+  .pl {
+    min-height: 0;
+  }
+  .pl-board {
+    --cw: min(8.6cqw, 21cqh, 84px);
+    --photo: 44px;
+    --lines: 5;
+    display: grid;
+    grid-template:
+      "top strip" auto
+      "mid slip" auto
+      "mid bigs" auto
+      "mid ." minmax(0, 1fr)
+      "hand bar" auto / minmax(0, 1fr) minmax(270px, 38%);
+    max-width: none;
+    padding: 8px 12px 10px;
+    gap: 6px 14px;
+  }
+  .pl-top {
+    grid-area: top;
+    min-height: 48px;
+  }
+  .pl-contract .duo {
+    display: inline;
+  }
+  .pl-board > .pl-mid {
+    grid-area: mid;
+  }
+  .pl-strip {
+    grid-area: strip;
+    gap: 3px;
+    padding: 4px 6px;
+  }
+  .pl-board > .pl-slip {
+    grid-area: slip;
+    height: auto;
+    min-height: 44px;
+  }
+  .pl-bigs {
+    grid-area: bigs;
+  }
+  .pl-bar {
+    grid-area: bar;
+    align-self: end;
+  }
+  .pl-act.coach {
+    flex: 1;
+  }
+  .pl-act.last .duo,
+  .pl-act .pl-icon:has(+ .duo):not(.last *) {
+    display: none;
+  }
+  .pl-strip .pl-cell {
+    gap: 4px;
+  }
+  .pl-strip .pl-cell b {
+    font-size: 21px;
+  }
+  .pl-strip .pl-fulls {
+    gap: 3px;
+  }
+  .pl-strip .pl-fulls i {
+    width: 17px;
+  }
+  .pl-hand,
+  .pl-hand.rows1 {
+    --cw: min(8.6cqw, 21cqh, 84px);
+    grid-area: hand;
+    flex-direction: row;
+    justify-content: center;
+    gap: 12px;
+    height: calc(var(--cw) * 1.46);
+  }
+  .pl-row + .pl-row {
+    margin-top: 0;
+  }
+  .pl-hand .pl-row {
+    grid-template-columns: repeat(calc(var(--n) - 1), minmax(0, calc(var(--cw) * 0.72))) var(--cw);
+  }
+  .ph-bidding .pl-skat {
+    display: grid;
+  }
+  .pl-declare {
+    gap: 5px;
+  }
+  .pl-declare:has(.pl-more[open]) .pl-chant small {
+    display: none;
+  }
+  .pl-games button {
+    min-height: 44px;
+  }
+  .pl-setuptop {
+    --photo: 48px;
+    padding-block: 8px;
+  }
+  /* beside the cards, not over them */
+  .pl-panel {
+    inset: 0 0 0 auto;
+    width: min(58%, 520px);
+    max-height: none;
+    border-radius: 0;
+    box-shadow: -1px 0 0 var(--line);
+  }
+  .pl-panel > header {
+    padding-block: 2px 0;
+  }
+  .pl-panel h2 {
+    font-size: 18px;
+  }
+  .pl-panelbody {
+    padding-bottom: 12px;
+  }
+  .pl-panel > footer {
+    padding-block: 6px 8px;
+  }
+  /* the answer first: what was asked for has to be in sight */
+  .pl-coach {
+    display: flex;
+    flex-direction: column;
+  }
+  .pl-coach > .pl-answer {
+    order: -1;
+  }
+  .pl-detail > .pl-before {
+    --cw: 44px;
+  }
+}
