@@ -102,16 +102,19 @@ export function useRun<Q, J = null>(spec: Spec<Q, J>, start: DrillProps = {}): R
   }, [item]);
 
   /** Looks for the next question while the feedback is being read. */
-  const prepare = useCallback(async (seed: number, step: number): Promise<void> => {
-    for (let i = 0; i < (spec.tries ?? 3); i++) {
-      const found = create(spec, seed + i, step);
-      // Something to go on with at once, even if a better one may still turn up.
-      ahead.current = found;
-      if (!found.wait || !spec.worth) return;
-      const j = await found.wait;
-      if (!alive.current || ahead.current !== found || spec.worth(found.q, j, step)) return;
-    }
-  }, []);
+  const prepare = useCallback(
+    async (seed: number, step: number): Promise<void> => {
+      for (let i = 0; i < (spec.tries ?? 3); i++) {
+        const found = create(spec, seed + i, step);
+        // Something to go on with at once, even if a better one may still turn up.
+        ahead.current = found;
+        if (!found.wait || !spec.worth) return;
+        const j = await found.wait;
+        if (!alive.current || ahead.current !== found || spec.worth(found.q, j, step)) return;
+      }
+    },
+    [spec],
+  );
 
   const answer = (o: Outcome): void => {
     if (outcome) return;

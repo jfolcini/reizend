@@ -9,7 +9,7 @@ export interface Compared {
   se: number;
   n: number;
 }
-export interface Rule extends Compared {
+interface Rule extends Compared {
   groups?: readonly (Compared & { group: string })[];
 }
 /** Both cards judged on the real deal, or the deal played to the end by three players who do not see each other's cards. */

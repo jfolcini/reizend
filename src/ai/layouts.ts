@@ -16,7 +16,6 @@ import {
   GRAND,
   isVoid,
   type Knowledge,
-  type Lead,
   leadOf,
   NULL,
   nextBid,
@@ -152,8 +151,7 @@ function dealSome(
  */
 export function dealLayouts(v: View, k: Knowledge, want: number, random: () => number): Layouts {
   const [a, b] = SEATS.filter((s) => s !== v.seat && !(v.open && s === v.declarer));
-  const fits = (s: Seat | undefined, c: Card): boolean =>
-    s !== undefined && !isVoid(k, s, leadOf(c, k.game) as Lead);
+  const fits = (s: Seat | undefined, c: Card): boolean => s !== undefined && !isVoid(k, s, leadOf(c, k.game));
   const hidden: Hidden = {
     both: k.unseen.filter((c) => fits(a, c) && fits(b, c)),
     onlyA: k.unseen.filter((c) => fits(a, c) && !fits(b, c)),
@@ -215,7 +213,7 @@ export function runLength(cards: number, game: Game): number {
 }
 
 /** Value of a plain suit game or Grand (no hand, no Schneider) with these cards. */
-export const plainValue = (cards: number, game: Game): number => BASE[game]! * (runLength(cards, game) + 1);
+const plainValue = (cards: number, game: Game): number => BASE[game]! * (runLength(cards, game) + 1);
 
 /**
  * How good is a hand of ten for somebody who has to say `value`? Log-odds of the best game that covers it, judged
@@ -296,7 +294,7 @@ interface Hint {
  *  - give points to the other side while holding a cheaper card that was also allowed;
  *  - let a fat trick go although they play last and could have taken it.
  */
-export function playHints(v: View, k: Knowledge): Hint[] {
+function playHints(v: View, k: Knowledge): Hint[] {
   if (k.game === NULL || v.declarer === null) return [];
   return v.tricks.flatMap((t) => ([1, 2] as const).flatMap((place) => hintsFrom(v, k, t, place)));
 }

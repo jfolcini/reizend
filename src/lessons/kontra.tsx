@@ -1,14 +1,13 @@
 import { KONTRA_SPOTS, SEVENS_LINES, SHARP_LINES, SIXTY_GAME } from '../content/games/kontra.ts';
 import { GameStepper } from '../ui/GameStepper.tsx';
 import { rich } from '../ui/rich.tsx';
-import { SpeakButton } from '../ui/speak.tsx';
 import { DeadSuit } from '../ui/widgets/DeadSuit.tsx';
 import { outOf, rule, wins } from '../ui/widgets/defense-lab.ts';
 import { FirstCards, type Holding } from '../ui/widgets/FirstCards.tsx';
 import { LeadBySeat } from '../ui/widgets/LeadBySeat.tsx';
 import { BothWays, SpotPick } from '../ui/widgets/Spot.tsx';
 import { VoidDrill, type VoidRound } from '../ui/widgets/VoidDrill.tsx';
-import { Keep, Lesson, Mat, type Question, Quiz, Say, Section, Think } from './kit.tsx';
+import { Keep, Lesson, Mat, type Question, Quiz, Say, Section, Sentences, Think } from './kit.tsx';
 import { KontraWord, WORD_LINE, WORD_QUESTION } from './kontra-word.tsx';
 
 export const page = {
@@ -576,24 +575,7 @@ export default function Kontra() {
           it personally. You will hear “<i lang="de">Warum hast du nicht …?</i>”, why did you not. Answer with
           a reason, in one sentence, or ask back. People love to be asked.
         </p>
-        <table class="facts words">
-          <tbody>
-            {AFTERWARDS.map(([de, en, sound]) => (
-              <tr key={de}>
-                <td lang="de">
-                  <b>{de}</b>
-                </td>
-                <td>
-                  {en}
-                  <small>{sound}</small>
-                </td>
-                <td class="r">
-                  <SpeakButton text={de} />
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <Sentences lines={AFTERWARDS} />
       </Section>
 
       <KontraWord />

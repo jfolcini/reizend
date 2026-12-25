@@ -126,6 +126,36 @@ function valueChoices(r: Random, base: number, m: number, sheet: boolean): numbe
   return row.map((x) => base * x);
 }
 
+/** How the deal went. */
+interface Course {
+  hand: boolean;
+  ouvert: boolean;
+  lost: boolean;
+  schneider: boolean;
+  schwarz: boolean;
+  schneiderAnnounced: boolean;
+}
+
+function courseOf(r: Random, step: number, nul: boolean): Course {
+  const hand = step >= 2 && chance(r, 0.4);
+  const ouvert = nul && chance(r, 0.4);
+  const lost = step >= 3 && chance(r, 0.35);
+  const schneider = !nul && !lost && step >= 2 && chance(r, 0.4);
+  const schwarz = schneider && step >= 3 && chance(r, 0.25);
+  const schneiderAnnounced =
+    !nul && hand && step >= 3 && (schneider ? chance(r, 0.5) : lost && chance(r, 0.2));
+  return { hand, ouvert, lost, schneider, schwarz, schneiderAnnounced };
+}
+
+/** Card points that fit the course of a suit game or a Grand. */
+function pointsFor(r: Random, { schwarz, schneider, lost, schneiderAnnounced }: Course): number {
+  if (schwarz) return 120;
+  if (schneider) return int(r, 90, 109);
+  // Announced Schneider needs 90, so 70 can be a loss too.
+  if (lost) return int(r, 40, schneiderAnnounced ? 88 : 60);
+  return int(r, 61, 88);
+}
+
 export function valueQuestion(seed: number, step: number): ValueQuestion {
   const r = stream('game-value', seed);
   const nul = step >= 3 && chance(r, 0.12);
@@ -135,49 +165,31 @@ export function valueQuestion(seed: number, step: number): ValueQuestion {
     count: pick(r, step <= 1 ? [1, 1, 2, 2, 3] : [1, 1, 2, 2, 3, 4]),
   };
   const ten = nul ? mixed(r, DECK).slice(0, 10) : handWithRun(r, game, m);
-  let rest = mixed(
+  const others = mixed(
     r,
     DECK.filter((c) => !ten.includes(c)),
   );
   // The run was made for ten cards; the skat may lengthen or shorten it, as it does at the table.
-  if (step <= 1) rest = rest.filter((c) => !isTrump(c, game));
-  const skat = rest.slice(0, 2);
-  const hand = step >= 2 && chance(r, 0.4);
-  const ouvert = nul && chance(r, 0.4);
-  const lost = step >= 3 && chance(r, 0.35);
-  const schneider = !nul && !lost && step >= 2 && chance(r, 0.4);
-  const schwarz = schneider && step >= 3 && chance(r, 0.25);
-  const schneiderAnnounced =
-    !nul && hand && step >= 3 && (schneider ? chance(r, 0.5) : lost && chance(r, 0.2));
-  const c = contract(game, { hand, ouvert, schneiderAnnounced });
-  const won = !lost;
-  const points = nul
-    ? 0
-    : schwarz
-      ? 120
-      : schneider
-        ? int(r, 90, 109)
-        : lost
-          ? // Announced Schneider needs 90, so 70 can be a loss too.
-            int(r, 40, schneiderAnnounced ? 88 : 60)
-          : int(r, 61, 88);
-  const value = gameValue([...ten, ...skat], c, { schneider, schwarz });
-  const answer = won ? value.value : -2 * value.value;
-  let options: number[];
-  if (nul) {
-    const all = [23, 35, 46, 59];
-    options = step >= 3 ? all.map((x) => (won ? x : -2 * x)).sort((a, b) => a - b) : all;
-  } else options = valueChoices(r, value.base, value.multiplier, step >= 3);
+  const skat = (step <= 1 ? others.filter((c) => !isTrump(c, game)) : others).slice(0, 2);
+  const course = courseOf(r, step, nul);
+  const { hand, ouvert, schneiderAnnounced, schneider, schwarz } = course;
+  const played = contract(game, { hand, ouvert, schneiderAnnounced });
+  const won = !course.lost;
+  const points = nul ? 0 : pointsFor(r, course);
+  const value = gameValue([...ten, ...skat], played, { schneider, schwarz });
+  const onSheet = (x: number): number => (won ? x : -2 * x);
   return {
-    hand: nul ? sortHand(ten, NULL) : sortHand(ten, game),
+    hand: sortHand(ten, game),
     skat: sortHand(skat, game),
-    contract: c,
+    contract: played,
     points,
     schwarz,
     won,
     value,
-    answer,
-    options,
+    answer: onSheet(value.value),
+    options: nul
+      ? [23, 35, 46, 59].map(onSheet).sort((a, b) => a - b)
+      : valueChoices(r, value.base, value.multiplier, step >= 3),
   };
 }
 

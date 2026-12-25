@@ -637,7 +637,7 @@ describe('page and quiz', () => {
     for (const q of asked) {
       const mine = H(q.cards!);
       // Only the ten cards of the leader are known to him, so any other hands will do for the others.
-      const rest = Array.from({ length: 32 }, (_, c) => c as Card).filter((c) => !mine.includes(c));
+      const rest = Array.from({ length: 32 }, (_, c) => c).filter((c) => !mine.includes(c));
       const [left, right, skat] = [rest.slice(0, 10), rest.slice(10, 20), rest.slice(20)].map((cards) =>
         cards.map(cardCode).join(' '),
       ) as [string, string, string];

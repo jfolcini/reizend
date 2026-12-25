@@ -389,6 +389,32 @@ export const Keep = ({ title, children }: { title: string; children: ComponentCh
   </div>
 );
 
+/** What one says at the table: in German, what it means, how it sounds, and a button that says it. */
+export const Sentences = ({
+  lines,
+}: {
+  lines: readonly (readonly [de: string, en: string, sound: string])[];
+}) => (
+  <table class="facts words">
+    <tbody>
+      {lines.map(([de, en, sound]) => (
+        <tr key={de}>
+          <td lang="de">
+            <b>{de}</b>
+          </td>
+          <td>
+            {en}
+            <small>{sound}</small>
+          </td>
+          <td class="r">
+            <SpeakButton text={de} />
+          </td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+);
+
 /** Extra material that most readers may skip: closed until somebody wants it. */
 export const Fold = ({ title, children }: { title: ComponentChildren; children: ComponentChildren }) => (
   <details class="fold">

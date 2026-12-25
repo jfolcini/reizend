@@ -172,7 +172,7 @@ function trumpScore(v: View, k: Knowledge, c: Card): number {
 
 /** Nobody else can hold a higher card of this suit. */
 function isMaster(k: Knowledge, c: Card): boolean {
-  const out = isTrump(c, k.game) ? k.trumpsOut : k.suitOut[suitOf(c)]!;
+  const out = isTrump(c, k.game) ? k.trumpsOut : k.suitOut[suitOf(c)];
   return !out.some((x) => strength(x, k.game) > strength(c, k.game));
 }
 
