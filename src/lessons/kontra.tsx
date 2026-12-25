@@ -9,6 +9,7 @@ import { LeadChart } from '../ui/widgets/LeadChart.tsx';
 import { BothWays, SpotPick } from '../ui/widgets/Spot.tsx';
 import { VoidDrill, type VoidRound } from '../ui/widgets/VoidDrill.tsx';
 import { Keep, Lesson, Mat, type Question, Quiz, Say, Section, Table, Think } from './kit.tsx';
+import { KontraWord, WORD_LINE, WORD_QUESTION } from './kontra-word.tsx';
 
 export const page = {
   title: 'Skat level 5: defending together',
@@ -151,6 +152,7 @@ export const QUESTIONS: Question[] = [
     answer: 0,
     why: 'Each spade costs him a trump or a trick. If he has five trumps, you have the longer ones after two rounds.',
   },
+  WORD_QUESTION,
 ];
 
 const LENGTH = labTest('suit-length');
@@ -222,6 +224,7 @@ export default function Kontra() {
         ['read', 'Reading him', 'Sein Blatt lesen'],
         ['sixty', 'Sixty', 'Sechzig'],
         ['game', 'A whole game', 'Ein ganzes Spiel'],
+        ['word', 'Kontra'],
         ['manners', 'Manners', 'Benehmen'],
         ['mat', 'Beer mat', 'Bierdeckel'],
         ['quiz', 'Quiz'],
@@ -608,6 +611,8 @@ export default function Kontra() {
         </div>
       </Section>
 
+      <KontraWord />
+
       <Section id="manners" title="Not a word until the last trick">
         <p>
           During play the cards are the only language. No sigh when your partner leads, no “oh”, no looking at
@@ -648,6 +653,7 @@ export default function Kontra() {
           'Ace and ten gone: leave the suit. No idea: your partner’s suit',
           'Remember who is out of what. One bit per player and suit',
           'You need **60** together. Always know how much is missing',
+          WORD_LINE,
         ]}
       />
 
