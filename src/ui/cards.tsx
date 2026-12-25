@@ -375,6 +375,7 @@ export function Hand({
   const half = !flat && cards.length > ONE_ROW ? Math.ceil(cards.length / 2) : null;
   const roving = useRoving(cards, (c) => c !== null && !dim.includes(c));
   return (
+    // biome-ignore lint/a11y/noNoninteractiveElementInteractions: the arrow keys come from the buttons inside
     <div
       class={`hand${flat ? ' flat' : ''}${half ? ' long' : ''}${align === 'left' ? ' left' : ''}`}
       style={{ '--n': Math.max(cards.length, 2), '--half': half, '--cw': cw }}
