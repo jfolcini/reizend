@@ -65,7 +65,8 @@ export function* outlook(
   let judged = 0;
   let samples = 0;
   for (const { index, share: weight } of queue) {
-    if (samples >= settings.atLeast && (patience?.hurry || performance.now() - start >= settings.budget)) break;
+    if (samples >= settings.atLeast && (patience?.hurry || performance.now() - start >= settings.budget))
+      break;
     for (const s of [0, 1, 2] as const) hands[s] = l.hands[s][index]!;
     const skat = l.skat[index]!;
     const ten = hands[declarer] | out;

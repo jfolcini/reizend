@@ -181,7 +181,7 @@ async function time(deals: number, slowdown: number): Promise<void> {
   }
   const ai = new DirectAi();
   for (const strength of ['beginner', 'club', 'master'] as const) {
-    const ms: Record<string, number[]> = {};
+    const times = new Map<string, number[]>();
     for (let i = -2; i < deals; i++) {
       let g = newGame(3_000_000 + i, (Math.abs(i) % 3) as Seat);
       while (g.phase !== 'done') {
@@ -191,11 +191,12 @@ async function time(deals: number, slowdown: number): Promise<void> {
         const start = performance.now();
         const a = await ai.act(v, strength);
         // The first two deals only warm up the compiler.
-        if (i >= 0) (ms[kind] ??= []).push(slowdown * (performance.now() - start));
+        const ms = slowdown * (performance.now() - start);
+        if (i >= 0) times.set(kind, [...(times.get(kind) ?? []), ms]);
         g = apply(g, a);
       }
     }
-    for (const [kind, x] of Object.entries(ms)) {
+    for (const [kind, x] of times) {
       x.sort((a, b) => a - b);
       const at = (q: number): string => x[Math.min(x.length - 1, Math.floor(q * x.length))]!.toFixed(1);
       console.log(

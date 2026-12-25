@@ -6,7 +6,7 @@
 import { nextSeat, type Seat } from './bidding.ts';
 import { type Card, DECK, isFull, sumPoints } from './cards.ts';
 import type { View } from './game.ts';
-import { type Game, type Lead, leadOf, NULL, RAMSCH, TRUMP, winningIndex } from './rules.ts';
+import { type Game, type Lead, leadOf, NULL, RAMSCH, winningIndex } from './rules.ts';
 
 export interface Knowledge {
   game: Game;
@@ -39,75 +39,90 @@ export interface Knowledge {
 
 export const isVoid = (k: Knowledge, seat: Seat, lead: Lead): boolean => ((k.voids[seat] >> lead) & 1) === 1;
 
+const SEATS: readonly Seat[] = [0, 1, 2];
+
+/** What the cards on the table have shown: who has played how many, and who could not follow. Adds to `k`. */
+function watch(
+  k: Pick<Knowledge, 'game' | 'voids' | 'cardsLeft'>,
+  leader: Seat,
+  cards: readonly Card[],
+): void {
+  if (cards.length === 0) return;
+  const lead = leadOf(cards[0]!, k.game);
+  cards.forEach((c, i) => {
+    const seat = ((leader + i) % 3) as Seat;
+    k.cardsLeft[seat]--;
+    if (leadOf(c, k.game) !== lead) k.voids[seat] |= 1 << lead;
+  });
+}
+
+/** The cards this player can place, wherever they are. */
+const placed = (v: View): Set<Card> =>
+  new Set([
+    ...v.hand,
+    ...v.tricks.flatMap((t) => t.cards),
+    ...v.trick,
+    ...(v.skat ?? []),
+    ...(v.declarer === null ? [] : (v.open ?? [])),
+  ]);
+
+/** Unseen cards by what they are led as: suits 0 to 3, then trumps. */
+function byLead(cards: readonly Card[], game: Game): [Card[], Card[], Card[], Card[], Card[]] {
+  const out: [Card[], Card[], Card[], Card[], Card[]] = [[], [], [], [], []];
+  for (const c of cards) out[leadOf(c, game)].push(c);
+  return out;
+}
+
+/** The suits, and trumps, of which there is none among these cards, as a bit set like `voids`. */
+function missing(cards: readonly Card[], game: Game): number {
+  let held = 0;
+  for (const c of cards) held |= 1 << leadOf(c, game);
+  return ~held & 0b11111;
+}
+
+/** Players still to act after this one, in order. */
+function behind(v: View): Seat[] {
+  const next = nextSeat(v.seat);
+  return [next, nextSeat(next)].slice(0, Math.max(0, 2 - v.trick.length));
+}
+
 export function knowledge(v: View): Knowledge {
   const game = v.contract?.game ?? NULL;
-  const seen = new Set<Card>(v.hand);
-  const voids: [number, number, number] = [0, 0, 0];
-  const cardsLeft: [number, number, number] = [10, 10, 10];
-  const points: [number, number, number] = [0, 0, 0];
-
-  const scan = (leader: Seat, cards: readonly Card[]): void => {
-    const lead = cards.length ? leadOf(cards[0]!, game) : null;
-    cards.forEach((c, i) => {
-      const seat = ((leader + i) % 3) as Seat;
-      seen.add(c);
-      cardsLeft[seat]--;
-      if (i > 0 && lead !== null && leadOf(c, game) !== lead) voids[seat] |= 1 << lead;
-    });
-  };
+  const voids: Knowledge['voids'] = [0, 0, 0];
+  const cardsLeft: Knowledge['cardsLeft'] = [10, 10, 10];
+  const points: Knowledge['points'] = [0, 0, 0];
   for (const t of v.tricks) {
-    scan(t.leader, t.cards);
+    watch({ game, voids, cardsLeft }, t.leader, t.cards);
     points[t.winner] += t.points;
   }
-  const declarerPoints = v.declarer === null ? 0 : points[v.declarer];
-  const defenderPoints = points[0] + points[1] + points[2] - declarerPoints;
-  scan(v.leader, v.trick);
-  if (v.skat) for (const c of v.skat) seen.add(c);
-  if (v.open && v.declarer !== null) for (const c of v.open) seen.add(c);
+  watch({ game, voids, cardsLeft }, v.leader, v.trick);
 
+  const seen = placed(v);
   const unseen = DECK.filter((c) => !seen.has(c));
-  const suitOut: [Card[], Card[], Card[], Card[]] = [[], [], [], []];
-  const trumpsOut: Card[] = [];
-  for (const c of unseen) {
-    const lead = leadOf(c, game);
-    if (lead === TRUMP) trumpsOut.push(c);
-    else suitOut[lead as 0 | 1 | 2 | 3].push(c);
-  }
-
-  for (const s of [0, 1, 2] as Seat[]) {
+  const allPlaced = missing(unseen, game);
+  for (const s of SEATS) {
     const inSight = s === v.seat ? v.hand : s === v.declarer ? v.open : null;
-    if (inSight) {
-      for (let lead = 0; lead <= 4; lead++)
-        if (!inSight.some((c) => leadOf(c, game) === lead)) voids[s] |= 1 << lead;
-    } else {
-      // If every trump (or suit) still out cannot be in a hand, that hand is void too.
-      if (trumpsOut.length === 0) voids[s] |= 1 << TRUMP;
-      for (let suit = 0; suit < 4; suit++) if (suitOut[suit]!.length === 0) voids[s] |= 1 << suit;
-    }
+    // A hidden hand consists of unseen cards. Where none of these is left, that hand has none either.
+    voids[s] |= inSight ? missing(inSight, game) : allPlaced;
   }
 
-  const playersAfter: Seat[] = [];
-  let s = v.seat;
-  for (let i = v.trick.length + 1; i < 3; i++) {
-    s = nextSeat(s);
-    playersAfter.push(s);
-  }
-
+  const declarerPoints = v.declarer === null ? 0 : points[v.declarer];
+  const [diamonds, hearts, spades, clubs, trumpsOut] = byLead(unseen, game);
   return {
     game,
     unseen,
     voids,
     cardsLeft,
     trumpsOut,
-    suitOut,
+    suitOut: [diamonds, hearts, spades, clubs],
     fullsOut: unseen.filter(isFull),
     declarerPoints,
-    defenderPoints,
+    defenderPoints: points[0] + points[1] + points[2] - declarerPoints,
     points,
     skatPoints: v.skat ? sumPoints(v.skat) : null,
     tricksPlayed: v.tricks.length,
     winning: v.trick.length ? (((v.leader + winningIndex(v.trick, game)) % 3) as Seat) : null,
-    playersAfter,
+    playersAfter: behind(v),
   };
 }
 

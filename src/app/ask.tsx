@@ -39,12 +39,14 @@ export function Ask({
   const stop = useRef<AbortController | null>(null);
 
   useEffect(() => {
-    const claude = (globalThis as { claude?: { use?(n: string): Promise<unknown> } }).claude;
+    const { claude } = globalThis as { claude?: { use?: (n: string) => Promise<unknown> } };
     let live = true;
     claude
       ?.use?.('sample')
       .then((s) => live && s && setSample(() => s as Sample))
-      .catch(() => {});
+      .catch(() => {
+        // Not allowed: then there is no field for questions.
+      });
     return () => {
       live = false;
       stop.current?.abort();
