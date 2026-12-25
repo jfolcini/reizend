@@ -7,11 +7,8 @@ import {
   canConcede,
   type Game,
   type GameState,
-  GRAND,
   highestBidOf,
-  isVoid,
   knowledge,
-  type Lead,
   list,
   NULL,
   nextSeat,
@@ -21,6 +18,7 @@ import {
   type Seat,
   SUIT_NAME,
   type Suit,
+  shownVoids,
   signed,
   sumPoints,
   TRUMP,
@@ -375,14 +373,7 @@ export function PlayerBody({ g, seat, voids }: { g: GameState; seat: Regular; vo
   const top = highestBidOf(g.bidding, seat);
   const passed = g.bidding.history.some((e) => e.seat === seat && e.kind === 'pass');
   const k = g.contract ? knowledge(viewOf(g, 0)) : null;
-  const out = k
-    ? ([4, 3, 2, 1, 0] as Lead[]).filter(
-        (l) =>
-          isVoid(k, seat, l) &&
-          !(k.game < GRAND && l === (k.game as number)) &&
-          !(l === TRUMP && k.game === NULL),
-      )
-    : [];
+  const out = k ? shownVoids(k, seat) : [];
   return (
     <div class="pl-player">
       <div class="pl-portrait">

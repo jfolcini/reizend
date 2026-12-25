@@ -60,7 +60,7 @@ describe('the position in words', () => {
     expect(text).toContain('Trick 1: Left player ♠A, Right player ♣7, You ♥8. Won by You, 11 points.');
     expect(text).toContain('You are on lead.');
     expect(text).toContain('Points in tricks: declarer 15, defenders 0; skat 7.');
-    expect(text).toContain('Right player has none left of: spades, trumps.');
+    expect(text).toContain('Right player has none left of: trumps, spades.');
   });
 
   it('does not count in a Null, which has neither points nor trumps', () => {
