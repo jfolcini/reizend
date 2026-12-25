@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
+
 from cards import POP8, SURE, Bools, Floats, Ints, Masks, jacks, suit_bytes
 
 

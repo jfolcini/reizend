@@ -4,36 +4,23 @@
  */
 import {
   type Card,
-  GRAND,
-  isVoid,
-  type Knowledge,
   knowledge,
-  type Lead,
-  NULL,
   R10,
   RA,
   RANK_LABEL,
   type Seat,
   SUIT_NAME,
   type Suit,
+  shownVoids,
   TRUMP,
   type View,
 } from '../engine/index.ts';
 import { SuitIcon } from '../ui/cards.tsx';
 
-/** What a player has shown to be out of. In a suit game the trump suit counts as trumps, and in Null there are none. */
-const noneLeft = (k: Knowledge, seat: Seat): Lead[] =>
-  ([4, 3, 2, 1, 0] as Lead[]).filter(
-    (l) =>
-      isVoid(k, seat, l) &&
-      !(k.game < GRAND && l === (k.game as number)) &&
-      !(l === TRUMP && k.game === NULL),
-  );
-
 /** "no ♦": suits a player has shown to be out of, as small symbols. */
 export function NoneLeft({ v, seat }: { v: View; seat: Seat }) {
   if (!v.contract || (v.open && seat === v.declarer)) return null;
-  const out = noneLeft(knowledge(v), seat);
+  const out = shownVoids(knowledge(v), seat);
   if (!out.length) return null;
   const names = out.map((l) => (l === TRUMP ? 'trumps' : SUIT_NAME[l]!));
   return (

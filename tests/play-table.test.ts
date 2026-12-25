@@ -14,7 +14,7 @@ import {
 } from '../src/app/play/state.ts';
 import type { Table } from '../src/app/play/table.ts';
 import { sayingsFor } from '../src/content/sayings.ts';
-import { positionOf } from '../src/content/scenario.ts';
+import { gameAtQuestion } from '../src/content/scenario.ts';
 import { SCENARIOS } from '../src/content/scenarios/index.ts';
 import {
   type Action,
@@ -570,7 +570,7 @@ describe('a puzzle about the auction', () => {
   it('leaves the word to the learner, also if he skips auctions at the table', async () => {
     for (const s of SCENARIOS.filter((x) => x.kind === 'bid')) {
       const { table } = rig(1, {}, null, { auction: 'skip' });
-      table.playFrom(positionOf(s));
+      table.playFrom(gameAtQuestion(s));
       await ready(table);
       expect(skipping(table.state), s.id).toBe(false);
       expect(table.state.game!.phase, s.id).toBe('bidding');

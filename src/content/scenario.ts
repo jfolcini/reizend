@@ -59,7 +59,7 @@ export interface Scenario {
 }
 
 /** The position in which the question is asked. Throws if the data is broken. */
-export function positionOf(s: Scenario): GameState {
+export function gameAtQuestion(s: Scenario): GameState {
   let g = startOf(s);
   try {
     for (const a of s.before ? parseActions(s.before) : []) g = apply(g, a);

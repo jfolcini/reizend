@@ -84,6 +84,8 @@ export function useShown(german: string): void {
   if (claims) claim(claims, me, wordsIn(german));
 }
 
+/** Elements that a line of text runs through. */
+const INLINE = new Set<unknown>(['b', 'i', 'strong', 'em', 'span', 'small', 'a', 's', Fragment]);
 /** Headings and whatever can be tapped are names, and pictures and German need no German. */
 const LEFT_ALONE = new Set(['h1', 'h2', 'h3', 'h4', 'a', 'button', 'summary', 'svg', 'q', 'input', 'select']);
 
@@ -96,15 +98,39 @@ const isList = (node: ComponentChildren): node is ComponentChildren[] => Array.i
 const translates = (tag: string, cells: ComponentChildren): boolean =>
   tag === 'tr' && isList(cells) && cells.some((cell) => propsOf(cell)['lang'] === 'de');
 
+/** A line as its reader sees it, across bold type and links. What is no English text, such as a card, leaves a mark. */
+function lineOf(node: ComponentChildren): string {
+  if (typeof node === 'string' || typeof node === 'number') return String(node);
+  if (isList(node)) return node.map(lineOf).join('');
+  if (!isValidElement(node)) return '';
+  const { children, lang } = propsOf(node);
+  return INLINE.has(node.type) && lang === undefined ? lineOf(children) : '¤';
+}
+
 /**
  * Puts a <Gloss> around every text in a piece of markup. It stops at components: each of them looks after its own texts.
+ * `line` is the line that this piece is a part of, from `at` on.
  *
  * What it walks through is cloned, components as well. Preact skips markup it has seen before and draws the components in it
  * later than the texts below: when the words are switched on again, a label would find its German taken by the sentence after it.
  */
-function withGlosses(node: ComponentChildren, wanted = true): ComponentChildren {
-  if (typeof node === 'string') return wanted && node.trim() ? <Gloss>{node}</Gloss> : node;
-  if (isList(node)) return node.map((x) => withGlosses(x, wanted));
+function withGlosses(node: ComponentChildren, wanted = true, line = lineOf(node), at = 0): ComponentChildren {
+  if (typeof node === 'string')
+    return wanted && node.trim() ? (
+      <Gloss within={line} at={at}>
+        {node}
+      </Gloss>
+    ) : (
+      node
+    );
+  if (isList(node)) {
+    let next = at;
+    return node.map((x) => {
+      const here = next;
+      next += lineOf(x).length;
+      return withGlosses(x, wanted, line, here);
+    });
+  }
   if (!isValidElement(node)) return node;
   const { type } = node;
   if (typeof type !== 'string' && type !== Fragment) return cloneElement(node);
@@ -113,7 +139,12 @@ function withGlosses(node: ComponentChildren, wanted = true): ComponentChildren 
   if (type === 'details' && wanted) return cloneElement(node, undefined, <Folded>{children}</Folded>);
   const foreign =
     lang !== undefined || (typeof type === 'string' && (LEFT_ALONE.has(type) || translates(type, children)));
-  return cloneElement(node, undefined, withGlosses(children, wanted && !foreign));
+  const inside = wanted && !foreign;
+  return cloneElement(
+    node,
+    undefined,
+    INLINE.has(type) ? withGlosses(children, inside, line, at) : withGlosses(children, inside),
+  );
 }
 
 /** What is folded away. Nobody has to open it to find the German for a word outside. */

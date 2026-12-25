@@ -408,13 +408,11 @@ rule costs against any legal card. The Ramsch player has been improved since the
   hearts", "up to 30") with the condition that makes each of them true, and compares every text of every rule with the position. Plain
   facts (points on the table, trumps still out, who plays last, who is out of what) are checked sentence by sentence. If you change a
   sentence or a condition, add a line there. Most entries stand for something that was once said when it was not true.
-
 - `tests/coach-rules.test.ts` asks the other way round: no rule may be quoted against a card that did what the rule says. `tests/helpers/rules.ts` holds
   every rule as a question about a card, so a new rule needs a line there too.
 - `tests/coach-ramsch.test.ts`, `tests/coach-kontra.test.ts` and `tests/coach-layouts.test.ts` do the same for their games: every kind of sentence
   is compared with the position, the possible deals or the numbers of the lab.
 - `tests/coach-declare.test.ts` and `tests/play-review.test.ts` hold the cases in which only the game, only the announcement or only the cards were wrong.
-
 - `tests/coach-rules.test.ts` asks the other way round: no rule may be quoted against a card that did what the rule says. `tests/helpers/rules.ts` holds
   every rule as a question about a card, so a new rule needs a line there too.
 - `tests/coach-ramsch.test.ts`, `tests/coach-kontra.test.ts` and `tests/coach-layouts.test.ts` do the same for their games: every kind of sentence

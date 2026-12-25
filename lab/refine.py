@@ -19,6 +19,8 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
+from scipy.optimize import minimize
+
 from cards import POP8, Bools, Floats, Ints, Records
 from fit import (
     DEAL,
@@ -33,7 +35,6 @@ from fit import (
     report,
     sigmoid,
 )
-from scipy.optimize import minimize
 from weightsio import Weights, load, save
 
 # What tables.py says about the quality of the models.

@@ -10,6 +10,8 @@ from collections.abc import Callable
 from itertools import combinations
 
 import numpy as np
+from scipy.optimize import minimize
+
 import sayings
 import worth
 from cards import ACES, JACKS, Bools, Floats, Ints, Masks
@@ -18,7 +20,6 @@ from handcount import count_grand, count_suit
 from output import CAVEAT, MODEL, OUT, PLAYED, ROOT, TODAY, Row, about, numbers, pct, r3, write
 from refine import from_auction, good_rows
 from samples import Played, clubs_features, comb, grand_features, grand_sample, suit_sample
-from scipy.optimize import minimize
 from weightsio import Weights, load
 
 # The seats of the declarer as the programs number them: how many places after the one who leads.

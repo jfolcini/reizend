@@ -1,7 +1,7 @@
 /** Puzzles of level 8: judged by the computer players, and every number in their texts counted again. */
 import { describe, expect, it } from 'vitest';
 import { checkScenario } from '../scripts/check-scenarios.ts';
-import { positionOf, type Scenario } from '../src/content/scenario.ts';
+import { gameAtQuestion, type Scenario } from '../src/content/scenario.ts';
 import { SCENARIOS } from '../src/content/scenarios/index.ts';
 import { RAMSCH_SCENARIOS } from '../src/content/scenarios/ramsch.ts';
 import {
@@ -22,7 +22,7 @@ import {
 } from '../src/engine/index.ts';
 
 const find = (id: string): Scenario => RAMSCH_SCENARIOS.find((s) => s.id === id)!;
-const position = (id: string) => positionOf(find(id));
+const position = (id: string) => gameAtQuestion(find(id));
 /** What you cannot place in this suit, lowest first. */
 const outIn = (id: string, card: Card): Card[] =>
   knowledge(viewOf(position(id), 0))

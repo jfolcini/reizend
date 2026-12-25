@@ -196,6 +196,11 @@ describe('the next step', () => {
   it('does not send somebody back to a lesson who is already practicing', () => {
     const p = blank();
     p.done['karo-1'] = NOW;
+    // One puzzle is a look around, also if it went wrong. Three are work.
+    expect(next(p)).toMatchObject({ kind: 'lesson', level: 'karo' });
+    p.missed['karo-2'] = NOW;
+    expect(next(p)).toMatchObject({ kind: 'lesson', level: 'karo' });
+    p.done['karo-3'] = NOW;
     expect(next(p)).toMatchObject({ kind: 'game' });
   });
   it('is not impressed by somebody who only opens all the lessons', () => {

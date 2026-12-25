@@ -9,7 +9,7 @@ import { LEVELS } from '../src/content/levels.ts';
 import { pickCards, type Scenario, type ScenarioOption } from '../src/content/scenario.ts';
 import { SCENARIOS } from '../src/content/scenarios/index.ts';
 import { GameStepper } from '../src/ui/GameStepper.tsx';
-import { gaps } from './helpers/german-visible.ts';
+import { complaints } from './helpers/german-visible.ts';
 
 /** What the learner has done to choose this option. */
 function answerOf(s: Scenario, o: ScenarioOption): Answer {
@@ -28,24 +28,24 @@ describe('every word of the game has its German', () => {
     expect(puzzles.length).toBeGreaterThan(3);
     for (const s of puzzles) {
       keepAnswer(null);
-      expect(gaps(renderToString(<PuzzleScreen id={s.id} />)), s.id).toEqual([]);
+      expect(complaints(renderToString(<PuzzleScreen id={s.id} />)), s.id).toEqual([]);
       for (const o of s.options) {
         keepAnswer({ id: s.id, answer: answerOf(s, o) });
         const html = renderToString(<PuzzleScreen id={s.id} />);
         expect(html, `${s.id}: "${o.pick}" is judged`).toContain('is-judged');
-        expect(gaps(html), `${s.id} after "${o.pick}"`).toEqual([]);
+        expect(complaints(html), `${s.id} after "${o.pick}"`).toEqual([]);
       }
     }
   });
 
   it.each(GAMES.map((g) => g.id))('in the game %s, step by step', (id) => {
     const game = GAMES.find((g) => g.id === id)!;
-    expect(gaps(renderToString(<GameScreen id={id} />)), 'its screen').toEqual([]);
+    expect(complaints(renderToString(<GameScreen id={id} />)), 'its screen').toEqual([]);
     game.steps.forEach((step, at) => {
-      expect(gaps(renderToString(<GameStepper game={game} at={at} />)), `step ${at + 1}`).toEqual([]);
+      expect(complaints(renderToString(<GameStepper game={game} at={at} />)), `step ${at + 1}`).toEqual([]);
       for (const answered of step.ask?.options.keys() ?? []) {
         const html = renderToString(<GameStepper game={game} at={at} answered={answered} />);
-        expect(gaps(html), `step ${at + 1}, answer ${answered + 1}`).toEqual([]);
+        expect(complaints(html), `step ${at + 1}, answer ${answered + 1}`).toEqual([]);
       }
     });
   });

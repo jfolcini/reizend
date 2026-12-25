@@ -8,16 +8,14 @@ import {
   type Game,
   GRAND,
   gameValue,
-  isVoid,
   type Knowledge,
   knowledge,
-  type Lead,
   NULL,
   positionOf,
   RAMSCH,
   type Seat,
+  shownVoids,
   sortHand,
-  TRUMP,
   type View,
 } from '../engine/index.ts';
 
@@ -97,16 +95,12 @@ function count(k: Knowledge, who: Who): string[] {
   ];
 }
 
-/** What the others can no longer hold. In a suit game the trump suit is counted under trumps, and in a Null there are none. */
-function voids(v: View, k: Knowledge, who: Who): string[] {
-  const kinds = LEADS.map((name, l) => ({ name, lead: l as Lead })).filter(
-    ({ lead }) => !(k.game < GRAND && lead === k.game) && !(lead === TRUMP && k.game === NULL),
-  );
-  return SEATS.filter((s) => s !== v.seat).flatMap((s) => {
-    const out = kinds.filter(({ lead }) => isVoid(k, s, lead)).map(({ name }) => name);
+/** What the others can no longer hold. */
+const voids = (v: View, k: Knowledge, who: Who): string[] =>
+  SEATS.filter((s) => s !== v.seat).flatMap((s) => {
+    const out = shownVoids(k, s).map((l) => LEADS[l]!);
     return out.length ? [`${who(s)} has none left of: ${out.join(', ')}.`] : [];
   });
-}
 
 function simulation(advice: PlayAdvice, game: Game): string {
   const goal = game === RAMSCH ? 'somebody else pays' : 'your side wins';

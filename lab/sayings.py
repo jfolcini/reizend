@@ -5,6 +5,7 @@ from collections.abc import Callable, Sequence
 from typing import Any, Literal, NamedTuple
 
 import numpy as np
+
 from cards import Bools, Floats, Ints
 from output import CAVEAT, OPENED, PLAYED, Row, about, more, numbers, points, r3, rows, write
 

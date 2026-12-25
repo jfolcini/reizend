@@ -75,8 +75,8 @@ export const aside = ({ texts, books }: Claims): Claims => ({
 });
 
 /**
- * Cuts a text behind every word that gets its German here, and claims those words for `owner`. The text may be a part of
- * something longer (`within`, from `at` on), because what stands around a word settles its sense.
+ * Cuts a text where the German of a word belongs, and claims those words for `owner`. The text may be a part of something
+ * longer (`within`, from `at` on), because what stands around a word settles its sense and whether there is a good place.
  */
 export function claimWords(claims: Claims, owner: object, text: string, within = text, at = 0): Piece[] {
   const mine = new Set<Word>();
@@ -84,8 +84,8 @@ export function claimWords(claims: Claims, owner: object, text: string, within =
   for (const word of writtenInStars(within)) if (isFree(claims, owner, word)) mine.add(word);
   const pieces: Piece[] = [];
   let done = 0;
-  for (const { word, german, end } of findWords(within)) {
-    const here = end - at;
+  for (const { word, german, place = -1 } of findWords(within)) {
+    const here = place - at;
     if (here <= 0 || here > text.length || word.plain || mine.has(word) || !isFree(claims, owner, word))
       continue;
     pieces.push({ text: text.slice(done, here), german });

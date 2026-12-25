@@ -22,7 +22,7 @@ npm run fix         # repairs format and whatever else can be repaired by itself
 ```
 
 `npm run check code` is the quick part, `npm run check test` runs the tests and looks at the finished pages. What each tool wants, and what to do when it complains, is in
-[docs/tooling.md](docs/tooling.md); how the tests are built is in the tests themselves, each file says at the top what it is about.
+[docs/tooling.md](docs/tooling.md); what kinds of tests there are, and how to repeat a failure, in [docs/testing.md](docs/testing.md).
 
 With `npx lefthook install` git runs the quick parts by itself before a commit and a push. `npx lefthook uninstall` takes that back.
 

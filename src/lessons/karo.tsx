@@ -291,6 +291,11 @@ export default function Karo() {
           else wins the trick.
         </p>
         <p>
+          Two German words for one of ours: points are <i lang="de">Augen</i> in the tricks and{' '}
+          <i lang="de">Punkte</i> on the score sheet. And one for two: <i lang="de">Spiel</i> is the game and
+          also a single deal.
+        </p>
+        <p>
           The order of strength is {rich('**A 10 K Q 9 8 7**')}. The ten beats the king. Newcomers get this
           wrong for about an evening, and their friends enjoy it for longer.
         </p>

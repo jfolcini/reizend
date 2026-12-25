@@ -87,7 +87,7 @@ function Info({ g, past }: { g: GameState; past: boolean }) {
   const n = past || g.phase === 'done' ? g.tricks.length : g.tricks.length + 1;
   return (
     <div class="pz-info num">
-      <GameChip g={g} /> {g.contract.game !== RAMSCH && <Both en={`for ${g.bid}`} de={`für ${g.bid}`} />}
+      <GameChip g={g} /> {g.contract.game !== RAMSCH && `for ${g.bid}`}
       {g.phase === 'push' ? (
         <span>{pushLine(g)}</span>
       ) : (

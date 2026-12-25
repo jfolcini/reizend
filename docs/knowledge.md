@@ -315,7 +315,8 @@ trainer plays as "Pub". Checked against pagat.com, German Wikipedia, skat.eu, sk
   deal, and the next one who does it doubles it again.
 - What to hand on: aces and tens, first of all those with no small card beside them, and never the small ones. Measured in 1,080 deals
   (`data/lab/ramsch-hands.json`): whoever simply hands on the two most expensive cards pays in 37 of 100, the computer in 32, whoever does not
-  look in 48. Emptying the shortest suit is no better than the two most expensive cards (37).
+  look in 48. Emptying the shortest suit is no better than the two most expensive cards (37). The exception is an ace with
+  only its king beside it: handing on both was 7 to 10 points on the sheet better than that ace and another one (one hand, 1,800 deals).
 - When to look: count jacks, and suits with an ace or a ten and no small card. With none of these looking makes no measurable difference
   (−10 ± 18 points on the sheet), with one it is worth 22 ± 8, with two 44 ± 8, with three 98 ± 11.
 - The later the turn the better: forehand pays in 38 of 100, middlehand in 33, the dealer in 24. A march came up 10 times in 1,080 deals.

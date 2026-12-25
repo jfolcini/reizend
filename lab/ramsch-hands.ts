@@ -27,7 +27,7 @@ import {
   apply,
   type Card,
   DECK,
-  type Deal,
+  type Dealt,
   type GameState,
   type HouseRules,
   isDud,
@@ -93,7 +93,7 @@ const seedAt = (part: number, i: number): number => SEED + part * 10_000_000 + i
 /** The two hands at the top of the page. Both would pass at any table. */
 export const PASSING = ['HJ CK CQ S10 SK SQ HK HQ D10 DK', 'CA C9 C8 SA S9 S7 HA H9 H8 D9'];
 
-const dealOf = (a: Card[], b: Card[], c: Card[], skat: Card[]): Deal => ({
+const dealOf = (a: Card[], b: Card[], c: Card[], skat: Card[]): Dealt => ({
   hands: [a, b, c],
   skat: [skat[0]!, skat[1]!],
 });

@@ -42,13 +42,26 @@ describe('a switch at the foot of a lesson', () => {
           </GermanWords.Provider>
         </SetGermanWords.Provider>,
       );
-    expect(pressed(words(true))).toEqual(['Shown An']);
-    expect(pressed(words(false))).toEqual(['Hidden Aus']);
+    expect(pressed(words(true))).toEqual(['Shown Sichtbar']);
+    expect(pressed(words(false))).toEqual(['Hidden Ausgeblendet']);
   });
 
   it('is not there where nobody would keep the choice', () => {
     expect(html(<LettersSwitch />)).toBe('');
     expect(html(<WordsSwitch />)).toBe('');
+  });
+
+  it('has its name beside it at the top, in both languages, and only for screen readers at the foot', () => {
+    const at = (onTop: boolean): string =>
+      html(
+        <SetGermanWords.Provider value={() => {}}>
+          <WordsSwitch onTop={onTop} />
+        </SetGermanWords.Provider>,
+      );
+    expect(at(true)).toMatch(/<legend.*German words in the text.*Deutsche Wörter im Text.*<\/legend>/);
+    expect(at(true)).not.toContain('aria-label');
+    expect(at(false)).toContain('aria-label="German words in the text"');
+    expect(at(false)).not.toContain('<legend');
   });
 });
 

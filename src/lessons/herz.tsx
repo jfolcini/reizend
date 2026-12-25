@@ -544,8 +544,8 @@ export default function Herz() {
       <Section id="trap" title="Without two, and then a jack lies in the skat">
         <p>
           The two cards in the skat count for the matadors, whether you like it or not. If you hold <T>♣J</T>,
-          that is harmless: a run can only get longer. If the top jacks are missing, one of them in the skat
-          cuts the run short. Try it:
+          that is harmless: a run can only get longer. If you play without two, one of the missing jacks in
+          the skat cuts the run short. Try it:
         </p>
         <div class="wide">
           <SkatTrap />

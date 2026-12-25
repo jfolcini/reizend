@@ -73,7 +73,7 @@ runs only when asked for by name; fetch the other two browsers first with `npx p
 |---|---|---|---|
 | CI | every push to main, every pull request | `code repo network test` in one job, `browser` in another | 11 to 15 |
 | Lab | the same, if something in `lab/`, `tools/` or the scripts has changed | `lab` | 3 |
-| Weekly | Mondays, or by hand | `browsers`, long property tests with new seeds, coverage, fuzzing, mutation tests, links to other sites, new security holes, old pins | 60 to 120; about 3 after a week without a commit |
+| Weekly | Mondays, or by hand | `browsers`, long property tests with new seeds, coverage, fuzzing, mutation tests for a fifth of the files, links to other sites, new security holes, old pins | 60 to 120; about 3 after a week without a commit |
 | Public | pushes, pull requests, Tuesdays | CodeQL, dependency review, OpenSSF Scorecard. Skipped as long as the repository is private | 0 |
 | Pages | by hand | Tests, builds, signs where the pages come from (public only), publishes | 10 |
 

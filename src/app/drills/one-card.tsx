@@ -1,5 +1,4 @@
 /** Choose one card of your hand, and hear what the coach says about it. Shared by all exercises about a single card. */
-import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import { type Card, cardText, type View, whyIllegal } from '../../engine/index.ts';
 import { Both } from '../../ui/both.tsx';
@@ -46,16 +45,14 @@ export function useCardChoice(
 /** What the small numbers on the cards count: wins that are missing, or deals in which you pay on top. */
 export interface Scale {
   sign: '−' | '+';
-  legend: ComponentChildren;
+  legend: { en: string; de: string };
 }
 const WINS: Scale = {
   sign: '−',
-  legend: (
-    <Both
-      en="Wins in 100 deals, against the best card"
-      de="Gewonnene Spiele von 100, verglichen mit der besten Karte"
-    />
-  ),
+  legend: {
+    en: 'Wins in 100 deals, against the best card',
+    de: 'Siege in 100 Spielen, verglichen mit der besten Karte',
+  },
 };
 
 const MARKS: Record<Outcome, CardMark | null> = { right: 'yes', close: null, wrong: 'no' };
@@ -96,7 +93,11 @@ export function ChoiceHand({
         glow={(c) => c === opinion?.best}
         dim={(c) => !legal.includes(c)}
       />
-      {tags.size > 0 && <p class="cap d-legend">{scale.legend}</p>}
+      {tags.size > 0 && (
+        <p class="cap d-legend">
+          <Both {...scale.legend} />
+        </p>
+      )}
     </div>
   );
 }

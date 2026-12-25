@@ -36,12 +36,10 @@ const THROW: Spec<ThrowQuestion, null> = {
 /** In a Ramsch nobody wins, so the numbers count how often you are the one who pays. */
 const PAYS: Scale = {
   sign: '+',
-  legend: (
-    <Both
-      en="So much more often you pay than with the best card, in 100 deals"
-      de="So viel öfter zahlst du als mit der besten Karte, auf 100 Spiele"
-    />
-  ),
+  legend: {
+    en: 'So much more often you pay than with the best card, in 100 deals',
+    de: 'so viel öfter zahlst du in 100 Spielen als mit der besten Karte',
+  },
 };
 
 export function WhichCardIsTheDanger(p: DrillProps) {

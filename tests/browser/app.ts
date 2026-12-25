@@ -1,7 +1,7 @@
 /** One learner with the app in front of him: opens screens, changes settings, taps cards. */
 import { test as base, expect, type Page } from '@playwright/test';
 import type { Progress, Settings } from '../../src/app/progress.ts';
-import { gaps } from '../helpers/german-visible.ts';
+import { complaints } from '../helpers/german-visible.ts';
 import { misfits } from './misfits.ts';
 
 const KEY = 'reizend.progress';
@@ -60,6 +60,8 @@ export class App {
 
   /** The screen has nothing on it that is too wide, too small or cut off. */
   async fits(what: string): Promise<void> {
+    // What somebody has just said lies over the names for a moment.
+    await expect(this.page.locator('.pl-bubble.beside')).toHaveCount(0, { timeout: 15_000 });
     // Cards that are still on their way lie over other things.
     await this.page.evaluate(() =>
       Promise.allSettled(
@@ -76,7 +78,7 @@ export class App {
   /** No word of the game is on the screen without its German: what tests/german-*.test.tsx check, after a tap. */
   async speaksGerman(what: string): Promise<void> {
     const html = await this.page.locator('.app-main').evaluate((e) => e.outerHTML);
-    expect.soft(gaps(html), `${what} lacks some German`).toEqual([]);
+    expect.soft(complaints(html), `${what} lacks some German`).toEqual([]);
   }
 
   /** The table, and what one does there. */

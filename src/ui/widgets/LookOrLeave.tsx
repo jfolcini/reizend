@@ -84,7 +84,7 @@ export function LookOrLeave({ hands }: { hands: readonly LookHand[] }) {
                     <Both en="Worth" de="Wert" />
                   </th>
                   <th class="r">
-                    <Both en="Wins of 100" de="gewonnen von 100" />
+                    <Both en="Wins of 100" de="gewonnen" />
                   </th>
                   <th class="r">
                     <Both en="Average" de="Schnitt" />
