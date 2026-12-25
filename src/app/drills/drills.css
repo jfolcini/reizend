@@ -22,12 +22,12 @@
 .d-steps {
   display: flex;
   flex: none;
-  gap: 6px;
+  gap: 10px;
 }
 .d-steps button {
   position: relative;
-  width: 27px;
-  height: 27px;
+  width: 30px;
+  height: 30px;
   padding: 0;
   border: 1.5px solid currentColor;
   border-radius: 50%;
@@ -39,7 +39,7 @@
 .d-steps button::after {
   content: "";
   position: absolute;
-  inset: -9px -4px;
+  inset: -9px -7px;
 }
 .d-steps button[aria-pressed="true"] {
   background: var(--on-field);

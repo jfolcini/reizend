@@ -88,7 +88,7 @@ export function whyIllegal(
   if (legalCards(hand, trick, game).includes(c)) return null;
   const lead = leadOf(trick[0]!, game);
   if (lead === TRUMP) return 'Trump was led and you still hold trumps, so you have to follow with one.';
-  const jackNote = isJack(c) ? ' A jack is a trump, not a card of its printed suit.' : '';
+  const jackNote = isTrump(c, game) && isJack(c) ? ' A jack is a trump, not a card of its printed suit.' : '';
   return `${cap(SUIT_NAME[lead]!)} were led and you still hold ${SUIT_NAME[lead]}, so you have to follow suit.${jackNote}`;
 }
 

@@ -13,10 +13,6 @@
   color: #c8102e;
   line-height: 1.05;
 }
-.pl-act.kontra .both-words {
-  display: grid;
-  justify-items: center;
-}
 
 /* in a Ramsch everybody counts for himself: points on the pictures, the one in front stands out */
 .pl-own {

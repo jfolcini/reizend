@@ -22,9 +22,9 @@ export function eventOf(seat: Seat, a: Action, g: GameState): string {
     case 're':
       return `${verb(seat, 'answer', 'answers')} with Re. The game counts four times.`;
     case 'push':
-      return `${verb(seat, 'pass', 'passes')} two cards on.`;
+      return `${verb(seat, 'hand', 'hands')} two cards on.`;
     case 'shove':
-      return `${verb(seat, 'pass', 'passes')} the skat on unseen. The deal counts double.`;
+      return `${verb(seat, 'hand', 'hands')} the skat on unseen. The deal counts double.`;
     case 'play': {
       const t = g.trick.length === 0 ? g.tricks.at(-1) : undefined;
       const card = `${verb(seat, 'play', 'plays')} the ${cardName(a.card)}.`;

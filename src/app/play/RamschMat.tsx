@@ -1,6 +1,8 @@
 /** The result of a Ramsch on a beer mat: three players, three piles of points, and one of them pays. */
 import type { ComponentChildren, CSSProperties } from 'preact';
 import type { GameState, RamschResult, Seat } from '../../engine/index.ts';
+import { Both } from '../../ui/both.tsx';
+import { Scope } from '../../ui/gloss.tsx';
 import { nameOf } from './people.ts';
 import { list, signed } from './words.ts';
 
@@ -53,7 +55,7 @@ export function RamschMat({
   const why = reasons(g, r);
   const most = Math.max(...r.points);
   return (
-    <div class="pl-mat" style={{ '--field': '#00696f' } as CSSProperties}>
+    <Scope class="pl-mat" style={{ '--field': '#00696f' } as CSSProperties}>
       {faces}
       <h2 lang="de" tabIndex={-1}>
         {verdict(r)}
@@ -72,7 +74,9 @@ export function RamschMat({
       </ul>
       <dl class="pl-value num">
         <div>
-          <dt>Score sheet</dt>
+          <dt>
+            <Both en="Score sheet" de="Spielliste" />
+          </dt>
           <dd>
             {r.scores.some((x) => x !== 0)
               ? SEATS.filter((s) => r.scores[s] !== 0)
@@ -88,11 +92,11 @@ export function RamschMat({
           </dd>
         </div>
         <div>
-          <dt>Skat</dt>
+          <dt lang="de">Skat</dt>
           <dd>{has([g.tricks.at(-1)!.winner])} taken the last trick, and the two cards with it.</dd>
         </div>
       </dl>
       {talk}
-    </div>
+    </Scope>
   );
 }

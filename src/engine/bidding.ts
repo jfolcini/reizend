@@ -72,6 +72,7 @@ export function applyBid(b: BidState, a: BidAction, dealer: Seat): BidState {
 
   if (b.stage === 'fore-alone') {
     if (a.type === 'pass') return { ...b, stage: 'done', history: log('pass', 0), winner: null };
+    if (a.type !== 'bid' || a.value !== 18) throw new Error('Forehand plays for 18 or passes.');
     return { ...b, stage: 'done', value: 18, history: log('bid', 18), winner: seat };
   }
 

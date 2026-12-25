@@ -11,7 +11,7 @@ import { rich } from '../src/ui/rich.tsx';
 /** Text with the German in square brackets: "trick [Stich]". */
 const read = (node: ComponentChild): string =>
   renderToString(<div>{node}</div>)
-    .replace(/<span class="gl" lang="de">([^<]*)<\/span>/g, '[$1]')
+    .replace(/<span class="gl" lang="de">\u00a0([^<]*)<\/span>/g, ' [$1]')
     .replace(/<[^>]+>/g, '')
     .replaceAll('\u00a0', ' ');
 
@@ -148,7 +148,7 @@ describe('every lesson', () => {
       </GermanWords.Provider>,
     );
     const html = renderToString(<Page />);
-    expect(html.replace(/\u00a0<span class="gl" lang="de">[^<]*<\/span>/g, '')).toBe(without);
+    expect(html.replace(/<span class="gl" lang="de">\u00a0[^<]*<\/span>/g, '')).toBe(without);
     expect(html.match(/class="gl"/g)?.length ?? 0).toBeGreaterThan(id === 'ramsch' ? 0 : 40);
   });
 });
