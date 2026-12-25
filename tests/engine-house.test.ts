@@ -368,6 +368,17 @@ describe('Schieberamsch', () => {
     }
   });
 
+  it('tells whoever exchanged cards last what lies in the skat, if the others hand it on unseen', () => {
+    let g = apply(passedIn(PUSH, 9), { type: 'pickup' });
+    const [a, b] = plain(g, FORE) as [Card, Card];
+    g = apply(g, { type: 'push', cards: [a, b] });
+    const looked = apply(g, { type: 'pickup' });
+    expect(viewOf(looked, FORE).skat).toBeNull();
+    g = run(g, [{ type: 'shove' }, { type: 'shove' }]);
+    expect(SEATS.map((s) => viewOf(g, s).skat)).toEqual([[a, b], null, null]);
+    expect(knowledge(viewOf(g, FORE)).unseen).not.toContain(a);
+  });
+
   function finishPush(g: GameState, random: () => number): GameState {
     let s = g;
     while (s.phase === 'push') {

@@ -396,11 +396,19 @@ export interface View {
   open: Card[] | null;
 }
 
+/** What a player hands on before a Ramsch is the skat, unless somebody behind them has looked and handed on two others. */
+function exchangedBehind(g: GameState, seat: Seat): boolean {
+  for (let s = seat; s !== g.dealer; ) {
+    s = nextSeat(s);
+    if (g.ramsch?.passed[s]) return true;
+  }
+  return false;
+}
+
 export function viewOf(g: GameState, seat: Seat): View {
   const mine = seat === g.declarer;
   const passed = g.ramsch?.passed[seat] ?? null;
-  // The dealer is the last to exchange cards before a Ramsch, so what the dealer hands on is the skat.
-  const buried = mine ? g.pickedUp : passed !== null && seat === g.dealer;
+  const buried = mine ? g.pickedUp : passed !== null && !exchangedBehind(g, seat);
   return {
     seat,
     dealer: g.dealer,
