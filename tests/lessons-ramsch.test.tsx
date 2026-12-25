@@ -36,14 +36,16 @@ import {
   whyNotKontra,
   winningIndex,
 } from '../src/engine/index.ts';
-import Ramsch, { BILL, MAXIMS, QUESTIONS, SURE, WAY_OUT } from '../src/lessons/ramsch.tsx';
+import Ramsch, { BILL, MAXIMS, PUSH_HANDS, QUESTIONS, SURE, WAY_OUT } from '../src/lessons/ramsch.tsx';
 import { perDeal, verdict, WORDS } from '../src/ui/widgets/EvenPoint.tsx';
 import { BY_TRUMPS, EVEN, holding } from '../src/ui/widgets/KontraOdds.tsx';
+import { CLOSE, pushWorth, rankPushes } from '../src/ui/widgets/PushPick.tsx';
 import { AVERAGE, CARDS, DUDS, FORTY } from '../src/ui/widgets/RamschOdds.tsx';
 import { rightAnswer } from '../src/ui/widgets/SayIt.tsx';
 
 const H = parseCards;
 const SEATS: readonly Seat[] = [0, 1, 2];
+const codes = (cards: readonly Card[]): string[] => cards.map(cardCode).sort();
 const html = renderToString(<Ramsch />);
 const text = html
   .replace(/<span class="gl" lang="de">[^<]*<\/span>/g, '')
@@ -59,6 +61,13 @@ function around(cards: string, seat: Seat, seed = 1): GameState {
   );
   const [a, b, c] = SEATS.map((s) => (s === seat ? hand : rest.splice(0, 10)));
   return newGame(seed, 2, { hands: [a!, b!, c!], skat: [rest[0]!, rest[1]!] }, PUB_RULES);
+}
+const pairsOf = (cards: readonly Card[]): Card[][] =>
+  cards.flatMap((a, i) => cards.slice(i + 1).map((b) => [a, b]));
+/** Would somebody pass with these cards while two of them were still in the skat? */
+function passesWithout(twelve: readonly Card[], skat: readonly Card[]): boolean {
+  const ten = twelve.filter((c) => !skat.includes(c)).map(cardCode);
+  return adviseBid(viewOf(around(ten.join(' '), 0), 0)).limit < 18;
 }
 const allPass = (g: GameState): GameState => SEATS.reduce((x) => apply(x, { type: 'pass' }), g);
 
@@ -195,8 +204,9 @@ describe('when a Kontra pays', () => {
         .filter((c) => isTrump(c, HEARTS))
         .map(cardCode)
         .join(' ');
-    expect(trumps(2)).toBe(trumps(1));
-    expect(H(SAID[2]!.cards).some((c) => suitOf(c) === 0)).toBe(false);
+    expect(trumps(3)).toBe(trumps(2));
+    expect(H(SAID[3]!.cards).some((c) => suitOf(c) === 0)).toBe(false);
+    expect(H(SAID[1]!.cards).filter((c) => isTrump(c, HEARTS))).toHaveLength(5);
   });
 });
 
@@ -344,8 +354,35 @@ describe('Schieberamsch', () => {
     expect(nothing).toBe(Math.max(...Object.values(leftBehind)));
     for (const single of ['7', '8', '9', 'Q', 'K', '10', 'A'] as const)
       expect(nothing - others[single]).toBeGreaterThan(13);
-    // The example: ace and ten with nothing small are the worst suit to keep.
+    // Ace and ten with nothing small are the worst suit to keep.
     expect(leftBehind['10 A']).toBe(Math.min(...Object.values(leftBehind)));
+  });
+  it('asks about hands of twelve that can come up, and gives the reasons that decide', () => {
+    const best = PUSH_HANDS.map((h) => rankPushes(H(h.cards))[0]!);
+    expect(best.map((b) => codes(b.away))).toEqual([
+      ['H10', 'HA'],
+      ['D10', 'DK'],
+      ['CA', 'CK'],
+    ]);
+    PUSH_HANDS.forEach((h, i) => {
+      const twelve = H(h.cards);
+      expect(new Set(twelve).size).toBe(12);
+      const plain = twelve.filter((c) => !isJack(c));
+      expect(rankPushes(twelve)).toHaveLength((plain.length * (plain.length - 1)) / 2);
+      // The best pair empties a suit, and nothing is left of it.
+      const suit = suitOf(best[i]!.away[0]!);
+      expect(plain.filter((c) => suitOf(c) === suit && !best[i]!.away.includes(c))).toEqual([]);
+      // Such a hand can come up: ten of these cards would have passed, and the other two were in the skat.
+      expect(
+        pairsOf(twelve).some((skat) => passesWithout(twelve, skat)),
+        h.cards,
+      ).toBe(true);
+    });
+    // "♠10 with ♥A does nearly the same", and ♦A is no candidate.
+    const first = H(PUSH_HANDS[0]!.cards);
+    const behind = (pair: string) => best[0]!.worth - pushWorth(first, H(pair));
+    expect(behind('S10 HA')).toBeLessThanOrEqual(CLOSE);
+    expect(behind('HA DA')).toBeGreaterThan(3 * CLOSE);
   });
 });
 

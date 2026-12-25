@@ -14,6 +14,7 @@ import { rich, T } from '../ui/rich.tsx';
 import { SpeakButton } from '../ui/speak.tsx';
 import { EvenPoint } from '../ui/widgets/EvenPoint.tsx';
 import { holding, KontraOdds } from '../ui/widgets/KontraOdds.tsx';
+import { type PushHand, PushPick } from '../ui/widgets/PushPick.tsx';
 import {
   CardOdds,
   DudOdds,
@@ -137,6 +138,22 @@ export const WAY_OUT = {
   /** Still out: six in two hands, two in the skat. */
   out: 'HA H10 HK HQ D8 D7 SQ S9',
 };
+
+/** Ten cards that nobody would bid on, and the two of the skat. */
+export const PUSH_HANDS: readonly PushHand[] = [
+  {
+    cards: 'CJ HJ C9 C7 S10 S8 HA H10 DA DQ D9 D7',
+    why: '♥A and ♥10 have nothing small beside them, and without the two there is no heart left. ♠10 with ♥A does nearly the same. ♦A may stay: ♦9 and ♦7 get you under for a while.',
+  },
+  {
+    cards: 'HJ CA CQ C9 SK SQ S8 HA H9 H7 D10 DK',
+    why: 'Two aces, and neither of them has to go. ♥A has ♥9 and ♥7 beside it, ♣A has ♣9. ♦10 and ♦K have nothing, and without them you are rid of diamonds.',
+  },
+  {
+    cards: 'CJ CA CK SA SK S9 S7 H10 HK HQ D8 D7',
+    why: 'Clubs are your shortest dangerous suit, and two cards empty it. In hearts three cards have nothing small beside them, more than you can hand on. Those you will have to throw away later, whenever somebody leads a club.',
+  },
+];
 
 export const QUESTIONS: readonly Question[] = [
   {
@@ -732,13 +749,7 @@ export default function Ramsch() {
           <b class="num">{Math.round(hands.worth.leftBehind.nothing - hands.worth.leftBehind['8'])}</b> points
           better than a suit with a single eight left in it.
         </p>
-        <Think title="Twelve cards, two have to go">
-          <p>
-            {rich(
-              '♥A with ♥10 and nothing small: both go, and I have no heart left. ♠A with ♠8 and ♠7 may stay, I have two cards to get under with. The jacks have to stay anyway. That is the part of the hand I must play around.',
-            )}
-          </p>
-        </Think>
+        <PushPick hands={PUSH_HANDS} />
         <h3>When not to look</h3>
         <p>
           A deal that counts double is good for whoever pays less often than the others. But whoever does not
