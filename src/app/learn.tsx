@@ -1,5 +1,5 @@
 /** The path: one beer mat per level on the table, and one clear suggestion what to do next. */
-import { inlineTitle, LEVELS, type Level } from '../lessons/levels.ts';
+import { inlineTitle, LEVELS, type Level } from '../content/levels.ts';
 import { PlayingCard } from '../ui/cards.tsx';
 import { type Content, countWord, lessonHref, levelSteps, nextStep, type Step } from './learn-next.ts';
 import { type Progress, useProgress } from './progress.ts';

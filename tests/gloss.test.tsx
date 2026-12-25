@@ -3,7 +3,7 @@ import type { ComponentChild } from 'preact';
 import { renderToString } from 'preact-render-to-string';
 import { describe, expect, it } from 'vitest';
 import { inTrainer, PAGES } from '../src/app/lesson.tsx';
-import { LEVELS } from '../src/lessons/levels.ts';
+import { LEVELS } from '../src/content/levels.ts';
 import { Where } from '../src/lessons/place.ts';
 import { GermanWords, Gloss, Glossed, Plain, Scope } from '../src/ui/gloss.tsx';
 import { type Claims, claimWords, giveBack } from '../src/ui/gloss-claims.ts';

@@ -1,7 +1,7 @@
 /** Ten puzzles across the levels, the missed ones first, and a mat with the result. */
 import { useState } from 'preact/hooks';
+import { level } from '../content/levels.ts';
 import type { Scenario } from '../content/scenario.ts';
-import { level } from '../lessons/levels.ts';
 import { countWord } from './learn-next.ts';
 import { progress } from './progress.ts';
 import { lastAnswer, PuzzlePlayer, VerdictIcon } from './scenario.tsx';

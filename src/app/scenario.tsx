@@ -2,6 +2,7 @@
 import './scenario.css';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { level } from '../content/levels.ts';
 import { pickCards, positionOf, type Scenario, type ScenarioOption } from '../content/scenario.ts';
 import {
   type Card,
@@ -21,7 +22,6 @@ import {
   whyNotDeclare,
 } from '../engine/index.ts';
 import { Say } from '../lessons/kit.tsx';
-import { level } from '../lessons/levels.ts';
 import { CardRef, Hand, SuitIcon } from '../ui/cards.tsx';
 import { AnswerMark } from '../ui/mark.tsx';
 import { Ask } from './ask.tsx';

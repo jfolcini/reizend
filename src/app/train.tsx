@@ -2,6 +2,7 @@
 import type { ComponentChildren } from 'preact';
 import { useMemo } from 'preact/hooks';
 import { GAMES } from '../content/games/index.ts';
+import { inlineTitle, LEVELS, type LevelId, level } from '../content/levels.ts';
 import { positionOf, type Scenario } from '../content/scenario.ts';
 import { SCENARIOS } from '../content/scenarios/index.ts';
 import { replay, type Walkthrough } from '../content/walkthrough.ts';
@@ -14,7 +15,6 @@ import {
   positionOf as seatOf,
 } from '../engine/index.ts';
 import { LevelMark } from '../lessons/kit.tsx';
-import { inlineTitle, LEVELS, type LevelId, level } from '../lessons/levels.ts';
 import { CardFace } from '../ui/cards.tsx';
 import { rich } from '../ui/rich.tsx';
 import { DRILLS, type Drill } from './drills/index.tsx';

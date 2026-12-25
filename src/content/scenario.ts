@@ -9,7 +9,7 @@ import {
   type Seat,
   toAct,
 } from '../engine/index.ts';
-import type { LevelId } from '../lessons/levels.ts';
+import type { LevelId } from './levels.ts';
 import { parseActions, startOf } from './walkthrough.ts';
 
 export interface ScenarioOption {

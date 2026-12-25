@@ -2,7 +2,7 @@
  * Addresses of the screens. Plain hashes with letters, digits and hyphens only: nothing else survives between
  * a claude.ai artifact and its address bar. Lessons on pages of their own link to `#train-<level>`.
  */
-import { LEVELS, type LevelId } from '../lessons/levels.ts';
+import { LEVELS, type LevelId } from '../content/levels.ts';
 
 export const PARTS = ['sayings', 'words', 'numbers', 'sentences'] as const;
 export type Part = (typeof PARTS)[number];
