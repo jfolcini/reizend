@@ -33,7 +33,7 @@ import {
 import type { Settings } from '../progress.ts';
 import { heldInPlay } from './cards-in-hand.ts';
 import type { MemoryQuestion } from './memory.ts';
-import { nextWord, PEOPLE } from './people.ts';
+import { nextWord, PEOPLE, type Regular } from './people.ts';
 import { callDe } from './words.ts';
 
 export type Wish = 'any' | 'alone' | 'defend' | 'ramsch';
@@ -81,6 +81,8 @@ export interface Deal {
   skip: boolean;
   /** These very cards were asked for, so the deal stays even if everybody passes. */
   given: boolean;
+  /** Length of the log when the regulars had decided not to double. */
+  settled: number | null;
   /** Length of the log when the learner decided to leave a Kontra unanswered. */
   silent: number | null;
   /** The learner's last chance to double: where it was (length of the log), and what the coach thought of it. */
@@ -207,6 +209,18 @@ export const replayLog = (base: GameState, log: readonly Action[]): GameState =>
 export const skipping = (s: Pick<TableState, 'deal' | 'game'>): boolean =>
   !!s.deal?.skip && !!s.game && ['bidding', 'skat', 'declare'].includes(s.game.phase);
 
+/**
+ * The regulars who may still double at this moment: Kontra as soon as the game has been named, Re as soon as Kontra has
+ * been said. Nobody plays a card before they have made up their minds.
+ */
+export function whoMayDouble({ deal, game }: Pick<TableState, 'deal' | 'game'>): Regular[] {
+  const last = deal?.log.at(-1)?.type;
+  if (!deal || !game || (last !== 'declare' && last !== 'kontra')) return [];
+  if (deal.settled === deal.log.length) return [];
+  const mayNot = last === 'declare' ? whyNotKontra : whyNotRe;
+  return ([1, 2] as const).filter((seat) => mayNot(viewOf(game, seat)) === null);
+}
+
 /** May the learner say Kontra now? It is never asked for: whoever plays a card has let it pass. */
 export const mayKontra = (g: GameState | null): boolean => !!g && whyNotKontra(viewOf(g, 0)) === null;
 
@@ -275,6 +289,7 @@ export const revivedDeal = (d: Deal): Deal => ({
   },
   skip: d.skip ?? false,
   given: d.given ?? false,
+  settled: d.settled ?? null,
   silent: d.silent ?? null,
   chance: d.chance ?? null,
 });

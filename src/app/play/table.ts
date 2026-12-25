@@ -18,8 +18,6 @@ import {
   toAct,
   tournamentScores,
   viewOf,
-  whyNotKontra,
-  whyNotRe,
 } from '../../engine/index.ts';
 import type { GameRecord, Settings } from '../progress.ts';
 import { deal as dealCards, rulesFor } from './dealing.ts';
@@ -50,6 +48,7 @@ import {
   skipping,
   type TableState,
   turned,
+  whoMayDouble,
   wordOf,
 } from './state.ts';
 import { type Occasion, occasions, speak, verdicts } from './talk.ts';
@@ -151,9 +150,11 @@ export class Table {
     return this.state.game?.phase === 'done' && !this.state.done;
   }
 
+  /** Not while a regular may still double: that has to be said before the next card. */
   get myTurn(): boolean {
     const { game, quiz } = this.state;
-    return !!game && !quiz && !skipping(this.state) && toAct(game) === 0;
+    if (!game || quiz || skipping(this.state) || toAct(game) !== 0) return false;
+    return whoMayDouble(this.state).length === 0;
   }
 
   get canTakeBack(): boolean {
@@ -241,6 +242,7 @@ export class Table {
       lastQuiz: '',
       skip,
       given,
+      settled: null,
       silent: null,
       chance: null,
     };
@@ -261,7 +263,7 @@ export class Table {
   act(a: Action): string | null {
     const { game: g, deal: d, quiz, done } = this.state;
     if (!g || !d || quiz || skipping(this.state)) return 'Not now.';
-    if (toAct(g) !== 0 && !outOfTurn(g, a)) return 'It is not your turn yet.';
+    if (!this.myTurn && !outOfTurn(g, a)) return 'It is not your turn yet.';
     try {
       apply(g, a);
     } catch (e) {
@@ -316,6 +318,7 @@ export class Table {
         practice: d.scored ? 'rewind' : d.practice,
         closed: false,
         takenBack: d.takenBack + 1,
+        settled: null,
         silent: d.silent !== null && d.silent <= log.length ? d.silent : null,
         chance: d.chance && d.chance.at < log.length ? d.chance : null,
       },
@@ -445,11 +448,16 @@ export class Table {
 
   /** The regular who speaks up: Kontra as soon as the game has been named, or Re as soon as Kontra has been said. */
   private async whoDoubles(g: GameState): Promise<Regular | null> {
-    const last = this.state.deal!.log.at(-1)?.type;
-    if (last !== 'declare' && last !== 'kontra') return null;
-    const mayNot = last === 'declare' ? whyNotKontra : whyNotRe;
-    for (const seat of [1, 2] as const)
-      if (mayNot(viewOf(g, seat)) === null && (await this.regulars.doubles(g, seat, this.key()))) return seat;
+    const { turn } = this;
+    const asked = whoMayDouble(this.state);
+    for (const seat of asked) {
+      this.set({ thinking: seat });
+      const says = await this.regulars.doubles(g, seat, this.key());
+      if (turn !== this.turn) return null;
+      if (says) return seat;
+    }
+    const deal = this.state.deal!;
+    if (asked.length) this.set({ thinking: null, deal: { ...deal, settled: deal.log.length } });
     return null;
   }
 
