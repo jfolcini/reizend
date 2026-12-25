@@ -20,7 +20,7 @@ standard=(-std=gnu17)
 # Every warning worth reading, except the one about signs: a card is an int, a set of cards a u32, and every shift mixes them.
 warnings=(-Wall -Wextra -Wpedantic -Wshadow -Wconversion -Wno-sign-conversion -Wformat=2 -Wundef -Wvla -Wcast-qual
   -Wwrite-strings -Wstrict-prototypes -Wmissing-prototypes -Wnull-dereference)
-programs=(test_solver test_play evaldump gen exp sim bench_play lost-tricks hand pick handgame equal-suits hand-score last-jack)
+programs=(test_solver test_play evaldump gen exp sim bench_play lost-tricks hand pick handgame equal-suits hand-score last-jack defense)
 
 # compile <folder> <program> <compiler and flags>
 compile() {
@@ -131,6 +131,9 @@ tables() {
   python3 lab/handcount.py
   [ -f "$out/lost_tricks.csv" ] || "${quietly[@]}" lab/bin/lost-tricks --n 6000 --seed 7 --weights lab/weights.txt > "$out/lost_tricks.csv"
   python3 lab/lost_tricks.py "$out/lost_tricks.csv"
+  # one thread; to share the work, run parts of it with --from and put the lines together
+  [ -f "$out/defense.csv" ] || "${quietly[@]}" lab/bin/defense --n 12000 --played 4000 --seed 61 --weights lab/weights.txt > "$out/defense.csv"
+  python3 lab/defense.py "$out/defense.csv"
   python3 lab/tables.py
   python3 lab/report.py
 }
