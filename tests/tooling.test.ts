@@ -5,7 +5,12 @@ import path from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { buildPage, PAGES, type PageOptions } from '../scripts/build.ts';
 import { CHECKS } from '../scripts/check.ts';
-import { type LockedPackage, type Lockfile, problems as lockProblems } from '../scripts/check-lockfile.ts';
+import {
+  type LockedPackage,
+  type Lockfile,
+  problems as lockProblems,
+  wishes,
+} from '../scripts/check-lockfile.ts';
 import { problems as pageProblems, takeApart } from '../scripts/check-pages.ts';
 import { newest } from '../scripts/check-pins.ts';
 import { contentSecurityPolicy, styleAttributes } from '../scripts/csp.ts';
@@ -153,9 +158,17 @@ describe('lockfile check', () => {
     expect(lockProblems(lock(p)).join('\n')).toMatch(complaint);
   });
 
-  it('wants exact versions in package.json', () => {
-    expect(lockProblems(lock(good, { devDependencies: { '@a/b': '^1.2.3' } }))).toEqual([
+  it('wants exact versions in package.json, and the same ones in both files', () => {
+    const made = lock(good, { devDependencies: { '@a/b': '1.2.3' } });
+    expect(wishes({ devDependencies: { '@a/b': '1.2.3' } }, made)).toEqual([]);
+    expect(wishes({ devDependencies: { '@a/b': '^1.2.3' } }, made)).toEqual([
       'package.json asks for @a/b "^1.2.3" instead of one exact version',
+    ]);
+    expect(wishes({ dependencies: { '@a/b': '1.2.4' } }, made)).toEqual([
+      'package.json asks for @a/b 1.2.4, the lockfile for 1.2.3',
+    ]);
+    expect(wishes({ dependencies: { c: '1.0.0' } }, made)).toEqual([
+      'package.json asks for c 1.0.0, the lockfile for nothing',
     ]);
   });
 });
