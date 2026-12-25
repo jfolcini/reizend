@@ -4,7 +4,7 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 import { saying } from '../../content/sayings.ts';
 import { Both, Label } from '../../ui/both.tsx';
-import { Glossed, Scope } from '../../ui/gloss.tsx';
+import { Glossed, glossed, Scope } from '../../ui/gloss.tsx';
 import { rich } from '../../ui/rich.tsx';
 import { SpeakButton } from '../../ui/speak.tsx';
 import { Tally } from '../shell-tally.tsx';
@@ -259,18 +259,20 @@ export const Waiting = () => (
 
 /** The thoughts that lead to the answer, one tap away. */
 export const Thoughts = ({ steps }: { steps: readonly string[] }) =>
-  steps.length > 0 ? (
-    <details class="d-think">
-      <summary>
-        <Label en="How a player thinks here" side />
-      </summary>
-      <ol>
-        {steps.map((x) => (
-          <li key={x}>{rich(x)}</li>
-        ))}
-      </ol>
-    </details>
-  ) : null;
+  steps.length > 0
+    ? glossed(
+        <details class="d-think">
+          <summary>
+            <Label en="How a player thinks here" side />
+          </summary>
+          <ol>
+            {steps.map((x) => (
+              <li key={x}>{rich(x)}</li>
+            ))}
+          </ol>
+        </details>,
+      )
+    : null;
 
 export interface Choice {
   key: string | number;
