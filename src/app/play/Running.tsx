@@ -188,8 +188,10 @@ export function Running({
           <Contract g={g} />
           {plate(2)}
         </div>
-        {/* A tap on the table hurries the others along. Nothing depends on it, so it needs no button and no key. */}
-        <div class="pl-mid" role="presentation" onClick={() => table.hurry()}>
+        {/* biome-ignore lint/a11y/noStaticElementInteractions: a tap on the table hurries the others along, nothing depends on it */}
+        {/* biome-ignore lint/a11y/noNoninteractiveElementInteractions: the same */}
+        {/* biome-ignore lint/a11y/useKeyWithClickEvents: whoever plays with the keyboard can set the speed */}
+        <div class="pl-mid" onClick={() => table.hurry()}>
           {!choosing &&
             bubblesOf(s).map((b) => (
               <SpeechBubble

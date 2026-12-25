@@ -6,6 +6,7 @@
   --paper: #fffdf8;
   --paper-ink: #17130f;
   --gold: #ffce3a;
+  --accent: var(--gold);
   --shade: #00000038;
   --cw: min(19cqw, 13.4cqh, 84px);
   position: relative;
@@ -20,11 +21,6 @@
 }
 .pl button {
   font: inherit;
-}
-.pl-board,
-.pl-setup,
-.pl-result {
-  --accent: var(--gold);
 }
 .pl-board {
   position: absolute;

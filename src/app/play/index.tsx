@@ -39,6 +39,7 @@ class Guard extends Component<{ table: Table; children: ComponentChildren }, { f
   override state = { failed: 0 };
   override componentDidCatch(error: Error): void {
     if (this.state.failed > 0 || !this.props.table.state.deal) throw error;
+    // biome-ignore lint/suspicious/noConsole: the only trace of what was wrong with them
     console.warn('The cards on the table could not be shown and were put away.', error);
     this.props.table.leave();
     this.setState({ failed: 1 });

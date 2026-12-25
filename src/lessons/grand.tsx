@@ -2,6 +2,7 @@ import { LAST_JACK, SEVEN_OF_SPADES } from '../content/games/grand.ts';
 import { parseCards } from '../engine/cards.ts';
 import { Hand } from '../ui/cards.tsx';
 import { GameStepper } from '../ui/GameStepper.tsx';
+import { PickCard } from '../ui/PickCard.tsx';
 import { rich, T } from '../ui/rich.tsx';
 import { CounterSuit } from '../ui/widgets/CounterSuit.tsx';
 import {
@@ -24,7 +25,6 @@ import {
   Lesson,
   Mat,
   Pause,
-  PickCard,
   type Question,
   Quiz,
   Say,

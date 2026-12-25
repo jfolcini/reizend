@@ -5,7 +5,7 @@ import { Both, SuitName } from '../both.tsx';
 import { Hand } from '../cards.tsx';
 import { glossed } from '../gloss.tsx';
 
-export function TrumpLadder({ start = 0 as Game, grand = false }: { start?: Game; grand?: boolean }) {
+export function TrumpLadder({ start = 0, grand = false }: { start?: Game; grand?: boolean }) {
   const [game, setGame] = useState<Game>(start);
   const trumps = trumpOrder(game);
   return glossed(

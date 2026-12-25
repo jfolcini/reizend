@@ -65,7 +65,7 @@ const played = new Set<Card>(XRAY.tricks.flatMap(([, cards]) => parseCards(cards
 /** What is still in hand after the four tricks. */
 export const xrayNow = (seat: Seat): Card[] => parseCards(XRAY.hands[seat]).filter((c) => !played.has(c));
 
-export function XRay() {
+export function Xray() {
   const [n, setN] = useState(0);
   const clue = n > 0 ? CLUES[n - 1]! : null;
   const seen = CLUES.slice(0, n);

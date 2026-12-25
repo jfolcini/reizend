@@ -523,12 +523,7 @@ export function MyHand({
     .filter((r) => r.length > 0);
   const roving = useRoving(rows.flat(), (c) => !legal || legal.includes(c));
   return (
-    <div
-      class={`pl-hand rows${rows.length}${dealing ? ' dealing' : ''}`}
-      role="group"
-      aria-label={label}
-      onKeyDown={roving.onKeyDown}
-    >
+    <div class={`pl-hand rows${rows.length}${dealing ? ' dealing' : ''}`} role="group" aria-label={label}>
       {rows.map((row, i) => (
         <div
           key={`${rows.length}-${i}`}
@@ -547,7 +542,7 @@ export function MyHand({
                 aria-disabled={no}
                 data-card={c}
                 onClick={() => onPick(c)}
-                {...roving.props(c)}
+                {...roving(c)}
               >
                 <Face c={c} />
               </button>
@@ -585,7 +580,11 @@ export function useRefusal(g: GameState | null): [string | null, (c: Card) => vo
     const t = setTimeout(() => setWhy(null), 5000);
     return () => clearTimeout(t);
   }, [why]);
-  useEffect(() => setWhy(null), [g]);
+  useEffect(() => {
+    // A new position, and nothing is refused in it yet.
+    void g;
+    setWhy(null);
+  }, [g]);
   return [
     why,
     (c) => {

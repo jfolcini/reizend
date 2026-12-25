@@ -218,64 +218,75 @@ export function ramschText({ points, losers, march, factor, scores }: RamschResu
   return `${count} ${cap(losers.map((s) => WHO[s]).join(' and '))} ${pays} ${points[losers[0]!]}${twice}.`;
 }
 
+/** "Left says 20.", "You pass.": what somebody says or does before the first card. Giving up is told by the result. */
+function actionText(a: Action, before: GameState): string {
+  const seat = a.type === 'kontra' ? a.seat : (toAct(before) ?? before.declarer ?? 0);
+  const who = cap(WHO[seat]);
+  const does = (you: string, they: string): string => `${who} ${seat === 0 ? you : they}`;
+  switch (a.type) {
+    case 'bid':
+      return `${does('say', 'says')} ${a.value}.`;
+    case 'hold':
+      return `${does('say', 'says')} yes.`;
+    case 'pass':
+      return `${does('pass', 'passes')}.`;
+    case 'pickup':
+      return `${does('pick', 'picks')} up the skat.`;
+    case 'kontra':
+      return `${does('say', 'says')} *Kontra*.`;
+    case 're': {
+      const declarer = before.declarer ?? 0;
+      return `${cap(WHO[declarer])} ${declarer === 0 ? 'say' : 'says'} *Re*.`;
+    }
+    case 'shove':
+      return `${does('hand', 'hands')} the skat on unseen.`;
+    case 'push':
+      return `${does('hand', 'hands')} on ${seat === 0 ? cardsText(a.cards) : 'two cards'}.`;
+    case 'declare': {
+      const away = a.discard && seat === 0 ? `put ${cardsText(a.discard)} away and ` : '';
+      return `${who} ${away}${seat === 0 ? 'announce' : 'announces'} *${gameDe(a.contract)}*.`;
+    }
+    default:
+      return '';
+  }
+}
+
+const cardsText = (cards: readonly Card[]): string => cards.map((c) => cardText(c)).join(' ');
+
+/** What the end of a deal adds to its last trick: who pays, or the reason and the count. */
+function ending(g: GameState): string {
+  if (g.ramsch?.result) return ramschText(g.ramsch.result);
+  if (!g.result) return '';
+  const { declarerPoints, defenderPoints, reason } = g.result;
+  if (g.contract?.game === NULL) return reason;
+  return `${reason} ${declarerPoints} to ${defenderPoints} for the final count.`;
+}
+
 /** How the deal goes on after the best choice: the auction or announcement in one step, then trick by trick. */
 export function framesAfter(s: Scenario, from: GameState): Frame[] {
   if (!s.after) return [];
   const frames: Frame[] = [];
   let g = from;
   let talk: string[] = [];
-  const say = (a: Action, before: GameState): void => {
-    const seat = a.type === 'kontra' ? a.seat : (toAct(before) ?? before.declarer ?? 0);
-    const who = cap(WHO[seat]);
-    const v = (you: string, they: string): string => (seat === 0 ? you : they);
-    if (a.type === 'bid') talk.push(`${who} ${v('say', 'says')} ${a.value}.`);
-    else if (a.type === 'hold') talk.push(`${who} ${v('say', 'says')} yes.`);
-    else if (a.type === 'pass') talk.push(`${who} ${v('pass', 'passes')}.`);
-    else if (a.type === 'pickup') talk.push(`${who} ${v('pick', 'picks')} up the skat.`);
-    else if (a.type === 'kontra') talk.push(`${who} ${v('say', 'says')} *Kontra*.`);
-    else if (a.type === 're')
-      talk.push(`${cap(WHO[before.declarer ?? 0])} ${before.declarer === 0 ? 'say' : 'says'} *Re*.`);
-    else if (a.type === 'shove') talk.push(`${who} ${v('hand', 'hands')} the skat on unseen.`);
-    else if (a.type === 'push')
-      talk.push(
-        `${who} ${v('hand', 'hands')} on ${seat === 0 ? a.cards.map((c) => cardText(c)).join(' ') : 'two cards'}.`,
-      );
-    else if (a.type === 'declare') {
-      const away =
-        a.discard && seat === 0 ? `put ${a.discard.map((c) => cardText(c)).join(' ')} away and ` : '';
-      talk.push(`${who} ${away}${v('announce', 'announces')} *${gameDe(a.contract)}*.`);
-    }
-  };
   const flush = (): void => {
-    if (talk.length) frames.push({ state: g, text: talk.join(' '), trick: null });
+    const said = talk.filter(Boolean).join(' ');
+    if (said) frames.push({ state: g, text: said, trick: null });
     talk = [];
   };
   for (const a of parseActions(s.after)) {
-    if (a.type !== 'play') {
-      say(a, g);
-      g = apply(g, a);
-      continue;
-    }
-    flush();
-    const n = g.tricks.length;
-    g = apply(g, a);
-    if (g.tricks.length > n) {
-      const trick = g.tricks.at(-1)!;
+    const before = g;
+    if (a.type === 'play') flush();
+    else talk.push(actionText(a, before));
+    g = apply(before, a);
+    const trick = g.tricks.at(-1);
+    if (trick && g.tricks.length > before.tricks.length)
       frames.push({ state: g, text: trickText(trick, g.contract!.game, g.declarer), trick });
-    }
   }
   flush();
   // A deal that stops in the middle of a trick still shows its last cards.
   if (g.trick.length) frames.push({ state: g, text: '', trick: null });
   const last = frames.at(-1);
-  const ramsch = g.ramsch?.result;
-  if (last && ramsch) last.text = `${last.text} ${ramschText(ramsch)}`.trim();
-  if (last && g.result) {
-    const r = g.result;
-    const score =
-      g.contract!.game === NULL ? '' : ` ${r.declarerPoints} to ${r.defenderPoints} for the final count.`;
-    last.text = `${last.text} ${r.reason}${score}`.trim();
-  }
+  if (last) last.text = `${last.text} ${ending(g)}`.trim();
   return frames;
 }
 

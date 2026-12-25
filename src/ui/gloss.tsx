@@ -16,7 +16,7 @@ import {
   isValidElement,
   type JSX,
 } from 'preact';
-import { useContext, useLayoutEffect, useMemo, useState } from 'preact/hooks';
+import { useContext, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { wordsIn } from '../content/find-words.ts';
 import type { Word } from '../content/words.ts';
 import { type Claims, claim, claimWords, giveBack, writtenInStars } from './gloss-claims.ts';
@@ -71,16 +71,18 @@ export function useShown(german: string): void {
 const LEFT_ALONE = new Set(['h1', 'h2', 'h3', 'h4', 'a', 'button', 'summary', 'svg', 'q', 'input', 'select']);
 
 type Props = Record<string, unknown> & { children?: ComponentChildren };
-const propsOf = (node: ComponentChildren): Props => (isValidElement(node) ? (node.props as Props) : {});
+const propsOf = (node: ComponentChildren): Props => (isValidElement(node) ? node.props : {});
+/** `Array.isArray` alone takes it for a list of anything. */
+const isList = (node: ComponentChildren): node is ComponentChildren[] => Array.isArray(node);
 
 /** A row of a table with a German cell is a translation already. */
 const translates = (tag: string, cells: ComponentChildren): boolean =>
-  tag === 'tr' && Array.isArray(cells) && cells.some((cell) => propsOf(cell)['lang'] === 'de');
+  tag === 'tr' && isList(cells) && cells.some((cell) => propsOf(cell)['lang'] === 'de');
 
 /** Puts a <Gloss> around every text in a piece of markup. It stops at components: each of them looks after its own texts. */
 function withGlosses(node: ComponentChildren): ComponentChildren {
   if (typeof node === 'string') return node.trim() ? <Gloss>{node}</Gloss> : node;
-  if (Array.isArray(node)) return node.map(withGlosses);
+  if (isList(node)) return node.map(withGlosses);
   if (!isValidElement(node)) return node;
   const { children, lang } = propsOf(node);
   if (children === undefined || lang !== undefined) return node;
@@ -90,7 +92,7 @@ function withGlosses(node: ComponentChildren): ComponentChildren {
 }
 
 const textOf = (node: ComponentChildren): string =>
-  Array.isArray(node) ? node.map(textOf).join('') : typeof node === 'string' ? node : '';
+  isList(node) ? node.map(textOf).join('') : typeof node === 'string' ? node : '';
 
 /** The words whose German the author has written into a piece of markup, however deep. */
 function writtenIn(node: ComponentChildren, found = new Set<Word>()): Set<Word> {
@@ -98,7 +100,7 @@ function writtenIn(node: ComponentChildren, found = new Set<Word>()): Set<Word> 
     for (const word of words) found.add(word);
   };
   if (typeof node === 'string') add(writtenInStars(node));
-  else if (Array.isArray(node)) for (const x of node) writtenIn(x, found);
+  else if (isList(node)) for (const x of node) writtenIn(x, found);
   else if (isValidElement(node)) {
     const { children, lang, within } = propsOf(node);
     if (lang === 'de') add(wordsIn(textOf(children)));
@@ -118,10 +120,17 @@ type ScopeProps = Omit<HTMLAttributes<HTMLElement>, 'as'> & {
   children: ComponentChildren;
 };
 
+/** The claims on the page that lies open. The next one starts with none. */
+function usePage(page: unknown): Claims {
+  const open = useRef<{ page: unknown; claims: Claims } | null>(null);
+  if (open.current === null || open.current.page !== page) open.current = { page, claims: new Map() };
+  return open.current.claims;
+}
+
 /** An element whose text is read in one go. */
 export function Scope({ as = 'div', page, children, ...rest }: ScopeProps) {
   const wanted = useContext(GermanWords);
-  const claims = useMemo<Claims>(() => new Map(), [page, wanted]);
+  const claims = usePage(page);
   if (wanted) claim(claims, AUTHOR, writtenIn(children));
   return createElement(
     as,

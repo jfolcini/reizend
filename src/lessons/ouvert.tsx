@@ -8,7 +8,7 @@ import { BidTells, PASS_SHARE, TELLS_N } from '../ui/widgets/BidTells.tsx';
 import { Playbook } from '../ui/widgets/Playbook.tsx';
 import { RebuildGrid } from '../ui/widgets/RebuildGrid.tsx';
 import { RiskDial, range } from '../ui/widgets/RiskDial.tsx';
-import { XRay } from '../ui/widgets/XRay.tsx';
+import { Xray } from '../ui/widgets/Xray.tsx';
 import {
   Keep,
   Lesson,
@@ -304,7 +304,7 @@ export default function Ouvert() {
     <Lesson
       id="ouvert"
       lead="Every bid, every lead and every card thrown away tells you something about the hands you cannot see. After this page you put the pieces together, and after six tricks you can often name the cards the others still hold."
-      hero={<XRay />}
+      hero={<Xray />}
       toc={[
         ['hints', 'Five hints', 'Fünf Hinweise'],
         ['bids', 'Bids', 'Reizwerte'],
