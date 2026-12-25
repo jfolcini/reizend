@@ -463,7 +463,10 @@ export function announcements(g: GameState): Action[] {
   return re ? [...kontra, { type: 're' }] : kontra;
 }
 
-/** All legal actions for the player to act. Declarations are listed without discards, Kontra and Re not at all. */
+/**
+ * All legal actions for the player to act. Not the declaration, which has thousands, nor Kontra and Re, which nobody has to
+ * say.
+ */
 export function legalActions(g: GameState): Action[] {
   switch (g.phase) {
     case 'bidding':

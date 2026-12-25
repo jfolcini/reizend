@@ -196,6 +196,32 @@
     "se": 0.031,
     "earns": -5.1
    }
+  ],
+  "byBid": [
+   {
+    "hand": "played for 18",
+    "n": 3337,
+    "share": 0.515,
+    "declarerWins": 0.826,
+    "se": 0.007,
+    "earns": -13.7
+   },
+   {
+    "hand": "played for 20 to 24",
+    "n": 2330,
+    "share": 0.359,
+    "declarerWins": 0.729,
+    "se": 0.009,
+    "earns": -6
+   },
+   {
+    "hand": "played for 27 to 46",
+    "n": 778,
+    "share": 0.12,
+    "declarerWins": 0.766,
+    "se": 0.015,
+    "earns": -11.5
+   }
   ]
  },
  "grand": {
@@ -294,6 +320,40 @@
     "se": 0.019,
     "earns": -37.7
    }
+  ],
+  "byBid": [
+   {
+    "hand": "played for 18",
+    "n": 3695,
+    "share": 0.455,
+    "declarerWins": 0.956,
+    "se": 0.003,
+    "earns": -61.1
+   },
+   {
+    "hand": "played for 20 to 24",
+    "n": 2245,
+    "share": 0.277,
+    "declarerWins": 0.831,
+    "se": 0.008,
+    "earns": -31.3
+   },
+   {
+    "hand": "played for 27 to 46",
+    "n": 1476,
+    "share": 0.182,
+    "declarerWins": 0.766,
+    "se": 0.011,
+    "earns": -21.2
+   },
+   {
+    "hand": "played for 48 or more",
+    "n": 699,
+    "share": 0.086,
+    "declarerWins": 0.638,
+    "se": 0.018,
+    "earns": 0.1
+   }
   ]
  },
  "null": {
@@ -335,25 +395,25 @@
   ]
  },
  "ours": {
-  "line": 0.55,
+  "line": 0.5,
   "suit": [
    {
     "hand": "says Kontra",
-    "n": 255,
-    "share": 0.02,
-    "declarerWins": 0.369,
-    "se": 0.03,
-    "earns": 26.6
+    "n": 432,
+    "share": 0.033,
+    "declarerWins": 0.417,
+    "se": 0.024,
+    "earns": 21.8
    }
   ],
   "grand": [
    {
     "hand": "says Kontra",
-    "n": 136,
-    "share": 0.008,
-    "declarerWins": 0.368,
-    "se": 0.041,
-    "earns": 46.6
+    "n": 430,
+    "share": 0.026,
+    "declarerWins": 0.46,
+    "se": 0.024,
+    "earns": 33.2
    }
   ],
   "null": [

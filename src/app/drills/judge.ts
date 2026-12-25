@@ -14,12 +14,12 @@ import {
   type Game,
   gameValue,
   isFull,
+  list,
   nextSeat,
   sumPoints,
   type View,
 } from '../../engine/index.ts';
 import type { Outcome } from './climb.ts';
-import { list } from './gen/common.ts';
 
 let shared: Ai | null = null;
 const plain = new SimpleAi();

@@ -40,6 +40,7 @@ import { BidText, ConfirmText, spoken, twoCards } from './scenario-words.tsx';
 import { CONTENT, InnerHead, Missing, reveal, scenarioById } from './shell.tsx';
 import { Icon } from './shell-icons.tsx';
 import { text } from './shell-text.tsx';
+import { isCard, isGame, isObject, isPair, isText } from './stored.ts';
 import type { Verdict } from './train-select.ts';
 
 /**
@@ -52,12 +53,22 @@ interface Kept {
 }
 const KEPT = 'reizend.answer';
 let kept: Kept | null | undefined;
+
+export function readKept(x: unknown): Kept | null {
+  if (!isObject(x) || !isText(x['id']) || !isObject(x['answer'])) return null;
+  const { id } = x;
+  const { kind, card, cards, game, pick } = x['answer'];
+  if (kind === 'play' && isCard(card)) return { id, answer: { kind, card } };
+  if (kind === 'say' && isText(pick)) return { id, answer: { kind, pick } };
+  if (kind === 'discard' && isPair(cards) && (game === null || isGame(game)))
+    return { id, answer: { kind, cards, game } };
+  return null;
+}
 export function lastAnswer(id: string): Answer | null {
   if (kept === undefined) {
     kept = null;
     try {
-      const x = JSON.parse(sessionStorage.getItem(KEPT) ?? 'null') as Kept | null;
-      if (typeof x?.id === 'string' && typeof x.answer?.kind === 'string') kept = x;
+      kept = readKept(JSON.parse(sessionStorage.getItem(KEPT) ?? 'null'));
     } catch {
       /* no store: remembered as long as the page lives */
     }

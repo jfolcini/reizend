@@ -1,12 +1,12 @@
 /** Level 4: count trumps down, keep one running sum, make the plan. */
 import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
-import { cardText, isTrump, sumPoints } from '../../../engine/index.ts';
+import { cap, cardText, isTrump, sumPoints } from '../../../engine/index.ts';
 import { Both, Label, Nth } from '../../../ui/both.tsx';
 import { Glossed } from '../../../ui/gloss.tsx';
 import { rich } from '../../../ui/rich.tsx';
 import { Frame, NumberChoices } from '../frame.tsx';
-import { cap, plural } from '../gen/common.ts';
+import { plural } from '../gen/common.ts';
 import {
   type CountdownQuestion,
   countdownQuestion,

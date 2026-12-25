@@ -1,7 +1,7 @@
 /** What a bidder holds who stops at a certain number: the table from the course, checked against 12,000 simulated hands. */
 import tells from '../../../data/lab/bidding-tells.json' with { type: 'json' };
 import { BID_MEANS } from '../../content/glossary.ts';
-import { SUIT_SYMBOL, type Suit } from '../../engine/index.ts';
+import { per100, SUIT_SYMBOL, type Suit } from '../../engine/index.ts';
 import { glossed } from '../gloss.tsx';
 import { rich } from '../rich.tsx';
 
@@ -16,7 +16,6 @@ export interface TellRow {
   parts: { label: string; pct: number }[];
 }
 
-const pct = (x: number): number => Math.round(x * 100);
 const stop = (bid: number): Stop => tells.stops.find((s) => s.stopsAt === bid)!;
 
 /** Numbers that are rare in the simulation (fewer than 150 hands) are left out. */
@@ -26,18 +25,19 @@ export const TELLS: readonly TellRow[] = TELL_BIDS.map((bid) => {
   const s = stop(bid);
   const means = BID_MEANS[bid]!;
   const game = s.game as { grand: number; null: number; nullOpen: number };
-  if (bid === 23) return { bid, means, parts: [{ label: 'Null', pct: pct(game.null) }] };
-  if (bid === 46) return { bid, means, parts: [{ label: 'Null open', pct: pct(game.nullOpen) }] };
-  if (bid === 48) return { bid, means, parts: [{ label: 'Grand', pct: pct(game.grand) }] };
-  const suits = SUIT_KEYS.map((k, i) => ({ label: SUIT_SYMBOL[i as Suit]!, pct: pct(s.bestSuit[k]) })).sort(
-    (a, b) => b.pct - a.pct,
-  );
+  if (bid === 23) return { bid, means, parts: [{ label: 'Null', pct: per100(game.null) }] };
+  if (bid === 46) return { bid, means, parts: [{ label: 'Null open', pct: per100(game.nullOpen) }] };
+  if (bid === 48) return { bid, means, parts: [{ label: 'Grand', pct: per100(game.grand) }] };
+  const suits = SUIT_KEYS.map((k, i) => ({
+    label: SUIT_SYMBOL[i as Suit]!,
+    pct: per100(s.bestSuit[k]),
+  })).sort((a, b) => b.pct - a.pct);
   return { bid, means, parts: suits.slice(0, bid === 36 ? 2 : 1) };
 });
 
 export const TELLS_N = tells.about.n;
 /** Share of hands on which the simulated bidder says nothing at all. */
-export const PASS_SHARE = pct(stop(0).share);
+export const PASS_SHARE = per100(stop(0).share);
 
 export function BidTells() {
   return glossed(

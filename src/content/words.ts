@@ -246,6 +246,8 @@ const CARDS: readonly Word[] = [
       'ace of trumps': 'Trumpf-Ass',
       ...inSuits('ace', 'Ass'),
     },
+    // How the plural sounds in a saying.
+    also: ['Ässe'],
   },
   { en: 'ten', de: 'die Zehn', sound: 'tsayn', level: 'karo', forms: pip('ten', 'Zehn') },
   {
@@ -663,7 +665,7 @@ const PLAYING: readonly Word[] = [
       leading: 'ausspielen',
       'opens with': 'spielt aus',
     },
-    also: ['spielst aus', 'spiele aus', 'kommt raus', 'kommst raus', 'rauskommen'],
+    also: ['spielst aus', 'spiele aus', 'spielen aus', 'kommt raus', 'kommst raus', 'rauskommen'],
   },
   {
     en: 'lead',
@@ -821,7 +823,6 @@ const AFTERWARDS: readonly Word[] = [
   },
 ];
 
-/** All words, in the order of a deal. */
 /** Pub rules. In a text these words stand in German anyway, so they are only listed, with their sound. */
 const HOUSE: readonly Word[] = [
   {
@@ -882,6 +883,7 @@ const HOUSE: readonly Word[] = [
   },
 ];
 
+/** All words, in the order of a deal. */
 export const WORD_GROUPS: readonly { en: string; de: string; words: readonly Word[] }[] = [
   { en: 'Who sits at the table', de: 'Wer am Tisch sitzt', words: PLAYERS },
   { en: 'The cards', de: 'Die Karten', words: CARDS },

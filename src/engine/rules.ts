@@ -14,6 +14,7 @@ import {
   type Suit,
   suitOf,
 } from './cards.ts';
+import { cap } from './text.ts';
 
 /**
  * 0..3 = the suit that is trump, 4 = Grand (only jacks are trump), 5 = Null (no trumps, take no trick),
@@ -91,8 +92,6 @@ export function whyIllegal(
   const jackNote = isTrump(c, game) && isJack(c) ? ' A jack is a trump, not a card of its printed suit.' : '';
   return `${cap(SUIT_NAME[lead]!)} were led and you still hold ${SUIT_NAME[lead]}, so you have to follow suit.${jackNote}`;
 }
-
-const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 
 /**
  * Cards of a Null hand that can be caught: for the i-th lowest card of a suit more than i lower ones are with the

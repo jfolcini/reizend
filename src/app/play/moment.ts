@@ -76,19 +76,21 @@ export function bubblesOf(s: TableState): Bubble[] {
 }
 
 /** What Renate and Jupp have said since, in the order in which they said it. A saying can join a call that is known already. */
-export function newWords(before: TableState['bubbles'], now: TableState['bubbles']): string {
-  return now
+export function newWords(
+  before: TableState['bubbles'],
+  now: TableState['bubbles'],
+): { text: string; isCall: boolean } {
+  let isCall = false;
+  const words = now
     .filter((b): b is Bubble => b !== null && b.seat !== 0 && b.n > (before[b.seat]?.n ?? 0))
     .sort((a, b) => a.n - b.n)
     .flatMap((b) => {
       const old = before[b.seat];
-      return [
-        b.call && b.call !== old?.call ? b.call.de : '',
-        b.say && b.say !== old?.say ? saying(b.say).de : '',
-      ];
-    })
-    .filter(Boolean)
-    .join('. ');
+      const call = b.call && b.call !== old?.call ? b.call.de : '';
+      if (call) isCall = true;
+      return [call, b.say && b.say !== old?.say ? saying(b.say).de : ''];
+    });
+  return { text: words.filter(Boolean).join('. '), isCall };
 }
 
 /** What happens next, in one or two sentences. */

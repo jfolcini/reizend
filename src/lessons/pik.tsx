@@ -5,7 +5,7 @@ import seats from '../../data/lab/seats.json' with { type: 'json' };
 import worth from '../../data/lab/worth.json' with { type: 'json' };
 import { FORTY_FIVE } from '../content/games/pik.ts';
 import { saying } from '../content/sayings.ts';
-import { parseCards, SPADES } from '../engine/index.ts';
+import { parseCards, per100, SPADES } from '../engine/index.ts';
 import { Both } from '../ui/both.tsx';
 import { Hand } from '../ui/cards.tsx';
 import { GameStepper } from '../ui/GameStepper.tsx';
@@ -405,7 +405,6 @@ const effect = (id: string): { diff: number; se: number; n: number; clear: boole
   const t = sayingsLab.tests.find((x) => x.id === id)!.played as { diff: number; se: number; n: number };
   return { diff: 100 * t.diff, se: 100 * t.se, n: t.n, clear: Math.abs(t.diff) >= 2 * t.se };
 };
-const pct = (p: number): number => Math.round(100 * p);
 const seat = (name: string) => seats.seats.find((s) => s.seat === name)!;
 
 const HowWeKnow = ({ children }: { children: ComponentChildren }) => (
@@ -558,10 +557,10 @@ export default function Pik() {
           it a game costs you money.
         </p>
         <p>
-          So what do you do with exactly 8½? It is a close call: it won {pct(at(8.5).win)} of 100 and needs
+          So what do you do with exactly 8½? It is a close call: it won {per100(at(8.5).win)} of 100 and needs
           67. Play it if the others have passed, say <i lang="de">weg</i> if both have been bidding. From 9 on
-          it is a game, with {pct(at(9).win)} of 100. One more in the count is worth about twenty games in a
-          hundred.
+          it is a game, with {per100(at(9).win)} of 100. One more in the count is worth about twenty games in
+          a hundred.
         </p>
         <Fold
           title={<Both en="Too much arithmetic? There is a shorter count" de="Es geht auch kürzer" side />}
@@ -572,16 +571,16 @@ export default function Pik() {
             on.
           </p>
           <p>
-            Exactly 7½ won {pct(worth.shortCount.exactly7half.win)} of 100, exactly seven{' '}
-            {pct(worth.shortCount.exactly7.win)}. It sorts hands as well as the long count. We made it from
+            Exactly 7½ won {per100(worth.shortCount.exactly7half.win)} of 100, exactly seven{' '}
+            {per100(worth.shortCount.exactly7.win)}. It sorts hands as well as the long count. We made it from
             our own games, so your friends will not know it. Use one of the two, not both.
           </p>
         </Fold>
         <HowWeKnow>
           <p>
             We dealt {countGames.toLocaleString('en-US')} hands, and three computer players played each of
-            them out. Every bar is good to ± 2 to 5. All hands from 8½ up together won {pct(from(8.5).win)} of
-            100.
+            them out. Every bar is good to ± 2 to 5. All hands from 8½ up together won {per100(from(8.5).win)}{' '}
+            of 100.
           </p>
         </HowWeKnow>
       </Section>
@@ -669,8 +668,8 @@ export default function Pik() {
         </table>
         <p>
           Players will tell you that 70% of lost games are lost from middlehand. We counted: it was{' '}
-          {pct(seat('middlehand').shareOfLosses)}%, and middlehand had played{' '}
-          {pct(seat('middlehand').shareOfGames)}% of the games. No chair is cursed.
+          {per100(seat('middlehand').shareOfLosses)}%, and middlehand had played{' '}
+          {per100(seat('middlehand').shareOfGames)}% of the games. No chair is cursed.
         </p>
         <p>
           The bids matter more. A hand is strong when the missing cards are spread out. If both others have

@@ -6,6 +6,7 @@ import {
   type BidAction,
   type BidEvent,
   type BidState,
+  cap,
   type Game,
   legalBidActions,
   minimumCall,
@@ -135,7 +136,6 @@ export function exchanges(history: readonly BidEvent[]): BidEvent[][] {
   return rows;
 }
 
-const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 const wordFor = (e: Pick<BidEvent, 'kind' | 'value'>): [string, string] =>
   e.kind === 'bid'
     ? [cap(spokenBid(e.value)), String(e.value)]

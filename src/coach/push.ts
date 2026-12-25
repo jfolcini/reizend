@@ -9,10 +9,12 @@ import type { PushAdvice } from '../ai/types.ts';
 import {
   type Action,
   type Card,
+  cap,
   forehand,
   isDud,
   isFull,
   isJack,
+  list,
   nextSeat,
   type Pair,
   pointsOf,
@@ -24,7 +26,7 @@ import {
   type View,
 } from '../engine/index.ts';
 import type { CoachNote, MoveReview, Names, Reason, Verdict } from './types.ts';
-import { cap, cards, count, list, num, seated, suitName, suitOne, t } from './words.ts';
+import { cards, count, num, seated, suitName, suitOne, t } from './words.ts';
 
 const SUITS: readonly Suit[] = [3, 2, 1, 0];
 const isLast = (v: View): boolean => v.seat === v.dealer;

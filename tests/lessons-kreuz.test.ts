@@ -20,6 +20,7 @@ import {
   legalCards,
   parseCard,
   parseCards,
+  per100,
   pointsBySide,
   rng,
   shuffled,
@@ -33,7 +34,7 @@ import { LOST_GAMES, LOST_TRICKS, QUESTIONS, TAPES } from '../src/lessons/kreuz.
 import { ACE_HOLDINGS, aceChance } from '../src/ui/widgets/AceOdds.tsx';
 import { pointChoices, tapeFacts } from '../src/ui/widgets/CountDrill.tsx';
 import { START_N, START_SIDE, START_SKAT, TRUMP_STARTS } from '../src/ui/widgets/FirstTrump.tsx';
-import { labGroup, labTest, pct } from '../src/ui/widgets/LabPairs.tsx';
+import { labGroup, labTest } from '../src/ui/widgets/LabPairs.tsx';
 import { PLAN_HANDS, planNumbers } from '../src/ui/widgets/PlanFirst.tsx';
 import { SEAT_HAND, SEAT_HAS, SEAT_OUT, SEAT_WINS } from '../src/ui/widgets/SeatSwitch.tsx';
 import { playLine, spotGame } from '../src/ui/widgets/Spot.tsx';
@@ -357,7 +358,7 @@ describe('trumps and odds', () => {
     expect(Math.abs(aces.diff)).toBeLessThan(2 * aces.se);
     expect(Math.abs(t.played.decided - 0.2)).toBeLessThan(0.03);
     expect(t.openCards.diff).toBeGreaterThan(3 * t.openCards.se);
-    expect(pct(t.openCards.diff)).toBeGreaterThan(1);
+    expect(per100(t.openCards.diff)).toBeGreaterThan(1);
   });
 });
 

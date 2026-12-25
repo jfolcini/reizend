@@ -13,7 +13,7 @@ At a table with the rules of the pub (docs/knowledge.md) they also say Kontra an
 | | says Kontra | says Re | plays a Ramsch by | hands on in a Schieberamsch |
 |---|---|---|---|---|
 | **beginner** | on four high cards: jacks, trump ace and ten, other aces | on a hand that looks certain | rules of thumb | the two highest cards |
-| **club** | if the own cards leave the declarer less than 55 % | above 75 %, 10 layouts counted | 12 layouts, and in 15 % of the cases a card that is a little worse | the best of all pairs in 12 layouts |
+| **club** | if own cards and auction leave the declarer less than 50 % | above 75 %, 10 layouts counted | 12 layouts, and in 15 % of the cases a card that is a little worse | the best of all pairs in 12 layouts |
 | **master** | the same | the same with 80 layouts | up to 1,500 layouts | the best of all pairs in up to 1,500 layouts |
 
 ## What a player may know
@@ -88,23 +88,29 @@ still open. A player's move goes before waiting hints and cuts a running hint sh
 
 ### 6. Kontra and Re (`defense.ts`, `kontra.ts`)
 
-**A defender** looks at the own ten cards and nothing else: number of trumps, top trumps, aces, tens, empty suits, and whether there was a bid. The weights
-are fitted on 14,987 simulated games (`lab/fit_defense.py`, docs/lab.md). Counting imagined deals with open cards on top of that added nothing (log loss in suit games 0.446 from
-the holding, 0.464 from counting, 0.448 from both; 1,338 games between our players), so the answer comes at once, with `samples: 0`. In games with trumps our players
-win a little more often than those of the lab, and a shift accounts for it.
+**A defender** looks at the own ten cards (number of trumps, top trumps, aces, tens, empty suits; against a Grand also a sure jack trick with two aces behind it) and
+at the auction: what the partner has said, and what the game is played for. The weights are fitted on 14,987 simulated games (`lab/fit_defense.py`, docs/lab.md). The
+auction says little in suit games and a lot in Grands (gain per game, cross-validated: 9 ± 2 and 63 ± 5 thousandths of a nat): played for 18 they were won 96 times out of 100, for 48 and more 64 times.
+Counting imagined deals with open cards on top of the hand added nothing (log loss in suit games 0.446 from the hand, 0.464 from counting, 0.448 from both; 1,338 games
+between our players), so the answer comes at once, with `samples: 0`.
 
-**The declarer** does better with both: the evaluator's opinion of the hand and the share of plausible layouts that win with open cards. Then a Kontra takes 1.36 off
-the log-odds (0.3 in a Null, where nearly everybody should say it), as in 13,000 simulated games in which defenders spoke below 55 %.
+The number is in the terms of the lab. On average our own players agree with it (1,289 games: said 85 %, won 85 %). At club level their slips level things out: where it says
+46 % the declarer won 59 ± 5, where it says 97 % he won 93 ± 1.
 
-**Where the lines are.** A doubled game breaks even at two in three. In the simulation a Kontra below 50, 55, 60 and 65 % earned 30 ± 2.8, 25 ± 2.4, 19 ± 1.8 and 14 ± 1.6
-points; between 55 and 60 % that leaves about 9, and between 60 and 65 % nothing, before the declarer has answered or used what he has learned. Hence 55 %. Re from 75 %: in 336 games
+A single hand can still be off by some points. With ♠J ♥J ♠A ♠K ♠8 ♦A ♦10 ♣9 ♣8 ♥7 against a Grand at 48 it says 46 %; dealt again and again around exactly these cards the lab gives 36 ± 2.
+
+**The declarer** does better with both: the evaluator's opinion of the hand and the share of plausible layouts that win with open cards. Then a Kontra takes 1.4 off
+the log-odds in a suit game, 1.0 in a Grand and 0.3 in a Null, where nearly everybody should say it. That is what it is worth in the games of the lab if defenders say it as ours do.
+
+**Where the lines are.** A doubled game breaks even at two in three. In the lab a Kontra below 50 % comes up in 7 % of suit games and 5 % of Grands and earns 22 ± 2.2 and 31 ± 4.4 points. Between 50 and
+55 % it would still earn 10 and 19, between 55 and 60 % 2 and 10, all before the declarer has answered or used what he has learned, which costs another five to fifteen. Hence 50 %. Re from 75 %: in 336 games
 in which a Kontra came into question the declarer said it 76 times and won 89 ± 4 %. Where he saw 65 to 75 % and kept silent, he won 64 ± 8 %.
 
 **Everybody listens** (`doubling` in `layouts.ts`). Whoever has said Kontra holds the cards for it, whoever could have said it and has played on does not. The line is soft,
-because people are not of one mind: at 45 % seven in ten speak, at 65 % still one in five.
+because people are not of one mind: at 40 % seven in ten speak, at 60 % still one in five.
 
 Two numbers are assumptions. A Grand against four jacks never came up in the simulation; its weight says "clearly double". Hand games were not simulated either and are
-judged like the others. At our table that fits for Grands (79 games: said 91 %, won 94 ± 3 %); for suit games from the hand there are only nine cases.
+judged like the others. At our table that fits for Grands (79 games: said 94 %, won 94 ± 3 %); for suit games from the hand there are only nine cases.
 
 ### 7. Ramsch (`ramschPlay.ts`, `ramschPolicy.ts`, `ramschTable.ts`)
 
@@ -196,12 +202,13 @@ each time, 60 layouts 0.8, 600 0.1 and 1,500 0.05 (400 positions).
 
 ### Does Kontra pay?
 
-159 games in which a club player would say it, each played twice by the same three: once in silence, once with everybody knowing.
+188 games in which a club player would say it, each played twice by the same three: once in silence, once with everybody knowing.
 
-- The declarer won 43 % in silence and 45 % after the word (+1.9 ± 2.9). What he learns from it is too little to measure in so few games.
-- A Kontra earned the defenders 18.3 ± 3.6 points if nobody drew any conclusions, 16.5 ± 5.5 if everybody did, and **11.4 ± 6.6** once the declarer had said Re in one game out of six.
+- The declarer won 46 % in silence and 50 % after the word (+4.3 ± 2.9).
+- A Kontra earned the defenders 17.7 ± 3.7 points if nobody drew any conclusions, 9.5 ± 5.7 if everybody did, and 2.2 ± 6.7 once the declarer had said Re in 18 % of the games.
 
-So it pays, but the last number is less than two standard errors from nothing. With the line at 65 % instead of 55 % only 4 ± 6 points would be left (236 games).
+So among our own club players a Kontra pays as long as nobody makes use of it. What is left after the declarer's answer is too little to measure with so few games. (They were played
+with an earlier judgment that did not listen to the auction; the present one has sorted them.)
 
 A defender answers within a millisecond. Before a Re the club player takes 40 ms on average (slowest 140) and the master at most 350.
 

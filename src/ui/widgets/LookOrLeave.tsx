@@ -1,6 +1,14 @@
 /** Pick up the skat or play a hand game? Decide, then compare what both are worth on average. */
 import { useState } from 'preact/hooks';
-import { contract, gameValue, parseCards, SUIT_NAME, type Suit, sortHand } from '../../engine/index.ts';
+import {
+  contract,
+  gameValue,
+  parseCards,
+  SUIT_NAME,
+  type Suit,
+  signed,
+  sortHand,
+} from '../../engine/index.ts';
 import { Both, Label, Nth } from '../both.tsx';
 import { Hand } from '../cards.tsx';
 import { useFocusOn } from '../focus.ts';
@@ -18,8 +26,6 @@ export interface LookHand {
 
 /** Average score per game: a win brings the value, a loss costs it twice. */
 export const average = (value: number, win: number): number => value * (3 * win - 2);
-
-const signed = (n: number): string => `${n < 0 ? '−' : '+'}${Math.abs(n).toFixed(0)}`;
 
 export function LookOrLeave({ hands }: { hands: readonly LookHand[] }) {
   const [i, setI] = useState(0);

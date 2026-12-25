@@ -7,9 +7,13 @@ import type { Ai, BidAdvice, Strength } from '../../ai/types.ts';
 import { type Action, apply, type GameState, type Seat, type View, viewOf } from '../../engine/index.ts';
 import { limitFor, nextWord, type Regular } from './people.ts';
 
+/** A page that was asleep wakes up with the clock first and the answer second. So whatever is there already gets this much longer. */
+const GRACE = 50;
 const inTime = <X>(p: Promise<X>, ms: number): Promise<X> =>
   new Promise((resolve, reject) => {
-    const t = setTimeout(() => reject(new Error('No answer in time.')), ms);
+    let t = setTimeout(() => {
+      t = setTimeout(() => reject(new Error('No answer in time.')), Math.min(GRACE, ms));
+    }, ms);
     p.then(resolve, reject).finally(() => clearTimeout(t));
   });
 

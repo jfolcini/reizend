@@ -2,6 +2,7 @@
 import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import { Both } from '../../ui/both.tsx';
+import { isWide } from '../../ui/wide.ts';
 import { AUCTIONS, type Choice, Choose, COACHES, RulesChoice, STRENGTHS } from '../choose.tsx';
 import { skipsAuction, strengthOf } from '../learn-next.ts';
 import { setSettings, useProgress } from '../progress.ts';
@@ -62,7 +63,6 @@ const SHORT = {
 
 /** Left open or closed as the learner wants it. On a wide screen there is room for everything. */
 let unfolded: boolean | null = null;
-const wide = (): boolean => typeof matchMedia === 'function' && matchMedia('(min-width: 860px)').matches;
 
 export function Setup({ table, children }: { table: Table; children?: ComponentChildren }) {
   const p = useProgress();
@@ -70,7 +70,7 @@ export function Setup({ table, children }: { table: Table; children?: ComponentC
   const strength = strengthOf(p);
   const { prefs, sheet } = table.state;
   const aid = aidOf(settings.tracker, prefs.test);
-  const [more, setMore] = useState(() => unfolded ?? wide());
+  const [more, setMore] = useState(() => unfolded ?? isWide());
   const [text, setText] = useState('');
   const typed = readDealNumber(text);
   const start = (): void => {
