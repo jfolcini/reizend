@@ -38,7 +38,7 @@ export interface GameEstimate {
   /** Value on the cards known now (without Schneider). */
   value: number;
   win: number;
-  /** Average score on the sheet: value × win − 2 × value × (1 − win). */
+  /** Average score on the sheet: value × win − 2 × value × (1 − win). An open Null with a hole in it is marked down for the doubt. */
   expected: number;
 }
 
@@ -46,7 +46,19 @@ export interface BidAdvice {
   /** Highest number worth saying with this hand. 0 = pass at once. */
   limit: number;
   /** Outlook per game if this player gets the skat, best first. `win` already averages over possible skats. */
-  games: { game: Game; win: number; value: number; limit: number }[];
+  games: {
+    game: Game;
+    win: number;
+    value: number;
+    limit: number;
+    /** Null only: the same with open cards, if that carries the bidding further but is not clearly the better game. */
+    open?: { win: number; value: number; limit: number };
+  }[];
+  /**
+   * A game this player would rather play without looking at the skat, as soon as the bidding has reached `from`. It is worth
+   * a step more, so it may cover a number that the same game with the skat does not.
+   */
+  hand?: { game: Game; win: number; value: number; from: number };
 }
 
 export interface SkatAdvice {

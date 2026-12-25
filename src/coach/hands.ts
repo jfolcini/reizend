@@ -45,6 +45,12 @@ export const handCount = (hand: readonly Card[], game: Game, forehand: boolean):
 /** "in clubs", "as a Grand" */
 export const asGame = (g: Game): string => (g < GRAND ? `in ${gameName(g)}` : `as a ${gameName(g)}`);
 
+/** "Clubs cover 24", "a Grand covers 48", or without a number "clubs cover". */
+export function covers(g: Game, value: number | null, start = true): string {
+  const text = `${g < GRAND ? `${gameName(g)} cover` : `a ${gameName(g)} covers`}${value === null ? '' : ` ${value}`}`;
+  return start ? cap(text) : text;
+}
+
 /** "6 for the trumps, 1 more for the trump ace, 1 for hearts" */
 export function countText(c: HandCount): string {
   return list(

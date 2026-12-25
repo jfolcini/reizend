@@ -1,6 +1,6 @@
 /** Opinions on the decisions the coach module has no review for: a word in the auction, and skat or hand. */
 import type { BidAdvice, SkatAdvice } from '../../ai/types.ts';
-import { bidPlan } from '../../coach/index.ts';
+import { type BidPlan, bidPlan, covers, tooCheapWithSkat } from '../../coach/index.ts';
 import type { MoveReview, Verdict } from '../../coach/types.ts';
 import {
   type Action,
@@ -8,15 +8,11 @@ import {
   type BidAction,
   GAME_NAME,
   type Game,
+  GRAND,
   NULL,
-  SUIT_SYMBOL,
   type View,
 } from '../../engine/index.ts';
-import { pct } from './words.ts';
-
-/** "♣ clubs", "Grand", "Null" */
-const gameText = (g: Game): string =>
-  g < 4 ? `${SUIT_SYMBOL[g]} ${GAME_NAME[g]}` : g === NULL ? 'Null' : 'Grand';
+import { cap, pct } from './words.ts';
 
 /** The number that this word is about: the one to say, or the one to say yes to. */
 export function stake(v: View, a: BidAction): number {
@@ -27,78 +23,121 @@ export function stake(v: View, a: BidAction): number {
   return BIDS.find((x) => x > b.value) ?? b.value;
 }
 
-/**
- * Judged by the same plan that the coach explains: the safest game that carries the number, and what it covers. Between
- * that and the computer's own limit lies the bet on the skat. Taking it is fine, and so is leaving it.
- */
-export function reviewBid(v: View, a: BidAction, advice: BidAdvice): MoveReview {
-  const n = stake(v, a);
-  const { limit } = advice;
-  const plan = bidPlan(v, advice, n);
-  const best = plan?.best;
-  const game = best ? gameText(best.game) : '';
-  const covers = plan ? Math.min(limit, plan.covers) : 0;
-  const beyond = plan?.more ? `on ${gameText(plan.more.game)}` : 'on two cards you have not seen';
-  const review = (verdict: Verdict, words: string): MoveReview => ({
-    verdict,
-    lost: 0,
-    lostPoints: 0,
-    text: words,
-    reasons: [],
-  });
-  if (a.type === 'pass') {
-    if (limit === 0) return review('best', 'Nothing to bid on with this hand.');
-    if (n > limit) return review('best', `Right to stop. This hand is good for ${covers} at most.`);
-    if (plan?.thin) return review('good', 'Fine. No game here pays by itself, so little was lost.');
-    if (n > covers)
-      return review(
-        'good',
-        `Careful, and fine. ${game} covers ${covers}, beyond that you would bet ${beyond}.`,
-      );
-    const why = best
-      ? ` ${game} would win about ${pct(best.win)} of the time, and it is worth ${best.value}.`
-      : '';
-    return review(
-      best && best.win >= 0.72 ? 'mistake' : 'slip',
-      `This hand is worth a bid, up to ${covers}.${why}`,
+const verdictOf = (verdict: Verdict, words: string): MoveReview => ({
+  verdict,
+  lost: 0,
+  lostPoints: 0,
+  text: words,
+  reasons: [],
+});
+
+/** "clubs", "a Grand" */
+const aGame = (g: Game): string => (g < GRAND ? GAME_NAME[g]! : g === NULL ? 'a Null' : 'a Grand');
+
+/** What the hand is good for: "24", or "48, and from the hand for 72". */
+const goodFor = (covered: number, plan: BidPlan | null): string =>
+  plan?.further?.how === 'hand' ? `${covered}, and from the hand for ${plan.further.value}` : `${covered}`;
+
+/** What stands between the number that the cards cover and a higher one. */
+function step({ covers: far, more, further }: BidPlan): string {
+  if (further?.how === 'hand')
+    return `Beyond that ${aGame(further.game)} would have to be played from the hand, worth ${further.value}.`;
+  if (further?.how === 'open') return 'Beyond that you would have to play with open cards.';
+  return `Beyond ${far} you would bet on ${more ? aGame(more.game) : 'two cards you have not seen'}.`;
+}
+
+/** What is known about the number in question. */
+interface Stake {
+  n: number;
+  limit: number;
+  plan: BidPlan | null;
+  /** As far as the cards themselves carry. */
+  covered: number;
+}
+
+function reviewPass({ n, limit, plan, covered }: Stake): MoveReview {
+  if (limit === 0) return verdictOf('best', 'Nothing to bid on with this hand.');
+  if (n > limit) return verdictOf('best', `Right to stop. This hand is good for ${goodFor(covered, plan)}.`);
+  if (!plan || plan.thin) return verdictOf('good', 'Fine. No game here pays by itself, so little was lost.');
+  const { best, byHand } = plan;
+  if (byHand)
+    return verdictOf(
+      'good',
+      `Careful, and fine. ${covers(best.game, byHand.withSkat)} with the skat. From the hand it would have been ${best.value}, and that wins about ${pct(best.win)} of the time.`,
     );
-  }
+  if (n > covered)
+    return verdictOf('good', `Careful, and fine. ${covers(best.game, covered)}. ${step(plan)}`);
+  const what = best.game < GRAND ? `${cap(GAME_NAME[best.game]!)} are` : `${cap(aGame(best.game))} is`;
+  return verdictOf(
+    best.win >= 0.72 ? 'mistake' : 'slip',
+    `This hand is worth a bid, up to ${covered}. ${what} worth ${best.value} and would win about ${pct(best.win)} of the time.`,
+  );
+}
+
+function reviewWord({ n, limit, plan, covered }: Stake): MoveReview {
   if (n <= limit && plan?.thin)
-    return review(
+    return verdictOf(
       'good',
       n <= 18
         ? 'Fine, for a look at two more cards.'
         : 'Daring. No game here pays by itself, the skat has to help.',
     );
-  if (n <= covers)
-    return review('best', n === covers ? `Fine, and ${covers} is the end of it.` : `Fine, up to ${covers}.`);
-  if (n <= limit)
-    return review('good', `Daring. ${game} covers ${covers}, beyond that you are betting ${beyond}.`);
+  if (n <= covered && plan?.byHand)
+    return verdictOf(
+      'best',
+      `Fine, if you leave the skat alone. With it ${covers(plan.best.game, plan.byHand.withSkat, false)} and no more.`,
+    );
+  if (n <= covered)
+    return verdictOf(
+      'best',
+      n === covered ? `Fine, and ${covered} is the end of it.` : `Fine, up to ${covered}.`,
+    );
+  if (n <= limit && plan)
+    return verdictOf('good', `Daring. ${covers(plan.best.game, covered)}. ${step(plan)}`);
   const steps = BIDS.filter((x) => x > limit && x <= n && x >= 18).length;
-  const text =
-    limit === 0
-      ? `Too thin to bid on.${best ? ` The best try is ${game}, and it wins about ${pct(best.win)} of the time.` : ''}`
-      : `That is beyond this hand. It is good for ${covers}, and a lost game costs double.`;
-  return review(limit === 0 || steps > 2 ? 'mistake' : 'slip', text);
+  const best = plan?.best;
+  return verdictOf(
+    limit === 0 || steps > 2 ? 'mistake' : 'slip',
+    limit > 0
+      ? `That is beyond this hand. It is good for ${goodFor(covered, plan)}, and a lost game costs double.`
+      : `Too thin to bid on.${best ? ` The best try is ${aGame(best.game)}, and it wins about ${pct(best.win)} of the time.` : ''}`,
+  );
 }
 
-export function reviewSkat(_v: View, a: Action, advice: SkatAdvice): MoveReview {
+/**
+ * Judged by the same plan that the coach explains: the safest game that carries the number, and what it covers. Between
+ * that and the computer's own limit lies the bet on the skat, on open cards or on a hand game. Taking it is fine, and so
+ * is leaving it.
+ */
+export function reviewBid(v: View, a: BidAction, advice: BidAdvice): MoveReview {
+  const n = stake(v, a);
+  const { limit } = advice;
+  const plan = bidPlan(v, advice, n);
+  const x: Stake = { n, limit, plan, covered: plan ? Math.min(limit, plan.covers) : 0 };
+  return a.type === 'pass' ? reviewPass(x) : reviewWord(x);
+}
+
+/** The sentence for somebody who should have done the other thing. */
+function wrongAboutSkat(v: View, { pickup, hand }: SkatAdvice): string {
+  if (pickup || !hand)
+    return 'The two cards in the skat would have helped more than the extra step for hand.';
+  return (
+    tooCheapWithSkat(v, hand) ??
+    `This hand was strong enough to leave the skat alone: it wins about ${pct(hand.win)} of the time as it is, and by hand it is worth ${hand.value}.`
+  );
+}
+
+export function reviewSkat(v: View, a: Action, advice: SkatAdvice): MoveReview {
   const picked = a.type === 'pickup';
-  const same = picked === advice.pickup;
   const gap = advice.hand ? Math.abs(advice.pickupExpected - advice.hand.expected) : 0;
-  return {
-    verdict: same ? 'best' : gap < 4 ? 'good' : gap < 15 ? 'slip' : 'mistake',
-    lost: 0,
-    lostPoints: 0,
-    text: same
-      ? picked
-        ? 'Take the two cards. Almost every game is played that way.'
-        : 'Strong enough to play from the hand.'
-      : advice.pickup
-        ? 'The two cards in the skat would have helped more than the extra step for hand.'
-        : 'This one was strong enough to leave the skat alone and take the extra step for hand.',
-    reasons: [],
-  };
+  if (picked !== advice.pickup)
+    return verdictOf(gap < 4 ? 'good' : gap < 15 ? 'slip' : 'mistake', wrongAboutSkat(v, advice));
+  return verdictOf(
+    'best',
+    picked
+      ? 'Take the two cards. Almost every game is played that way.'
+      : 'Strong enough to play from the hand.',
+  );
 }
 
 /** Good, not so good, bad: what the learner's cards add up to. */
