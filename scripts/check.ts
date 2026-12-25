@@ -68,7 +68,7 @@ export const CHECKS: Readonly<Record<string, readonly Check[]>> = {
   ],
   browsers: [
     { name: 'build', run: 'node scripts/build.ts' },
-    { name: 'every device, Chrome, Safari, Firefox', run: 'ENGINES=all playwright test' },
+    { name: 'every device, Chrome, Safari, Firefox', run: 'playwright test' },
   ],
 };
 /** These need browsers that nobody has on the desk, and half an hour. They run when they are asked for by name. */
@@ -77,7 +77,12 @@ const ONLY_BY_NAME: readonly string[] = ['browsers'];
 const root = path.resolve(import.meta.dirname, '..');
 // Tools whose checksum was verified come first: a package may bring a command of the same name.
 const folders = ['.cache/tools', '.venv/bin', 'node_modules/.bin'].map((f) => path.join(root, f));
-const env = { ...process.env, PATH: [...folders, process.env['PATH']].join(path.delimiter) };
+const env = {
+  // Which browsers `browsers` starts. With ENGINES=Firefox in front of the command it is only that one.
+  ENGINES: 'all',
+  ...process.env,
+  PATH: [...folders, process.env['PATH']].join(path.delimiter),
+};
 
 /** Runs one command, quietly if all is well. Returns whether it is. */
 function passes(name: string, command: string): boolean {

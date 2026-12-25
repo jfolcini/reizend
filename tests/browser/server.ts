@@ -12,8 +12,7 @@ async function answer(req: IncomingMessage, res: ServerResponse): Promise<void> 
     const html = await readFile(path.join(dist, name));
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(html);
   } catch {
-    // Browsers ask for an icon by themselves. That is none of the page's business.
-    res.writeHead(name === 'favicon.ico' ? 204 : 404).end();
+    res.writeHead(404).end();
   }
 }
 

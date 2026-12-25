@@ -30,6 +30,7 @@ const BUDGET: Readonly<Record<string, number>> = {
 
 /** A page of scripts/build.ts, taken apart again. */
 interface Page {
+  head: string;
   policy: string | undefined;
   style: string;
   markup: string;
@@ -42,8 +43,10 @@ export function takeApart(html: string): Page | null {
       html,
     )?.groups;
   if (!m) return null;
+  const head = m['head'] ?? '';
   return {
-    policy: /<meta http-equiv="Content-Security-Policy" content="([^"]*)">/.exec(m['head'] ?? '')?.[1],
+    head,
+    policy: /<meta http-equiv="Content-Security-Policy" content="([^"]*)">/.exec(head)?.[1],
     style: m['style'] ?? '',
     markup: m['markup'] ?? '',
     script: m['script'] ?? '',
@@ -69,6 +72,10 @@ export function problems(name: string, html: string, pages: ReadonlySet<string>)
     out.push('has an element in its text that the policy forbids');
   for (const [, handler] of page.markup.matchAll(/<[a-z][^>]*?\s(on[a-z]+)=/gi))
     out.push(`has an inline ${handler} handler`);
+  for (const [, address = ''] of page.head.matchAll(/\shref="([^"]*)"/g))
+    if (!address.startsWith('data:')) out.push(`loads ${address} in its head`);
+  if (!page.head.includes('<link rel="icon"'))
+    out.push('has no icon, so every browser asks the server for one');
   for (const [, address] of page.style.matchAll(/(?:url\(|@import)\s*["']?([^"')\s]+)/g))
     if (!address?.startsWith('data:')) out.push(`loads ${address} in a style`);
   for (const [, address = ''] of page.markup.matchAll(/\s(?:src|srcset|poster|data)="([^"]*)"/g))

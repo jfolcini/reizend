@@ -1,19 +1,26 @@
 /** Without a mouse and without a finger. */
+import type { Page } from '@playwright/test';
 import { expect, test } from './app.ts';
 
 const FAST = { speed: 'fast', coach: 'always', auction: 'skip' } as const;
 
-/** Presses Tab until the focus is on something with this name. */
-async function tabTo(page: import('@playwright/test').Page, name: RegExp, most = 60): Promise<void> {
+/**
+ * Presses Tab until the focus is on a control with this name, or Shift and Tab to go `back`. In Firefox the focus also stops
+ * at everything that scrolls, and such a box begins with the words of its first button: that does not count.
+ */
+async function tabTo(page: Page, name: RegExp, { most = 60, back = false } = {}): Promise<void> {
+  const way: string[] = [];
   for (let i = 0; i < most; i++) {
     const here = await page.evaluate(() => {
       const e = document.activeElement;
-      return e ? `${e.getAttribute('aria-label') ?? ''} ${e.textContent ?? ''}`.trim() : '';
+      if (!e?.matches('a, button, input, select, summary')) return `(${e?.localName ?? 'nothing'})`;
+      return `${e.getAttribute('aria-label') ?? ''} ${e.textContent}`.trim();
     });
     if (name.test(here)) return;
-    await page.keyboard.press('Tab');
+    way.push(here.slice(0, 20));
+    await page.keyboard.press(back ? 'Shift+Tab' : 'Tab');
   }
-  throw new Error(`${name} cannot be reached with ${most} times Tab`);
+  throw new Error(`${name} cannot be reached with ${most} times Tab: ${way.join(' > ')}`);
 }
 
 test('a trick with the keyboard, and Escape closes a panel', async ({ app }) => {
@@ -29,7 +36,7 @@ test('a trick with the keyboard, and Escape closes a panel', async ({ app }) => 
   await expect(page.locator('.pl-row button:focus')).toHaveCount(1);
   const ring = await page.evaluate(() => getComputedStyle(document.activeElement!).outlineStyle);
   expect(ring).not.toBe('none');
-  await tabTo(page, /^Coach/, 80);
+  await tabTo(page, /^Coach/, { most: 80 });
   await page.keyboard.press('Enter');
   const panel = page.getByRole('dialog', { name: 'Coach' });
   await expect(panel).toBeVisible();
@@ -49,11 +56,11 @@ test('the way through the four tabs', async ({ app }) => {
     ['Phrases', '#phrases'],
     ['Path', '#path'],
   ]) {
-    await tabTo(app.page, new RegExp(`^${name}`));
+    // The tabs come before the screen, and a new screen takes the focus: from there it is a few steps back.
+    await tabTo(app.page, new RegExp(`^${name}`), { back: hash !== '#train' });
     await app.page.keyboard.press('Enter');
     await expect(app.page).toHaveURL(new RegExp(`${hash}$`));
-    // The new screen takes the focus when it has been drawn.
-    await app.settled();
+    await expect(app.page.locator('main')).toBeFocused();
   }
 });
 
@@ -79,14 +86,14 @@ test('the focus is never lost when a button goes: skat, coach, and the panels', 
   await page.keyboard.press('Enter');
   await expect(page.locator('.pl-row button')).toHaveCount(12);
   await expect.poll(lost).toBe(false);
-  await tabTo(page, /^Coach/, 80);
+  await tabTo(page, /^Coach/, { most: 80 });
   await page.keyboard.press('Enter');
   await tabTo(page, /^Show me/);
   await page.keyboard.press('Enter');
   await expect(page.locator('.pl-answer')).toBeFocused();
   await page.keyboard.press('Escape');
   await expect.poll(lost).toBe(false);
-  await tabTo(page, /^Menu/, 80);
+  await tabTo(page, /^Menu/, { most: 80 });
   await page.keyboard.press('Enter');
   await tabTo(page, /^Score sheet/);
   await page.keyboard.press('Enter');

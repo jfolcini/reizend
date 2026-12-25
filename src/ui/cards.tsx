@@ -21,6 +21,7 @@ import {
 } from '../engine/cards.ts';
 import { GermanWords } from './gloss.tsx';
 import { type Stop, useRoving } from './roving.ts';
+import { SUIT_PATH } from './suit-shapes.ts';
 
 /** Which letters are printed on the court cards: J Q K A or the B D K A of a German deck. */
 export const GermanLetters = createContext(false);
@@ -30,14 +31,6 @@ export function useCardName(): (c: Card) => string {
   const german = useContext(GermanWords);
   return (c) => (german ? `${cardName(c)}, ${cardNameDe(c)}` : cardName(c));
 }
-
-/** Suit outlines on a 24 × 24 grid: diamonds, hearts, spades, clubs. */
-export const SUIT_PATH: readonly string[] = [
-  'M12 1.4c2 4.2 4.9 7.7 8.6 10.6-3.7 2.9-6.6 6.4-8.6 10.6-2-4.2-4.9-7.7-8.6-10.6C7.1 9.100 10 5.600 12 1.400z',
-  'M12 21.600C5.200 16 2 12.300 2 8.300 2 5.100 4.300 2.800 7.200 2.800c2 0 3.800 1.100 4.800 3 1-1.900 2.800-3 4.800-3 2.900 0 5.200 2.300 5.200 5.500 0 4-3.200 7.700-10 13.300z',
-  'M12 1.700C9 6.400 2.800 9.400 2.800 14.200c0 2.700 2 4.600 4.400 4.600 1.500 0 2.800-.7 3.600-1.900-.2 2.100-.9 3.700-2.300 5.300h7c-1.400-1.600-2.100-3.200-2.300-5.300.8 1.200 2.100 1.900 3.600 1.900 2.400 0 4.400-1.900 4.400-4.600C21.200 9.400 15 6.400 12 1.700z',
-  'M12 1.800a4.800 4.800 0 0 0-4.200 7.100 4.800 4.800 0 1 0 3 7.700c-.2 2.300-.9 4-2.300 5.600h7c-1.400-1.600-2.100-3.300-2.300-5.600a4.800 4.800 0 1 0 3-7.700A4.800 4.800 0 0 0 12 1.800z',
-];
 
 const SUIT_WORD = ['diamonds', 'hearts', 'spades', 'clubs'];
 const CARD_COLOR = ['#dc7a00', '#c8102e', '#00713a', '#17130f'];

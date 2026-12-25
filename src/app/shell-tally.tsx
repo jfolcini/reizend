@@ -4,7 +4,7 @@
  */
 import type { ComponentChildren } from 'preact';
 import { type LevelId, level } from '../content/levels.ts';
-import { SUIT_PATH } from '../ui/cards.tsx';
+import { SUIT_PATH } from '../ui/suit-shapes.ts';
 
 /** A little unsteadiness, the same every time: -1 … 1. */
 const shake = (i: number, k: number): number => {

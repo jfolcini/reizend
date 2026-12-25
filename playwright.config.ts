@@ -16,12 +16,41 @@ const android = (width: number, height: number) => ({
   viewport: { width, height },
 });
 
+const chromes = [
+  { name: 'phone', use: android(412, 780) },
+  { name: 'small phone', use: android(360, 640), testMatch: /screens|play/ },
+  { name: 'phone on its side', use: android(780, 340), testMatch: /screens|play/ },
+  {
+    name: 'desk',
+    use: { ...devices['Desktop Chrome'], ...chrome },
+    testMatch: /screens|play|keyboard|policy/,
+  },
+];
+const others = [
+  { name: 'iPhone', use: devices['iPhone 15'] ?? {}, testIgnore: /access|keyboard/ },
+  {
+    name: 'Firefox',
+    use: devices['Desktop Firefox'] ?? {},
+    testMatch: /screens|play|keyboard|policy/,
+  },
+];
+
+/**
+ * ENGINES=all adds Safari's engine and Firefox, which have to be fetched before: npx playwright install webkit firefox.
+ * ENGINES=iPhone or ENGINES=Firefox runs only that one.
+ */
+function wanted(engines = 'Chrome') {
+  if (engines === 'Chrome') return chromes;
+  if (engines === 'all') return [...chromes, ...others];
+  const one = others.filter((p) => p.name === engines);
+  if (one.length === 0) throw new Error(`ENGINES=${engines}? It can be all, iPhone or Firefox.`);
+  return one;
+}
+
 /**
  * Browser tests look at the finished pages in dist/, as a reader gets them, most of them on emulated phones: that is where the
  * trainer is used. Build first: `node scripts/check.ts browser` does both. They are called *.spec.ts, so that Vitest leaves
  * them alone.
- *
- * ENGINES=all adds Safari's engine and Firefox, which have to be fetched before: npx playwright install webkit firefox
  */
 export default defineConfig({
   testDir: 'tests/browser',
@@ -30,6 +59,8 @@ export default defineConfig({
   forbidOnly: ci,
   // A test that passes at the second try is broken.
   retries: 0,
+  // What fails ten times fails for one reason, and every failure adds some megabytes to the report.
+  maxFailures: ci ? 10 : 0,
   workers: ci ? 2 : 1,
   timeout: 120_000,
   expect: { timeout: 10_000 },
@@ -45,24 +76,5 @@ export default defineConfig({
     // A server that is still running from somewhere else would show pages that nobody has just built.
     reuseExistingServer: false,
   },
-  projects: [
-    { name: 'phone', use: android(412, 780) },
-    { name: 'small phone', use: android(360, 640), testMatch: /screens|play/ },
-    { name: 'phone on its side', use: android(780, 340), testMatch: /screens|play/ },
-    {
-      name: 'desk',
-      use: { ...devices['Desktop Chrome'], ...chrome },
-      testMatch: /screens|play|keyboard|policy/,
-    },
-    ...(process.env['ENGINES'] === 'all'
-      ? [
-          { name: 'iPhone', use: devices['iPhone 15'] ?? {}, testIgnore: /access|keyboard/ },
-          {
-            name: 'Firefox',
-            use: devices['Desktop Firefox'] ?? {},
-            testMatch: /screens|play|keyboard|policy/,
-          },
-        ]
-      : []),
-  ],
+  projects: wanted(process.env['ENGINES']),
 });

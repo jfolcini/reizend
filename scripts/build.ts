@@ -15,6 +15,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { type BuildOptions, build, type Plugin } from 'esbuild';
+import { SUIT_PATH } from '../src/ui/suit-shapes.ts';
 import { contentSecurityPolicy } from './csp.ts';
 import { isMain } from './is-main.ts';
 
@@ -96,6 +97,14 @@ const common = (links: PageOptions['links']) =>
     logLevel: 'warning',
   }) satisfies BuildOptions;
 
+/**
+ * A white club on the wood of the table, for the tab of the browser. A page without an icon makes every browser ask for
+ * /favicon.ico, and Firefox then complains that our own policy forbids it.
+ */
+const icon = `data:image/svg+xml,${encodeURIComponent(
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="#7a4a24"/><path transform="translate(4 4)" fill="#fff" d="${SUIT_PATH[3]}"/></svg>`,
+)}`;
+
 const esc = (s: string): string =>
   s.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;');
 
@@ -164,6 +173,7 @@ ${policy}<title>${esc(page.title)}</title>
 <meta name="claude:search" content="${esc(page.description)}">
 <meta name="description" content="${esc(page.description)}">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="${icon}">
 <style>${style}</style>
 </head>
 <body class="${page.bodyClass ?? ''}">

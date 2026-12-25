@@ -65,7 +65,8 @@ only together with the reason for it.
 
 Playwright plays through the built pages: every screen, exercise and puzzle, whole deals, the keyboard, accessibility (axe), and the security policy.
 `browser` does it on an emulated phone in the Chrome that is installed. `browsers` adds other phones, a desktop, WebKit and Firefox. It takes half an hour and
-runs only when asked for by name; fetch the other two browsers first with `npx playwright install webkit firefox`.
+runs only when asked for by name; fetch the other two browsers first with `npx playwright install webkit firefox`. `ENGINES=iPhone` or `ENGINES=Firefox`
+in front of the command runs one of them alone, and so does the choice "engine" when the weekly workflow is started by hand.
 
 ## On GitHub
 
@@ -125,8 +126,8 @@ files, so the weekly workflow compares them with the newest releases and warns:
 
 ## The security policy of the pages
 
-`scripts/csp.ts` writes a Content-Security-Policy into every page: `default-src 'none'`, the page's own script and styles by their hash, fonts as
-`data:`, the worker of the computer players as `blob:`. No address on the internet is allowed, so a page cannot load or send anything, whatever
+`scripts/csp.ts` writes a Content-Security-Policy into every page: `default-src 'none'`, the page's own script and styles by their hash, fonts and the
+icon as `data:`, the worker of the computer players as `blob:`. No address on the internet is allowed, so a page cannot load or send anything, whatever
 gets into it. `check-pages` calculates the hashes a second time from the finished file, and the browser tests fail on every violation.
 
 The copies for claude.ai (`npm run build:artifacts`) have no policy of their own, because the host puts its own scripts and its own policy around them.

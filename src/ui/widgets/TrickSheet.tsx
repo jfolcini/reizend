@@ -3,8 +3,9 @@ import { useContext } from 'preact/hooks';
 import { SEAT_NAME } from '../../content/labels.ts';
 import { type Card, RANK_LABEL, RANK_LABEL_DE, rankOf, type Seat, suitOf } from '../../engine/index.ts';
 import { Both, Label } from '../both.tsx';
-import { GermanLetters, SUIT_PATH, useCardName } from '../cards.tsx';
+import { GermanLetters, useCardName } from '../cards.tsx';
 import { glossed } from '../gloss.tsx';
+import { SUIT_PATH } from '../suit-shapes.ts';
 import { Role } from '../TrickTable.tsx';
 
 export interface PlayedTrick {

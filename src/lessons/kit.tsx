@@ -8,7 +8,7 @@ import { saying } from '../content/sayings.ts';
 import type { Word } from '../content/words.ts';
 import { parseCards, type Suit } from '../engine/cards.ts';
 import { Both, Label, Nth } from '../ui/both.tsx';
-import { GermanLetters, Hand, SUIT_PATH } from '../ui/cards.tsx';
+import { GermanLetters, Hand } from '../ui/cards.tsx';
 import { useFocusOn } from '../ui/focus.ts';
 import { ControlsOnTop } from '../ui/GameStepper.tsx';
 import { GermanWords, Glossed, glossed, LongText, Plain, Scope } from '../ui/gloss.tsx';
@@ -16,6 +16,7 @@ import { AnswerMark } from '../ui/mark.tsx';
 import { quizOrder } from '../ui/mixed.ts';
 import { rich, T } from '../ui/rich.tsx';
 import { SpeakButton } from '../ui/speak.tsx';
+import { SUIT_PATH } from '../ui/suit-shapes.ts';
 import { LevelWords, wordsOf } from './level-words.tsx';
 import { type Contents, Where } from './place.ts';
 

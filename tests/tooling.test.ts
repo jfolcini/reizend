@@ -122,6 +122,12 @@ describe('a built page', () => {
       /loads https:\/\/a\.b\/f\.css in a style/,
     ],
     [
+      'an icon from elsewhere',
+      (h) => h.replace(/<link rel="icon" href="[^"]*">/, '<link rel="icon" href="https://a.b/i.png">'),
+      /loads https:\/\/a\.b\/i\.png in its head/,
+    ],
+    ['no icon', (h) => h.replace(/<link rel="icon"[^>]*>/, ''), /has no icon/],
+    [
       'an inline handler',
       (h) => h.replace('<div id="root">', '<div id="root"><b onclick="x()">x</b>'),
       /inline onclick/,
