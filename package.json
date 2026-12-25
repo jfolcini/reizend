@@ -19,6 +19,7 @@
     "typecheck": "tsc -b",
     "format": "biome check --write .",
     "test": "vitest run",
+    "test:long": "PROPERTY_TIMES=20 vitest run tests/properties",
     "test:coverage": "vitest run --coverage",
     "test:browser": "node scripts/check.ts browser"
   },
