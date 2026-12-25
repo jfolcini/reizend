@@ -6,6 +6,7 @@ import { finish } from '../src/ai/play.ts';
 import { SimpleAi } from '../src/ai/simple.ts';
 import type { KontraAdvice } from '../src/ai/types.ts';
 import { type CoachNote, explainKontra, reviewKontra, situation } from '../src/coach/index.ts';
+import { leastValue } from '../src/coach/kontra.ts';
 import { DECLARER_WON } from '../src/coach/kontraOdds.ts';
 import { saying } from '../src/content/sayings.ts';
 import {
@@ -135,6 +136,18 @@ const CLAIMS: Claim<Said>[] = [
   [/about (\d+)%/, (m, x) => Number(m[1]) === Math.round(100 * x.a.declarerWins)],
   [/It pays, but only just|is close, both are fine/, (_, x) => !x.a.say && x.a.declarerWins < x.a.even],
   [/left the skat alone/, (_, x) => x.v.contract!.hand],
+  // What the game is worth cannot be more than it turns out to be, and a Null has a fixed value.
+  [
+    /^If you are wrong, \w+ gets (at least )?(\d+) instead of (\d+)\.$/,
+    (m, x) => Number(m[2]) === 2 * Number(m[3]) && Number(m[3]) >= x.v.bid && !m[1] === (gameOf(x) === NULL),
+  ],
+  [
+    /^If you are wrong, the game costs you (\d+) instead of (\d+)\.$/,
+    (m, x) => {
+      const { value } = gameValue([...x.v.hand, ...(x.v.skat ?? [])], x.v.contract!);
+      return Number(m[2]) === 4 * value && Number(m[1]) === 8 * value;
+    },
+  ],
   [/nobody expects that/, (_, x) => own(x) >= (isGrand(x) ? 3 : 4)],
   [/that is close to the line/, (_, x) => own(x) === (isGrand(x) ? 2 : 4)],
   // The declarer.
@@ -185,6 +198,9 @@ describe('Kontra and Re in words', () => {
         const v = viewOf(g, s);
         if (whyNotKontra(v) !== null) continue;
         const a = finish(kontraSteps(v, KONTRA_CLUB));
+        // Whatever a defender can work out about the value is not above the real one, unless the game is overbid.
+        const real = gameValue([...g.hands[g.declarer!], ...g.skat], g.contract!).value;
+        if (real >= g.bid) expect(leastValue(v, g.contract!)).toBeLessThanOrEqual(real);
         // A defender deals out no layouts, so the note must not speak of any.
         expect(a.samples).toBe(0);
         check({ v, a }, `${seed}/${s} Kontra`);
@@ -261,6 +277,11 @@ describe('after the word', () => {
       seen++;
       const partner = SEATS.find((s) => s !== by && s !== g.declarer)!;
       for (const s of SEATS) expect(facts(g, s)).not.toMatch(/Kontra/);
+      // Nobody has played yet. Only one of the three is told to lead.
+      const order = [0, 1, 2].map((i) => ((g.leader + i) % 3) as Seat);
+      expect(facts(g, order[0]!)).toContain('You lead');
+      expect(facts(g, order[1]!)).toContain('leads, you play second.');
+      expect(facts(g, order[2]!)).toContain('leads, you play last.');
       const doubled = apply(g, { type: 'kontra', seat: by });
       const { game } = g.contract!;
       const what = game === GRAND ? 'jacks and aces' : game === NULL ? 'low cards' : 'many trumps';
