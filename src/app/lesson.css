@@ -8,13 +8,22 @@
   position: static;
   padding-right: 0;
 }
+/* the title on one line and its German below, on the narrowest phones as well: the bar stays while one reads */
+.rd-head .ihead-side {
+  margin-left: 0;
+}
+@media (max-width: 400px) {
+  .rd-head .ihead h1 {
+    font-size: 17px;
+  }
+}
 .rd-toggle {
   display: inline-flex;
   align-items: center;
   gap: 8px;
   min-width: 52px;
   height: 52px;
-  padding: 0 14px 0 10px;
+  padding: 0 14px 0 6px;
   border: 0;
   background: none;
   font-size: 15px;

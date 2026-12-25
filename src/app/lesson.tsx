@@ -1,7 +1,7 @@
 /** The lessons inside the trainer: the same pages, with a way back, a list of sections, and a bookmark. */
 import { type ComponentType, createContext } from 'preact';
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { inlineTitle, type LevelId, level } from '../content/levels.ts';
+import { type LevelId, level } from '../content/levels.ts';
 import { SetGermanWords, SetLetters } from '../lessons/kit.tsx';
 import { type Contents, type Place, Where } from '../lessons/place.ts';
 import { lessonHref, lessonKey } from './learn-next.ts';
@@ -160,8 +160,8 @@ function Head({ contents }: { contents: Contents }) {
       <InnerHead
         back={`#train-${id}`}
         backLabel={`Back to level ${l.n}`}
-        title={`Level ${l.n}: ${inlineTitle(l)}`}
-        titleDe={`Stufe ${l.n}: ${l.titleDe}`}
+        title={`${l.n}. ${l.title}`}
+        titleDe={l.titleDe}
       >
         <button
           type="button"

@@ -1,5 +1,6 @@
 /** The German words in the texts: they come once per page, they can be hidden, and the choice is remembered. */
 import type { Locator, Page } from '@playwright/test';
+import { LEVELS } from '../../src/content/levels.ts';
 import { expect, test } from './app.ts';
 
 const glosses = (page: Page): Locator => page.locator('.gl');
@@ -38,6 +39,17 @@ test('a lesson on a page of its own remembers the choice, too', async ({ app, pa
   await page.getByRole('button', { name: /^Shown/ }).click();
   await expect(glosses(page)).toHaveCount(shown);
   expect(app).toBeDefined();
+});
+
+test('the title of a lesson and its German take two lines of a narrow phone', async ({ app }) => {
+  await app.page.setViewportSize({ width: 360, height: 640 });
+  await app.load('#lesson-karo');
+  for (const { id } of LEVELS) {
+    await app.open(`#lesson-${id}`);
+    const bar = await app.page.locator(`.reading.lv-${id} .ihead`).boundingBox();
+    // As high as the arrow in it has to be for a thumb.
+    expect(bar?.height, id).toBe(52);
+  }
 });
 
 test('every step of a game says its words afresh, on the way back as well', async ({ app }) => {
