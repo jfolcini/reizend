@@ -8,11 +8,11 @@ const START = 1_000_000;
 /** Longer than the pause after which a change is sent. */
 const A_WHILE = 5000;
 
-type Step = {
+interface Step {
   who: 0 | 1;
   what: 'solve' | 'miss' | 'drill' | 'choose' | 'wipe' | 'visit' | 'offline' | 'online' | 'wait';
   id: string;
-};
+}
 const steps: fc.Arbitrary<Step[]> = fc.array(
   fc
     .record(
@@ -54,10 +54,10 @@ describe('two devices that share a store', () => {
 
       /** What the page finds in `claude`, as seen from one device. A request takes effect at once, the answer takes its time. */
       const claude = (who: 0 | 1) => {
-        const read = network.scheduleFunction(async function read() {
+        const read = network.scheduleFunction(async function fetched() {
           return online[who] ? { doc: structuredClone(cloud.doc) } : null;
         });
-        const write = network.scheduleFunction(async function write(x: unknown) {
+        const write = network.scheduleFunction(async function stored(x: unknown) {
           if (online[who]) cloud.doc = structuredClone(x);
           return online[who];
         });

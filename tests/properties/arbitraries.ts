@@ -75,10 +75,7 @@ const wordsOf = (d: Deal): string =>
 
 export const deals = (): fc.Arbitrary<Deal> =>
   decks().map((d) =>
-    shown(
-      { hands: [d.slice(0, 10), d.slice(10, 20), d.slice(20, 30)], skat: [d[30]!, d[31]!] } as Deal,
-      wordsOf,
-    ),
+    shown({ hands: [d.slice(0, 10), d.slice(10, 20), d.slice(20, 30)], skat: [d[30]!, d[31]!] }, wordsOf),
   );
 
 /** Every contract that can be written down, as `contract` completes it. */
@@ -167,8 +164,8 @@ export function played({
       if (stop === 'play') {
         while (now().phase !== 'play' && now().phase !== 'done') go(0);
         // Too far: back to one of the moments at which a card was to be played.
-        const cards = states.flatMap((g, i) => (g.phase === 'play' ? [i] : []));
-        if (now().phase === 'done' && cards.length > 0) states.length = cards[all.length % cards.length]! + 1;
+        const plays = states.flatMap((g, i) => (g.phase === 'play' ? [i] : []));
+        if (now().phase === 'done' && plays.length > 0) states.length = plays[all.length % plays.length]! + 1;
       }
       return told(log.slice(0, states.length - 1), states);
     })
@@ -181,7 +178,7 @@ const told = (log: readonly Action[], states: readonly GameState[]): Played =>
 type Manner = Required<Pick<Course, 'auction' | 'games' | 'jumps' | 'sense'>>;
 
 /** Turns a number into something that may be done now. 0 stands for the plainest thing: pass, pick up, the first card. */
-function decide(g: GameState, n: number, o: Manner): Action {
+export function decide(g: GameState, n: number, o: Manner): Action {
   const pick = <T>(all: readonly T[], k = n): T => all[k % all.length]!;
   const words = announcements(g);
   if (words.length > 0 && n % (o.sense ? 12 : 5) === 4) return pick(words);
