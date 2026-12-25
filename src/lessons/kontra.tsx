@@ -208,7 +208,7 @@ export default function Kontra() {
         ['smear', 'Smearing', 'Schmieren'],
         ['partner', 'Whose trick?', 'Wessen Stich?'],
         ['work', 'His work', 'Seine Arbeit'],
-        ['force', 'Go on?', 'Weiterspielen?'],
+        ['force', 'Same suit?', 'Dieselbe Farbe?'],
         ['throw', 'Discards', 'Abwerfen'],
         ['read', 'Reading him', 'Sein Blatt lesen'],
         ['sixty', 'Sixty', 'Sechzig'],

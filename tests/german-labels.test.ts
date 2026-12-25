@@ -56,7 +56,7 @@ const TWO_THINGS: Readonly<Record<string, string>> = {
   right: 'a player (Rechts), and a verdict (Richtig)',
   trumps: 'cards (Trümpfe), and what one of them does (sticht)',
   'try again': 'a button (Neuer Versuch), and the mark on a puzzle (noch einmal)',
-  'you lead': 'a sentence (du spielst aus), and one word where there is no room for it (ausspielen)',
+  'you lead': 'a sentence (du spielst aus), and a request where there is little room (spiel aus)',
 };
 
 /** Capitals, articles, soft hyphens and the punctuation at the end make no difference. */
