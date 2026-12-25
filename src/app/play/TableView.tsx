@@ -2,7 +2,15 @@
 import type { ComponentChildren, Ref } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { saying } from '../../content/sayings.ts';
-import { type Action, type Card, type GameState, isJack, type Seat, viewOf } from '../../engine/index.ts';
+import {
+  type Action,
+  type Card,
+  type GameState,
+  GRAND,
+  isJack,
+  type Seat,
+  viewOf,
+} from '../../engine/index.ts';
 import { Both } from '../../ui/both.tsx';
 import { GermanLetters } from '../../ui/cards.tsx';
 import { rich } from '../../ui/rich.tsx';
@@ -460,7 +468,7 @@ export function TableView({ table, onLeave }: { table: Table; onLeave?: (() => v
       )}
       {open?.what === 'strip' && (
         <Panel title="Memory aid" de="die Merkhilfe" onClose={close}>
-          <StripHelp aid={aid} />
+          <StripHelp aid={aid} game={g.contract?.game ?? GRAND} />
         </Panel>
       )}
     </Frame>

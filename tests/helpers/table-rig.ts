@@ -30,6 +30,7 @@ export function rig(
     strength: 'club',
     auction: 'bid',
     house: OFFICIAL_RULES,
+    suitsOnly: false,
     ...set,
   };
   let last: Saved | null = saved;

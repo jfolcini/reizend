@@ -1,7 +1,7 @@
 /** An annotated game: what it is about, the game itself, and what to take away. */
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { GAMES } from '../content/games/index.ts';
-import { level } from '../lessons/levels.ts';
+import { level } from '../content/levels.ts';
 import { Both } from '../ui/both.tsx';
 import { GameStepper } from '../ui/GameStepper.tsx';
 import { Scope } from '../ui/gloss.tsx';

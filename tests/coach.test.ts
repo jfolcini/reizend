@@ -13,6 +13,7 @@ import {
 } from '../src/coach/index.ts';
 import { consult, maxim } from '../src/coach/play.ts';
 import { read } from '../src/coach/read.ts';
+import type { LevelId } from '../src/content/levels.ts';
 import { parseActions, startOf } from '../src/content/walkthrough.ts';
 import {
   apply,
@@ -26,7 +27,6 @@ import {
   type View,
   viewOf,
 } from '../src/engine/index.ts';
-import type { LevelId } from '../src/lessons/levels.ts';
 
 /** Plays the actions and returns what the player to move sees. */
 function position(hands: [string, string, string], skat: string, dealer: Seat, before: string): GameState {

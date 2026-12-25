@@ -3,7 +3,7 @@
  * their minds, and they never keep the table waiting: if the strong player does not answer in time, a rule of thumb does.
  */
 import { SimpleAi } from '../../ai/index.ts';
-import type { Ai, Strength } from '../../ai/types.ts';
+import type { Ai, BidAdvice, Strength } from '../../ai/types.ts';
 import { type Action, apply, type GameState, type Seat, viewOf } from '../../engine/index.ts';
 import { limitFor, nextWord, type Regular } from './people.ts';
 
@@ -41,7 +41,7 @@ export class Regulars {
   private readonly patience: Patience;
   private readonly simple = new SimpleAi();
   private replies = new Map<string, Action>();
-  private limits = new Map<Seat, number>();
+  private outlooks = new Map<Seat, BidAdvice>();
   private answers = new Map<string, boolean>();
 
   constructor(ai: Ai, strength: () => Strength, patience: Patience) {
@@ -53,7 +53,7 @@ export class Regulars {
   /** New cards. New maps, not emptied ones: an answer that is still on its way must not land in the next deal. */
   forget(): void {
     this.replies = new Map();
-    this.limits = new Map();
+    this.outlooks = new Map();
     this.answers = new Map();
   }
 
@@ -67,7 +67,7 @@ export class Regulars {
     try {
       a =
         g.phase === 'bidding'
-          ? nextWord(g.bidding, await this.limitOf(g, seat))
+          ? nextWord(g.bidding, (await this.outlook(g, seat)).limit)
           : await this.patience.wait(this.ai.act(v, this.strength()));
       apply(g, a);
     } catch {
@@ -77,14 +77,15 @@ export class Regulars {
     return a;
   }
 
-  /** How high this player goes with these cards. Decided once per deal. */
-  async limitOf(g: GameState, seat: Regular): Promise<number> {
-    const { limits } = this;
-    const known = limits.get(seat);
-    if (known !== undefined) return known;
-    const limit = limitFor(seat, await this.patience.wait(this.ai.bid(viewOf(g, seat), this.strength())));
-    limits.set(seat, limit);
-    return limit;
+  /** What this player thinks of these cards, and how high he goes with them. Decided once per deal. */
+  async outlook(g: GameState, seat: Regular): Promise<BidAdvice> {
+    const { outlooks } = this;
+    const known = outlooks.get(seat);
+    if (known) return known;
+    const advice = await this.patience.wait(this.ai.bid(viewOf(g, seat), this.strength()));
+    const own = { ...advice, limit: limitFor(seat, advice) };
+    outlooks.set(seat, own);
+    return own;
   }
 
   /** Does this player say Kontra, or Re to a Kontra? Only asked where the rules allow it. */

@@ -4,6 +4,7 @@ import type { ComponentChildren } from 'preact';
 import { useMemo } from 'preact/hooks';
 import { GAMES } from '../content/games/index.ts';
 import type { LabelText } from '../content/labels.ts';
+import { inlineTitle, LEVELS, type LevelId, level } from '../content/levels.ts';
 import { positionOf, type Scenario } from '../content/scenario.ts';
 import { SCENARIOS } from '../content/scenarios/index.ts';
 import { replay, type Walkthrough } from '../content/walkthrough.ts';
@@ -16,14 +17,13 @@ import {
   positionOf as seatOf,
 } from '../engine/index.ts';
 import { LevelMark } from '../lessons/kit.tsx';
-import { inlineTitle, LEVELS, type LevelId, level } from '../lessons/levels.ts';
 import { Both, Label } from '../ui/both.tsx';
 import { CardFace } from '../ui/cards.tsx';
 import { Scope } from '../ui/gloss.tsx';
 import { rich } from '../ui/rich.tsx';
 import { DRILLS, type Drill } from './drills/index.tsx';
 import { progressText, promise } from './learn.tsx';
-import { countWord, DRILL_GOAL, lessonHref, levelSteps, type Step } from './learn-next.ts';
+import { countWord, DRILL_GOAL, lessonHref, levelSteps, type Step, tableOffers } from './learn-next.ts';
 import { type Progress, useProgress } from './progress.ts';
 import { CONTENT, go, OptionsLink } from './shell.tsx';
 import { Icon } from './shell-icons.tsx';
@@ -357,9 +357,11 @@ function LevelEnd({ id, steps }: { id: LevelId; steps: readonly Step[] }) {
   const complete = steps.length > 0 && steps.every((s) => s.state === 'done');
   return (
     <p class="lvl-end">
-      <a class="btn" href="#play">
-        <Label en="Play a deal" />
-      </a>
+      {tableOffers(id).map((x) => (
+        <a key={x.href} class="btn" href={x.href}>
+          <Both side en={x.en} de={x.de} />
+        </a>
+      ))}
       {next && (
         <a class={complete ? 'btn primary' : 'btn'} href={`#train-${next.id}`}>
           <Both en={`Level ${next.n}: ${inlineTitle(next)}`} de={`Stufe ${next.n}: ${next.titleDe}`} />

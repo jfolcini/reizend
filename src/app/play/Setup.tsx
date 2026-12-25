@@ -47,7 +47,7 @@ export function Choose<V extends string>({
       <legend>
         <Both side en={title} de={de} />
       </legend>
-      <div class="pl-seg">
+      <div class={`pl-seg${options.length > 4 ? ' two' : ''}`}>
         {options.map((o) => (
           <button
             type="button"
@@ -64,7 +64,7 @@ export function Choose<V extends string>({
   );
 }
 
-const WISHES: Choice<Wish>[] = [
+const CARDS: Choice<Wish>[] = [
   { value: 'any', label: 'Any', de: 'egal', about: 'As they come. One deal in three is usually yours.' },
   { value: 'alone', label: 'Alone', de: 'allein', about: 'Dealt until you hold the best hand at the table.' },
   {
@@ -73,6 +73,8 @@ const WISHES: Choice<Wish>[] = [
     de: 'Gegenspiel',
     about: 'Dealt until somebody else has the better hand.',
   },
+  { value: 'grand', label: 'Grand', about: 'Dealt until your best game is a Grand.' },
+  { value: 'null', label: 'Null', about: 'Dealt until your best game is a Null.' },
   { value: 'ramsch', label: 'Ramsch', about: 'Dealt until nobody wants to play: everybody for himself.' },
 ];
 export const RULES: Choice<'official' | 'pub'>[] = [
@@ -276,7 +278,7 @@ export function Setup({ table, children }: { table: Table; children?: ComponentC
           <Choose
             title="Your cards"
             de="deine Karten"
-            options={WISHES}
+            options={CARDS}
             value={prefs.wish}
             onChange={(wish) => table.setPrefs({ wish })}
           />

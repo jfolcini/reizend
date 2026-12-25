@@ -1,6 +1,6 @@
 /** The path: one beer mat per level on the table, and one clear suggestion what to do next. */
 import type { LabelText } from '../content/labels.ts';
-import { inlineTitle, LEVELS, type Level } from '../lessons/levels.ts';
+import { inlineTitle, LEVELS, type Level } from '../content/levels.ts';
 import { Both, Label } from '../ui/both.tsx';
 import { PlayingCard } from '../ui/cards.tsx';
 import { Scope } from '../ui/gloss.tsx';

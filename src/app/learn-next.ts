@@ -1,10 +1,10 @@
 /** What there is to do in each level, what is done, and the one thing to do next. No DOM, no storage. */
 
 import type { Strength } from '../ai/types.ts';
+import { inlineTitle, LEVELS, type Level, type LevelId } from '../content/levels.ts';
 import type { Scenario } from '../content/scenario.ts';
 import type { Walkthrough } from '../content/walkthrough.ts';
 import { type HouseRules, OFFICIAL_RULES } from '../engine/index.ts';
-import { inlineTitle, LEVELS, type Level, type LevelId } from '../lessons/levels.ts';
 import type { Drill } from './drills/index.tsx';
 import type { Progress } from './progress.ts';
 import { hashOf } from './shell-route.ts';
@@ -234,7 +234,7 @@ export function nextStep(p: Progress, c: Content, now: number): Suggestion {
       return {
         kind: 'deal',
         level: l.id,
-        href: '#play',
+        href: PLAY_AFTER[l.id]?.[0]?.href ?? '#play',
         title: `Now play ${countWord(n)} ${n === 1 ? 'deal' : 'deals'}`,
         titleDe: `Jetzt ${n} ${n === 1 ? 'Spiel' : 'Spiele'} machen`,
         text: `Level ${l.n} is done on paper. At the table nobody tells you which question is being asked.`,
@@ -280,3 +280,21 @@ export function nextStep(p: Progress, c: Content, now: number): Suggestion {
     actionDe: 'Hinsetzen',
   };
 }
+
+export interface TableOffer {
+  href: string;
+  en: string;
+  de: string;
+}
+const ANY_DEAL: TableOffer = { href: '#play', en: 'Play a deal', de: 'eine Runde spielen' };
+/** What to practice at the table after a level. Without an entry any cards will do. */
+const PLAY_AFTER: Partial<Record<LevelId, readonly TableOffer[]>> = {
+  kreuz: [{ href: '#play-alone', en: 'Play alone', de: 'allein spielen' }],
+  kontra: [{ href: '#play-defend', en: 'Play as a defender', de: 'Gegenspiel üben' }],
+  grand: [
+    { href: '#play-grand', en: 'Play a Grand', de: 'einen Grand spielen' },
+    { href: '#play-null', en: 'Play a Null', de: 'einen Null spielen' },
+  ],
+  ramsch: [{ href: '#play-ramsch', en: 'Play a Ramsch', de: 'einen Ramsch spielen' }],
+};
+export const tableOffers = (id: LevelId): readonly TableOffer[] => PLAY_AFTER[id] ?? [ANY_DEAL];

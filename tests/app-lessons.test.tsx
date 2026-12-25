@@ -5,8 +5,8 @@ import { DRILLS } from '../src/app/drills/index.tsx';
 import { inTrainer, PAGES } from '../src/app/lesson.tsx';
 import { hashOf, parseRoute } from '../src/app/shell-route.ts';
 import { GAMES } from '../src/content/games/index.ts';
+import { LEVELS, type LevelId } from '../src/content/levels.ts';
 import { SCENARIOS } from '../src/content/scenarios/index.ts';
-import { LEVELS, type LevelId } from '../src/lessons/levels.ts';
 import { Where } from '../src/lessons/place.ts';
 
 async function html(id: LevelId, inside: boolean): Promise<string> {

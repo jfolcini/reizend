@@ -14,7 +14,7 @@
  * file. A word whose sense its neighbors do not settle has no business here: leave it out, or write the German into the text
  * by hand (*Stich*).
  */
-import type { LevelId } from '../lessons/levels.ts';
+import type { LevelId } from './levels.ts';
 
 export interface Word {
   /** The word as a list shows it: "trick", "to trump". No two entries have the same. */

@@ -5,6 +5,7 @@ import { saying } from '../../content/sayings.ts';
 import {
   apply,
   canConcede,
+  type Game,
   type GameState,
   GRAND,
   highestBidOf,
@@ -15,6 +16,7 @@ import {
   nextSeat,
   POSITION_DE,
   positionOf,
+  RAMSCH,
   type Seat,
   SUIT_NAME,
   type Suit,
@@ -24,6 +26,7 @@ import {
 } from '../../engine/index.ts';
 import { Both } from '../../ui/both.tsx';
 import { Hand, SuitIcon, TrickRow } from '../../ui/cards.tsx';
+import { Glossed } from '../../ui/gloss.tsx';
 import { rich } from '../../ui/rich.tsx';
 import { SpeakButton, useSpeech } from '../../ui/speak.tsx';
 import { skipsAuction, strengthOf } from '../learn-next.ts';
@@ -228,15 +231,16 @@ function RowName({ r }: { r: SheetRow }) {
       </small>
     );
   const suit = r.contract.game < 4;
+  const how = [
+    r.tops,
+    r.contract.hand && 'hand',
+    r.contract.ouvert && 'open',
+    factor > 1 && (factor > 2 ? 'Re' : 'Kontra'),
+  ].filter(Boolean);
   return (
     <>
       {suit ? <SuitIcon suit={r.contract.game as Suit} /> : gameEn(r.contract).split(',')[0]}{' '}
-      <small>
-        {r.tops}
-        {r.contract.hand ? ', hand' : ''}
-        {factor > 1 ? `, ${factor > 2 ? 'Re' : 'Kontra'}` : ''}
-      </small>{' '}
-      <span class={r.won ? 'won' : 'lost'}>{signed(r.score)}</span>
+      <small>{how.join(', ')}</small> <span class={r.won ? 'won' : 'lost'}>{signed(r.score)}</span>
     </>
   );
 }
@@ -509,27 +513,54 @@ export function SayingBody({ id, seat }: { id: string; seat?: Seat }) {
   );
 }
 
-export const StripHelp = ({ aid }: { aid: string }) => (
-  <div class="pl-help">
-    <p>What a good player keeps in mind, in the order you should learn it:</p>
-    <ol>
-      <li>
-        <b>Trumps out.</b> Trumps you have not seen: neither in your hand nor played.
-      </li>
-      <li>
-        <b>Points of your side.</b> As declarer with the two cards you put away.
-      </li>
-      <li>
-        <b>The eight fulls.</b> White: still out there. Outlined: yours. Faded: gone.
-      </li>
-      <li>
-        <b>Who is out of what.</b> Struck-out suits under a name: that player has none left.
-      </li>
-    </ol>
-    <p>
-      {aid === 'test'
-        ? 'It is covered because you asked to be tested. Twice a deal the table asks one question.'
-        : 'In the menu you can hide it, or have the table test you instead.'}
-    </p>
-  </div>
-);
+/** What the memory aid shows. In a Null it is something else: how many cards of each suit can still come. */
+export function StripHelp({ aid, game }: { aid: string; game: Game }) {
+  return (
+    <div class="pl-help">
+      <Glossed>
+        {game === NULL ? (
+          <>
+            <p>
+              In a Null there are no trumps, and points mean nothing. What counts are the cards still out:
+            </p>
+            <ul>
+              <li>
+                <b>Still out.</b> Cards of each suit that you have not seen: neither in your hand nor played.
+              </li>
+              <li>
+                <b>What hurts.</b> The declarer can only be caught by a card below his. Once the small ones of
+                a suit are gone, that hole is closed.
+              </li>
+            </ul>
+          </>
+        ) : (
+          <>
+            <p>What a good player keeps in mind, in the order you should learn it:</p>
+            <ol>
+              <li>
+                <b>Trumps out.</b> Trumps you have not seen: neither in your hand nor played.
+              </li>
+              <li>
+                <b>{game === RAMSCH ? 'Your points.' : 'Points of your side.'}</b>{' '}
+                {game === RAMSCH
+                  ? 'Whoever has the most at the end pays.'
+                  : 'As declarer with the two cards you put away.'}
+              </li>
+              <li>
+                <b>The eight fulls.</b> White: still out there. Outlined: yours. Faded: gone.
+              </li>
+              <li>
+                <b>Who is out of what.</b> Suits under a name: that player has none left.
+              </li>
+            </ol>
+          </>
+        )}
+        <p>
+          {aid === 'test'
+            ? 'It is covered because you asked to be tested. Twice a deal the table asks one question.'
+            : 'In the menu you can hide it, or have the table test you instead.'}
+        </p>
+      </Glossed>
+    </div>
+  );
+}
