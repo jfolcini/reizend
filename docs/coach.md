@@ -87,6 +87,7 @@ What the computer player does about hand games and open Nulls follows from two m
   the estimate amounts to. Where there is a hole, the note puts both numbers side by side.
 - Both changes together were played against the bidding of before, club players on all seats, every deal six times with the same cards: 0.24 ± 0.14 points
   per deal and seat better in 600 deals. Only 13 of them ended in another game, so that says "no worse" and not more.
+
 ## *Kontra* and *Re*
 
 The note argues with the number of trumps and not with their strength, because that is what the lab found (`data/lab/kontra.json`, about 15,000
