@@ -2,6 +2,7 @@ import { LAST_JACK, SEVEN_OF_SPADES } from '../content/games/grand.ts';
 import { parseCards } from '../engine/cards.ts';
 import { Hand } from '../ui/cards.tsx';
 import { GameStepper } from '../ui/GameStepper.tsx';
+import { PickCard } from '../ui/PickCard.tsx';
 import { rich, T } from '../ui/rich.tsx';
 import { CounterSuit } from '../ui/widgets/CounterSuit.tsx';
 import {
@@ -19,7 +20,7 @@ import { RuleOfFive } from '../ui/widgets/RuleOfFive.tsx';
 import { SeatRace } from '../ui/widgets/SeatRace.tsx';
 import { SuitTester } from '../ui/widgets/SuitTester.tsx';
 import { ThreeReadings } from '../ui/widgets/ThreeReadings.tsx';
-import { Keep, Lesson, Mat, PickCard, type Question, Quiz, Say, Section, Table, Think } from './kit.tsx';
+import { Keep, Lesson, Mat, type Question, Quiz, Say, Section, Table, Think } from './kit.tsx';
 
 export const page = {
   title: 'Skat level 6: Grand and Null',
