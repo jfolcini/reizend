@@ -67,7 +67,7 @@ export function openingText(g: GameState): string {
   const { game } = c;
   const what = game < 4 ? `${SUIT_SYMBOL[game]} ${GAME_NAME[game]}` : game === GRAND ? 'Grand' : 'Null';
   const how = c.ouvert ? ' with open cards' : c.hand ? ' with the skat closed' : '';
-  const order = 'No trumps, and the ten ranks under the jack.';
+  const order = 'No trumps, the ten ranks under the jack.';
   const jacks = game === GRAND ? ' Only the jacks are trumps.' : '';
   if (g.declarer === 0) {
     if (game === NULL) return `You play **${what}**${how} and win if you take no trick. ${order}`;
@@ -84,6 +84,6 @@ export function openingText(g: GameState): string {
   const d = PEOPLE[g.declarer as Regular];
   const kontra = doublingText(g);
   if (game === NULL)
-    return `${d.name} plays **${what}**${how} and must not take a single trick. ${order}${kontra}`;
+    return `${d.name} plays **${what}**${how} and must not take a trick. ${order}${kontra}`;
   return `${d.name} plays **${what}** alone${how}.${jacks} You and ${PEOPLE[g.declarer === 1 ? 2 : 1].name} try to stop ${d.object}.${kontra}`;
 }
