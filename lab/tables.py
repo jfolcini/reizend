@@ -190,6 +190,21 @@ def grand_sample(w):
     return Played("a_grands.csv", "l_grands.bin", w, grand_strata(), grand_stratum)
 
 
+def weak_grands():
+    """Grands with only three jacks and aces, which the sample above leaves out: `exp weakgrands` played 1,000 deals of each kind."""
+    kinds = [(3, 0), (2, 1), (1, 2)]
+    played = np.array(good_rows(OUT / "a_weakgrands.csv"))
+    kind, lead, wins = played[:, 0] // 1000, played[:, 6] == 0, played[:, 7]
+    out = []
+    for k, (jacks, aces) in enumerate(kinds):
+        for forehand in (True, False):
+            won = wins[(kind == k) & (lead == forehand)]
+            win = won.mean()
+            se = math.sqrt(win * (1 - win) / len(won))
+            out.append({"jacks": jacks, "aces": aces, "forehand": forehand, "win": r3(win), "se": r3(se), "n": len(won)})
+    return out
+
+
 def make_hands():
     w = load(MODEL)
     s = suit_sample(w)
@@ -247,7 +262,7 @@ def make_hands():
                            (jl == jj) & (al == aa) & ((g.dl["leader"] == 0) == fore))
                 if c:
                     gr.append({"jacks": jj, "aces": aa, "forehand": fore, **c})
-    out["grand"] = gr
+    out["grand"] = sorted(gr + weak_grands(), key=lambda r: (r["jacks"], r["aces"], not r["forehand"]))
     out["about"]["n"] = int(len(s.y) + len(g.y))
     cell = {(c["trumps"], c["aces"]): c["win"] for c in cells}
     by = {c["trumps"]: c["win"] for c in out["suit"]["byTrumps"]}
