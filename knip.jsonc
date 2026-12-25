@@ -19,6 +19,8 @@
     "html-validate",
     "jscpd",
     "oxlint",
-    "oxlint-tsgolint"
+    "oxlint-tsgolint",
+    // Started by scripts/fuzz.ts in a process of its own.
+    "@jazzer.js/core"
   ]
 }

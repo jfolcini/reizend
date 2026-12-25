@@ -65,10 +65,17 @@ export interface Walkthrough {
   takeaways: string[];
 }
 
-const GAME_LETTER: Record<string, Game> = { D: 0, H: 1, S: 2, C: 3, G: GRAND, N: NULL };
+const GAME_LETTER: ReadonlyMap<string | undefined, Game> = new Map([
+  ['D', 0],
+  ['H', 1],
+  ['S', 2],
+  ['C', 3],
+  ['G', GRAND],
+  ['N', NULL],
+]);
 
 function parseDeclare(words: string[]): { contract: Contract; discard?: [Card, Card] } {
-  const game = GAME_LETTER[words[0] ?? ''];
+  const game = GAME_LETTER.get(words[0]);
   if (game === undefined) throw new Error(`Unknown game in "declare ${words.join(' ')}"`);
   const flags = new Set(words.slice(1).filter((w) => /^[a-z]+$/.test(w)));
   const cards = words
@@ -84,10 +91,14 @@ function parseDeclare(words: string[]): { contract: Contract; discard?: [Card, C
   return cards.length === 2 ? { contract: c, discard: [cards[0]!, cards[1]!] } : { contract: c };
 }
 
-const SEAT_WORD: Record<string, Seat> = { you: 0, left: 1, right: 2 };
+const SEAT_WORD: ReadonlyMap<string | undefined, Seat> = new Map([
+  ['you', 0],
+  ['left', 1],
+  ['right', 2],
+]);
 
 function seatOf(word: string | undefined): Seat {
-  const seat = SEAT_WORD[word ?? ''];
+  const seat = SEAT_WORD.get(word);
   if (seat === undefined) throw new Error(`"${word}" is no seat. Say who: you, left or right.`);
   return seat;
 }
