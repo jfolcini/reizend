@@ -68,7 +68,7 @@ describe('the table under the score sheet', () => {
   it('is not there before the first deal, and shows only what there has been', () => {
     expect(text()).toBe('');
     recordGame(game({ declarer: 2, won: false }));
-    expect(text()).toMatch(/All your deals alle deine Spiele Defending im Gegenspiel won 1 of 1/);
+    expect(text()).toMatch(/All your deals alle deine Spiele Defending Gegenspiel won 1 of 1/);
     expect(text()).not.toMatch(/Alone|Ramsch|Mistakes/);
     recordGame(game({ declarer: null, won: false, pub: [-61, 0, 0] }));
     expect(text()).toMatch(/Ramsch got away 0 of 1/);

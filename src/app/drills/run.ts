@@ -1,5 +1,5 @@
 /** Runs one exercise: questions from seeds, the streak, the difficulty, and the next question ready in advance. */
-import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { progress, recordDrill } from '../progress.ts';
 import { type Climb, climb, firstStep, type Outcome } from './climb.ts';
 import type { DrillId } from './info.ts';
@@ -14,13 +14,10 @@ export interface Spec<Q, J> {
   id: DrillId;
   /** What makes each step what it is, a few words. */
   steps: readonly string[];
+  /** Only questions that keep what the step promises, the very first one included. */
   make: (seed: number, step: number) => Q;
   /** An opinion that takes time to form, usually the computer player's. */
   judge?: (q: Q) => Promise<J>;
-  /** Is this worth asking, now that the opinion is known? Only consulted while there is time to look further. */
-  worth?: (q: Q, j: J, step: number) => boolean;
-  /** How many questions to look at before settling for the last one. */
-  tries?: number;
 }
 
 interface Item<Q, J> {
@@ -101,21 +98,6 @@ export function useRun<Q, J = null>(spec: Spec<Q, J>, start: DrillProps = {}): R
     });
   }, [item]);
 
-  /** Looks for the next question while the feedback is being read. */
-  const prepare = useCallback(
-    async (seed: number, step: number): Promise<void> => {
-      for (let i = 0; i < (spec.tries ?? 3); i++) {
-        const found = create(spec, seed + i, step);
-        // Something to go on with at once, even if a better one may still turn up.
-        ahead.current = found;
-        if (!found.wait || !spec.worth) return;
-        const j = await found.wait;
-        if (!alive.current || ahead.current !== found || spec.worth(found.q, j, step)) return;
-      }
-    },
-    [spec],
-  );
-
   const answer = (o: Outcome): void => {
     if (outcome) return;
     const to = climb(ladder, o, steps);
@@ -128,7 +110,9 @@ export function useRun<Q, J = null>(spec: Spec<Q, J>, start: DrillProps = {}): R
     // "Playable" is neither a hit nor a miss, so it leaves no trace in the statistics.
     if (o !== 'close') recordDrill(spec.id, o === 'right', row);
     // Some questions take a phone half a second to find: not while the reason is coming into view.
-    timer.current = setTimeout(() => void prepare(item.seed + 1, to.step), 600);
+    timer.current = setTimeout(() => {
+      ahead.current = create(spec, item.seed + 1, to.step);
+    }, 600);
   };
 
   const next = (): void => {

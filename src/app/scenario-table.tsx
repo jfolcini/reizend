@@ -205,7 +205,7 @@ function Past({ g }: { g: GameState }) {
         You sit in {positionOf(0, g.dealer)}, <i lang="de">{POSITION_DE[positionOf(0, g.dealer)]}</i>.
       </p>
       <p>
-        <Both en="Auction:" de="Reizen:" side />{' '}
+        <Both en="Auction" de="Reizen" side />:{' '}
         {g.bidding.history.map((e, i) => (
           <Fragment key={i}>
             {i > 0 && ', '}

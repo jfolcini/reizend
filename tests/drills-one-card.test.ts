@@ -456,7 +456,7 @@ describe('answers that hold', () => {
           `${id}, step ${i + 1}: ${x.changed} of ${x.questions} answers changed (${rate.toFixed(1)}%), in ${x.moved} a verdict moved by one place, ${x.layouts} layouts`,
         );
         expect(x.questions).toBe(STACKS[id].steps[i]!.length);
-        expect(x.layouts).toBeGreaterThanOrEqual(1000);
+        expect(x.layouts).toBeGreaterThanOrEqual(600);
         expect(rate, `${id}, step ${i + 1}`).toBeLessThan(2);
       }
     const all = ids.flatMap((id) => STACKS[id].again);

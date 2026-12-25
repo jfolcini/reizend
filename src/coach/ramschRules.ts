@@ -514,7 +514,8 @@ const throwFull: Rule = {
               `This is the moment to be rid of ${t(c)}. Its ${pointsOf(c)} points go to ${who}.`,
             ]);
       },
-      but: (c) => `${t(c)} was no burden. ${cards(pro, 'or')} was the card to be rid of here.`,
+      but: (c, instead) =>
+        `${t(c)} was no burden. ${instead === undefined ? cards(pro, 'or') : t(instead)} was the card to be rid of here.`,
       head: () => 'throw it off',
       think: (c) => [
         `No ${many(p.lead!)} in my hand, so I may throw what I like.`,
@@ -570,7 +571,8 @@ const throwPicture: Rule = {
           ? `No ace and no ten in your hand, so ${t(c)} goes. ${cap(someAre(low, kindOf(c)))} still out below it, and it could catch a trick later.`
           : `No ace and no ten in your hand, so ${t(c)} goes. It carries more points than the rest.`;
       },
-      but: (c) => `${t(c)} is a card you can go under with. ${cards(pro, 'or')} was the one to throw.`,
+      but: (c, instead) =>
+        `${t(c)} is a card you can go under with. ${instead === undefined ? cards(pro, 'or') : t(instead)} was the one to throw.`,
       head: () => 'throw it off',
       think: (c) => [
         `No ${many(p.lead!)} in my hand, so I may throw what I like.`,

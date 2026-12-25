@@ -248,7 +248,9 @@ export function TrickList({
       <thead>
         <tr>
           <th scope="col">
-            <span class="vh">Trick</span>
+            <span class="vh">
+              <Both en="Trick" de="Stich" />
+            </span>
           </th>
           {SEAT_NAME.map((n, s) => (
             <th scope="col" key={n}>

@@ -58,7 +58,7 @@ export function VerdictText({
       {verdict !== 'best' && (
         <p>
           <b>
-            <Both en="Better:" de="Besser:" side /> <PickText s={s} o={best} g={g} />
+            <Both en="Better" de="Besser" side />: <PickText s={s} o={best} g={g} />
             {/[.?]$/.test(best.pick) ? '' : '.'}
           </b>{' '}
           {text(best.why)}

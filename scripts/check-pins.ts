@@ -8,9 +8,8 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import process from 'node:process';
-import { fileURLToPath } from 'node:url';
 import binaries from '../tools/binaries.json' with { type: 'json' };
+import { isMain } from './is-main.ts';
 
 type Version = readonly [number, number, number];
 
@@ -56,4 +55,4 @@ function main(): void {
   }
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) main();
+if (isMain(import.meta.url)) main();

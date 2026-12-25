@@ -1,6 +1,25 @@
 {
  "about": "Partner is winning the trick of a suit game. Step 1: last to play, clear. Step 2: closer, and the declarer to come. Step 3: long hands.",
- "again": [],
+ "again": [
+  {
+   "questions": 33,
+   "layouts": 600,
+   "changed": 0,
+   "moved": 0
+  },
+  {
+   "questions": 46,
+   "layouts": 600,
+   "changed": 0,
+   "moved": 12
+  },
+  {
+   "questions": 54,
+   "layouts": 600,
+   "changed": 0,
+   "moved": 20
+  }
+ ],
  "steps": [
   [
    "480642987 2 20/22/0 SbY KQIGCDFBWJVLERNOMUAX d0S74Z74f74",

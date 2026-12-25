@@ -1,8 +1,9 @@
 /** The programs that guard the project have to be guarded too: each of them must see what it is there to see. */
 import { createHash } from 'node:crypto';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { buildPage, PAGES, type PageOptions } from '../scripts/build.ts';
 import { CHECKS } from '../scripts/check.ts';
@@ -16,11 +17,26 @@ import { problems as pageProblems, takeApart } from '../scripts/check-pages.ts';
 import { newest } from '../scripts/check-pins.ts';
 import { checkScenario, choose, type Report, summary } from '../scripts/check-scenarios.ts';
 import { contentSecurityPolicy, styleAttributes } from '../scripts/csp.ts';
+import { isMain } from '../scripts/is-main.ts';
 import { once } from '../scripts/setup.ts';
 import { SCENARIOS } from '../src/content/scenarios/index.ts';
 
 const root = path.resolve(import.meta.dirname, '..');
 const sha256 = (s: string): string => `'sha256-${createHash('sha256').update(s).digest('base64')}'`;
+
+describe('a script', () => {
+  it('knows that it was started by hand, also through a link, and that a test only imports it', () => {
+    const script = path.join(root, 'scripts', 'check-lockfile.ts');
+    const url = pathToFileURL(script).href;
+    const dir = mkdtempSync(path.join(tmpdir(), 'reizend-link-'));
+    onTestFinished(() => rmSync(dir, { recursive: true }));
+    symlinkSync(root, path.join(dir, 'link'));
+    expect(isMain(url, script)).toBe(true);
+    expect(isMain(url, path.join(dir, 'link', 'scripts', 'check-lockfile.ts'))).toBe(true);
+    expect(isMain(url, path.join(root, 'scripts', 'check.ts'))).toBe(false);
+    expect(isMain(url)).toBe(false);
+  });
+});
 
 describe('security policy', () => {
   const parts = { script: '\nrun()\n', style: '\nb{}\n', markup: '<i>x</i>' };

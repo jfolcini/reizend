@@ -5,24 +5,8 @@
 import { estimateWinAfterDiscard } from '../../ai/handEval.ts';
 import { createAi } from '../../ai/index.ts';
 import { SimpleAi } from '../../ai/simple.ts';
-import type {
-  Ai,
-  BidAdvice,
-  DeclareAdvice,
-  GameEstimate,
-  KontraAdvice,
-  PlayAdvice,
-  PlayOption,
-} from '../../ai/types.ts';
-import {
-  explainPlay,
-  forecast,
-  type MoveReview,
-  reviewDeclare,
-  reviewPlay,
-  settle,
-  type Verdict,
-} from '../../coach/index.ts';
+import type { Ai, DeclareAdvice, GameEstimate } from '../../ai/types.ts';
+import { type MoveReview, reviewDeclare, type Verdict } from '../../coach/index.ts';
 import {
   type Card,
   cardText,
@@ -36,7 +20,6 @@ import {
 } from '../../engine/index.ts';
 import type { Outcome } from './climb.ts';
 import { list } from './gen/common.ts';
-import { alsoFine, type CardOpinion } from './opinion.ts';
 
 let shared: Ai | null = null;
 const plain = new SimpleAi();
@@ -50,11 +33,6 @@ async function ask<T>(f: (ai: Ai) => Promise<T>): Promise<T> {
   }
 }
 
-export const playAdvice = (v: View): Promise<PlayAdvice> =>
-  ask(async (ai) => settle(v, await ai.play(v, 'master')));
-export const bidAdvice = (v: View): Promise<BidAdvice> => ask((ai) => ai.bid(v, 'master'));
-export const kontraAdvice = (v: View): Promise<KontraAdvice> => ask((ai) => ai.kontra(v, 'master'));
-
 const OUTCOME: Record<Verdict, Outcome> = {
   best: 'right',
   good: 'right',
@@ -67,53 +45,6 @@ export const outcomeOf = (v: Verdict): Outcome => OUTCOME[v];
 /** The verdict is already on the screen, and so is the better card: only the reason, and what it cost. */
 const reason = ({ parts, text }: MoveReview): string =>
   [parts?.why, parts?.price].filter(Boolean).join(' ') || text;
-
-/** With fewer layouts than this the chances are too rough to be shown, or to call a close decision a mistake. */
-const ENOUGH = 20;
-
-/**
- * What every card is behind the best one, in deals out of 100: the numbers of the bars at the table. Empty if nothing hangs
- * on the choice, or if too little was counted.
- */
-function behindBest(advice: PlayAdvice, best: PlayOption): Map<Card, number> {
-  if (advice.samples < ENOUGH || stakes(advice) < 0.015) return new Map();
-  // A card that did a little better by luck is not behind.
-  const cost = (o: PlayOption): number => Math.max(0, Math.round(100 * (forecast(best) - forecast(o))));
-  return new Map(advice.options.map((o) => [o.card, cost(o)]));
-}
-
-/**
- * The coach on a card in a Ramsch, backed by what the computer player has just counted. What the card costs is told in the
- * numbers that stand on the cards, not in points.
- */
-export function opinionInRamsch(v: View, chosen: Card, advice: PlayAdvice): CardOpinion {
-  const review = reviewPlay(v, chosen, advice);
-  const note = explainPlay(v, advice);
-  const first = advice.options[0]!;
-  const best = first.card;
-  const behind = behindBest(advice, first);
-  const n = behind.get(chosen) ?? 0;
-  const rough = advice.samples > 0 && advice.samples < ENOUGH;
-  const verdict = outcomeOf(review.verdict);
-  const outcome = verdict === 'wrong' && rough && review.lost < 0.2 ? 'close' : verdict;
-  const right = outcome === 'right';
-  const price = `After ${cardText(chosen)} you have to pay in about ${n} more of 100 deals.`;
-  return {
-    outcome,
-    text: right || n === 0 ? reason(review) : [review.parts?.why, price].filter(Boolean).join(' '),
-    best,
-    behind,
-    thinking:
-      right && review.verdict !== 'best' ? [alsoFine(chosen, best, n), ...note.thinking] : note.thinking,
-    saying: review.saying ?? note.saying ?? null,
-  };
-}
-
-/** How much hangs on the choice: best against worst card, as win chance. */
-export function stakes(advice: PlayAdvice): number {
-  const wins = advice.options.map((o) => o.win);
-  return Math.max(...wins) - Math.min(...wins);
-}
 
 export type Pair = [Card, Card];
 
