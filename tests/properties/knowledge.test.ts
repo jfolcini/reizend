@@ -116,6 +116,20 @@ describe('what a player knows', () => {
   });
 
   forAll(
+    'is every gap in a hand they can see, their own or one that lies open',
+    [played({ auction: 'alone' }), seats()],
+    ({ game }, seat) => {
+      const v = viewOf(game, seat);
+      const k = knowledge(v);
+      for (const s of SEATS) {
+        if (s !== seat && !(v.open && s === game.declarer)) continue;
+        for (const lead of LEADS)
+          expect(isVoid(k, s, lead)).toBe(!game.hands[s].some((c) => leadOf(c, k.game) === lead));
+      }
+    },
+  );
+
+  forAll(
     'is how many cards everybody holds and how many points everybody has',
     [played(), seats()],
     ({ game }, seat) => {
