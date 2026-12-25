@@ -265,9 +265,11 @@ trainer plays as "Pub". Checked against pagat.com, German Wikipedia, skat.eu, sk
 - The advice in levels 5 and 8: Kontra with five trumps, or with four and an empty suit.
 - Against a Grand: two jacks and two aces (43). Two jacks and one ace are even (65), two jacks alone are not enough (76), and with one jack or
   none it is hopeless, even with three aces.
-- The word also tells the declarer where the trumps are, but that gives nothing measurable away: 43 of 100 won in silence, 45 after the Kontra
-  (159 games, difference 1.9 ± 2.9). A Kontra said by our club player earned 11 ± 7 points, Re included. The margin is there because of the
-  Re, and because between 60 and 67 nothing is earned: our players say Kontra below 55 and Re above 75 of 100.
+- Listen to the auction, above all against a Grand: played for 18 it is won 96 times out of 100, for 20 to 24 83 times, for 27 to 46 77 times, for 48 or
+  more 64 times. At 48 a Kontra breaks even with any hand.
+- The word also tells the declarer where the trumps are. What that gives away is too little to measure: 46 of 100 won in silence, 50 after the
+  Kontra (188 games, difference 4.3 ± 2.9). A Kontra said by our club player earned 18 ± 4 points if nobody listened and 2 ± 7 with the
+  declarer's Re included. The margin is there because of the Re: our players say Kontra below 50 and Re above 75 of 100.
 - The partner of whoever said Kontra makes the declarer trump, puts points on that hand's tricks, and gives it the lead.
 - Many tables treat a Null like any other game, some allow no Kontra against it. After Re some go on: *Supra* or *Bock*, then *Hirsch*.
 

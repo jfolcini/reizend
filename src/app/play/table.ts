@@ -6,6 +6,7 @@
  * makes running work obsolete (a card, a take-back, a new deal) raises `turn`; whoever comes back from an
  * `await` and finds another number there simply stops.
  */
+import { heardBy } from '../../ai/defense.ts';
 import type { Ai, Strength } from '../../ai/types.ts';
 import {
   type Action,
@@ -17,7 +18,6 @@ import {
   NULL,
   newGame,
   nextSeat,
-  refusedAtOnce,
   type Seat,
   toAct,
   tournamentScores,
@@ -501,8 +501,8 @@ export class Table {
       case 'kontra': {
         // Against open cards nobody may double.
         if (seat === 0 || ouvert) return true;
-        const { hands, bidding, dealer } = this.state.game!;
-        return !kontraQuestion(hands[0], game, refusedAtOnce(bidding, 0, dealer) !== 18);
+        const g = this.state.game!;
+        return !kontraQuestion(g.hands[0], game, heardBy(g, 0, seat));
       }
       default:
         return false;

@@ -12,14 +12,13 @@ import {
   type Knowledge,
   knowledge,
   NULL,
-  refusedAtOnce,
   rng,
   toMask,
   type View,
   whyNotKontra,
   whyNotRe,
 } from '../engine/index.ts';
-import { declarerChance, EVEN, SAY_BELOW } from './defense.ts';
+import { declarerChance, EVEN, heardBy, SAY_BELOW } from './defense.ts';
 import { winLogit } from './handEval.ts';
 import { dealLayouts, drawLayouts, maskPoints, plausibility, playedCards } from './layouts.ts';
 import { EVERY_TRICK, type Patience, pointsNeeded, seedOf } from './play.ts';
@@ -44,7 +43,7 @@ const sigmoid = (x: number): number => 1 / (1 + Math.exp(-x));
 /** What a defender thinks of the game that has just been named. It takes ten cards and no time. */
 export function defenderKontra(v: View, { game }: Contract): KontraAdvice {
   const ten = toMask(v.hand) | playedCards(v)[v.seat];
-  const chance = declarerChance(ten, game, refusedAtOnce(v.bidding, v.seat, v.dealer) !== 18);
+  const chance = declarerChance(ten, game, heardBy(v, v.seat, v.declarer!));
   return {
     say: whyNotKontra(v) === null && chance < SAY_BELOW,
     declarerWins: chance,
@@ -71,21 +70,20 @@ export function* kontraSteps(
 
 /**
  * How the declarer's own view turns into a chance: a constant, the evaluator's log-odds, and the log-odds of the open-card count.
- * Fitted on 1,338 games between our players. A Kontra takes this much off the log-odds; fitted on 13,000 games of the lab, where
- * defenders said it below 55 %.
+ * Fitted on 1,338 games between our players. A Kontra takes this much off the log-odds: fitted on the games of the lab, if the defenders
+ * say it as ours do. Against a Null nearly every defender should say it, so there it tells little.
  */
 const OWN = { suit: [0.61, 0.57, 0.19], grand: [0, 0.65, 0.35], null: [0, 0.98, 0.22] } as const;
-const SHAKEN = 1.36;
-/** Against a Null nearly every defender should say it, so it tells little. */
-const SHAKEN_NULL = 0.3;
+const SHAKEN = { suit: 1.39, grand: 0.99, null: 0.3 } as const;
 
 function ownChance(v: View, c: Contract, ten: number, open: number, samples: number): number {
   const skat = v.skat ? toMask(v.skat) : 0;
   const lead = v.seat === forehand(v.dealer);
   const cards = winLogit(ten, skat, c.game, lead, v.skat ? maskPoints(skat) : 8, c.ouvert);
   const share = (open * samples + 0.5) / (samples + 1);
-  const shaken = !v.kontra ? 0 : c.game === NULL ? SHAKEN_NULL : SHAKEN;
-  const [base, own, count] = OWN[c.game === NULL ? 'null' : c.game === GRAND ? 'grand' : 'suit'];
+  const kind = c.game === NULL ? 'null' : c.game === GRAND ? 'grand' : 'suit';
+  const shaken = v.kontra ? SHAKEN[kind] : 0;
+  const [base, own, count] = OWN[kind];
   return sigmoid(base + own * cards + count * Math.log(share / (1 - share)) - shaken);
 }
 
