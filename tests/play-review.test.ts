@@ -2,13 +2,14 @@ import { describe, expect, it } from 'vitest';
 import type { BidAdvice } from '../src/ai/types.ts';
 import { reached, skipsAuction, strengthOf } from '../src/app/learn-next.ts';
 import { openingText } from '../src/app/play/opening.ts';
-import { reviewBid } from '../src/app/play/review.ts';
+import { reviewBid, reviewSkat } from '../src/app/play/review.ts';
 import { DEFAULTS, type Progress } from '../src/app/progress.ts';
 import {
   type Action,
   apply,
   type Card,
   contract,
+  DIAMONDS,
   type GameState,
   GRAND,
   HEARTS,
@@ -40,7 +41,7 @@ describe('a word about a bid', () => {
     const r = reviewBid(v, { type: 'pass' }, both);
     expect(r.verdict).toBe('mistake');
     expect(r.text).toContain('up to 30');
-    expect(r.text).toContain('hearts would win about 99%');
+    expect(r.text).toContain('Hearts are worth 30 and would win about 99%');
     expect(r.text).not.toContain('72');
   });
 
@@ -67,6 +68,56 @@ describe('a word about a bid', () => {
     // With the Grand in hand there is no bet: it carries the number.
     expect(reviewBid(w, { type: 'pass' }, both).verdict).toBe('mistake');
     expect(reviewBid(w, { type: 'bid', value: 33 }, advice(30, [HEARTS, 0.99, 30, 30])).verdict).toBe('slip');
+  });
+});
+
+describe('hand games in the auction', () => {
+  // Diamonds end at 18 with the skat and cover 27 from the hand. The question is a number in between.
+  const at = (value: number): ReturnType<typeof viewOf> => {
+    const g = newGame(1, 1 as Seat, {
+      hands: [
+        parseCards('CJ HJ D10 DQ D9 D7 HA H10 S8 SK'),
+        parseCards('SJ DJ H8 DA DK D8 HK HQ SA S7'),
+        parseCards('CA CQ C9 C8 C7 S10 SQ S9 C10 CK'),
+      ],
+      skat: parseCards('H7 H9') as [Card, Card],
+    });
+    const v = viewOf(g, 0);
+    return { ...v, bidding: { ...v.bidding, value } };
+  };
+  const byHand: BidAdvice = {
+    ...advice(27, [DIAMONDS, 0.95, 18, 18]),
+    hand: { game: DIAMONDS, win: 0.85, value: 27, from: 20 },
+  };
+
+  it('says what the same cards are worth without the skat', () => {
+    const pass = reviewBid(at(18), { type: 'pass' }, byHand);
+    expect(pass.verdict).toBe('good');
+    expect(pass.text).toBe(
+      'Careful, and fine. Diamonds cover 18 with the skat. From the hand it would have been 27, and that wins about 85% of the time.',
+    );
+    const go = reviewBid(at(18), { type: 'bid', value: 20 }, byHand);
+    expect(go.verdict).toBe('best');
+    expect(go.text).toBe('Fine, if you leave the skat alone. With it diamonds cover 18 and no more.');
+  });
+
+  it('counts the hand game among what the cards are good for', () => {
+    const r = reviewBid(at(27), { type: 'pass' }, byHand);
+    expect(r.text).toBe('Right to stop. This hand is good for 18, and from the hand for 27.');
+  });
+
+  it('tells somebody who picked up a skat that could not help what the bid asked for', () => {
+    const v = { ...at(18), bid: 20, phase: 'skat' as const };
+    const estimate = { contract: contract(DIAMONDS, { hand: true }), discard: null, value: 27, win: 0.85 };
+    const r = reviewSkat(
+      v,
+      { type: 'pickup' },
+      { pickup: false, hand: { ...estimate, expected: 15 }, pickupExpected: 2 },
+    );
+    expect(r.verdict).toBe('slip');
+    expect(r.text).toBe(
+      'With the skat diamonds are worth 18, too little for your 20. From the hand they are worth 27.',
+    );
   });
 });
 

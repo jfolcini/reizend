@@ -281,7 +281,7 @@ export const pairsOf = (hand: readonly Card[]): Pair[] =>
 // -- in words -----------------------------------------------------------------------------------------------
 
 /** The log in the format of the annotated games (src/content/walkthrough.ts), so that a failure can be pasted there. */
-function written(log: readonly Action[]): string {
+export function written(log: readonly Action[]): string {
   const parts: string[] = [];
   let line: string[] = [];
   const flush = (): void => {

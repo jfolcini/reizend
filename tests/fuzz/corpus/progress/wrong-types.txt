@@ -1,0 +1,1 @@
+{"v":2,"at":"now","done":[1],"missed":7,"drills":{"count":{"right":-1}},"games":[null,{"seed":"7"}],"reading":{"karo":3},"settings":{"speed":"warp","pub":{"kontra":1}}}

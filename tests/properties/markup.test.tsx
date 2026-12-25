@@ -1,49 +1,14 @@
 /** The tiny markup of texts in data files (src/ui/rich.tsx). */
 import * as fc from 'fast-check';
-import type { JSX } from 'preact';
 import { renderToString } from 'preact-render-to-string';
 import { describe, expect } from 'vitest';
-import { type Card, cardText, SUIT_SYMBOL, type Suit } from '../../src/engine/index.ts';
-import { CardRef, Ranks, SuitIcon } from '../../src/ui/cards.tsx';
+import { cardText, SUIT_SYMBOL, type Suit } from '../../src/engine/index.ts';
+import { CardRef, SuitIcon } from '../../src/ui/cards.tsx';
 import { Gloss, Scope } from '../../src/ui/gloss.tsx';
 import { rich, T } from '../../src/ui/rich.tsx';
+import { type Piece, type Props, written } from '../helpers/written.ts';
 import { card } from './arbitraries.ts';
 import { forAll } from './property.ts';
-
-type Piece = string | JSX.Element;
-interface Props {
-  children?: string | Piece[];
-  c?: Card;
-  suit?: Suit;
-  within?: string;
-  at?: number;
-}
-
-/** Writes down again what `rich` has made of a text. */
-function written(pieces: readonly Piece[]): string {
-  return pieces
-    .map((x) => {
-      if (typeof x === 'string') return x;
-      const { children = '', c, suit } = x.props as Props;
-      const inside = typeof children === 'string' ? children : written(children);
-      switch (x.type) {
-        case 'strong':
-          return `**${inside}**`;
-        case 'i':
-          return `*${inside}*`;
-        case SuitIcon:
-          return SUIT_SYMBOL[suit!];
-        case CardRef:
-          return cardText(c!);
-        case Ranks:
-        case Gloss:
-          return inside;
-        default:
-          throw new Error(`What is a ${String(x.type)}?`);
-      }
-    })
-    .join('');
-}
 
 /** Texts made of what the markup is made of, in any order, and texts made of anything. */
 const texts = fc.oneof(
