@@ -5,6 +5,7 @@ export const KONTRA_SCENARIOS: Scenario[] = [
     id: 'a-ten-from-your-partner',
     level: 'kontra',
     title: 'A ten from your partner',
+    titleDe: 'Eine Zehn vom Partner',
     kind: 'play',
     dealer: 0,
     hands: [
@@ -49,6 +50,7 @@ export const KONTRA_SCENARIOS: Scenario[] = [
     id: 'your-partner-plays-next',
     level: 'kontra',
     title: 'Your partner plays next',
+    titleDe: 'Dein Partner kommt als Nächster',
     kind: 'play',
     dealer: 2,
     hands: [
@@ -99,6 +101,7 @@ export const KONTRA_SCENARIOS: Scenario[] = [
     id: 'the-declarer-plays-next',
     level: 'kontra',
     title: 'The declarer plays next',
+    titleDe: 'Der Alleinspieler kommt als Nächster',
     kind: 'play',
     dealer: 2,
     hands: [
@@ -155,6 +158,7 @@ export const KONTRA_SCENARIOS: Scenario[] = [
     id: 'the-queen-of-diamonds',
     level: 'kontra',
     title: 'The declarer leads a queen',
+    titleDe: 'Der Alleinspieler spielt eine Dame aus',
     kind: 'play',
     dealer: 2,
     hands: [
@@ -194,6 +198,7 @@ export const KONTRA_SCENARIOS: Scenario[] = [
     id: 'your-first-trick',
     level: 'kontra',
     title: 'The first trick for your side',
+    titleDe: 'Der erste Stich für euch',
     kind: 'play',
     dealer: 2,
     hands: [
@@ -258,6 +263,7 @@ export const KONTRA_SCENARIOS: Scenario[] = [
     id: 'the-seven-of-spades',
     level: 'kontra',
     title: 'The declarer leads a seven',
+    titleDe: 'Der Alleinspieler spielt eine Sieben aus',
     kind: 'play',
     dealer: 0,
     hands: [
@@ -312,6 +318,7 @@ export const KONTRA_SCENARIOS: Scenario[] = [
     id: 'fifty-one-points',
     level: 'kontra',
     title: 'Fifty-one points and another ten',
+    titleDe: 'Einundfünfzig Augen und noch eine Zehn',
     kind: 'play',
     dealer: 2,
     hands: [
@@ -355,6 +362,7 @@ export const KONTRA_SCENARIOS: Scenario[] = [
     id: 'what-is-left-to-lead',
     level: 'kontra',
     title: 'What is left to lead',
+    titleDe: 'Was du noch ausspielen kannst',
     kind: 'play',
     dealer: 2,
     hands: [
@@ -401,6 +409,7 @@ export const KONTRA_SCENARIOS: Scenario[] = [
     id: 'your-partner-leads-a-queen',
     level: 'kontra',
     title: 'Your partner leads a queen',
+    titleDe: 'Dein Partner spielt eine Dame aus',
     kind: 'play',
     dealer: 1,
     hands: [
@@ -439,6 +448,7 @@ export const KONTRA_SCENARIOS: Scenario[] = [
     id: 'one-card-has-to-go',
     level: 'kontra',
     title: 'One card has to go',
+    titleDe: 'Eine Karte muss weg',
     kind: 'play',
     dealer: 0,
     hands: [
@@ -501,6 +511,7 @@ export const KONTRA_SCENARIOS: Scenario[] = [
     id: 'a-nine-from-your-partner',
     level: 'kontra',
     title: 'A nine from your partner',
+    titleDe: 'Eine Neun vom Partner',
     kind: 'play',
     dealer: 1,
     hands: [
@@ -552,6 +563,7 @@ export const KONTRA_SCENARIOS: Scenario[] = [
     id: 'the-highest-trump',
     level: 'kontra',
     title: 'You hold the highest trump',
+    titleDe: 'Du hast den höchsten Trumpf',
     kind: 'play',
     dealer: 0,
     hands: [
@@ -600,6 +612,7 @@ export const KONTRA_SCENARIOS: Scenario[] = [
     id: 'twenty-one-points-missing',
     level: 'kontra',
     title: 'Twenty-one points are missing',
+    titleDe: 'Einundzwanzig Augen fehlen',
     kind: 'play',
     dealer: 0,
     hands: [

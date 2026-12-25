@@ -5,6 +5,7 @@ export const SIX_TRICKS: Walkthrough = {
   id: 'six-tricks',
   level: 'ouvert',
   title: 'After six tricks the cards lie open',
+  titleDe: 'Nach sechs Stichen liegen die Karten offen',
   intro:
     'You defend against clubs with a hand that is nothing special. After every trick, say to yourself what you know now. “Show their cards” is for afterwards.',
   dealer: 1,

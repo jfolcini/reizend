@@ -99,8 +99,11 @@ function Stop({ run, q }: Props<StopQuestion>) {
     >
       <div class="d-duel">
         <p>
-          <b>{name}</b> {calls ? 'calls the numbers, Left says' : 'answers Right’s numbers with'}{' '}
-          <i lang="de">ja</i>:
+          {rich(
+            calls
+              ? `**${name}** calls the numbers, Left says *ja*:`
+              : `**${name}** answers Right’s numbers with *ja*:`,
+          )}
         </p>
         <ol class="num" aria-label={`Numbers up to ${q.stop}`}>
           {said.map((b) => (

@@ -1,6 +1,7 @@
 /** Settings in plain words, a clean slate, and where all this comes from. */
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { LABELS } from '../content/labels.ts';
 import { parseCards } from '../engine/cards.ts';
 import { Both } from '../ui/both.tsx';
 import { GermanLetters, Hand } from '../ui/cards.tsx';
@@ -79,9 +80,7 @@ export function OptionsScreen() {
   ];
   return (
     <div class="ipage options">
-      <InnerHead back={lastPlace()} backLabel="Back" title={<span lang="de">Einstellungen</span>}>
-        Options
-      </InnerHead>
+      <InnerHead back={lastPlace()} backLabel="Back" title="Options" titleDe={LABELS.Options} />
       <div class="opts-body">
         <Scope as="section">
           <Head en="Cards and words" de="Karten und Wörter" />

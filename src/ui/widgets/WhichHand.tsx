@@ -1,8 +1,10 @@
 /** Two hands nobody would bid with. Which one would you rather hold when everybody passes? */
 import { useState } from 'preact/hooks';
 import { parseCards, RAMSCH, sortHand } from '../../engine/index.ts';
+import { Both, Label } from '../both.tsx';
 import { Hand } from '../cards.tsx';
 import { useFocusOn } from '../focus.ts';
+import { glossed } from '../gloss.tsx';
 import { rich } from '../rich.tsx';
 
 export interface PassingHand {
@@ -18,7 +20,7 @@ export function WhichHand({ hands, why }: { hands: readonly [PassingHand, Passin
   const done = picked !== null;
   const answer = useFocusOn<HTMLParagraphElement>(done, done);
   const best = hands[0].pays < hands[1].pays ? 0 : 1;
-  return (
+  return glossed(
     <div class="table which">
       <p class="which-q">
         {rich(
@@ -39,20 +41,34 @@ export function WhichHand({ hands, why }: { hands: readonly [PassingHand, Passin
               <span>
                 <i style={{ width: `${h.pays}%` }} />
               </span>
-              pays in <b>{h.pays}</b> of 100
+              <Both
+                en={
+                  <>
+                    pays in <b>{h.pays}</b> of 100
+                  </>
+                }
+                de={`zahlt in ${h.pays} von 100`}
+              />
             </p>
           ) : (
             <button type="button" class="btn" onClick={() => setPicked(i)}>
-              This one
+              <Both en="This one" de="Dieses" />
             </button>
           )}
         </div>
       ))}
       {done && (
         <p class="which-why" ref={answer} tabIndex={-1}>
-          <b>{picked === best ? 'Yes.' : 'Most beginners say that.'}</b> {rich(why)}
+          <b>
+            {picked === best ? (
+              <Label en="Yes." side />
+            ) : (
+              <Both en="Most beginners say that." de="Das sagen die meisten Anfänger." side />
+            )}
+          </b>{' '}
+          {rich(why)}
         </p>
       )}
-    </div>
+    </div>,
   );
 }

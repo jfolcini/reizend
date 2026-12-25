@@ -51,6 +51,7 @@ export interface Walkthrough {
   id: string;
   level: LevelId;
   title: string;
+  titleDe: string;
   /** One or two sentences: what this game teaches. */
   intro: string;
   /** Seats run clockwise: 0 is you, 1 sits to your left, 2 to your right. */

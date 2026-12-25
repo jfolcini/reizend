@@ -10,9 +10,9 @@ export const TRAP_HAND = 'HJ SA S10 SK S9 S8 S7 CA C9 D8';
 /** What could be lying in the skat. The odds are exact: 231 possible skats, two black jacks among 22 unseen cards. */
 export const TRAP_SKATS = [
   { id: 'none', label: 'Two other cards', de: 'Zwei andere Karten', cards: 'HQ D7' },
-  { id: 'SJ', label: '♠J', cards: 'SJ D7' },
-  { id: 'CJ', label: '♣J', cards: 'CJ D7' },
-  { id: 'both', label: '♣J and ♠J', cards: 'CJ SJ' },
+  { id: 'SJ', label: '♠J', de: 'Pik-Bube', cards: 'SJ D7' },
+  { id: 'CJ', label: '♣J', de: 'Kreuz-Bube', cards: 'CJ D7' },
+  { id: 'both', label: '♣J and ♠J', de: 'Beide', cards: 'CJ SJ' },
 ] as const;
 export const TRAP_BIDS = [22, 30, 33] as const;
 
@@ -50,7 +50,7 @@ export function SkatTrap() {
         <legend class="cap">You pick up the skat and find</legend>
         {TRAP_SKATS.map((s) => (
           <button type="button" key={s.id} aria-pressed={skat.id === s.id} onClick={() => setSkat(s)}>
-            {'de' in s ? <Both en={s.label} de={s.de} /> : <span>{rich(s.label)}</span>}
+            <Both en={rich(s.label)} de={s.de} />
           </button>
         ))}
       </fieldset>

@@ -146,8 +146,7 @@ export function InnerHead({
   back: string;
   backLabel: string;
   title: ComponentChildren;
-  /** Its German, if there is one; puzzles and games have English titles only. */
-  titleDe?: string | undefined;
+  titleDe: string;
   children?: ComponentChildren;
 }) {
   return (
@@ -155,7 +154,9 @@ export function InnerHead({
       <a class="ihead-back" href={back} aria-label={backLabel}>
         <Icon name="back" />
       </a>
-      <h1>{titleDe ? <Both en={title} de={titleDe} /> : title}</h1>
+      <h1>
+        <Both en={title} de={titleDe} />
+      </h1>
       {children && <div class="ihead-side num">{children}</div>}
     </header>
   );
