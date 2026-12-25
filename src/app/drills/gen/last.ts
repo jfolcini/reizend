@@ -256,7 +256,7 @@ function firstTrick(q: LastQuestion, first: PlayedTrick, next: PlayedTrick | und
   const drawn = trumps.length > 0 && trumps.every((c) => first.cards.includes(c));
   const [by, won] = [SEAT_NAME[first.winner], cardText(taker(first))];
   if (first.winner === 0)
-    return `it takes ${points(first.points)} at once${drawn ? `, and nobody has a trump against you any more` : ''}`;
+    return `it takes ${points(first.points)} at once${drawn ? ', and nobody has a trump against you any more' : ''}`;
   if (isOurs(q, first.winner))
     return `${by}, your partner, takes the trick with ${won}, ${points(first.points)}`;
   if (drawn && isTrump(taker(first), game)) return `${by} spends ${won} on it, the last trump against you`;

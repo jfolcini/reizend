@@ -302,13 +302,13 @@ describe('the deals as they are shown', () => {
       ? [{ id: s.id, g, contract: g.contract, declarer: g.declarer }]
       : [];
   });
-  it.each(NAMED)('$id: the game covers the bid', ({ g, contract, declarer }) => {
+  it.each(NAMED)('$id: the game covers the bid', ({ g, contract: named, declarer }) => {
     const played = [...g.tricks, { leader: g.leader, cards: g.trick }].flatMap((t) =>
-      t.cards.filter((_c, i) => (t.leader + i) % 3 === declarer),
+      t.cards.filter((_card, i) => (t.leader + i) % 3 === declarer),
     );
-    const twelve = sortHand([...g.hands[declarer], ...played, ...g.skat], contract.game);
-    expect(gameValue(twelve, contract).value).toBeGreaterThanOrEqual(g.bid);
+    const twelve = sortHand([...g.hands[declarer], ...played, ...g.skat], named.game);
+    expect(gameValue(twelve, named).value).toBeGreaterThanOrEqual(g.bid);
     // Nobody puts trumps away, and nobody but a Null player an ace.
-    if (contract.game !== NULL) expect(g.skat.some((c) => isTrump(c, contract.game))).toBe(false);
+    if (named.game !== NULL) expect(g.skat.some((c) => isTrump(c, named.game))).toBe(false);
   });
 });

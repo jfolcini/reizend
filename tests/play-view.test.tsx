@@ -153,7 +153,7 @@ describe('the hand in two rows', () => {
     expect(splitAt(sortHand(parseCards('CJ SJ HJ DJ DA D10 DK DQ D9 D8'), 0), 0)).toBe(5);
   });
   it('remembers the ten cards at the start of play', async () => {
-    let g = newGame(12, 1);
+    let g = newGame(1, 1);
     while (g.phase !== 'done') {
       if (g.phase === 'play') expect(heldInPlay(g)).toHaveLength(10);
       g = apply(g, await simple.act(viewOf(g, toAct(g)!)));
