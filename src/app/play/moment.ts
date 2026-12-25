@@ -4,9 +4,9 @@ import { saying } from '../../content/sayings.ts';
 import type { GameState } from '../../engine/index.ts';
 import type { Settings } from '../progress.ts';
 import { auctionText } from './Auction.tsx';
-import { isBad } from './Board.tsx';
 import { kontraText, openingText, pushText } from './opening.ts';
 import { nameOf } from './people.ts';
+import { isBad, lateWord } from './review.ts';
 import { type Advice, type Bubble, type Move, owesAnswer, type TableState } from './state.ts';
 
 /** `look`: before a Schieberamsch, pick up the skat or hand it on unseen. `push`: choose the two cards to hand on. */
@@ -50,8 +50,11 @@ const STILL_FRESH = new Set(['play', 'declare', 'push', 'shove', 'kontra', 're']
 export function spokenOf(s: TableState, coach: Settings['coach']): (Move & { review: MoveReview }) | null {
   const g = s.game;
   const last = s.deal?.moves.at(-1);
-  const review = last?.review;
-  if (!g || !last || !review) return null;
+  if (!s.deal || !g || !last) return null;
+  // A Re is an answer to the learner, and news: it counts more than praise for his Kontra.
+  if (last.action.type === 'kontra' && g.kontra?.re) return null;
+  const review = lateWord(s.deal, g, last) ?? last.review;
+  if (!review) return null;
   // A word about a bid has to be readable, so criticism stays until the first card or the end of the first trick.
   const criticism = review.verdict !== 'best' && review.verdict !== 'good';
   const fresh =

@@ -10,20 +10,21 @@ import type { Ai, Strength } from '../../ai/types.ts';
 import {
   type Action,
   apply,
-  type Game,
+  type Contract,
   type GameState,
   GRAND,
   type HouseRules,
   NULL,
   newGame,
   nextSeat,
+  refusedAtOnce,
   type Seat,
   toAct,
   tournamentScores,
   viewOf,
 } from '../../engine/index.ts';
 import type { GameRecord, Settings } from '../progress.ts';
-import { deal as dealCards, rulesFor } from './dealing.ts';
+import { deal as dealCards, kontraQuestion, rulesFor } from './dealing.ts';
 import { endOf, eventOf } from './events.ts';
 import { Judge } from './judge.ts';
 import { memoryQuestion, quizTricks } from './memory.ts';
@@ -438,7 +439,7 @@ export class Table {
         : this.regulars.reply(g, seat, this.key()));
       if (!live()) return false;
       if (a.type === 'declare') {
-        if (this.redeals < MOST_REDEALS && this.isUnwanted(seat, a.contract.game)) {
+        if (this.redeals < MOST_REDEALS && this.isUnwanted(seat, a.contract)) {
           this.redeals++;
           void this.next();
           return false;
@@ -476,7 +477,7 @@ export class Table {
    * Has the skat made another game of the cards than the learner wished for? Nobody has seen them yet, so they can be
    * dealt again.
    */
-  private isUnwanted(seat: Seat, game: Game): boolean {
+  private isUnwanted(seat: Seat, { game, ouvert }: Contract): boolean {
     const { deal, prefs } = this.state;
     if (!deal || deal.given) return false;
     switch (prefs.wish) {
@@ -486,6 +487,12 @@ export class Table {
         return seat !== 0 || game !== NULL;
       case 'defend':
         return this.deps.settings().suitsOnly && game >= GRAND;
+      case 'kontra': {
+        // Against open cards nobody may double.
+        if (seat === 0 || ouvert) return true;
+        const { hands, bidding, dealer } = this.state.game!;
+        return !kontraQuestion(hands[0], game, refusedAtOnce(bidding, 0, dealer) !== 18);
+      }
       default:
         return false;
     }

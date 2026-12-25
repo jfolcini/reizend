@@ -313,7 +313,7 @@ static u32 boss(const View *v) { /* my highest card of the suit led, if nobody c
   u32 b = second(v) ? beating(v) : 0;
   if (!b) return 0;
   int top = HIGH(b);
-  return v->out & suit(cls(top)) & above(top) ? 0 : 1u << top;
+  return (v->out & suit(cls(top)) & above(top)) ? 0 : 1u << top;
 }
 static int r_enough(const View *v, Split *s) {
   s->b = boss(v);
@@ -485,7 +485,7 @@ static int value(Solver *s, const Table *t, int c) {
 /* The card the player would take from this group. Both groups are judged on the same imagined deals. */
 static int pick(Solver *s, const Table *t, u32 group, u64 seed) {
   Rng r = rng_for(seed, 5000 + POP(t->played));
-  return group & (group - 1) ? choose_card(s, t, &SKILL_DEFAULT, &r, group, NULL) : LOW(group);
+  return (group & (group - 1)) ? choose_card(s, t, &SKILL_DEFAULT, &r, group, NULL) : LOW(group);
 }
 /* The rest of the deal by the players themselves. 1: the defenders win. */
 static int played(Solver *s, const Table *start, int c, u64 seed) {

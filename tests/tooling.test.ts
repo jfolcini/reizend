@@ -1,8 +1,9 @@
 /** The programs that guard the project have to be guarded too: each of them must see what it is there to see. */
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { buildPage, PAGES, type PageOptions } from '../scripts/build.ts';
 import { CHECKS } from '../scripts/check.ts';
 import {
@@ -14,6 +15,7 @@ import {
 import { problems as pageProblems, takeApart } from '../scripts/check-pages.ts';
 import { newest } from '../scripts/check-pins.ts';
 import { contentSecurityPolicy, styleAttributes } from '../scripts/csp.ts';
+import { once } from '../scripts/setup.ts';
 
 const root = path.resolve(import.meta.dirname, '..');
 const sha256 = (s: string): string => `'sha256-${createHash('sha256').update(s).digest('base64')}'`;
@@ -119,6 +121,12 @@ describe('lockfile check', () => {
     resolved: 'https://registry.npmjs.org/@a/b/-/b-1.2.3.tgz',
     integrity: `sha512-${'A'.repeat(86)}==`,
   };
+  const alias: LockedPackage = {
+    ...good,
+    name: 'c',
+    resolved: 'https://registry.npmjs.org/c/-/c-1.2.3.tgz',
+  };
+  const bundled: LockedPackage = { version: '1.2.3', inBundle: true };
   const lock = (p: LockedPackage, top: LockedPackage = {}): Lockfile => ({
     lockfileVersion: 3,
     packages: { '': top, 'node_modules/@a/b': p },
@@ -126,10 +134,6 @@ describe('lockfile check', () => {
 
   it('accepts packages from the registry with a checksum', () => {
     expect(lockProblems(lock(good))).toEqual([]);
-    expect(
-      lockProblems(lock({ ...good, name: 'c', resolved: 'https://registry.npmjs.org/c/-/c-1.2.3.tgz' })),
-    ).toEqual([]);
-    expect(lockProblems(lock({ version: '1.2.3', inBundle: true }))).toEqual([]);
   });
 
   it.each<[string, LockedPackage, RegExp]>([
@@ -154,8 +158,22 @@ describe('lockfile check', () => {
     ['no checksum', { version: '1.2.3', resolved: good.resolved ?? '' }, /no SHA-512/],
     ['an old checksum', { ...good, integrity: 'sha1-2jmj7l5rSw0yVb/vlWAYkK/YBwk=' }, /no SHA-512/],
     ['a link to a folder', { link: true, resolved: '../b' }, /link to a folder/],
+    ['an alias', alias, /^node_modules\/@a\/b holds another package, c$/],
+    ['a package inside another one', bundled, /^node_modules\/@a\/b comes inside another package$/],
   ])('complains about %s', (_, p, complaint) => {
     expect(lockProblems(lock(p)).join('\n')).toMatch(complaint);
+  });
+
+  it('lets an alias and a bundled package pass if somebody has written down why, but not their addresses', () => {
+    const why = { 'node_modules/@a/b': 'reason' };
+    expect(lockProblems(lock(alias), why)).toEqual([]);
+    expect(lockProblems(lock(bundled), why)).toEqual([]);
+    const elsewhere = { ...good, resolved: 'https://a.b/c.tgz' };
+    for (const p of [
+      { ...alias, ...elsewhere },
+      { ...bundled, ...elsewhere },
+    ])
+      expect(lockProblems(lock(p), why).join('\n')).toMatch(/comes from https:\/\/a\.b\/c\.tgz$/);
   });
 
   it('wants exact versions in package.json, and the same ones in both files', () => {
@@ -169,6 +187,33 @@ describe('lockfile check', () => {
     ]);
     expect(wishes({ dependencies: { c: '1.0.0' } }, made)).toEqual([
       'package.json asks for c 1.0.0, the lockfile for nothing',
+    ]);
+  });
+});
+
+describe('setup of the tools', () => {
+  it('installs again when the program is gone or was made from something else', () => {
+    const folder = mkdtempSync(path.join(tmpdir(), 'setup-'));
+    const said = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    onTestFinished(() => {
+      said.mockRestore();
+      rmSync(folder, { recursive: true });
+    });
+    const program = path.join(folder, 'tool');
+    const install = (state: string): string => {
+      once({ what: 'tool', program, note: `${program}.sha256`, state }, () => {
+        writeFileSync(program, state);
+      });
+      return readFileSync(program, 'utf8');
+    };
+    expect([install('1'), install('1'), install('2')]).toEqual(['1', '1', '2']);
+    rmSync(program);
+    expect(install('2')).toBe('2');
+    expect(said.mock.calls.flat()).toEqual([
+      'tool: installed',
+      'tool: up to date',
+      'tool: installed',
+      'tool: installed',
     ]);
   });
 });
