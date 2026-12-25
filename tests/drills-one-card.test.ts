@@ -382,13 +382,14 @@ describe('one text recommends one card', () => {
     each(({ outcome, text, best }, c, { at }) => {
       if (outcome === 'right') return;
       const where = `${at}, ${cardText(c)}: ${text}`;
-      for (const [, x] of text.matchAll(
+      for (const [, given, low] of text.matchAll(
         /(\S+) was (?:waiting for exactly that|the one to give)|low cards, like (\S+)\./g,
       )) {
         named++;
-        expect(text.replace(/^\S+/, ''), where).toContain(cardText(best));
-        if (x) expect(x, where).toBe(cardText(best));
+        expect(given ?? low, where).toBe(cardText(best));
       }
+      // Nobody is told to lead low and then to lead a king.
+      if (/worries about low cards/.test(text)) expect('789', where).toContain(cardText(best).slice(1));
     });
     expect(named).toBeGreaterThan(100);
   });
