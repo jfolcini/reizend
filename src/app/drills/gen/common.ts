@@ -118,5 +118,7 @@ export const gameWordDe = (g: Game): string => GAME_NAME_DE[g]!;
 /** The same for a game with its price: from 46 on, Null is played with open cards. */
 export const playedAs = (g: { game: Game; value: number }): string =>
   g.game === NULL && g.value >= 46 ? 'open Null' : gameWord(g.game);
+export const playedAsDe = (g: { game: Game; value: number }): string =>
+  g.game === NULL && g.value >= 46 ? 'Null ouvert' : gameWordDe(g.game);
 export const plural = (n: number, one: string, many = `${one}s`): string =>
   `${word(n)} ${n === 1 ? one : many}`;

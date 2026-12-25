@@ -39,7 +39,7 @@ const PAYS: Scale = {
   legend: (
     <Both
       en="So much more often you pay than with the best card, in 100 deals"
-      de="So viel öfter zahlst du als mit der besten Karte, in 100 Spielen"
+      de="So viel öfter zahlst du als mit der besten Karte, auf 100 Spiele"
     />
   ),
 };

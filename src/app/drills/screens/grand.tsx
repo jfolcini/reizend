@@ -8,6 +8,7 @@ import {
   NULL,
   nextSeat,
   SUIT_NAME,
+  SUIT_NAME_DE,
   type Suit,
   signed,
   sortHand,
@@ -16,7 +17,7 @@ import {
 import { Both } from '../../../ui/both.tsx';
 import type { Outcome } from '../climb.ts';
 import { Choices, Frame } from '../frame.tsx';
-import { gameWord, playedAs } from '../gen/common.ts';
+import { gameWord, playedAs, playedAsDe } from '../gen/common.ts';
 import {
   attack,
   type GameQuestion,
@@ -122,7 +123,7 @@ function Which({ run, q }: Props<GameQuestion>) {
             key: String(x.game),
             text: (
               <>
-                {cap(playedAs(x))}{' '}
+                <Both en={cap(playedAs(x))} de={playedAsDe(x)} side />{' '}
                 <small>
                   {x.value}, wins {pct(x.win)}
                 </small>
@@ -193,7 +194,12 @@ function OneSuit({
   said: 'leak' | 'not' | 'rest' | null;
   onPick: () => void;
 }) {
-  if (!cards.length) return <p class="none">no {SUIT_NAME[suit]}</p>;
+  if (!cards.length)
+    return (
+      <p class="none">
+        <Both en={`no ${SUIT_NAME[suit]}`} de={`kein ${SUIT_NAME_DE[suit]}`} side />
+      </p>
+    );
   const inside = <CardRows cards={cards} cols={cards.length} label={SUIT_NAME[suit]!} />;
   const n = { '--n': cards.length };
   if (said !== null)
