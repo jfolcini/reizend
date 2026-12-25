@@ -102,12 +102,14 @@ test.describe('by the rules of the pub', () => {
     await app.fits('the push');
     await look.click();
     await expect(page.locator('.pl-row button')).toHaveCount(12);
-    // Jacks may not be handed on, and the table says so.
-    for (let i = 0; i < 2; i++)
+    // Jacks may not be handed on. They stand in front, so the last cards are safe.
+    for (let i = 0; i < 2; i++) {
       await app.table
         .playable()
-        .nth(2 + i)
+        .last()
         .click({ position: { x: 10, y: 20 } });
+      await expect(page.locator('.pl-row button')).toHaveCount(11 - i);
+    }
     await app.fits('two cards chosen');
     await page.getByRole('button', { name: /^(Weitergeben|Drücken)/ }).click();
     await expect(page.locator('.pl-row button')).toHaveCount(10);
