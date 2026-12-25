@@ -15,7 +15,7 @@ import { PhrasesScreen } from './phrases.tsx';
 import { PlayScreen } from './play/index.tsx';
 import { connectStore, markDone, useProgress } from './progress.ts';
 import { PuzzleScreen } from './scenario.tsx';
-import { go, InnerHead, Missing, Net, placeBefore, Shell, scenarioById, useRoute } from './shell.tsx';
+import { go, InnerHead, Missing, Net, placeBefore, Shell, scenarioById, settle, useRoute } from './shell.tsx';
 import { hashOf, parseRoute, type Route } from './shell-route.ts';
 import { LevelScreen, TrainScreen } from './train.tsx';
 import { MixedScreen } from './train-mixed.tsx';
@@ -81,20 +81,13 @@ function Screen({ route: r }: { route: Route }) {
       return r.from ? (
         <PuzzleTable key={r.from} id={r.from} />
       ) : (
-        <PlayScreen key="table" wish={r.wish} onLeave={toPath} />
+        <PlayScreen key="table" wish={r.wish} onWished={() => settle(r)} onLeave={toPath} />
       );
     case 'phrases':
       return <PhrasesScreen part={r.part} />;
     case 'options':
       return <OptionsScreen />;
   }
-}
-
-/** Whoever opens the app at "#train-karo" comes from the foot of that lesson on its own page, and has read it. */
-function noteArrival(): void {
-  const r = parseRoute(location.hash);
-  const nav = performance.getEntriesByType?.('navigation')[0] as PerformanceNavigationTiming | undefined;
-  if (r.at === 'level' && nav?.type !== 'reload') markDone(lessonKey(r.level));
 }
 
 /** What the browser calls this screen, for its history and bookmarks. */
@@ -122,8 +115,11 @@ export default function App() {
     document.title = titleOf(route);
   }, [route]);
   useEffect(() => {
+    const arrival = parseRoute(location.hash);
+    const read = arrival.at === 'level' && arrival.read ? lessonKey(arrival.level) : null;
+    if (read) settle(arrival);
     // First what other devices know, then what is new: otherwise a fresh device would overrule their settings.
-    void connectStore().then(noteArrival);
+    void connectStore().then(() => read && markDone(read));
   }, []);
   return (
     <GermanLetters.Provider value={settings.germanLetters}>

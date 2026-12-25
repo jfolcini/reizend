@@ -9,7 +9,7 @@ import { Both, Label } from '../ui/both.tsx';
 import { DRILLS } from './drills/index.tsx';
 import type { Content } from './learn-next.ts';
 import { Icon } from './shell-icons.tsx';
-import { hashOf, isInner, parseRoute, type Route, type Tab, tabOf } from './shell-route.ts';
+import { hashOf, isInner, parseRoute, plain, type Route, type Tab, tabOf } from './shell-route.ts';
 
 /** Everything there is to learn, in course order. */
 export const CONTENT: Content = { scenarios: SCENARIOS, games: GAMES, drills: DRILLS };
@@ -29,6 +29,11 @@ export function useRoute(): Route {
 
 export const go = (r: Route): void => {
   location.hash = hashOf(r);
+};
+
+/** What the address asked for in passing is done. The plain one takes its place, or a reload and the way back would ask again. */
+export const settle = (r: Route): void => {
+  location.replace(hashOf(plain(r)));
 };
 
 const TABS: readonly { id: Tab; label: LabelText }[] = [
@@ -51,9 +56,9 @@ export const placeBefore = (): string => earlier;
 export function Shell({ route, children }: { route: Route; children: ComponentChildren }) {
   const main = useRef<HTMLElement>(null);
   const moved = useRef(false);
-  // A lesson finds its own place, whatever section its address names.
+  // A lesson finds its own place.
   const reading = route.at === 'lesson';
-  const key = hashOf(reading ? { at: 'lesson', level: route.level } : route);
+  const key = hashOf(plain(route));
   const tab = tabOf(route);
   const inner = isInner(route);
   // The table of a puzzle is gone once it is left; the tab leads back to the real one.

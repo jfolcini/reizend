@@ -19,6 +19,8 @@ import {
   declarerCards,
   type GameState,
   gameValue,
+  isTrump,
+  knowledge,
   matadors,
   NULL,
   newGame,
@@ -387,6 +389,19 @@ export function totals(rows: readonly SheetRow[]): [SeatTotals, SeatTotals, Seat
 }
 
 /** Has anything on this sheet been decided by a rule of the pub? */
+/**
+ * What it costs to give up now. In a hand game nobody has seen the skat, and a jack in it would change the value. So the price is
+ * that of the ten cards in the hand, with two harmless ones under the table.
+ */
+export function priceOfGivingUp(g: GameState): number {
+  const v = viewOf(g, 0);
+  const game = v.contract!.game;
+  const harmless = (c: Card): number => (isTrump(c, game) ? 1 : 0);
+  const [a, b] = [...knowledge(v).unseen].sort((x, y) => harmless(x) - harmless(y));
+  const known = v.skat ? g : { ...g, skat: [a!, b!] };
+  return -apply(known, { type: 'concede' }).result!.score;
+}
+
 export const hasPubScores = (rows: readonly SheetRow[]): boolean =>
   rows.some((r) => !!r.ramsch || (r.factor ?? 1) > 1);
 
