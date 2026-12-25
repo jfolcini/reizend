@@ -59,7 +59,7 @@ function useKeyboardFocus(yours: boolean, position: string): RefObject<HTMLEleme
     if (!yours || !byKey.current) return;
     if (document.activeElement && document.activeElement !== document.body) return;
     frame.current
-      ?.querySelector<HTMLElement>('.pl-row button:not([aria-disabled="true"]), .pl-big.yes')
+      ?.querySelector<HTMLElement>('.pl-row button:not([aria-disabled="true"]), .pl-big.yes:not(:disabled)')
       ?.focus({ preventScroll: true });
   }, [yours, position]);
   return frame;
@@ -85,10 +85,16 @@ export function TableView({ table, onLeave }: { table: Table; onLeave?: (() => v
     return () => clearTimeout(t);
   }, [waiting, position, table]);
 
-  // Whatever was open belongs to a position that is gone.
+  // Whatever was open belongs to a position that is gone,
   useEffect(() => {
     setOpen((o) => (isOfTheMoment(o) ? null : o));
   }, [position]);
+  // to a deal that is over, or would lie on top of a question of the memory test.
+  const { over } = table;
+  const asked = s.quiz?.q;
+  useEffect(() => {
+    setOpen(null);
+  }, [over, deal?.base, asked]);
 
   const sheet = open?.what === 'sheet' && (
     <Panel title="Score sheet" de="Spielliste" onClose={() => setOpen(null)}>

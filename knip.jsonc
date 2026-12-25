@@ -23,8 +23,9 @@
     "oxlint-tsgolint",
     // Put in place by hand: `npx lefthook install`.
     "lefthook",
-    // Wait for the fuzz targets and the mutation tests of the weekly workflow.
+    // Started by scripts/fuzz.ts in a process of its own.
     "@jazzer.js/core",
+    // Waits for the mutation tests of the weekly workflow.
     "@stryker-mutator/core",
     "@stryker-mutator/vitest-runner"
   ]

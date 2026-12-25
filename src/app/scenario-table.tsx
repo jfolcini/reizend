@@ -20,7 +20,7 @@ import {
   toAct,
   viewOf,
 } from '../engine/index.ts';
-import { Both, Label, Nth } from '../ui/both.tsx';
+import { Both, Count, Label, Nth } from '../ui/both.tsx';
 import { CardRef, Hand, PlayingCard, SuitIcon } from '../ui/cards.tsx';
 import { glossed } from '../ui/gloss.tsx';
 import { rich } from '../ui/rich.tsx';
@@ -106,23 +106,21 @@ function RamschCounts({ g }: { g: GameState }) {
   const most = Math.max(...points);
   const jacks = knowledge(viewOf(g, 0)).trumpsOut.length;
   return (
-    <>
-      <p class="pz-count num">
-        {SEAT_NAME.map((name, s) => (
-          <Fragment key={name}>
-            <Label en={name} side />{' '}
-            <b class={most > 0 && points[s] === most ? 'is-most' : undefined}>{points[s]}</b>
-          </Fragment>
-        ))}
-      </p>
-      <p class="pz-count is-right num">
-        <Label en="Jacks out" /> <b>{jacks}</b>
-      </p>
-    </>
+    <p class="pz-counts num">
+      {SEAT_NAME.map((name, s) => (
+        <Count
+          key={name}
+          of={name}
+          n={points[s]!}
+          {...(most > 0 && points[s] === most ? { mark: 'gs-most' } : {})}
+        />
+      ))}
+      <Count of="Jacks out" n={jacks} />
+    </p>
   );
 }
 
-/** The numbers a player keeps in mind, in the free corners beside your card. */
+/** The numbers a player keeps in mind, in one line under the trick. */
 function Counts({ g, covered }: { g: GameState; covered: boolean }) {
   if (g.contract?.game === NULL) return null;
   if (g.contract?.game === RAMSCH) return <RamschCounts g={g} />;
@@ -133,15 +131,11 @@ function Counts({ g, covered }: { g: GameState; covered: boolean }) {
     : k.defenderPoints;
   const theirs = alone ? k.defenderPoints : (g.result?.declarerPoints ?? k.declarerPoints);
   return (
-    <>
-      <p class="pz-count num">
-        <Label en={alone ? 'You' : 'You two'} /> <b>{mine}</b> <Label en={alone ? 'They' : 'Declarer'} />{' '}
-        <b>{theirs}</b>
-      </p>
-      <p class="pz-count is-right num">
-        <Label en="Trumps out" /> <b>{covered ? '?' : k.trumpsOut.length}</b>
-      </p>
-    </>
+    <p class="pz-counts num">
+      <Count of={alone ? 'You' : 'You two'} n={mine} />
+      <Count of={alone ? 'They' : 'Declarer'} n={theirs} />
+      <Count of="Trumps out" n={covered ? '?' : k.trumpsOut.length} />
+    </p>
   );
 }
 
@@ -391,7 +385,7 @@ export function PuzzleTable({ g, trick, open, past, onPast, hand, foot, covered 
     <div class="table pz-table">
       <Info g={g} past={!!trick} />
       {g.contract ? (
-        <div class="pz-trick">
+        <div>
           <TrickTable
             cards={cards}
             names={names}

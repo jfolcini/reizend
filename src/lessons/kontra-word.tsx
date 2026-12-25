@@ -8,8 +8,8 @@ export const WORD_LINE =
   '*Kontra* before your first card, if you hold **four trumps** or more. At a pub table, after asking';
 export const WORD_QUESTION: Question = {
   q: 'A pub table. Hearts are trumps, you defend and hold ♣J, one small heart and two aces. Do you say *Kontra*?',
-  options: ['Yes, that is three tricks', 'No', 'Only if my partner says it first'],
-  answer: 1,
+  options: ['No', 'Yes, that is three tricks', 'Only if my partner says it first'],
+  answer: 0,
   why: 'With two trumps in your hand the declarer wins 84 of 100. That ♣J and two aces are missing was known before the bid. Say it when you hold four trumps or more, because nobody can see that.',
 };
 

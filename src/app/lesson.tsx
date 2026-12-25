@@ -6,7 +6,7 @@ import { SetGermanWords, SetLetters } from '../lessons/kit.tsx';
 import { type Contents, type Place, Where } from '../lessons/place.ts';
 import { lessonHref, lessonKey } from './learn-next.ts';
 import { markDone, markReading, progress, setSettings } from './progress.ts';
-import { InnerHead } from './shell.tsx';
+import { InnerHead, settle } from './shell.tsx';
 import { Icon } from './shell-icons.tsx';
 import { hashOf } from './shell-route.ts';
 import './lesson.css';
@@ -59,14 +59,8 @@ export function LessonScreen({ id, part }: { id: LevelId; part?: string | undefi
     };
   }, [id]);
 
-  const jump = useCallback(
-    (anchor: string): void => {
-      // Replaced, not added: the way back leads out of the lesson, not through its sections.
-      location.replace(sectionHref(id, anchor));
-      box.current?.querySelector(`#${anchor}`)?.scrollIntoView();
-    },
-    [id],
-  );
+  // Without a new address: the way back leads out of the lesson, not through its sections.
+  const jump = useCallback((anchor: string): void => scrollTo(box.current, anchor), []);
   const now = useReader(box, id, part, Page !== null);
   const place = useMemo(() => inTrainer(id, jump), [id, jump]);
 
@@ -85,9 +79,12 @@ export function LessonScreen({ id, part }: { id: LevelId; part?: string | undefi
   );
 }
 
+const scrollTo = (root: HTMLElement | null, anchor: string): void =>
+  root?.querySelector(`[id="${CSS.escape(anchor)}"]`)?.scrollIntoView();
+
 /**
- * Follows the reader. Starts at the section that is asked for, otherwise where the last visit ended, and notes the lesson
- * as read when its foot comes into view. Returns the anchor of the section under the head of the screen.
+ * Follows the reader. Starts at the section that the address asks for, otherwise where the last visit ended, and notes the
+ * lesson as read when its foot comes into view. Returns the anchor of the section under the head of the screen.
  */
 function useReader(
   box: { current: HTMLElement | null },
@@ -96,14 +93,23 @@ function useReader(
   loaded: boolean,
 ): string {
   const [now, setNow] = useState('');
+  const asked = useRef(part !== undefined);
+  useEffect(() => {
+    if (!loaded || !part) return;
+    scrollTo(box.current, part);
+    // From here on the bookmark counts, after a reload as well.
+    settle({ at: 'lesson', level: id });
+  }, [box, id, part, loaded]);
   useEffect(() => {
     const root = box.current;
     const scroller = root?.closest<HTMLElement>('.app-main');
     if (!loaded || !root || !scroller) return;
-    const wanted = part ?? progress().reading[id]?.part;
-    const target = wanted ? root.querySelector(`[id="${CSS.escape(wanted)}"]`) : null;
-    if (target) target.scrollIntoView();
-    else scroller.scrollTop = 0;
+    if (!asked.current) {
+      scroller.scrollTop = 0;
+      const mark = progress().reading[id]?.part;
+      if (mark) scrollTo(root, mark);
+    }
+    asked.current = false;
 
     const sections = [...root.querySelectorAll<HTMLElement>('.sec[id], .matband[id]')];
     const foot = root.querySelector('#onward');
@@ -129,7 +135,7 @@ function useReader(
       scroller.removeEventListener('scroll', onScroll);
       cancelAnimationFrame(frame);
     };
-  }, [box, id, part, loaded]);
+  }, [box, id, loaded]);
   return now;
 }
 /** A section counts as reached when its title has come this close to the top: the head of the screen and a hand's breadth. */

@@ -33,7 +33,7 @@ export function TrumpLadder({ start = 0, grand = false }: { start?: Game; grand?
       <p class="cap" style={{ margin: '18px 0 8px' }}>
         <Both
           en={`${game === GRAND ? 'Four' : 'Three'} side suits, seven cards each`}
-          de={`${game === GRAND ? 'Vier' : 'Drei'} andere Farben, je sieben Karten`}
+          de={`${game === GRAND ? 'Vier' : 'Drei andere'} Farben, je sieben Karten`}
           side
         />
       </p>

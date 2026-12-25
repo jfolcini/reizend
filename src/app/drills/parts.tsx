@@ -3,7 +3,6 @@ import type { ComponentChildren } from 'preact';
 import { type LabelText, SEAT_NAME } from '../../content/labels.ts';
 import {
   type Card,
-  cardName,
   type Game,
   GRAND,
   NULL,
@@ -13,7 +12,7 @@ import {
   type View,
 } from '../../engine/index.ts';
 import { Both, Label, SuitName, TrumpIs } from '../../ui/both.tsx';
-import { CardFace, CardRef, SuitIcon } from '../../ui/cards.tsx';
+import { CardFace, CardRef, SuitIcon, useCardName } from '../../ui/cards.tsx';
 import { glossed } from '../../ui/gloss.tsx';
 import { Player } from '../../ui/TrickTable.tsx';
 import { NoneLeft } from '../seen.tsx';
@@ -96,6 +95,7 @@ export function CardRows({
   disabled,
   label = 'your hand',
 }: CardRowsProps) {
+  const nameOf = useCardName();
   const rows: Card[][] = [];
   for (let i = 0; i < cards.length; i += cols) rows.push(cards.slice(i, i + cols));
   const one = (c: Card) => {
@@ -110,7 +110,7 @@ export function CardRows({
     ]
       .filter(Boolean)
       .join(' ');
-    const name = `${cardName(c)}${mark ? `, ${MARK[mark]}` : ''}${tag ? `, ${tag}` : ''}`;
+    const name = `${nameOf(c)}${mark ? `, ${MARK[mark]}` : ''}${tag ? `, ${tag}` : ''}`;
     const inside = (
       <>
         <CardFace c={c} />

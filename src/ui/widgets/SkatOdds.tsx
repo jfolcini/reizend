@@ -3,7 +3,6 @@ import { useContext, useState } from 'preact/hooks';
 import { percent, skatHolds } from '../../content/odds.ts';
 import {
   type Card,
-  cardName,
   cardText,
   type Game,
   parseCards,
@@ -13,7 +12,7 @@ import {
   sortHand,
 } from '../../engine/index.ts';
 import { Both } from '../both.tsx';
-import { GermanLetters, Hand, SuitIcon } from '../cards.tsx';
+import { GermanLetters, Hand, SuitIcon, useCardName } from '../cards.tsx';
 import { glossed } from '../gloss.tsx';
 
 const COLS: readonly Suit[] = [3, 2, 1, 0];
@@ -49,6 +48,7 @@ export interface Preset {
 export function SkatOdds({ hand, game, presets }: { hand: string; game: Game; presets: readonly Preset[] }) {
   const mine = parseCards(hand);
   const letters = useContext(GermanLetters) ? RANK_LABEL_DE : RANK_LABEL;
+  const nameOf = useCardName();
   const [useful, setUseful] = useState<readonly Card[]>(() => parseCards(presets[0]!.cards));
   const n = useful.length;
   const one = skatHolds(n, 1);
@@ -105,7 +105,7 @@ export function SkatOdds({ hand, game, presets }: { hand: string; game: Game; pr
                 key={c}
                 class="odds-card"
                 aria-pressed={on}
-                aria-label={cardName(c)}
+                aria-label={nameOf(c)}
                 onClick={() => setUseful(on ? useful.filter((x) => x !== c) : [...useful, c])}
               >
                 <SuitIcon suit={s} plain />

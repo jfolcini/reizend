@@ -57,7 +57,8 @@ export function OpenPanel(p: OpenPanelProps) {
     body: ComponentChildren,
     foot?: ComponentChildren,
   ) => (
-    <Panel title={title} {...(de ? { de } : {})} onClose={close} foot={foot}>
+    // A panel that follows another is a new one: it takes the focus and says its name.
+    <Panel key={title} title={title} {...(de ? { de } : {})} onClose={close} foot={foot}>
       {body}
     </Panel>
   );

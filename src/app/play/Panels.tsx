@@ -3,7 +3,6 @@ import { useState } from 'preact/hooks';
 import { BID_MEANS } from '../../content/glossary.ts';
 import { saying } from '../../content/sayings.ts';
 import {
-  apply,
   canConcede,
   type Game,
   type GameState,
@@ -46,7 +45,7 @@ import { dealNumber } from './deal-number.ts';
 import { Portrait } from './Face.tsx';
 import { nameOf, PEOPLE, type Regular } from './people.ts';
 import { AIDS, aidOf, setAid } from './Setup.tsx';
-import { hasPubScores, rowScores, type SheetRow, totals } from './state.ts';
+import { hasPubScores, priceOfGivingUp, rowScores, type SheetRow, totals } from './state.ts';
 import type { Table } from './table.ts';
 import { gameEn, list, signed } from './words.ts';
 
@@ -73,7 +72,6 @@ export function MenuBody({
   const speech = useSpeech();
   const p = useProgress();
   const mayGiveUp = !!g && g.declarer === 0 && canConcede(g);
-  const cost = mayGiveUp ? -apply(g, { type: 'concede' }).result!.score : 0;
   return (
     <div class="pl-menu">
       <div class="pl-rows">
@@ -83,7 +81,10 @@ export function MenuBody({
         {mayGiveUp &&
           (ask === 'concede' ? (
             <div class="pl-sure">
-              <p>Give up now and the game is lost: minus {cost}. Sure?</p>
+              <p>
+                Give up now and the game is lost: minus {priceOfGivingUp(g)}
+                {g.contract?.hand ? ', unless the skat changes its value' : ''}. Sure?
+              </p>
               <button
                 type="button"
                 class="btn primary"

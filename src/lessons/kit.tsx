@@ -253,7 +253,8 @@ function Onward({ id }: { id: LevelId }) {
   const l = level(id);
   const next = LEVELS[l.n];
   const place = useContext(Where);
-  const practice = place.trainer(`train-${id}`);
+  // On a page of its own the trainer cannot see that the lesson has been read, so the way there says it.
+  const practice = place.trainer(`${place.Head ? 'train' : 'read'}-${id}`);
   return (
     <footer class="onward" id="onward">
       <Scope class="wrap">

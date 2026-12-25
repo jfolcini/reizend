@@ -1,7 +1,7 @@
 /** The coach's panel: what to have in mind, then, on request, the recommendation with reasons, thoughts and bars. */
 import type { ComponentChildren } from 'preact';
 import { useMemo, useState } from 'preact/hooks';
-import type { DeclareAdvice, KontraAdvice } from '../../ai/types.ts';
+import type { BidAdvice, DeclareAdvice, KontraAdvice } from '../../ai/types.ts';
 import {
   type CoachNote,
   explainBid,
@@ -97,19 +97,30 @@ const declareRows = (d: DeclareAdvice): BarRow[] =>
     mark: i === 0 ? 'best' : undefined,
   }));
 
+/** A game the coach would rather play without the skat, below the games with it. */
+const handRow = ({ game, win, value }: NonNullable<BidAdvice['hand']>): BarRow => ({
+  key: 'hand',
+  label: rich(`${gameLabel(game)}, hand`),
+  win,
+  note: `worth ${value}`,
+});
+
 export function rowsFor(g: GameState, advice: Advice): { rows: BarRow[]; title: string; small: string } {
   switch (advice.kind) {
     case 'bid':
       return {
-        rows: [...advice.data.games]
-          .sort((a, b) => b.win - a.win)
-          .slice(0, 6)
-          .map((o) => ({
-            key: String(o.game),
-            label: rich(gameLabel(o.game)),
-            win: o.win,
-            note: `worth ${o.value}`,
-          })),
+        rows: [
+          ...[...advice.data.games]
+            .sort((a, b) => b.win - a.win)
+            .slice(0, 6)
+            .map((o) => ({
+              key: String(o.game),
+              label: rich(gameLabel(o.game)),
+              win: o.win,
+              note: `worth ${o.value}`,
+            })),
+          ...(advice.data.hand ? [handRow(advice.data.hand)] : []),
+        ],
         title: 'Chance to win each game',
         small: 'Averaged over the two cards that could lie in the skat.',
       };

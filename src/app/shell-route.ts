@@ -1,6 +1,9 @@
 /**
  * Addresses of the screens. Plain hashes with letters, digits and hyphens only: nothing else survives between
- * a claude.ai artifact and its address bar. Lessons on pages of their own link to `#train-<level>`.
+ * a claude.ai artifact and its address bar.
+ *
+ * Some addresses ask for something in passing: `#play-null` for cards, `#lesson-grand-null` for a section, `#read-grand` to
+ * note that the lesson on its own page has been read to the end. See `plain`.
  */
 import { LEVELS, type LevelId } from '../content/levels.ts';
 import { WISHES, type Wish } from './play/state.ts';
@@ -11,7 +14,8 @@ export type Part = (typeof PARTS)[number];
 export type Route =
   | { at: 'path' }
   | { at: 'train' }
-  | { at: 'level'; level: LevelId }
+  /** `read`: the reader comes from the foot of the lesson on a page of its own. */
+  | { at: 'level'; level: LevelId; read?: true }
   /** `part`: anchor of a section. */
   | { at: 'lesson'; level: LevelId; part?: string }
   | { at: 'mixed' }
@@ -38,6 +42,8 @@ export function parseRoute(hash: string): Route {
   switch (head) {
     case 'train':
       return isLevel(rest) ? { at: 'level', level: rest } : { at: 'train' };
+    case 'read':
+      return isLevel(rest) ? { at: 'level', level: rest, read: true } : { at: 'train' };
     case 'lesson': {
       const [id = '', ...part] = rest.split('-');
       if (!isLevel(id)) return { at: 'path' };
@@ -65,7 +71,7 @@ export function parseRoute(hash: string): Route {
 export function hashOf(r: Route): string {
   switch (r.at) {
     case 'level':
-      return `#train-${r.level}`;
+      return `#${r.read ? 'read' : 'train'}-${r.level}`;
     case 'lesson':
       return r.part ? `#lesson-${r.level}-${r.part}` : `#lesson-${r.level}`;
     case 'puzzle':
@@ -78,6 +84,19 @@ export function hashOf(r: Route): string {
       return r.part === 'sayings' ? '#phrases' : `#phrases-${r.part}`;
     default:
       return `#${r.at}`;
+  }
+}
+
+/** The screen itself, without what its address asks for in passing. */
+export function plain(r: Route): Route {
+  switch (r.at) {
+    case 'level':
+    case 'lesson':
+      return { at: r.at, level: r.level };
+    case 'play':
+      return r.from ? r : { at: 'play' };
+    default:
+      return r;
   }
 }
 

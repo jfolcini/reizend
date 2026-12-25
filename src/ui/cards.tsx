@@ -4,6 +4,7 @@ import { useContext } from 'preact/hooks';
 import {
   type Card,
   cardName,
+  cardNameDe,
   R7,
   R8,
   R9,
@@ -18,10 +19,17 @@ import {
   type Suit,
   suitOf,
 } from '../engine/cards.ts';
+import { GermanWords } from './gloss.tsx';
 import { type Stop, useRoving } from './roving.ts';
 
 /** Which letters are printed on the court cards: J Q K A or the B D K A of a German deck. */
 export const GermanLetters = createContext(false);
+
+/** What a screen reader says for a card: "jack of clubs, Kreuz-Bube". The German goes with the words in the text. */
+export function useCardName(): (c: Card) => string {
+  const german = useContext(GermanWords);
+  return (c) => (german ? `${cardName(c)}, ${cardNameDe(c)}` : cardName(c));
+}
 
 /** Suit outlines on a 24 × 24 grid: diamonds, hearts, spades, clubs. */
 export const SUIT_PATH: readonly string[] = [
@@ -320,10 +328,11 @@ export function PlayingCard({
   style,
   stop,
 }: PlayingCardProps) {
+  const nameOf = useCardName();
   const cls = ['card', up && 'up', dim && 'dim', win && 'win', k].filter(Boolean).join(' ');
   const face =
     c === null ? <CardBackFace /> : <CardFace c={c} {...(german === undefined ? {} : { german })} />;
-  const name = c === null ? 'face-down card' : cardName(c);
+  const name = c === null ? 'face-down card' : nameOf(c);
   if (onClick)
     return (
       <button
