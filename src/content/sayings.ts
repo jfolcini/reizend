@@ -567,5 +567,8 @@ export function saying(id: string): Saying {
   return s;
 }
 
+/** Whether there is such a saying. What a browser has kept may name one that has gone since. */
+export const isSaying = (id: string | undefined): id is string => id !== undefined && BY_ID.has(id);
+
 export const sayingsFor = (cue: Cue, coarse = true): Saying[] =>
   SAYINGS.filter((s) => s.cues.includes(cue) && (coarse || !s.coarse));

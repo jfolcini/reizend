@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import type { Ai, OpenValue } from '../../ai/types.ts';
 import type { MoveReview } from '../../coach/index.ts';
+import { isSaying } from '../../content/sayings.ts';
 import {
   type Action,
   type Card,
@@ -168,7 +169,7 @@ function Judged({ r }: { r: MoveReview | null }) {
           ))}
         </ul>
       )}
-      {said && <SayingLine id={said} />}
+      {isSaying(said) && <SayingLine id={said} />}
     </>
   );
 }

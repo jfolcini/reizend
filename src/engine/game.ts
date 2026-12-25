@@ -247,7 +247,6 @@ export function apply(g: GameState, a: Action): GameState {
 }
 
 function speak(g: GameState, a: BidAction): GameState {
-  if (g.phase !== 'bidding') throw new Error('The auction is over.');
   const bidding = applyBid(g.bidding, a, g.dealer);
   if (bidding.stage !== 'done') return { ...g, bidding };
   if (bidding.winner === null) return allPassed({ ...g, bidding });

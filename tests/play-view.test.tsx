@@ -127,8 +127,12 @@ describe('drawing the table', () => {
         await tick();
         sane(renderToString(<TableView table={t} onLeave={() => {}} />), `result ${i}`);
         const d = t.state.deal!;
-        for (const m of d.moves)
+        for (const m of d.moves) {
           sane(renderToString(<MoveDetail d={d} m={m} ai={simple} />), `review ${i}/${m.id}`);
+          // An older version may have kept a saying that has gone since.
+          const old = { ...m, review: m.review && { ...m.review, saying: 'gone' } };
+          sane(renderToString(<MoveDetail d={d} m={old} ai={simple} />), `old review ${i}/${m.id}`);
+        }
         sane(renderToString(<ScoreSheet rows={t.state.sheet} onClear={() => {}} />), `sheet ${i}`);
       }
       expect(drawn).toBeGreaterThan(10 * deals);

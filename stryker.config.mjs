@@ -14,7 +14,7 @@ export default {
   testFiles: [
     'tests/engine.test.ts',
     'tests/engine-house.test.ts',
-    'tests/{rules,value,play-table,play-house}.test.ts',
+    'tests/{game,rules,value,play-table,play-house}.test.ts',
     'tests/properties/{cards,tricks,values,auction,game,knowledge,sheet,table-deals}.test.ts',
   ],
   // Tables and names, built once when a module is loaded: each of these mutants would need all tests again in a new process.

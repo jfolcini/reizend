@@ -242,7 +242,8 @@ class RamschThinker {
       options.push({
         card,
         win,
-        points: sum.points[i]! / total + MORE_POINTS * (count - win),
+        // There are 120 points, also in a march that the forecast does not quite believe in.
+        points: Math.min(120, sum.points[i]! / total + MORE_POINTS * (count - win)),
         expected: factor * (sum.own[i]! / total - LESS_ON_SHEET * (count - win)),
         score: sum.value[i]! / total + (CERTAINTY * sum.safe[i]!) / total,
       });

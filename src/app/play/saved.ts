@@ -3,6 +3,7 @@
  * trust. The deal begins anew with its cards and is played again word by word; if that does not work the cards are put
  * away, and the score sheet stays. An opinion of the coach that cannot be read is asked for once more.
  */
+import { isSaying } from '../../content/sayings.ts';
 import {
   type Action,
   type Contract,
@@ -163,7 +164,8 @@ function readDeal(x: unknown): Deal | null {
       talkLeft: isNumber(d.talkLeft) ? d.talkLeft : 0,
       heard: only(
         d.heard,
-        (h): h is Deal['heard'][number] => isObject(h) && isSeat(h['seat']) && isText(h['id']),
+        (h): h is Deal['heard'][number] =>
+          isObject(h) && isSeat(h['seat']) && isText(h['id']) && isSaying(h['id']),
       ),
       quizAfter: only(d.quizAfter, isCount),
       lastQuiz: isText(d.lastQuiz) ? d.lastQuiz : '',

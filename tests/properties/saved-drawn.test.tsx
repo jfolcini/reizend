@@ -82,6 +82,12 @@ describe('a table from the store', () => {
     expect(good.deal!.log.length).toBeGreaterThan(6);
   });
 
+  it('may come from a version with other sayings: they are left out, and the cards stay', async () => {
+    const good = JSON.parse(real) as Saved;
+    const deal = { ...good.deal!, heard: [{ seat: 1, id: 'gone' }, ...good.deal!.heard] };
+    expect(await works({ ...good, deal })).toEqual(good);
+  });
+
   forAll('may be damaged in any one place', [fc.nat(), nonsense], async (at, to) => {
     const good = JSON.parse(real) as Saved;
     const all = places(good);

@@ -12,7 +12,7 @@ import {
   explainSkat,
   situation,
 } from '../../coach/index.ts';
-import { saying } from '../../content/sayings.ts';
+import { isSaying, saying } from '../../content/sayings.ts';
 import {
   type Action,
   type Card,
@@ -285,16 +285,6 @@ export function SayingLine({ id }: { id: string }) {
   );
 }
 
-const known = (id: string | undefined): id is string => {
-  if (!id) return false;
-  try {
-    saying(id);
-    return true;
-  } catch {
-    return false;
-  }
-};
-
 const Reasons = ({ list }: { list: CoachNote['reasons'] }) =>
   list.length > 0 ? (
     <ul class="pl-reasons">
@@ -319,7 +309,7 @@ export function Note({ note }: { note: CoachNote }) {
     <div class="pl-note">
       <p class="pl-headline">{rich(note.headline)}</p>
       <Reasons list={note.reasons} />
-      {known(said) && <SayingLine id={said} />}
+      {isSaying(said) && <SayingLine id={said} />}
       {note.thinking.length > 0 && (
         <div class="pl-think">
           <h3>
@@ -379,7 +369,7 @@ function Answer({ note }: { note: CoachNote }) {
     <div class="pl-note">
       <p class="pl-headline">{rich(note.headline)}</p>
       <Reasons list={note.reasons.slice(0, 1)} />
-      {known(said) && <SayingLine id={said} />}
+      {isSaying(said) && <SayingLine id={said} />}
       {note.thinking.length > 0 || rest.length > 0 ? (
         <Fold id="thinking" title="How a player gets there" de="so denkt ein Spieler">
           <Thoughts list={note.thinking} />

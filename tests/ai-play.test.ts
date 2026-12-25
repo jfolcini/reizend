@@ -299,6 +299,15 @@ describe('card play', () => {
       expect(a.options[i - 1]!.score).toBeGreaterThanOrEqual(a.options[i]!.score);
   });
 
+  it('never sees more points than there are, however the shares of the layouts add up', () => {
+    // Ten trumps take every trick, whatever the others hold. The average was 120.00000000000001 once.
+    const v = table({ hand: 'CJ SJ HJ DJ DA D10 DK DQ D9 D8', seat: 1, declarer: 1, game: 0 });
+    for (const o of advisePlay(v, QUICK).options) {
+      expect(o.points).toBeLessThanOrEqual(120);
+      expect(o.points).toBeCloseTo(120);
+    }
+  });
+
   it('gives the same answer on a slow machine if it has the time', () => {
     const views = [
       table({ hand: 'CJ C9 SA S10 HK HQ D7 D8 D9 H8', seat: 1, declarer: 0, game: 3 }),

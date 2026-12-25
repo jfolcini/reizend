@@ -187,6 +187,11 @@ describe('a march', () => {
     }
   });
 
+  it('brings 120 points and not one more, although the forecast leaves room for a mistake', () => {
+    const g = ramschWith({ mine: 'CJ SJ HJ DJ CA C10 CK CQ C9 C8' });
+    for (const o of adviseRamsch(viewOf(g, 0), PATIENT).options) expect(o.points).toBe(120);
+  });
+
   it('is stopped by whoever still can, even if the trick is expensive', () => {
     // The left neighbor leads and has taken everything so far. The own ace of hearts can take a trick now, or be thrown away later.
     const start = ramschWith({

@@ -2,7 +2,7 @@
 import type { ComponentChildren, CSSProperties } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { MoveReview } from '../../coach/index.ts';
-import { SAYINGS, saying } from '../../content/sayings.ts';
+import { isSaying, saying } from '../../content/sayings.ts';
 import {
   BIDS,
   type Card,
@@ -424,8 +424,6 @@ export const Verdict = ({ r, both = false }: { r: MoveReview; both?: boolean }) 
     <b>{both ? <Both side en={wordFor(r)} de={wordForDe(r)} /> : wordFor(r)}.</b>
   );
 
-const isSaying = (id: string): boolean => SAYINGS.some((s) => s.id === id);
-
 /** One slip of paper on the table: either what happens next or what the coach thinks of your last decision. */
 export function Slip({ review, text, onWhy }: SlipProps) {
   if (!review) return <div class="pl-slip plain">{text && <Scope as="p">{text}</Scope>}</div>;
@@ -433,7 +431,7 @@ export function Slip({ review, text, onWhy }: SlipProps) {
     <button type="button" class={`pl-slip note on-card v-${review.verdict}`} onClick={onWhy}>
       <span class="pl-sliptext">
         <Verdict r={review} /> {rich(review.text)}
-        {review.saying && isSaying(review.saying) && (
+        {isSaying(review.saying) && (
           <>
             {' '}
             <q lang="de">{saying(review.saying).de}</q>

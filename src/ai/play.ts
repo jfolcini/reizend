@@ -233,7 +233,8 @@ class PlayThinker {
       // In Null `wins` counts the layouts in which the declarer has to take a trick.
       const declarer = isNull ? 1 - this.wins[card]! / total : this.wins[card]! / total;
       const win = mine ? declarer : 1 - declarer;
-      const declarerPoints = this.exactShare ? this.points[card]! / this.exactShare : 60;
+      // The shares do not add up to the last digit, and 120.00000000000001 points would be more than there are.
+      const declarerPoints = this.exactShare ? Math.min(120, this.points[card]! / this.exactShare) : 60;
       const points = isNull ? 0 : mine ? declarerPoints : 120 - declarerPoints;
       const tailor = ((mine ? 1 : -1) * this.tailor[card]!) / total;
       const score = win + SCHNEIDER * tailor + PER_POINT * (points - 60) + habit * convention(v, k, card);
