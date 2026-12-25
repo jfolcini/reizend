@@ -22,12 +22,12 @@ function dice(seed: number): () => number {
  */
 async function answer(app: App, random: () => number): Promise<void> {
   const drill = app.page.locator('.drill');
-  const next = drill.locator('.d-go');
+  const verdict = drill.locator('.d-verdict');
   const things = drill.locator(
-    ':is(.d-table, .d-panel) button:enabled:visible:not(.d-go, .speak, [aria-pressed="true"], [aria-disabled="true"])',
+    ':is(.d-table, .d-panel) button:enabled:visible:not(.speak, [aria-pressed="true"], [aria-disabled="true"])',
   );
   for (let taps = 0; taps < 80; taps++) {
-    if (await next.isVisible()) return;
+    if (await verdict.isVisible()) return;
     const n = await things.count();
     // Between two tricks, and while the computer counts, there is nothing to tap.
     if (n === 0) {

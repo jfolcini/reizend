@@ -5,7 +5,7 @@ import { expect, test } from './app.ts';
 for (const { n, id } of LEVELS) {
   test(`level ${n} on its own page: fits, and every link leads somewhere`, async ({ app, page, baseURL }) => {
     await page.goto(`/${id}.html`);
-    await expect(page.locator('.foot')).toBeVisible();
+    await expect(page.locator('#onward')).toBeVisible();
     const list = await page.evaluate(() =>
       [...document.querySelectorAll('a[href]')].map((a) => a.getAttribute('href')!),
     );

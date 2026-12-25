@@ -246,6 +246,8 @@ function Round({ s, next, onJudged, afresh, again }: PuzzlePlayerProps & { again
     keepAnswer({ id: s.id, answer: a });
     setJudged(j);
     setNote('');
+    // An open list of tricks would push the verdict off the screen.
+    setPast(false);
     setFresh(j.verdict !== 'bad' && (!done[s.id] || !!missed[s.id]));
     if (j.verdict === 'bad') markMissed(s.id);
     else markDone(s.id);

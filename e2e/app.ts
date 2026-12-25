@@ -28,7 +28,7 @@ export class App {
       () => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))),
     );
     if (await this.page.locator('.reading').count())
-      await expect(this.page.locator('.reading .foot')).toBeAttached();
+      await expect(this.page.locator('#onward')).toBeAttached();
   }
 
   /** What has been saved on this device. */
@@ -53,6 +53,15 @@ export class App {
 
   /** The screen has nothing on it that is too wide, too small or cut off. */
   async fits(what: string): Promise<void> {
+    // Cards that are still on their way lie over other things.
+    await this.page.evaluate(() =>
+      Promise.allSettled(
+        document
+          .getAnimations()
+          .filter((x) => x.effect?.getComputedTiming().iterations !== Number.POSITIVE_INFINITY)
+          .map((x) => x.finished),
+      ),
+    );
     const list = await this.page.evaluate(misfits, { root: '.app-main', finger: 40, print: 11.9 });
     expect.soft(list, `${what} does not fit`).toEqual([]);
   }
