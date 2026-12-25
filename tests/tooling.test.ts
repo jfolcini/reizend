@@ -179,11 +179,13 @@ describe('comparison of old pins', () => {
 });
 
 describe('the one command', () => {
-  it('is what CI runs, group by group', () => {
-    const ci = readFileSync(path.join(root, '.github/workflows/ci.yml'), 'utf8');
-    const groups = [...ci.matchAll(/node scripts\/check\.ts ([a-z ]+)$/gm)].flatMap((m) =>
-      (m[1] ?? '').split(' '),
-    );
+  it('is what the workflows run, every group exactly once', () => {
+    const groups = ['ci', 'lab', 'weekly'].flatMap((name) => {
+      const workflow = readFileSync(path.join(root, `.github/workflows/${name}.yml`), 'utf8');
+      return [...workflow.matchAll(/node scripts\/check\.ts ([a-z ]+)$/gm)].flatMap((m) =>
+        (m[1] ?? '').split(' '),
+      );
+    });
     expect(groups.sort()).toEqual(Object.keys(CHECKS).sort());
   });
 });
