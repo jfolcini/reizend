@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
+
 from cards import Floats
 from fit import CANON, TO_NULL
 from weightsio import Weights, load

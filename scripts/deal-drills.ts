@@ -345,13 +345,18 @@ function write(dir: string, only?: string): void {
 
 // ------------------------------------------------------------------------------------------- counting again
 
-/** Does the answer hold in another sample? */
+/** Does the answer hold in another sample? Where that is close, it goes on counting, as the first count did. */
 export function recount(
   q: CardQuestion,
   layouts: number,
   random: Random,
 ): { changed: boolean; moved: boolean } {
   const n = count(q.view, layouts, random);
+  if (surely(n, q.legal, q.best, q.behind) < SURE[1]!) {
+    const more = count(q.view, 1.5 * layouts, random);
+    n.share.push(...more.share);
+    n.won.push(...more.won);
+  }
   const now = behind(n, q.legal, q.best);
   const top = Math.max(...q.legal.map((c) => winRate(n, c)));
   const was = q.legal.map((c) => outcomeOf(q.behind.get(c)!));
@@ -371,7 +376,7 @@ interface Recount {
 }
 
 function again(dir: string, id: StackId, layouts: number): void {
-  const file = path.join(dir, `again-${layouts}.jsonl`);
+  const file = path.join(dir, `again-${layouts}-and-more.jsonl`);
   const known = new Map(
     linesIn(file).map((x) => {
       const old = JSON.parse(x) as Recount;

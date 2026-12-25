@@ -4,6 +4,7 @@ import math
 from pathlib import Path
 
 import numpy as np
+
 from cards import Floats
 
 # The tables by name.

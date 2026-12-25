@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import NamedTuple
 
 import numpy as np
+
 from cards import Bools, Floats, Ints
 from output import Row, about, r3, write
 

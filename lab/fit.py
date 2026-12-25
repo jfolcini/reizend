@@ -13,9 +13,10 @@ from typing import Any, NamedTuple
 
 import numpy as np
 import scipy.sparse as sp
-from cards import LOSE, POP8, Bools, Floats, Ints, Masks, Records, jacks, suit_bytes
 from numpy.typing import ArrayLike
 from scipy.optimize import minimize
+
+from cards import LOSE, POP8, Bools, Floats, Ints, Masks, Records, jacks, suit_bytes
 from weightsio import Weights, load, save, zeros
 
 # One finished game, as gen and exp write it.

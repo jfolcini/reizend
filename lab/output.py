@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
+
 from cards import Floats
 
 ROOT = Path(__file__).resolve().parent

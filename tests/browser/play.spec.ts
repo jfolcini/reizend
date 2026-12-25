@@ -103,13 +103,17 @@ test.describe('by the rules of the pub', () => {
     await look.click();
     await expect(page.locator('.pl-row button')).toHaveCount(12);
     // Jacks may not be handed on. They stand in front, so the last cards are safe.
-    for (let i = 0; i < 2; i++) {
-      await app.table
-        .playable()
-        .last()
-        .click({ position: { x: 10, y: 20 } });
-      await expect(page.locator('.pl-row button')).toHaveCount(11 - i);
-    }
+    // The table takes no second tap within a quarter of a second, so the second card may need another try.
+    const hand = page.locator('.pl-row button');
+    for (const left of [11, 10])
+      await expect(async () => {
+        if ((await hand.count()) > left)
+          await app.table
+            .playable()
+            .last()
+            .click({ position: { x: 10, y: 20 } });
+        await expect(hand).toHaveCount(left, { timeout: 500 });
+      }).toPass();
     await app.fits('two cards chosen');
     await page.getByRole('button', { name: /^(Weitergeben|Drücken)/ }).click();
     await expect(page.locator('.pl-row button')).toHaveCount(10);
