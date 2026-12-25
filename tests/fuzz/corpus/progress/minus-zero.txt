@@ -1,0 +1,1 @@
+{"v":1,"seq":{"herz-1":-0},"games":[{"seed":7,"dealer":2,"at":8,"declarer":-0,"won":true,"scores":[9,-0,0],"verdicts":{"best":-0}}]}

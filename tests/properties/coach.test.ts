@@ -165,15 +165,18 @@ describe('the coach', () => {
   );
 
   forAll(
-    'has a verdict on every card, praises the best one, and says first what was better',
+    'has a verdict on every card, praises the one it recommends, and says first what was better',
     [deals('play'), numbers, names],
     ({ game }, made, called) => {
       const v = mine(game);
       const advice = adviceFor(v, made);
+      const recommended = settle(v, advice).options[0]!.card;
       for (const { card } of advice.options) {
         const r = reviewPlay(v, card, advice, called);
         cleanReview(r);
-        if (card === advice.options[0]!.card) expect(r.verdict).toBe('best');
+        if (card === recommended) expect(r.verdict).toBe('best');
+        // The rules may prefer another card with the same numbers. That does not make this one wrong.
+        if (card === advice.options[0]!.card) expect(['best', 'good']).toContain(r.verdict);
         if (!['best', 'good'].includes(r.verdict)) expect(r.text.slice(0, 60)).toContain(cardText(r.better!));
         if (advice.samples === 0) expect(r.verdict).not.toBe('blunder');
       }

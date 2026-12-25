@@ -28,15 +28,21 @@ function refused(e: unknown): void {
   assert.notEqual(e.message, '');
 }
 
+/**
+ * What a store holds was written by JSON.stringify, and that never writes a minus zero. The comparisons in here would tell it
+ * from a zero, and nothing else does. A text that is no JSON at all is as good as nothing.
+ */
+function fromStore(text: string): unknown {
+  try {
+    return JSON.parse(text, (_, x: unknown) => (x === 0 ? 0 : x));
+  } catch {
+    return null;
+  }
+}
+
 /** The history of a learner, as a browser or another device has kept it. */
 function progress(text: string): void {
-  let stored: unknown;
-  try {
-    stored = JSON.parse(text);
-  } catch {
-    return;
-  }
-  const p = clean(stored);
+  const p = clean(fromStore(text));
   assert.deepEqual(clean(JSON.parse(JSON.stringify(p))), p, 'what is clean stays as it is');
   // What is older than the last clean slate goes with the first look at it.
   const once = merge(p, p);
@@ -50,13 +56,7 @@ function progress(text: string): void {
 
 /** The table with its cards and its sheet, as a browser has kept it. */
 function table(text: string): void {
-  let stored: unknown;
-  try {
-    stored = JSON.parse(text);
-  } catch {
-    return;
-  }
-  const saved = readSaved(stored);
+  const saved = readSaved(fromStore(text));
   if (!saved) return;
   assert.deepEqual(readSaved(JSON.parse(JSON.stringify(saved))), saved, 'nothing is left to repair');
   for (const t of totals(saved.sheet)) assert.ok(Number.isFinite(t.plain + t.tournament));
@@ -109,8 +109,9 @@ function actions(text: string): void {
 /** Texts with *German words*, **emphasis** and cards (♣J). Nothing gets lost on the way to the screen. */
 function markup(text: string): void {
   const shown = rich(text);
-  // The ten may be written as "T", and is shown as "10".
-  assert.equal(written(shown), text.replace(/([♦♥♠♣])T(?![a-z])/g, '$110'));
+  // The ten may be written as "T", and is shown as "10", but between the asterisks of a German word nothing is a card.
+  const tens = (s: string): string => s.replace(/([♦♥♠♣])T(?![a-z])/g, '$110');
+  assert.equal(tens(written(shown)), tens(text));
   renderToString(h(Fragment, null, shown));
   let last = 0;
   for (const { start, end } of findWords(text)) {

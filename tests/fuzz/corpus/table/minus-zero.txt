@@ -1,0 +1,1 @@
+{"v":1,"dealer":-0,"sheet":[{"declarer":-0,"contract":{"game":-0},"tops":"","won":false,"score":-0}],"streaks":{"a":-0}}

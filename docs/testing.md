@@ -93,24 +93,23 @@ npm run test:mutation -- --mutate src/engine/house.ts:40-83 --testFiles tests/ru
 The report is in `reports/mutation/index.html`. Tables and names that are built once when a module is loaded are left out; each of
 those mutants would need the whole suite again in a new process.
 
-State of 25 December 2026, for the files whose survivors have been read. The rest of the engine (`game.ts`, `knowledge.ts`, `cards.ts`)
-is in the configuration, but nobody has read its survivors yet.
+State of 25 December 2026, for the files whose survivors have been read. The rest of the engine (`knowledge.ts`, `cards.ts`) is in the
+configuration, but nobody has read its survivors yet.
 
 | File | Mutants | Noticed | Left, all of them harmless |
 |---|---:|---:|---:|
 | `src/engine/value.ts` | 214 | 100 % | 0 |
 | `src/engine/house.ts` | 142 | 98.6 % | 2 |
+| `src/engine/game.ts` | 542 | 98.3 % | 9 |
 | `src/engine/bidding.ts` | 181 | 97.8 % | 4 |
 | `src/app/play/state.ts` | 368 | 97.3 % | 10 |
 | `src/engine/rules.ts` | 140 | 95.7 % | 6 |
 
-Before the survivors had been read, `bidding.ts` stood at 87.3 % and `state.ts` at 82.9 %.
+Before the survivors had been read, `bidding.ts` stood at 87.3 %, `game.ts` at 88.9 % and `state.ts` at 82.9 %.
 
-These are Stryker's own mutants, but they were tried by a script outside of this repository, which keeps all of them in one process and
-gives each property a tenth of its values. Stryker itself starts a worker for every mutant, and that was too slow on the busy machine
-this was written on. It has tried the conditions for Kontra and Re (`src/engine/house.ts:40-83`, 79 mutants) with two test files, in
-six and a half minutes, and noticed 93.7 %. The five survivors have tests since then. A complete run of `npm run test:mutation` has not
-been made yet; after five weeks the weekly job will have been through all files.
+These are Stryker's own mutants. For `game.ts` Stryker has tried them itself, with the tests of the weekly job, and that took 26 minutes on two
+cores. For the other files a script outside of this repository has done it, which keeps all of them in one process and gives each property a
+tenth of its values. After five weeks the weekly job will have been through all files.
 
 ### Survivors that are harmless
 
@@ -119,6 +118,7 @@ been made yet; after five weeks the weekly job will have been through all files.
 - `if (ja && jb)` as `||`, where the line before has returned if the two differ.
 - The last step of the shuffle, in which a card changes places with itself.
 - `!deal || !game` as `&&`: the cards and the deal they belong to are there together or not at all.
+- Questions for `null` that only the compiler asks. While the skat goes round it is always somebody's turn, and an open hand has a declarer.
 
 ## Coverage
 
@@ -156,6 +156,12 @@ Properties:
   the other did anything later.
 - An asterisk without a partner swallowed text.
 
+The first runs with twenty times as many values and new seeds found three more, which the hundred values of every push had missed:
+
+- The computer player expected 121 points from a Ramsch in which it takes every trick, and there are 120. Its average in a suit game
+  could be 120.00000000000003, because the shares of the layouts do not add up to the last digit.
+- A finished deal in the store with a saying that a later version no longer has could not be drawn, and the cards were put away.
+
 The table as a machine:
 
 - An abandoned deal went on asking the regulars about its cards, and their answers counted for the next deal.
@@ -167,7 +173,8 @@ The table as a machine:
 Fuzzing: `kontra __proto__` in an annotated game was a seat, because the word was looked up in an object.
 
 Mutation tests: no wrong line, but places where the tests of the rules would not have noticed one. The number of a deal was not tied
-to its cards, no game was worth exactly what had been bid, and nobody had read the reasons that are given for a result.
+to its cards, no game was worth exactly what had been bid, and nobody had read the reasons that are given for a result, nor what is said
+to somebody who puts away three cards or gives up too late (`tests/game.test.ts` reads all of it now).
 
 ## What is not tested
 
