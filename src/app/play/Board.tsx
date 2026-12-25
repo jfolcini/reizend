@@ -53,7 +53,10 @@ function Voids({ v, seat }: { v: View; seat: Seat }) {
   if (!v.contract || (v.open && seat === v.declarer)) return null;
   const k = knowledge(v);
   const out = ([4, 3, 2, 1, 0] as Lead[]).filter(
-    (l) => isVoid(k, seat, l) && l !== (k.game as number) && !(l === TRUMP && k.game === NULL),
+    (l) =>
+      isVoid(k, seat, l) &&
+      !(k.game < GRAND && l === (k.game as number)) &&
+      !(l === TRUMP && k.game === NULL),
   );
   if (!out.length) return null;
   const names = out.map((l) => (l === TRUMP ? 'trumps' : SUIT_NAME[l]!));

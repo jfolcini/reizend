@@ -6,6 +6,7 @@ import {
   apply,
   canConcede,
   type GameState,
+  GRAND,
   highestBidOf,
   isVoid,
   knowledge,
@@ -286,7 +287,10 @@ export function PlayerBody({ g, seat, voids }: { g: GameState; seat: Regular; vo
   const k = g.contract ? knowledge(viewOf(g, 0)) : null;
   const out = k
     ? ([4, 3, 2, 1, 0] as Lead[]).filter(
-        (l) => isVoid(k, seat, l) && l !== (k.game as number) && !(l === TRUMP && k.game === NULL),
+        (l) =>
+          isVoid(k, seat, l) &&
+          !(k.game < GRAND && l === (k.game as number)) &&
+          !(l === TRUMP && k.game === NULL),
       )
     : [];
   return (
@@ -305,7 +309,7 @@ export function PlayerBody({ g, seat, voids }: { g: GameState; seat: Regular; vo
         <li>
           {top === 0
             ? passed
-              ? 'Passed without a number: no game in that hand.'
+              ? 'Passed without a number: nothing that was worth the bid.'
               : 'Has not said a number yet.'
             : passed
               ? rich(

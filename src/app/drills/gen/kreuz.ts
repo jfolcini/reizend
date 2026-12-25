@@ -95,7 +95,7 @@ export function whyCountdown(q: CountdownQuestion): string {
   const fell = when.map((x, i) => `${word(x.n)}${i === 0 ? ' fell' : ''} in trick ${x.trick}`);
   const start = `You held ${word(mine)} of the eleven, so ${word(q.counts[0]!)} were out. ${cap(list(fell))}.`;
   if (q.answer === 0)
-    return `${start} **None left**${q.declarer === 0 ? ': nobody can trump your aces any more' : ' outside your own hand'}.`;
+    return `${start} **None left**${q.declarer === 0 ? ': nobody can trump you any more' : ' outside your own hand'}.`;
   return `${start} **${cap(word(q.answer))} left**: ${list(q.left.map((c) => cardText(c)))}.`;
 }
 

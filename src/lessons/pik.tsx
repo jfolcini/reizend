@@ -202,7 +202,7 @@ export const DISCARDS: DiscardHand[] = [
   },
   {
     id: 'king-and-ten',
-    title: 'Six hearts and nothing outside',
+    title: 'Six trumps and nothing outside',
     seat: 'middlehand',
     cards: 'HJ DJ HA H10 HK H7 CK CQ C8 C7 S10 S9',
     games: [1],
@@ -252,8 +252,8 @@ export const DISCARDS: DiscardHand[] = [
     },
     deals: 200,
     notes: {
-      'C H8 D8': 'Seven trumps, and outside only ♠A, ♦A and ♦10. There is no loser left anywhere.',
-      'C H8 D10': 'Hearts are closed, ten points are safe, and only ♦8 can still lose.',
+      'C H8 D8': 'Seven trumps, and outside only ♠A, ♦A and ♦10. There is no loser left outside.',
+      'C H8 D10': 'Hearts are closed, ten points are safe, and outside only ♦8 can still lose.',
       'C DA D10': 'It wins all the same. But ♦A and ♦10 would have brought their tricks home anyway.',
       'C H8 DA': ACE_AWAY,
       'C SA H8': ACE_AWAY,
@@ -294,7 +294,7 @@ export const QUESTIONS: Question[] = [
     cards: 'SJ CA C9 HK HQ S10 S8 DK DQ D9',
     options: ['Play diamonds', 'Play spades', '*Weg*'],
     answer: 2,
-    why: 'Four trumps at best, in diamonds, and one ace. An ace, a ten, two kings and two queens are pictures, not a game.',
+    why: 'Four trumps at best, in diamonds, and one ace. An ace, a ten, two kings and two queens look good and are no game.',
   },
   {
     q: 'Hearts, and you are not forehand. What is the count?',
@@ -384,7 +384,7 @@ const NAMES: { id: string; cards: string; text: string }[] = [
   {
     id: 'bunter-hund',
     cards: 'HJ SA SQ CK CQ C7 HK H9 D10 D8',
-    text: 'The first hand of this page. At least two cards of every suit, so there is nothing you can empty and nothing that is long. Pass, however many pictures look at you.',
+    text: 'The first hand of this page. At least two cards of every suit: no void, and nothing that is long. Pass, however many pictures look at you.',
   },
   {
     id: 'von-jedem-dorf',
@@ -649,16 +649,16 @@ export default function Pik() {
             long.
           </p>
           <p>
-            So my missing trumps sit together in one hand, and somebody will trump my ace. Eight and a half
-            was the edge without that. <i lang="de">Weg.</i>
+            So my missing trumps probably sit together in one hand, and somebody will trump my ace. Eight and
+            a half was the edge without that. <i lang="de">Weg.</i>
           </p>
         </Think>
       </Section>
 
       <Section id="hand" title="Look, or leave it closed">
         <p>
-          A hand game is worth one step more. You pay for it three times: the skat cannot help, no ten can be
-          put to bed, and no suit can be emptied.
+          A hand game is worth one step more. You pay for it three times: the two cards cannot improve your
+          hand (their points still count for you), no ten can be put to bed, and no suit can be emptied.
         </p>
         <LookOrLeave hands={LOOK} />
         <p class="cap">

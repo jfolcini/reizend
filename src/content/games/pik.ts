@@ -100,7 +100,7 @@ export const FORTY_FIVE: Walkthrough = {
     },
     {
       do: 'S9 S8 DJ',
-      text: 'Trumps, from below. ♠J is out, so you offer the nine. Right takes it with ♦J. Two points: that was the cheap trump trick.',
+      text: 'Trumps, from below. Two jacks often start with a jack, but ♣J is your only sure way back in, so you offer the nine. Right takes it with ♦J. Two points: that was the cheap trump trick.',
       think: 'Five trumps were out, two have fallen. ♠J, ♠Q and ♠7 are left.',
     },
     {
@@ -114,7 +114,7 @@ export const FORTY_FIVE: Walkthrough = {
     },
     {
       do: 'HK H9 D8',
-      text: 'And ♥K. They have 42, you have 34. If you had not counted before, this would be the moment to get nervous. But ace, ten and king are gone, and your ♥Q is now the highest heart. Left has nothing fat to add. With open cards he would trump his own partner’s king with ♠Q, which you will pull anyway, and save its three points.',
+      text: 'And ♥K. They have 42, you have 34. If you had not counted before, this would be the moment to get nervous. But ace, ten and king are gone, and your ♥Q is now the highest heart. Left has nothing fat to add.',
       think: 'Three hearts, forty points. As planned. What is left for them? ♠J.',
     },
     {
@@ -124,15 +124,15 @@ export const FORTY_FIVE: Walkthrough = {
           {
             text: 'Trump with ♠A',
             right: true,
-            why: 'Only a jack beats the ace, and Left may trump only if he has no club. Four clubs are still out and he holds five cards: he will have to follow. Eleven and ten points in one trick.',
+            why: 'Only a jack beats the ace, and Left may trump only if he has no club. Four clubs are still out. Right has four cards left, and one of them is ♠J: at least one club is with Left, so he has to follow. Eleven and ten points in one trick.',
           },
           {
             text: 'Throw ♥Q away',
-            why: 'It is no loser any more, and the trick has ten points in it. Trump it, and with something fat: four clubs are still out, so Left will have to follow, and ♠A is safe.',
+            why: 'It is no loser any more, and the trick has ten points in it. Trump it, and with something fat: at least one of the four missing clubs is with Left, so he has to follow, and ♠A is safe.',
           },
           {
             text: 'Trump with ♣J, to be sure',
-            why: 'It wins, but you still need the old man to pull trumps. Four clubs are still out, so Left will have to follow: ♠A is just as safe and brings eleven points home.',
+            why: 'It wins, but you still need the old man to pull trumps. Left has at least one club and has to follow: ♠A is just as safe and brings eleven points home.',
           },
         ],
       },

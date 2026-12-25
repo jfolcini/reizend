@@ -129,7 +129,10 @@ describe('the annotated game', () => {
     const before = states[FORTY_FIVE.steps.findIndex((s) => s.do === 'C10 SA C7')]!;
     expect(before.hands[1]).toHaveLength(5);
     expect([...before.hands[1]!, ...before.hands[2]!].filter((c) => c >= 24 && c !== 31)).toHaveLength(5);
-    expect(step('C10 SA C7').ask!.options[0]!.why).toMatch(/Four clubs are still out and he holds five/);
+    // Right leads ♣10 from five cards. One of the other four is ♠J, so at most three of the missing clubs are there.
+    expect(before.hands[2]).toHaveLength(5);
+    expect(before.hands[2]).toEqual(expect.arrayContaining(parseCards('C10 SJ')));
+    expect(step('C10 SA C7').ask!.options[0]!.why).toMatch(/Four clubs.*Right has four cards left.*♠J/);
   });
 
   it('has an auction that fits the cards', () => {
@@ -161,13 +164,12 @@ describe('the annotated game', () => {
         const all = values.map((v) => v.declarerPoints);
         const best = mine ? Math.max(...all) : Math.min(...all);
         const loss = Math.abs(values.find((v) => v.card === a.card)!.declarerPoints - best);
-        // Three points are the queen of spades that Left keeps in the fifth trick. The comment says so.
+        // Three points: with open cards Left would trump the king of the partner with ♠Q, which gets pulled anyway.
         const allowed = g.tricks.length === 4 ? 3 : 1;
         expect(loss, `card ${a.card} in trick ${g.tricks.length + 1}`).toBeLessThanOrEqual(allowed);
         if (loss === 3) {
           const queen = values.find((v) => v.card === parseCard('SQ'))!;
           expect(queen.declarerPoints).toBe(best);
-          expect(step('HK H9 D8').text).toMatch(/With open cards.*♠Q.*three points/);
         }
         lost += loss;
       }

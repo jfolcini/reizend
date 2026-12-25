@@ -115,7 +115,16 @@ All on the development machine (a shared cloud server, two cores at 2.3 GHz, oth
 
 ### Strength
 
-<!-- duel -->
+Duplicate matches: every deal is played six times, so that each strength holds each hand once alone against two of the other. Score per deal of one seat, tournament sheet:
+
+| match | difference | deals |
+|---|---|---|
+| club against beginner | +17.3 ± 2.6 | 130, at most 20 layouts per card |
+| master against club | +4.2 ± 2.4 | 60, full 90 layouts |
+| the same with the master held to 20 layouts | -1.1 ± 2.5 | 90, before the correction of the Grands |
+
+So searching at all is a big step. Searching nine times as many layouts, checking the discard with the solver and never slipping is a small one: the master is probably better than the club player, but 60 deals do not
+prove it. With 20 layouts there is no visible difference.
 
 ## Why so many Grands?
 
@@ -127,8 +136,9 @@ The rest is a real edge, as far as we can measure it. The share hardly moved aft
 
 - Grands are won as often as expected: 89 ± 3 % against 90 %.
 - The same twelve cards played as Grand and as the best suit game: Grand scored 28 ± 9 points more per deal in pub scoring, 25 ± 16 more in tournament scoring (48 deals, before the correction).
-- Tournament scoring, which rewards safe games, changed the share only from 49 to 45 % (500 deals, estimates only, before the correction).
-- There is a hand with five or more points by the rule of five, which the course itself teaches, in about every second deal (0.52 per deal, 500 deals).
+- Tournament scoring, which rewards safe games, changes the share only from 47 to 42 % (400 deals, estimates only).
+- There is a hand with five or more points by the rule of five, which the course itself teaches, in about every second deal (0.53 per deal, 400 deals). Three in four of our Grands come from such
+  hands, nearly all the others from hands with four points that found something in the skat.
 
 The caveat is "against these defenders": ours do not signal to each other, and good human partners do, above all against a Grand. Expect the edge to be smaller at a real table.
 
@@ -150,8 +160,8 @@ The caveat is "against these defenders": ours do not signal to each other, and g
 ```
 node scripts/bench-solver.ts 100               speed of the solver
 node scripts/bench-ai.ts time 14               time per decision (add 5 for "five times slower")
-node scripts/bench-ai.ts self 260 master 30    self-play: win rates, calibration
-node scripts/bench-ai.ts duel master club 90   duplicate match
+node scripts/bench-ai.ts self 300 master 30    self-play: win rates, calibration
+node scripts/bench-ai.ts duel club beginner 130 20   duplicate match, at most 20 layouts per card
 ```
 
 The habit, Grand and inference experiments were run with throw-away scripts on the same code; their sample sizes are given above.

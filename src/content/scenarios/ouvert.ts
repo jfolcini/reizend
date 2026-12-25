@@ -82,7 +82,7 @@ export const OUVERT_SCENARIOS: Scenario[] = [
       {
         pick: 'HQ',
         verdict: 'bad',
-        why: 'You wait, and ♦A stays in play until it meets one of your spades. The declarer gets to 74. ♣J was made for this moment.',
+        why: 'You give the lead away. The declarer takes it with ♥A and plays clubs, and your spades fall on them: 74 in this deal. ♣J was made for this moment.',
       },
     ],
     otherwise:
@@ -213,7 +213,7 @@ export const OUVERT_SCENARIOS: Scenario[] = [
       {
         pick: 'DQ',
         verdict: 'best',
-        why: 'Three points on a safe trick, and ♦10 stays at home. With the ace gone it is the highest diamond, so it will win a trick of its own. In this deal the declarer ends with 50.',
+        why: 'Three points on a safe trick, and ♦10 stays at home. With the ace gone it is the highest diamond, and the declarer still has to follow, so it will win a trick of its own. In this deal the declarer ends with 50.',
       },
       {
         pick: 'D7',
@@ -229,11 +229,11 @@ export const OUVERT_SCENARIOS: Scenario[] = [
     think: [
       'The trick is ours, and I play last. The first idea is the ten.',
       'But why do I smear tens? Because the ace could catch them later. ♦A has just been trumped.',
-      'So ♦10 is now the highest diamond. My partner has none, and ♦K is probably on the left.',
-      'The next diamond is mine, and it brings the king along. The queen goes, the ten stays.',
+      'So ♦10 is now the highest diamond. Where are ♠K and ♠9? The declarer trumped my ♠10, and my partner threw ♦8 on it. Nobody has a spade, so those two are the skat.',
+      'Then ♦K and ♦9 are both on the left, for certain. The next diamond is mine. The queen goes, the ten stays.',
     ],
     takeaway:
-      'A ten whose ace is out belongs on your partner’s trick. A ten whose ace is gone is a winner: keep it.',
+      'A ten whose ace is out belongs on your partner’s trick. A ten whose ace is gone is a winner as long as the declarer still has the suit: keep it.',
     after: 'DQ; H8 H9 CK; D9 HA D10; D7 DK C10; HK H10 DJ',
   },
   {
@@ -268,7 +268,7 @@ export const OUVERT_SCENARIOS: Scenario[] = [
     think: [
       'The left player had no club last time. So ♣10 and ♣Q are both on my right.',
       'From there ♣8 has just been played. ♣10 cannot come any more in this trick.',
-      'After me only the player without clubs is left. Whether they trump does not depend on my card.',
+      'After me only the player without clubs is left. Whether they can trump does not depend on my card, and an ace would only tempt them.',
       'If they do, I want to lose as little as possible. If they do not, I still have the ace for ♣10. So the king.',
     ],
     takeaway:
@@ -290,17 +290,17 @@ export const OUVERT_SCENARIOS: Scenario[] = [
     before: 'pass; bid 18; hold; bid 20; hold; bid 22; hold; pass; pickup; declare H SK D10; HJ',
     situation:
       'Hearts are trumps. The declarer on your right opens with ♥J, you play second, and your partner comes last. In the auction your partner went to 22 and gave up when 23 was next. You hold ♠J ♥10 ♥7 and only one spade, ♠8.',
-    question: 'Where is ♣J?',
+    question: 'Where do you expect ♣J?',
     options: [
       {
         pick: 'With my partner',
         verdict: 'best',
-        why: 'Twenty-two is spades with one or without one. “Without one” means that ♣J is missing and ♠J is there, and ♠J is in your hand. So it is “with one”, and that one is ♣J. The trick belongs to your side before your partner has played, and you can put ♥10 on it.',
+        why: 'Twenty-two is spades with one or without one. “Without one” means that ♣J is missing and ♠J is there, and ♠J is in your hand. So it should be “with one”, and that one is ♣J. The trick is yours before your partner has played, and you can put ♥10 on it.',
       },
       {
         pick: 'With the declarer',
         verdict: 'bad',
-        why: 'Then your partner would have long spades without ♣J and without ♠J. That is worth 33 at least, and nobody with 33 in hand gives up at 22.',
+        why: 'Then your partner would have spades without two, worth 33. Only a very careful player stops at 22 with that. And a declarer with ♣J beside ♥J would have opened with ♣J. Both hints point the other way.',
       },
       {
         pick: 'In the skat',
@@ -308,20 +308,21 @@ export const OUVERT_SCENARIOS: Scenario[] = [
         why: 'The declarer has picked up the skat and knows what was in it. Nobody puts ♣J back.',
       },
       {
-        pick: 'Nobody can know that',
+        pick: 'There is no way to tell',
         verdict: 'bad',
-        why: 'You cannot see it, but you have been told. The bid names a game, and your own cards say which version of it is left.',
+        why: 'Not for certain. But the bid names a game, and your own cards say which version of it is left. That is enough to play by.',
       },
     ],
     think: [
       'Where did my partner stop? At 22. So the plan was spades, with one or without one.',
       'Without one would mean ♠J but not ♣J. I have ♠J myself, so that is out.',
-      'Without two or more would be worth 33 or more, and the bidding would have gone on.',
-      'So my partner has ♣J and wins this trick. ♥10 would fall to ♥A sooner or later. Here it is safe.',
+      'Without two would be worth 33, and hardly anybody gives up at 22 with that.',
+      'And the declarer led ♥J. With ♣J beside it, that one would have come first.',
+      'So I expect ♣J with my partner, who then wins this trick. ♥10 would fall to ♥A sooner or later. Here it is safe.',
     ],
     takeaway: 'A bid names the game. The jacks in your own hand tell you which jacks go with it.',
     after:
-      'H10 CJ; DA D8 DK; CK CA C9; DJ H7 H8; H9 SJ SQ; CQ S10 C7; C10 SA C8; S8 S9 HQ; HK D9 S7; HA D7 DQ',
+      'H10 CJ; DA D8 DK; CK CA C9; DJ H7 H8; H9 SJ SA; CQ S10 C7; C10 SQ C8; S8 S9 HQ; HK D7 S7; HA D9 DQ',
   },
   {
     id: 'the-first-two-tricks',
@@ -336,9 +337,9 @@ export const OUVERT_SCENARIOS: Scenario[] = [
     ],
     skat: 'HA HQ',
     before:
-      'pass; bid 18; pass; pickup; declare H C10 D8; C7 CA HA; D10 HJ DK; SK S8 SA; DJ SJ H9; SQ H10 S10',
+      'pass; bid 18; pass; pickup; declare H C10 D8; C7 CA HA; D10 H7 DK; SK S8 SA; DJ SJ H9; SQ H10 S10',
     situation:
-      'Hearts are trumps, the declarer sits on your left. Trick one: your partner led ♣7, you played ♣A, the declarer trumped with ♥A. Trick two: the declarer led ♦10, and your partner trumped with ♥J. Now you have the lead with ♣J, ♣Q ♣8 and ♦Q ♦7. Your side has 43 points.',
+      'Hearts are trumps, the declarer sits on your left. Trick one: your partner led ♣7, you played ♣A, the declarer trumped with ♥A. Trick two: the declarer led ♦10, and your partner trumped with ♥7. Now you have the lead with ♣J, ♣Q ♣8 and ♦Q ♦7. Your side has 41 points.',
     question: 'What do you lead?',
     options: [
       {
@@ -354,7 +355,7 @@ export const OUVERT_SCENARIOS: Scenario[] = [
       {
         pick: 'CJ',
         verdict: 'bad',
-        why: 'You pull trumps for the declarer, and the first to fall is your partner’s last one, ♥7. That was the card you needed against ♦A.',
+        why: 'You pull trumps for the declarer, and the first to fall is your partner’s last one, ♥J. That was the card you needed against ♦A.',
       },
       {
         pick: 'CQ',
@@ -371,7 +372,7 @@ export const OUVERT_SCENARIOS: Scenario[] = [
     ],
     takeaway:
       'Remember who trumped what in the first tricks. The best suit is one the declarer has to follow and your partner can trump.',
-    after: 'DQ D9 C9; D7 DA H7; S9 C8 HQ; H8 CK CJ; CQ HK S7',
+    after: 'DQ D9 CK; D7 DA HJ; S9 C8 HQ; H8 C9 CJ; CQ HK S7',
   },
   {
     id: 'three-hidden-cards',

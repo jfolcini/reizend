@@ -99,6 +99,8 @@ export function whyGame(chosen: Game, all: readonly Prospect[]): string {
     return `As ${a} the hand wins ${pct(best.win)}, as ${b} only ${pct(other.win)}, and it pays ${pays}.`;
   if (best.win >= other.win)
     return `As ${b} it would pay ${other.value} instead of ${best.value}, but it wins only ${pct(other.win)}, and a lost game costs double.`;
+  if (best.value < other.value)
+    return `As ${b} the hand wins a little more often, ${pct(other.win)} against ${pct(best.win)}. But neither pays in the long run, and the dearer game loses more.`;
   return `As ${b} the hand is safer, ${pct(other.win)} against ${pct(best.win)}. But ${a} pays ${pays}, and in the long run that is more.`;
 }
 

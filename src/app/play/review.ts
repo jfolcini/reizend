@@ -45,9 +45,11 @@ export function reviewBid(v: View, a: BidAction, advice: BidAdvice): MoveReview 
           ? 'Nothing to bid on with this hand.'
           : `Right to stop. This hand is good for ${limit} at most.`,
       );
-    const why = best
-      ? ` You would win ${gameText(best.game)} about ${pct(best.win)} of the time, and it covers ${best.limit}.`
-      : '';
+    const why = !best
+      ? ''
+      : best.win >= 2 / 3
+        ? ` You would win ${gameText(best.game)} about ${pct(best.win)} of the time, and it is worth ${best.value}.`
+        : ' No single game wins two times out of three yet. But with the right two cards one of them will, and you choose after you have seen them.';
     return review(best && best.win >= 0.72 ? 'mistake' : 'slip', `This hand goes up to ${limit}.${why}`);
   }
   if (n <= limit)
@@ -70,7 +72,7 @@ export function reviewSkat(_v: View, a: Action, advice: SkatAdvice): MoveReview 
     lostPoints: 0,
     text: same
       ? picked
-        ? 'Take the two cards. That is what almost every game is played with.'
+        ? 'Take the two cards. Almost every game is played that way.'
         : 'Strong enough to play from the hand.'
       : advice.pickup
         ? 'The two cards in the skat would have helped more than the extra step for hand.'

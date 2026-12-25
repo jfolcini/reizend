@@ -408,5 +408,11 @@ export function whyHowHigh(q: HowHighQuestion): string {
     return `${count} You said ${said}, and the skat counts: *überreizt*.${rescue}`;
   }
   if (now.value > said) return `${count} The skat counts as yours, so the game has grown from ${said}.`;
-  return `${count} ${q.skat.some(isJack) ? 'That jack does not touch your run' : 'No jack in the skat'}, so nothing has changed.`;
+  const jacks = q.skat.filter(isJack).length;
+  const why = [
+    'No jack in the skat',
+    'That jack does not touch your run',
+    'Those jacks do not touch your run',
+  ][jacks];
+  return `${count} ${why}, so nothing has changed.`;
 }

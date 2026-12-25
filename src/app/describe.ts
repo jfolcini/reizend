@@ -4,6 +4,7 @@ import {
   cardText,
   GAME_NAME,
   GAME_NAME_DE,
+  GRAND,
   gameValue,
   isVoid,
   knowledge,
@@ -11,6 +12,7 @@ import {
   positionOf,
   type Seat,
   sortHand,
+  TRUMP,
   type View,
 } from '../engine/index.ts';
 
@@ -72,7 +74,13 @@ export function describePosition(
     }
     for (const s of [0, 1, 2] as Seat[]) {
       if (s === v.seat) continue;
-      const out = LEADS.filter((_, l) => isVoid(k, s, l as 0 | 1 | 2 | 3 | 4) && !(l === game));
+      // In a suit game the trump suit is counted under trumps, and in Null there are none.
+      const out = LEADS.filter(
+        (_, l) =>
+          isVoid(k, s, l as 0 | 1 | 2 | 3 | 4) &&
+          !(game < GRAND && l === game) &&
+          !(l === TRUMP && game === NULL),
+      );
       if (out.length) lines.push(`${who(s)} has none left of: ${out.join(', ')}.`);
     }
   }

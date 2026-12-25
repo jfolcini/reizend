@@ -157,8 +157,8 @@ function warning(g: GameState, c: Contract): string | null {
   }
   const saved = gameValue(g.hands[0], c, { schneider: true }).value;
   return saved >= g.bid && !c.schneiderAnnounced
-    ? `*Überreizt*: ${v.value} does not cover your ${g.bid}. Only Schneider would save it, with ${saved}.`
-    : `*Überreizt*: ${v.value} does not cover your ${g.bid}. This game is lost before it starts.`;
+    ? `*Überreizt*: ${v.value} does not cover your ${g.bid}. Only Schneider${c.hand ? ' or a lucky jack in the skat' : ''} would save it, with ${saved}.`
+    : `*Überreizt*: ${v.value} does not cover your ${g.bid}, and not even Schneider would. Choose another game.`;
 }
 
 const Toggle = ({

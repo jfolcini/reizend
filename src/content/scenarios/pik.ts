@@ -30,7 +30,7 @@ export const PIK_SCENARIOS: Scenario[] = [
     think: [
       'Length first. Three clubs, three spades, two hearts, two diamonds. Too short everywhere.',
       'Jacks: none. The four highest trumps would all be against me.',
-      'Aces: three. But an ace only wins if nobody trumps it, and I could not pull a single trump.',
+      'Aces: three. But an ace only wins if nobody trumps it, and I could never pull all their trumps.',
       'This is a hand to defend with. I pass and hope that somebody else plays.',
     ],
     say: 'bunter-hund',
@@ -199,6 +199,11 @@ export const PIK_SCENARIOS: Scenario[] = [
         why: 'Clubs are closed. ♥10 stays, because it is not alone: ♥K or ♥Q can go first and take ♥A away. After that the other two hearts are the highest ones out.',
       },
       {
+        pick: 'CQ S8 D',
+        verdict: 'fine',
+        why: 'Close. Spades are empty instead of clubs, and ♥10 stays with its king and queen. The loser you keep is ♣9.',
+      },
+      {
         pick: 'H10 CQ D',
         verdict: 'bad',
         why: 'Thirteen points saved, but now hearts win one trick instead of two, and ♣9 and ♠8 are open on top of it. You gave away more than you put away.',
@@ -289,7 +294,17 @@ export const PIK_SCENARIOS: Scenario[] = [
       {
         pick: 'HQ H8 N',
         verdict: 'fine',
-        why: 'The right game. Hearts are empty now, but ♣10 above ♣7 can be caught by the eight or the nine. A lone ♥8 is the smaller risk.',
+        why: 'The right game. Hearts are empty now, but ♣10 above ♣7 can still be caught if they lead the eight and the nine. A lone ♥8 is the smaller risk.',
+      },
+      {
+        pick: 'HQ SJ N',
+        verdict: 'fine',
+        why: 'The right game, and ♥Q had to go. ♠7 ♠9 ♠J are watertight, ♣10 above ♣7 is not, so ♣10 was the better second card. It holds all the same.',
+      },
+      {
+        pick: 'HQ DK N',
+        verdict: 'fine',
+        why: 'The right game, and ♥Q had to go. ♦K is safe as the fifth diamond, ♣10 above ♣7 is not, so ♣10 was the better second card. It holds all the same.',
       },
       {
         pick: 'C10 HQ D',

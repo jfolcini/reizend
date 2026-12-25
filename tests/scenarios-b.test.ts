@@ -156,7 +156,7 @@ describe('numbers quoted in the texts', () => {
     ['two-trumps-against-one', 40],
     ['one-trump-against-one', 36],
     ['your-partner-trumps-an-ace', 18],
-    ['the-first-two-tricks', 43],
+    ['the-first-two-tricks', 41],
     ['three-hidden-cards', 43],
     ['five-cards-on-a-safe-trick', 14],
   ])('%s: your side has %i points when the question is asked', (id, points) => {

@@ -75,7 +75,7 @@ export const KONTRA_SCENARIOS: Scenario[] = [
       {
         pick: 'C7',
         verdict: 'bad',
-        why: 'A long suit is right when the declarer has to play next. Here the declarer comes last, sees both cards and then trumps or throws a loser away, whichever is cheaper. In this deal that is worth 63 points.',
+        why: 'A long suit is right when the declarer has to play next. Here the declarer comes last, sees both cards and then trumps or throws a loser away, whichever is cheaper. In this deal that brings the declarer 63 points.',
       },
       {
         pick: 'CA',
@@ -632,7 +632,7 @@ export const KONTRA_SCENARIOS: Scenario[] = [
     ],
     think: [
       'We have 39 and need 21 more. Three tricks are left.',
-      'Who has ♠7? My partner gave ♠K away on a jack earlier. With the seven in hand that would have been the card to play. So the declarer has it.',
+      'Who has ♠7? My partner gave ♠K away on a jack earlier. With the seven in hand that would have been the card to play. So I expect it with the declarer.',
       'Then hearts will go round once at best. What can one trick bring? King and ace 15, queen and ace 14, ten and ace 21.',
       'If the declarer has ♥A, we lose anyway. If my partner has it, only the ten is enough.',
     ],

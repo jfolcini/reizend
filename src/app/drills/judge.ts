@@ -147,21 +147,26 @@ export function opinionOnDiscard(
   let text = reason(review);
   if (outcome !== 'right' && !review.broke?.length) {
     // Nothing was wrong with the choice as such: say what the other pair has over it, not what both have.
-    const mine = reviewDeclare(v, chosen, { options: [{ ...top, discard }] }).reasons.map((r) => r.text);
+    const mine = reviewDeclare(v, chosen, { options: [{ ...top, discard }] }).reasons;
     const gaveFull = discard.some((c) => isFull(c) && !best.includes(c));
     const news = review.reasons.find(
-      (r) => r.id !== 'points-in-the-skat' && (r.id !== 'keep-aces' || gaveFull) && !mine.includes(r.text),
+      (r) =>
+        r.id !== 'points-in-the-skat' &&
+        (r.id !== 'keep-aces' || gaveFull) &&
+        !mine.some((m) => m.id === r.id),
     );
     const cost = text.match(/ That costs about \d+ wins in 100\.$/)?.[0] ?? '';
-    text = `${news?.text ?? pointsAway(discard, best)}${cost}`;
+    text = `${news?.text ?? pointsAway(discard, best, review.lost)}${cost}`;
   }
   return { outcome, best, text };
 }
 
-/** Two pairs that do the same job differ in the points they bring home. */
-function pointsAway(mine: Pair, best: Pair): string {
+/** Two pairs that do the same job differ in the points they bring home. If much was lost, that is not the reason. */
+function pointsAway(mine: Pair, best: Pair, lost: number): string {
   const [x, y] = [sumPoints(best), sumPoints(mine)];
-  return x > y
-    ? `${list(best.map((c) => cardText(c)))} bring ${x} points into the skat, your pair only ${y}.`
-    : 'Your pair does the same job. The other one just wins a little more often.';
+  if (x > y && (x - y >= 7 || lost < 0.06))
+    return `${list(best.map((c) => cardText(c)))} bring ${x} points into the skat, your pair only ${y}.`;
+  return lost < 0.04
+    ? 'Your pair does the same job. The other one just wins a little more often.'
+    : 'No rule of thumb separates these two pairs. The other one simply won more often when the computer played them out.';
 }

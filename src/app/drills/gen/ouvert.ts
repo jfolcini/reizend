@@ -332,8 +332,11 @@ export function whyRebuild(q: RebuildQuestion): string {
         : `all ${word(trumps.length)} are`;
   const first = `${partner} has shown out of trumps, so ${all} with the declarer: ${texts(trumps)}.`;
   if (!aces.length) return first;
-  const suits = list(aces.map((c) => SUIT_NAME[suitOf(c)]!));
-  return `${first} ${partner} has no ${suits} either, and nobody puts an ace away: ${texts(aces)} ${aces.length === 1 ? 'is' : 'are'} there too.`;
+  const suits = list(
+    aces.map((c) => SUIT_NAME[suitOf(c)]!),
+    'or',
+  );
+  return `${first} ${partner} has no ${suits} either, and hardly anybody puts an ace away: ${texts(aces)} ${aces.length === 1 ? 'is' : 'are'} there too.`;
 }
 
 /** Unseen cards in a suit partner lacks that could still lie in the skat. */
@@ -490,7 +493,7 @@ const need = (n: number): string => (n === 1 ? 'one point' : `${n} points`);
 /** Why the answer works, or what the chosen card would have brought. */
 export function whyLast(q: LastQuestion, chosen: Card): string {
   const good = q.lines.get(q.answer)!;
-  const base = `${cardText(q.answer)} brings ${need(good.points)} against the best defense.`;
+  const base = `${cardText(q.answer)} brings ${need(good.points)} against the best play.`;
   if (chosen === q.answer) return `${base} Every other card stops short of ${q.need}.`;
   const mine = q.lines.get(chosen)!;
   return `${cardText(chosen)} gets you only ${mine.points} of the ${q.need} you need. ${base}`;

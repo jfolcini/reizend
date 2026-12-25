@@ -157,7 +157,7 @@ export function whyBid(a: BidAdvice): string {
   const others = rivals(a, top);
   return others.length
     ? `As ${name} alone it would win only ${pct(top.win)}. But ${list(others.map((g) => gameWord(g.game)))} may do as well, and you choose after you have seen the skat.`
-    : `As ${name} it wins ${pct(top.win)} before you know the skat. If the skat helps, the game is dearer, and that makes up for the rest.`;
+    : `As ${name} it wins ${pct(top.win)} before you know the skat. That alone is too little. But the two cards may turn another game into the better one, and you choose after you have seen them.`;
 }
 
 function TenCards({ run, q }: Props<HandQuestion, BidAdvice>) {
