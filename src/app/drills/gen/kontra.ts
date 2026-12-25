@@ -2,6 +2,7 @@
 import { SEAT_NAME } from '../../../content/labels.ts';
 import {
   type Card,
+  cap,
   cardText,
   type Game,
   GRAND,
@@ -10,6 +11,7 @@ import {
   knowledge,
   type Lead,
   leadOf,
+  list,
   NULL,
   type Seat,
   SUIT_NAME,
@@ -19,7 +21,7 @@ import {
   type Trick,
   viewOf,
 } from '../../../engine/index.ts';
-import { cap, chance, int, list, pick, type Random, stream } from './common.ts';
+import { chance, int, pick, type Random, stream } from './common.ts';
 import { nextDeal, playTricks } from './sim.ts';
 
 /** "trumps", "hearts" … */

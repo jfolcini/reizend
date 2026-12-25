@@ -1,6 +1,7 @@
 /** Rules that hold on either side of the table. */
 import {
   type Card,
+  cap,
   isFull,
   isJack,
   isVoid,
@@ -31,7 +32,7 @@ import {
 } from './judge.ts';
 import type { Maxim } from './maxim.ts';
 import { after, foeTakes, higherOut, isBoss, isGrand, isNull, isTrumpCard, type Pos } from './read.ts';
-import { cap, cards, leadOne, pts, suitName, suitOne, t, vary, who } from './words.ts';
+import { cards, leadOne, pts, suitName, suitOne, t, vary, who } from './words.ts';
 
 const plays = (p: Pos): boolean => !isNull(p) && p.legal.length > 1;
 const leads = (p: Pos): boolean => plays(p) && p.turn === 0;

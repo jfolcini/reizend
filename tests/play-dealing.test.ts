@@ -1,9 +1,10 @@
 /** Cards that fit what the learner wants to practice. */
 import { describe, expect, it } from 'vitest';
+import { heardBy } from '../src/ai/defense.ts';
 import { kontraQuestion } from '../src/app/play/dealing.ts';
 import type { Wish } from '../src/app/play/state.ts';
 import { hashOf, parseRoute } from '../src/app/shell-route.ts';
-import { GRAND, NULL, PUB_RULES, RAMSCH, refusedAtOnce, viewOf, whyNotKontra } from '../src/engine/index.ts';
+import { GRAND, NULL, PUB_RULES, RAMSCH, viewOf, whyNotKontra } from '../src/engine/index.ts';
 import { rig, until } from './helpers/table-rig.ts';
 
 /** Deals with a skipped auction until the cards are on the table, and says what is played by whom. */
@@ -38,8 +39,7 @@ describe('whoever wishes for certain cards', () => {
       const { g } = await dealt(seed, 'kontra');
       expect(g.declarer).not.toBe(0);
       expect(whyNotKontra(viewOf(g, 0))).toBeNull();
-      const spoke = refusedAtOnce(g.bidding, 0, g.dealer) !== 18;
-      answers.add(kontraQuestion(g.hands[0], g.contract!.game, spoke));
+      answers.add(kontraQuestion(g.hands[0], g.contract!.game, heardBy(g, 0, g.declarer!)));
     }
     // Both kinds turn up, and never a hand without a question.
     expect(answers).toEqual(new Set(['yes', 'tempting']));

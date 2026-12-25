@@ -1,6 +1,6 @@
 /** Kontra and Re in money: what a game brings the declarer on average, plain, doubled and doubled twice. */
 import { useState } from 'preact/hooks';
-import { kontraFactor } from '../../engine/index.ts';
+import { kontraFactor, signed } from '../../engine/index.ts';
 import { Both } from '../both.tsx';
 import { glossed } from '../gloss.tsx';
 import { rich } from '../rich.tsx';
@@ -20,11 +20,6 @@ const LOW = 40;
 const HIGH = 95;
 /** The longest bar there is, so that none ever leaves the picture. */
 const FULL = Math.max(Math.abs(perDeal(VALUE, LOW, 4)), Math.abs(perDeal(VALUE, HIGH, 4)));
-
-const signed = (x: number): string => {
-  const r = Math.round(Math.abs(x));
-  return r === 0 ? '0' : `${x < 0 ? '−' : '+'}${r}`;
-};
 
 /** Whom the word serves at this chance. */
 export function verdict(won: number): string {

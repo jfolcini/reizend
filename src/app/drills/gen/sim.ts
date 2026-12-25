@@ -6,7 +6,7 @@ import { bidAction, simpleBid, simpleDeclare, simplePlay } from '../../../ai/sim
 import {
   apply,
   type Card,
-  type Deal,
+  type Dealt,
   type GameState,
   newGame,
   type Seat,
@@ -47,8 +47,8 @@ function declare(g: GameState): GameState {
 export function turned(g: GameState, by: number): GameState {
   if (by % 3 === 0) return g;
   const to = (s: Seat): Seat => ((s + by) % 3) as Seat;
-  const around = (hands: Deal['hands']): Deal['hands'] =>
-    [0, 1, 2].map((s) => [...hands[((s - by + 3) % 3) as Seat]]) as Deal['hands'];
+  const around = (hands: Dealt['hands']): Dealt['hands'] =>
+    [0, 1, 2].map((s) => [...hands[((s - by + 3) % 3) as Seat]]) as Dealt['hands'];
   const b = g.bidding;
   return {
     ...g,

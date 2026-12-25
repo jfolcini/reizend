@@ -23,7 +23,7 @@ import { countGrand, countSuitGame } from '../src/ai/handcount.ts';
 import { estimateWinMask } from '../src/ai/handEval.ts';
 import { load, movesReaching, moveValues, reaches, solve } from '../src/ai/solver.ts';
 import { saying } from '../src/content/sayings.ts';
-import { pickCards, positionOf, type Scenario } from '../src/content/scenario.ts';
+import { gameAtQuestion, pickCards, type Scenario } from '../src/content/scenario.ts';
 import { SCENARIOS } from '../src/content/scenarios/index.ts';
 import { parseActions, startOf } from '../src/content/walkthrough.ts';
 import {
@@ -619,7 +619,7 @@ export function checkScenario(s: Scenario, o: CheckOptions = {}): Report {
   const r: Report = { id: s.id, level: s.level, kind: s.kind, problems: [], notes: [], rows: [], samples: 0 };
   try {
     checkTexts(s, r.problems);
-    const g = positionOf(s);
+    const g = gameAtQuestion(s);
     // A switch, because the linter then asks for a judge as soon as there is a new kind of puzzle.
     switch (s.kind) {
       case 'play':

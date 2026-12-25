@@ -129,7 +129,7 @@ export function LevelMat({
   );
 }
 
-/** A big mat to put words on. `ring`: 'level' takes the color of the surrounding level, 'all' shows all seven. */
+/** A big mat to put words on. `ring`: 'level' takes the color of the surrounding level, 'all' shows the colors of all levels. */
 export const Coaster = ({
   children,
   ring = 'level',

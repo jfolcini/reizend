@@ -4,11 +4,11 @@ import {
   type BidAction,
   type BidState,
   floorBid,
+  list,
   minimumCall,
   nextBid,
   type Seat,
 } from '../../engine/index.ts';
-import { list } from './words.ts';
 
 export type Regular = 1 | 2;
 
@@ -50,6 +50,8 @@ export const PEOPLE: Record<Regular, Person> = {
 
 export const NAMES: readonly [string, string, string] = ['You', PEOPLE[1].name, PEOPLE[2].name];
 export const nameOf = (s: Seat): string => NAMES[s];
+/** The regular who defends together with the learner. */
+export const partnerAgainst = (declarer: Seat): Regular => (declarer === 1 ? 2 : 1);
 /** "Jupp and you": the learner comes last, and small, unless he stands alone. */
 export const namesOf = (seats: readonly Seat[]): string => {
   const others = seats.filter((s) => s !== 0).map(nameOf);

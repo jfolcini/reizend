@@ -1,6 +1,6 @@
 /** Annotated games and puzzles can tell of tables that play Kontra, Ramsch and Schieberamsch. */
 import { describe, expect, it } from 'vitest';
-import { positionOf, type Scenario, yourWord } from '../src/content/scenario.ts';
+import { gameAtQuestion, type Scenario, yourWord } from '../src/content/scenario.ts';
 import { parseActions, replay, startOf, type Walkthrough } from '../src/content/walkthrough.ts';
 import { apply, type HouseRules, parseCards, toAct } from '../src/engine/index.ts';
 
@@ -84,25 +84,25 @@ describe('questions about a word', () => {
   const auction = 'bid 18; hold; bid 20; pass; pass; pickup; declare S HQ C8';
 
   it('may be asked out of turn: a defender doubles whenever the ten cards are still in hand', () => {
-    const early = positionOf(scenario('kontra', PUB, auction));
+    const early = gameAtQuestion(scenario('kontra', PUB, auction));
     expect(yourWord(early)).toBe('kontra');
     expect(toAct(early)).toBe(0);
     // Once you have led, it is too late.
-    expect(() => positionOf(scenario('kontra', PUB, `${auction}; H7`))).toThrow(/not your turn/);
-    expect(() => positionOf(scenario('kontra', undefined, auction))).toThrow(/not your turn/);
+    expect(() => gameAtQuestion(scenario('kontra', PUB, `${auction}; H7`))).toThrow(/not your turn/);
+    expect(() => gameAtQuestion(scenario('kontra', undefined, auction))).toThrow(/not your turn/);
   });
 
   it('ask the declarer for Re only after a Kontra', () => {
     const mine = 'bid 18; hold; pass; bid 20; hold; pass; pickup; declare C DK D9';
-    const g = positionOf(scenario('kontra', PUB, `${mine}; kontra right`));
+    const g = gameAtQuestion(scenario('kontra', PUB, `${mine}; kontra right`));
     expect(g.declarer).toBe(0);
     expect(yourWord(g)).toBe('re');
     expect(yourWord(apply(g, { type: 're' }))).toBeNull();
-    expect(() => positionOf(scenario('kontra', PUB, mine))).toThrow(/not your turn/);
+    expect(() => gameAtQuestion(scenario('kontra', PUB, mine))).toThrow(/not your turn/);
   });
 
   it('do not get in the way of the other kinds', () => {
-    expect(() => positionOf(scenario('play', PUB, `${auction}; H7`))).toThrow(/not your turn/);
-    expect(positionOf(scenario('push', PUB, 'pass; pass; pass; pickup')).hands[0]).toHaveLength(12);
+    expect(() => gameAtQuestion(scenario('play', PUB, `${auction}; H7`))).toThrow(/not your turn/);
+    expect(gameAtQuestion(scenario('push', PUB, 'pass; pass; pass; pickup')).hands[0]).toHaveLength(12);
   });
 });

@@ -13,5 +13,5 @@ export const DECLARER_WON = {
   /** Grands against two jacks, by the number of aces: none, one, two and more. */
   twoJacks: [76, 65, 43],
   /** After a Kontra of the computer players. */
-  doubled: { suit: 37, grand: 37, null: 47 },
+  doubled: { suit: 42, grand: 46, null: 47 },
 } as const;

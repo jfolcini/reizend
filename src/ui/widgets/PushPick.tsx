@@ -1,13 +1,12 @@
 /** Schieberamsch: twelve cards and four pairs to hand on. What each of them leads to was played out. */
 import { useMemo, useState } from 'preact/hooks';
 import data from '../../../data/lab/ramsch-hands.json' with { type: 'json' };
-import { cardText, parseCards, RAMSCH, sortHand } from '../../engine/index.ts';
+import { cardText, parseCards, per100, RAMSCH, sortHand } from '../../engine/index.ts';
 import { Label, Nth } from '../both.tsx';
 import { Hand } from '../cards.tsx';
 import { useFocusOn } from '../focus.ts';
 import { Scope } from '../gloss.tsx';
 import { rich } from '../rich.tsx';
-import { per100 } from './RamschOdds.tsx';
 
 export interface PushChoice {
   pair: string;

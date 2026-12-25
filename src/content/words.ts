@@ -261,6 +261,8 @@ const CARDS: readonly Word[] = [
       'ace of trumps': 'Trumpf-Ass',
       ...inSuits('ace', 'Ass'),
     },
+    // How the plural sounds in a saying.
+    also: ['Ässe'],
   },
   { en: 'ten', de: 'die Zehn', sound: 'tsayn', level: 'karo', forms: pip('ten', 'Zehn') },
   {
@@ -695,7 +697,7 @@ const PLAYING: readonly Word[] = [
       'leads to the first one': 'spielt zum ersten Stich aus',
       'leads to the next trick': 'spielt zum nächsten Stich aus',
     },
-    also: ['spielst aus', 'spiele aus', 'kommt raus', 'kommst raus', 'rauskommen'],
+    also: ['spielst aus', 'spiele aus', 'spielen aus', 'kommt raus', 'kommst raus', 'rauskommen'],
   },
   {
     en: 'lead',

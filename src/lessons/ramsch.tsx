@@ -5,7 +5,7 @@ import lab from '../../data/lab/ramsch-lesson.json' with { type: 'json' };
 import { OUT_IN_TIME } from '../content/games/ramsch.ts';
 import { SAID, TABLE_TALK } from '../content/house.ts';
 import { JACKS_IN_A_RAMSCH } from '../content/said-alike.ts';
-import { cardText, parseCards } from '../engine/index.ts';
+import { cardText, parseCards, per100 } from '../engine/index.ts';
 import { Both } from '../ui/both.tsx';
 import { GameStepper } from '../ui/GameStepper.tsx';
 import { Plain } from '../ui/gloss.tsx';
@@ -15,7 +15,7 @@ import { SpeakButton } from '../ui/speak.tsx';
 import { EvenPoint } from '../ui/widgets/EvenPoint.tsx';
 import { holding, KontraOdds } from '../ui/widgets/KontraOdds.tsx';
 import { PushPick } from '../ui/widgets/PushPick.tsx';
-import { CardOdds, FortyBars, type MaximLine, Maxims, per100 } from '../ui/widgets/RamschOdds.tsx';
+import { CardOdds, FortyBars, type MaximLine, Maxims } from '../ui/widgets/RamschOdds.tsx';
 import { SayIt } from '../ui/widgets/SayIt.tsx';
 import { SitDown } from '../ui/widgets/SitDown.tsx';
 import { WhichHand } from '../ui/widgets/WhichHand.tsx';
@@ -431,8 +431,8 @@ export default function Ramsch() {
             <b class="num">{holding('2 aces outside')}</b>.
           </p>
           <p>
-            <b>“The word gives your trumps away.”</b> We had 159 such games played twice. In silence the
-            declarer won 43 of 100, after the Kontra 45. Nobody could measure a difference there.
+            <b>“The word gives your trumps away.”</b> We had 188 such games played twice. In silence the
+            declarer won 46 of 100, after the Kontra 50. That is too small a difference to be sure of.
           </p>
         </Fold>
         <h3>Would you say it?</h3>

@@ -13,6 +13,7 @@ import {
   RA,
   rankOf,
   type Suit,
+  signed,
   sortHand,
   suitOf,
 } from '../../engine/index.ts';
@@ -123,8 +124,6 @@ export const READINGS: readonly Reading[] = [
     ],
   },
 ];
-
-const signed = (x: number): string => (x < 0 ? `−${Math.round(-x)}` : `+${Math.round(x)}`);
 
 export function ThreeReadings() {
   const [k, setK] = useState(0);

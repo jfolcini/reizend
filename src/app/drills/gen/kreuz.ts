@@ -2,6 +2,7 @@
 import {
   type Card,
   type Contract,
+  cap,
   cardText,
   DECK,
   type Game,
@@ -10,6 +11,7 @@ import {
   isTrump,
   knowledge,
   leadOf,
+  list,
   mySideHas,
   pointsOf,
   type Seat,
@@ -20,7 +22,7 @@ import {
   type Trick,
   viewOf,
 } from '../../../engine/index.ts';
-import { cap, chance, int, list, numberChoices, type Random, stream, sumChoices, word } from './common.ts';
+import { chance, int, numberChoices, type Random, stream, sumChoices, word } from './common.ts';
 import { nextDeal, playTricks } from './sim.ts';
 
 /** Tricks somebody has watched from seat 0. */

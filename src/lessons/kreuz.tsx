@@ -1,6 +1,7 @@
 import lostTricks from '../../data/lab/lost-tricks.json' with { type: 'json' };
 import { HELMSMAN_LINES, KREUZ_SPOTS, LIMIT_GAME } from '../content/games/kreuz.ts';
 import { parseCard } from '../engine/cards.ts';
+import { per100 } from '../engine/index.ts';
 import { Label } from '../ui/both.tsx';
 import { TrickRow } from '../ui/cards.tsx';
 import { GameStepper } from '../ui/GameStepper.tsx';
@@ -9,7 +10,7 @@ import { rich } from '../ui/rich.tsx';
 import { AceOdds } from '../ui/widgets/AceOdds.tsx';
 import { CountDrill, type Tape } from '../ui/widgets/CountDrill.tsx';
 import { FirstTrump } from '../ui/widgets/FirstTrump.tsx';
-import { LabPairs, labGroup, labTest, pct } from '../ui/widgets/LabPairs.tsx';
+import { LabPairs, labGroup, labTest } from '../ui/widgets/LabPairs.tsx';
 import { PlanFirst } from '../ui/widgets/PlanFirst.tsx';
 import { SeatSwitch } from '../ui/widgets/SeatSwitch.tsx';
 import { Splits } from '../ui/widgets/Splits.tsx';
@@ -158,9 +159,9 @@ function Villages() {
     >
       Games won out of 100. {DRAW.played.n} deals with at least one side ace, declarer on lead, each played
       out both ways by three simulated players who do not see each other’s cards. Overall{' '}
-      {pct(DRAW.played.first)} against {pct(DRAW.played.second)}; the single rows are rough (give or take 4 or
-      5). With open cards and {DRAW.openCards.n.toLocaleString('en-US')} deals the gap shrinks to{' '}
-      {pct(DRAW.openCards.diff)}, and stays.
+      {per100(DRAW.played.first)} against {per100(DRAW.played.second)}; the single rows are rough (give or
+      take 4 or 5). With open cards and {DRAW.openCards.n.toLocaleString('en-US')} deals the gap shrinks to{' '}
+      {per100(DRAW.openCards.diff)}, and stays.
     </LabPairs>
   );
 }

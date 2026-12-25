@@ -5,17 +5,10 @@ import { useMemo } from 'preact/hooks';
 import { GAMES } from '../content/games/index.ts';
 import type { LabelText } from '../content/labels.ts';
 import { inlineTitle, LEVELS, type LevelId, level } from '../content/levels.ts';
-import { positionOf, type Scenario } from '../content/scenario.ts';
+import { gameAtQuestion, type Scenario } from '../content/scenario.ts';
 import { SCENARIOS } from '../content/scenarios/index.ts';
 import { replay, type Walkthrough } from '../content/walkthrough.ts';
-import {
-  type Card,
-  GAME_NAME_DE,
-  type GameState,
-  GRAND,
-  NULL,
-  positionOf as seatOf,
-} from '../engine/index.ts';
+import { type Card, cap, GAME_NAME_DE, type GameState, GRAND, NULL, positionOf } from '../engine/index.ts';
 import { LevelMark } from '../lessons/kit.tsx';
 import { Both, Label } from '../ui/both.tsx';
 import { CardFace } from '../ui/cards.tsx';
@@ -291,7 +284,6 @@ export function LevelScreen({ id }: { id: LevelId }) {
     </Scope>
   );
 }
-const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 
 function GameCorner({ game }: { game: Walkthrough }) {
   const c = useMemo(() => replay(game).at(-1)!.tricks[0]?.cards[0], [game]);
@@ -331,7 +323,7 @@ const TRUMP_WORD = (g: GameState): string => {
 
 /** What kind of question it is and where you sit, without a word about the answer. */
 export function roleLine(s: Scenario, g: GameState): string {
-  const seat = seatOf(0, g.dealer);
+  const seat = positionOf(0, g.dealer);
   if (g.phase === 'bidding') return `The auction, you sit in ${seat}`;
   if (g.phase === 'skat') return 'You have won the auction';
   if (g.phase === 'push') return 'Schieberamsch, the skat is with you';
@@ -343,7 +335,7 @@ export function roleLine(s: Scenario, g: GameState): string {
 
 function PuzzleRow({ s, i, state }: { s: Scenario; i: number; state: Step['state'] }) {
   const { pic, sub } = useMemo(() => {
-    const g = positionOf(s);
+    const g = gameAtQuestion(s);
     // The card on the table if there is one, else what the skat brought, else one of the hand, never the same.
     const hand = g.hands[0];
     const c = g.trick[0] ?? (g.phase === 'declare' ? g.dealt.skat[0] : hand[(i * 3) % hand.length]!);

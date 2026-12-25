@@ -56,14 +56,14 @@ export function shuffled(cards: readonly Card[], random: () => number): Card[] {
   return a;
 }
 
-export interface Deal {
+export interface Dealt {
   /** Indexed by seat. */
   hands: [Card[], Card[], Card[]];
   skat: [Card, Card];
 }
 
 /** Deals the way it is done at the table: three each, two to the skat, four each, three each. */
-export function deal(seed: number, dealer: Seat): Deal {
+export function deal(seed: number, dealer: Seat): Dealt {
   const d = shuffled(DECK, rng(seed));
   const order: Seat[] = [forehand(dealer), nextSeat(forehand(dealer)), dealer];
   const hands: [Card[], Card[], Card[]] = [[], [], []];
@@ -96,7 +96,7 @@ export type Phase = 'bidding' | 'push' | 'skat' | 'declare' | 'play' | 'done';
 export interface GameState {
   seed: number;
   dealer: Seat;
-  dealt: Deal;
+  dealt: Dealt;
   rules: HouseRules;
   phase: Phase;
   hands: [Card[], Card[], Card[]];
@@ -139,7 +139,7 @@ export type Action =
 export function newGame(
   seed: number,
   dealer: Seat,
-  dealt: Deal = deal(seed, dealer),
+  dealt: Dealt = deal(seed, dealer),
   rules: HouseRules = OFFICIAL_RULES,
 ): GameState {
   const all = [...dealt.hands.flat(), ...dealt.skat];
@@ -463,7 +463,10 @@ export function announcements(g: GameState): Action[] {
   return re ? [...kontra, { type: 're' }] : kontra;
 }
 
-/** All legal actions for the player to act. Declarations are listed without discards, Kontra and Re not at all. */
+/**
+ * All legal actions for the player to act. Not the declaration, which has thousands, nor Kontra and Re, which nobody has to
+ * say.
+ */
 export function legalActions(g: GameState): Action[] {
   switch (g.phase) {
     case 'bidding':

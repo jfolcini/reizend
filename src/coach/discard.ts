@@ -6,6 +6,7 @@ import {
   GRAND,
   isTrump,
   leadOf,
+  list,
   NULL,
   nullHoles,
   nullRank,
@@ -16,7 +17,7 @@ import {
   sumPoints,
 } from '../engine/index.ts';
 import { suitIn } from './hands.ts';
-import { cards, list, suitName, t } from './words.ts';
+import { cards, suitName, t } from './words.ts';
 
 export interface Put {
   id: string;

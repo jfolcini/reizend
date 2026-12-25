@@ -7,6 +7,7 @@ import { parseActions, replay, type WalkStep, type Walkthrough } from '../conten
 import {
   apply,
   type Card,
+  cap,
   cardText,
   GAME_NAME,
   GAME_NAME_DE,
@@ -33,8 +34,6 @@ import { quizOrder } from './mixed.ts';
 import { rich } from './rich.tsx';
 import { SpeakButton } from './speak.tsx';
 import { Player, perSeat, TrickTable } from './TrickTable.tsx';
-
-const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 
 /**
  * Where "Back" and "Next" are. In a lesson they stand right under the table, above the text, so that they stay in one

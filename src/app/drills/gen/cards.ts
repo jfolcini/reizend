@@ -63,7 +63,7 @@ export interface CardQuestion extends Position {
   behind: ReadonlyMap<Card, number>;
 }
 
-export function positionOf(state: GameState): Position {
+export function asPosition(state: GameState): Position {
   const view = viewOf(state, 0);
   const { game } = state.contract!;
   return { state, view, hand: sortHand(view.hand, game), legal: legalCards(view.hand, view.trick, game) };
@@ -264,7 +264,7 @@ export function fromLine(line: string, look = 0): CardQuestion {
   const behind = new Map(
     [...answers.matchAll(/([A-Za-f])(\d+)/g)].map((m) => [as(LETTERS.indexOf(m[1]!)), Number(m[2])]),
   );
-  return { ...positionOf(state), best: [...behind.keys()][0]!, behind };
+  return { ...asPosition(state), best: [...behind.keys()][0]!, behind };
 }
 
 /** The question with this number. Going on by one runs through the whole stack before a question comes back, in other suits. */

@@ -6,7 +6,7 @@
 import { nextSeat, type Seat } from './bidding.ts';
 import { type Card, DECK, isFull, sumPoints } from './cards.ts';
 import type { View } from './game.ts';
-import { type Game, type Lead, leadOf, NULL, RAMSCH, winningIndex } from './rules.ts';
+import { type Game, GRAND, type Lead, leadOf, NULL, RAMSCH, TRUMP, winningIndex } from './rules.ts';
 
 export interface Knowledge {
   game: Game;
@@ -38,6 +38,15 @@ export interface Knowledge {
 }
 
 export const isVoid = (k: Knowledge, seat: Seat, lead: Lead): boolean => ((k.voids[seat] >> lead) & 1) === 1;
+
+/**
+ * What a player has shown to be out of, as one would say it: trumps first, the trump suit only as trumps, and no trumps in a
+ * Null.
+ */
+export const shownVoids = (k: Knowledge, seat: Seat): Lead[] =>
+  ([TRUMP, 3, 2, 1, 0] as const).filter(
+    (l) => isVoid(k, seat, l) && !(k.game < GRAND && l === k.game) && !(l === TRUMP && k.game === NULL),
+  );
 
 const SEATS: readonly Seat[] = [0, 1, 2];
 

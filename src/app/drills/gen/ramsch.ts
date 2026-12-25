@@ -29,7 +29,7 @@ import {
   whyNotKontra,
 } from '../../../engine/index.ts';
 import type { Outcome } from '../climb.ts';
-import { type Position, positionOf } from './cards.ts';
+import { asPosition, type Position } from './cards.ts';
 import { mixed, pick, type Random, stream } from './common.ts';
 import { bidOut, nextDeal, playCard } from './sim.ts';
 
@@ -90,7 +90,7 @@ export function* throwsFrom(seed: number, step: number): Generator<ThrowQuestion
       if (toAct(g) === 0 && free(g) && fits(g, step)) found.push(g);
     const state = mixed(r, found).find((g) => matters(g, step));
     if (!state) continue;
-    const position = positionOf(state);
+    const position = asPosition(state);
     yield { ...position, advice: adviseRamsch(position.view, COUNT) };
   }
 }

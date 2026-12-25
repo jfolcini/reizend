@@ -2,19 +2,22 @@
 import { useState } from 'preact/hooks';
 import {
   type Card,
+  cap,
   cardText,
   type Game,
   NULL,
   nextSeat,
   SUIT_NAME,
+  SUIT_NAME_DE,
   type Suit,
+  signed,
   sortHand,
   suitOf,
 } from '../../../engine/index.ts';
 import { Both } from '../../../ui/both.tsx';
 import type { Outcome } from '../climb.ts';
 import { Choices, Frame } from '../frame.tsx';
-import { cap, gameWord, playedAs } from '../gen/common.ts';
+import { gameWord, playedAs, playedAsDe } from '../gen/common.ts';
 import {
   attack,
   type GameQuestion,
@@ -59,10 +62,6 @@ export function gameOutcome(chosen: Game, all: readonly Prospect[]): Outcome {
 }
 
 const gameIn = (all: readonly Prospect[], g: Game | null): number => all.findIndex((x) => x.game === g);
-export function signed(x: number): string {
-  const n = Math.round(x);
-  return n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0';
-}
 
 /** Two chances that are the same for all practical purposes. */
 const SAME = 0.03;
@@ -124,7 +123,7 @@ function Which({ run, q }: Props<GameQuestion>) {
             key: String(x.game),
             text: (
               <>
-                {cap(playedAs(x))}{' '}
+                <Both en={cap(playedAs(x))} de={playedAsDe(x)} side />{' '}
                 <small>
                   {x.value}, wins {pct(x.win)}
                 </small>
@@ -195,7 +194,12 @@ function OneSuit({
   said: 'leak' | 'not' | 'rest' | null;
   onPick: () => void;
 }) {
-  if (!cards.length) return <p class="none">no {SUIT_NAME[suit]}</p>;
+  if (!cards.length)
+    return (
+      <p class="none">
+        <Both en={`no ${SUIT_NAME[suit]}`} de={`kein ${SUIT_NAME_DE[suit]}`} side />
+      </p>
+    );
   const inside = <CardRows cards={cards} cols={cards.length} label={SUIT_NAME[suit]!} />;
   const n = { '--n': cards.length };
   if (said !== null)

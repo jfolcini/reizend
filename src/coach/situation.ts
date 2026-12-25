@@ -1,11 +1,13 @@
 /** "What should I know right now?" Three to six short facts, in the order a good player keeps them. */
 import {
   type Card,
+  cap,
   type Game,
   gameValue,
   highestBidOf,
   isVoid,
   leadOf,
+  list,
   NULL,
   nullHoles,
   nullRank,
@@ -24,7 +26,7 @@ import { ramschFacts } from './ramsch.ts';
 import { isRamsch } from './ramschRead.ts';
 import { isNull, type Pos, read, sideSuits } from './read.ts';
 import type { Names } from './types.ts';
-import { cap, cards, count, gameName, leadName, list, pts, seated, suitName, t, whoAt } from './words.ts';
+import { cards, count, gameName, leadName, pts, seated, suitName, t, whoAt } from './words.ts';
 
 const bold = (x: string | number): string => `**${x}**`;
 const others = (p: Pos): Seat[] => ([0, 1, 2] as Seat[]).filter((s) => s !== p.me);

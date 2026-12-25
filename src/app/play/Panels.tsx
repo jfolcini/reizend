@@ -7,11 +7,9 @@ import {
   canConcede,
   type Game,
   type GameState,
-  GRAND,
   highestBidOf,
-  isVoid,
   knowledge,
-  type Lead,
+  list,
   NULL,
   nextSeat,
   POSITION_DE,
@@ -20,6 +18,8 @@ import {
   type Seat,
   SUIT_NAME,
   type Suit,
+  shownVoids,
+  signed,
   sumPoints,
   TRUMP,
   viewOf,
@@ -46,11 +46,11 @@ import { type Settings, setSettings, useProgress } from '../progress.ts';
 import { BalanceTable } from './Balance.tsx';
 import { dealNumber } from './deal-number.ts';
 import { Portrait } from './Face.tsx';
-import { nameOf, PEOPLE, type Regular } from './people.ts';
+import { nameOf, PEOPLE, partnerAgainst, type Regular } from './people.ts';
 import { AIDS, aidOf, setAid } from './Setup.tsx';
 import { hasPubScores, priceOfGivingUp, rowScores, type SheetRow, totals } from './state.ts';
 import type { Table } from './table.ts';
-import { gameEn, list, signed } from './words.ts';
+import { gameEn } from './words.ts';
 
 const VOICE = [
   { value: 'off', label: 'Off', de: 'aus', about: 'You read what they say.' },
@@ -373,14 +373,7 @@ export function PlayerBody({ g, seat, voids }: { g: GameState; seat: Regular; vo
   const top = highestBidOf(g.bidding, seat);
   const passed = g.bidding.history.some((e) => e.seat === seat && e.kind === 'pass');
   const k = g.contract ? knowledge(viewOf(g, 0)) : null;
-  const out = k
-    ? ([4, 3, 2, 1, 0] as Lead[]).filter(
-        (l) =>
-          isVoid(k, seat, l) &&
-          !(k.game < GRAND && l === (k.game as number)) &&
-          !(l === TRUMP && k.game === NULL),
-      )
-    : [];
+  const out = k ? shownVoids(k, seat) : [];
   return (
     <div class="pl-player">
       <div class="pl-portrait">
@@ -452,7 +445,7 @@ export function YouBody({ g, skipped }: { g: GameState; skipped: boolean }) {
               ? 'Everybody plays alone, and the most points lose.'
               : g.declarer === null
                 ? 'Nobody plays yet.'
-                : `${nameOf(g.declarer)} plays alone, ${nameOf(g.declarer === 1 ? 2 : 1)} is your partner.`}
+                : `${nameOf(g.declarer)} plays alone, ${nameOf(partnerAgainst(g.declarer))} is your partner.`}
         </li>
       </ul>
       {passed && (

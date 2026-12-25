@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { declarerChance, EVEN, SAY_BELOW } from '../src/ai/defense.ts';
+import { declarerChance, EVEN, type Heard, SAY_BELOW } from '../src/ai/defense.ts';
 import { DirectAi } from '../src/ai/direct.ts';
 import { KONTRA_CLUB, KONTRA_MASTER, kontraSteps } from '../src/ai/kontra.ts';
 import { dealLayouts, plausibility } from '../src/ai/layouts.ts';
@@ -18,6 +18,7 @@ import {
   isTrump,
   knowledge,
   legalCards,
+  minimumCall,
   NULL,
   newGame,
   PUB_RULES,
@@ -32,6 +33,8 @@ import {
 
 const H = (text: string): number => toMask(parseCards(text));
 const CLUBS = 3 as Game;
+/** A game played for 18, and the partner has not said a word. */
+const QUIET: Heard = { partner: 0, bid: 18 };
 const WITHOUT_LIMIT = { ...KONTRA_CLUB, budget: Number.POSITIVE_INFINITY };
 
 /** Seat 1 leads (seat 0 has dealt) and has won the auction at 18. Seat 2 holds `hand`; seat 1 what is given, the rest is dealt at random. */
@@ -42,6 +45,7 @@ function named(o: {
   rules?: HouseRules;
   seed?: number;
   ouvert?: boolean;
+  upTo?: number;
 }): GameState {
   const mine = parseCards(o.hand);
   const his = parseCards(o.declarer ?? '');
@@ -54,9 +58,11 @@ function named(o: {
   const [a, b] = take(2);
   if (a === undefined || b === undefined) throw new Error('The deck is too small.');
   let g = newGame(0, 0, { hands, skat: [a, b] }, o.rules ?? PUB_RULES);
-  // Middlehand (seat 2) says 18 and gives up at 20, so that the pub rule lets it say Kontra.
-  g = apply(g, { type: 'bid', value: 18 });
-  g = apply(g, { type: 'hold' });
+  // Middlehand (seat 2) says 18, or everything up to `upTo`, and then gives up. So the pub rule lets it say Kontra.
+  for (let value = 18; value <= (o.upTo ?? 18); value = minimumCall(g.bidding) ?? Number.POSITIVE_INFINITY) {
+    g = apply(g, { type: 'bid', value });
+    g = apply(g, { type: 'hold' });
+  }
   g = apply(g, { type: 'pass' });
   g = apply(g, { type: 'pass' });
   return apply(g, { type: 'declare', contract: contract(o.game, { hand: true, ouvert: o.ouvert ?? false }) });
@@ -72,36 +78,51 @@ describe('what a defender makes of the own hand', () => {
       'CJ C9 C8 C7 H8 H9 HQ SK S9 D8',
       'CJ C9 C8 C7 CQ H9 HQ SK S9 D8',
     ];
-    const chances = hands.map((h) => declarerChance(H(h), CLUBS, true));
+    const chances = hands.map((h) => declarerChance(H(h), CLUBS, QUIET));
     expect(chances[1]).toBeLessThan(chances[0]!);
     expect(chances[2]).toBeLessThan(chances[1]!);
     expect(chances[2]).toBeLessThan(SAY_BELOW);
   });
 
-  it('counts a side ace and a word in the auction for the defenders, whatever the hand', () => {
+  it('counts a side ace for the defenders, whatever the hand', () => {
     const random = rng(5);
     let compared = 0;
     for (let i = 0; i < 600; i++) {
       const ten = shuffled(DECK, random).slice(0, 10);
       const game = Math.floor(random() * 5) as Game;
-      const chance = declarerChance(toMask(ten), game, false);
-      expect(declarerChance(toMask(ten), game, true), `hand ${ten.join(' ')} game ${game}`).toBeLessThan(
-        chance,
-      );
+      const chance = declarerChance(toMask(ten), game, QUIET);
       // Swap a small plain card for the ace of its suit.
       const small = ten.find((c) => (c & 7) <= 2 && !isTrump(c, game));
       if (small === undefined || ten.includes((small & 24) | 6)) continue;
-      const better = toMask(ten.map((c) => (c === small ? (small & 24) | 6 : c)));
+      const better = declarerChance(
+        toMask(ten.map((c) => (c === small ? (small & 24) | 6 : c))),
+        game,
+        QUIET,
+      );
       // Five trumps are bad news for him already, no ace makes them worse.
       const trumps = game === GRAND ? 0 : ten.filter((c) => isTrump(c, game)).length;
-      if (trumps >= 5) expect(declarerChance(better, game, false)).toBe(chance);
-      else
-        expect(declarerChance(better, game, false), `hand ${ten.join(' ')} game ${game}`).toBeLessThan(
-          chance,
-        );
+      if (trumps >= 5) expect(better).toBe(chance);
+      else expect(better, `hand ${ten.join(' ')} game ${game}`).toBeLessThan(chance);
       compared++;
     }
     expect(compared).toBeGreaterThan(300);
+  });
+
+  it('listens to the auction: a partner who has bid, and a Grand that was not to be had for 18', () => {
+    const random = rng(6);
+    for (let i = 0; i < 200; i++) {
+      const ten = toMask(shuffled(DECK, random).slice(0, 10));
+      const game = Math.floor(random() * 5) as Game;
+      for (const partner of [18, 20, 24, 30, 48, 72])
+        expect(declarerChance(ten, game, { partner, bid: 72 }), `partner ${partner}`).toBeLessThan(
+          declarerChance(ten, game, { partner: 0, bid: 72 }),
+        );
+      for (const bid of [20, 24, 33, 48, 96])
+        expect(declarerChance(ten, GRAND, { partner: 0, bid }), `played for ${bid}`).toBeLessThan(
+          declarerChance(ten, GRAND, QUIET),
+        );
+      expect(declarerChance(ten, NULL, { partner: 0, bid: 23 })).toBe(declarerChance(ten, NULL, QUIET));
+    }
   });
 
   it('doubles a Grand with four jacks, and leaves it alone without any', () => {
@@ -110,6 +131,17 @@ describe('what a defender makes of the own hand', () => {
     const none = named({ hand: 'CK CQ C9 C8 H8 H9 HQ S9 S8 D8', game: GRAND });
     expect(advice(none, 2).say).toBe(false);
     expect(advice(none, 2).declarerWins).toBeGreaterThan(0.8);
+  });
+
+  it('doubles a Grand at 48 with a sure jack trick and two aces, and not one that was to be had for 18', () => {
+    // Dealt again and again around these ten cards, the declarer won 36 ± 2 of 100 in the lab (lab/lesson-kontra.sh).
+    const hand = 'SJ HJ SA SK S8 DA D10 C9 C8 H7';
+    const dear = advice(named({ hand, declarer: 'CJ DJ', game: GRAND, upTo: 48 }), 2);
+    expect(dear.say).toBe(true);
+    expect(dear.declarerWins).toBeLessThan(0.5);
+    const cheap = advice(named({ hand, declarer: 'CJ DJ', game: GRAND }), 2);
+    expect(cheap.say).toBe(false);
+    expect(cheap.declarerWins).toBeGreaterThan(dear.declarerWins + 0.2);
   });
 
   it('leaves a suit game alone without a trump, whatever else it holds', () => {

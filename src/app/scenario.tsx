@@ -3,7 +3,7 @@ import './scenario.css';
 import type { ComponentChildren, Ref } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { level } from '../content/levels.ts';
-import { pickCards, positionOf, type Scenario, type ScenarioOption } from '../content/scenario.ts';
+import { gameAtQuestion, pickCards, type Scenario, type ScenarioOption } from '../content/scenario.ts';
 import {
   type Card,
   contract,
@@ -40,6 +40,7 @@ import { BidText, ConfirmText, spoken, twoCards } from './scenario-words.tsx';
 import { CONTENT, InnerHead, Missing, reveal, scenarioById } from './shell.tsx';
 import { Icon } from './shell-icons.tsx';
 import { text } from './shell-text.tsx';
+import { isCard, isGame, isObject, isPair, isText } from './stored.ts';
 import type { Verdict } from './train-select.ts';
 
 /**
@@ -52,12 +53,22 @@ interface Kept {
 }
 const KEPT = 'reizend.answer';
 let kept: Kept | null | undefined;
+
+export function readKept(x: unknown): Kept | null {
+  if (!isObject(x) || !isText(x['id']) || !isObject(x['answer'])) return null;
+  const { id } = x;
+  const { kind, card, cards, game, pick } = x['answer'];
+  if (kind === 'play' && isCard(card)) return { id, answer: { kind, card } };
+  if (kind === 'say' && isText(pick)) return { id, answer: { kind, pick } };
+  if (kind === 'discard' && isPair(cards) && (game === null || isGame(game)))
+    return { id, answer: { kind, cards, game } };
+  return null;
+}
 export function lastAnswer(id: string): Answer | null {
   if (kept === undefined) {
     kept = null;
     try {
-      const x = JSON.parse(sessionStorage.getItem(KEPT) ?? 'null') as Kept | null;
-      if (typeof x?.id === 'string' && typeof x.answer?.kind === 'string') kept = x;
+      kept = readKept(JSON.parse(sessionStorage.getItem(KEPT) ?? 'null'));
     } catch {
       /* no store: remembered as long as the page lives */
     }
@@ -197,7 +208,7 @@ function useAnswer(s: Scenario, g: GameState, before: Given | null, onGiven: (v:
 }
 
 function Round({ s, next, onJudged, afresh, again }: PuzzlePlayerProps & { again: () => void }) {
-  const g = useMemo(() => positionOf(s), [s]);
+  const g = useMemo(() => gameAtQuestion(s), [s]);
   const frames = useMemo(() => framesOf(s, g), [s, g]);
   const options = useMemo(() => optionOrder(s), [s]);
   // Only what was there when the puzzle came up counts, not the answer given in the meantime.

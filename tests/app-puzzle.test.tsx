@@ -9,7 +9,7 @@ import {
   sayLabel,
   trickText,
 } from '../src/app/scenario-judge.ts';
-import { positionOf, type Scenario } from '../src/content/scenario.ts';
+import { gameAtQuestion, type Scenario } from '../src/content/scenario.ts';
 import { SCENARIOS } from '../src/content/scenarios/index.ts';
 import {
   type Card,
@@ -89,7 +89,7 @@ const bid: Scenario = {
 };
 
 describe('judging an answer', () => {
-  const g = positionOf(last);
+  const g = gameAtQuestion(last);
   const play = (code: string) => judge(last, g, { kind: 'play', card: C(code) });
 
   it('finds the option that was played', () => {
@@ -107,7 +107,7 @@ describe('judging an answer', () => {
     expect(j.why).toBe('♦9 and ♦7 are the same card here. The seven.');
   });
   it('compares two cards and the game', () => {
-    const at = positionOf(two);
+    const at = gameAtQuestion(two);
     const put = (cards: string, game: string | null) =>
       judge(two, at, {
         kind: 'discard',
@@ -130,7 +130,7 @@ describe('judging an answer', () => {
     ).toBe('best');
   });
   it('takes bids and written options by their text', () => {
-    const at = positionOf(bid);
+    const at = gameAtQuestion(bid);
     expect(judge(bid, at, { kind: 'say', pick: 'hold' }).verdict).toBe('best');
     expect(judge(bid, at, { kind: 'say', pick: 'pass' }).verdict).toBe('bad');
     expect(sayLabel('hold', at)).toEqual({ en: 'Yes to 18', de: 'Ja' });
@@ -174,7 +174,7 @@ describe('the order of the buttons', () => {
 
 describe('equal cards', () => {
   const at = (hand: string, trick: string, game: number): GameState => {
-    const g = positionOf(last);
+    const g = gameAtQuestion(last);
     return {
       ...g,
       contract: contract(game as 0),
@@ -208,7 +208,7 @@ describe('equal cards', () => {
 
 describe('the rest of the deal', () => {
   it('goes trick by trick and ends with the count', () => {
-    const frames = framesAfter(last, positionOf(last));
+    const frames = framesAfter(last, gameAtQuestion(last));
     expect(frames).toHaveLength(8);
     expect(frames[0]!.text).toBe('Left leads ♣A, Right plays ♣K, you trump with ♦A. 26 points for you.');
     expect(frames[0]!.trick?.points).toBe(26);
@@ -217,14 +217,14 @@ describe('the rest of the deal', () => {
     expect(end.text).toContain('78 to 42');
   });
   it('sums up auction and announcement in one step', () => {
-    const frames = framesAfter(bid, positionOf(bid));
+    const frames = framesAfter(bid, gameAtQuestion(bid));
     expect(frames[0]!.text).toBe(
       'You say yes. Right passes. You pick up the skat. You put ♣10 ♣Q away and announce *Karo*.',
     );
     expect(frames).toHaveLength(3);
   });
   it('is empty when there is nothing to show', () => {
-    expect(framesAfter(two, positionOf(two))).toEqual([]);
+    expect(framesAfter(two, gameAtQuestion(two))).toEqual([]);
   });
   it('names the side that gets the points', () => {
     const t = { leader: 2 as Seat, cards: parseCards('CA C7 C10'), winner: 2 as Seat, points: 21 };
@@ -244,7 +244,7 @@ describe('the rest of the deal', () => {
       before: `${AUCTION}; declare D C10 CQ; CJ D8 DJ; HJ SJ D10; CA`,
       options: [{ pick: 'C7', verdict: 'best', why: '' }],
     };
-    const g = positionOf(s);
+    const g = gameAtQuestion(s);
     expect(g.declarer).toBe(1);
     expect(judge(s, g, { kind: 'play', card: C('CK') }).verdict).toBe('bad');
   });
@@ -254,7 +254,7 @@ describe('the rest of the deal', () => {
 describe('the published puzzles', () => {
   it('open, accept their own answers and play on', () => {
     for (const s of SCENARIOS) {
-      const g = positionOf(s);
+      const g = gameAtQuestion(s);
       const best = s.options.find((o) => o.verdict === 'best');
       expect(best, s.id).toBeDefined();
       expect(s.id, 'ids are part of the address').toMatch(/^[a-z0-9-]+$/);

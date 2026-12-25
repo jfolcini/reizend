@@ -1,5 +1,6 @@
 import { type Card, SUIT_NAME_DE } from './cards.ts';
 import { type Game, GRAND, NULL, trumpOrder } from './rules.ts';
+import { cap } from './text.ts';
 
 export interface Contract {
   game: Game;
@@ -116,8 +117,6 @@ export function gameValue(cards: readonly Card[], c: Contract, outcome: Outcome 
   const gameDe = c.game === GRAND ? 'Grand' : SUIT_NAME_DE[c.game]!;
   return { value, multiplier: total, base, steps, spoken: `${chant}, mal ${gameDe} ${base}: ${value}` };
 }
-
-const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** Every value a game can have, in order: 18, 20, 22, 23, 24, 27, 30 … 264. These are the legal bids. */
 export const BIDS: readonly number[] = (() => {

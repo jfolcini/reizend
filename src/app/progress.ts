@@ -6,6 +6,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import type { Strength } from '../ai/types.ts';
 import { type HouseRules, PUB_RULES } from '../engine/index.ts';
+import { isCount, isObject, type Stored } from './stored.ts';
 
 export interface Settings {
   /** B D K A instead of J Q K A on the cards. */
@@ -44,7 +45,7 @@ export interface GameRecord {
   seed: number;
   dealer: 0 | 1 | 2;
   at: number;
-  /** Was the learner declarer? null = everybody passed. */
+  /** The seat that played alone, 0 for the learner. null: everybody passed. */
   declarer: 0 | 1 | 2 | null;
   won: boolean;
   /** Score on the sheet for each seat, tournament style: a Kontra counts once, a Ramsch not at all. */
@@ -108,12 +109,8 @@ export const DEFAULTS: Progress = {
 const KEY = 'reizend.progress';
 const MAX_GAMES = 300;
 
-const isObject = (x: unknown): x is Record<string, unknown> =>
-  !!x && typeof x === 'object' && !Array.isArray(x);
 const oneOf = <V>(x: unknown, all: readonly V[], or: V): V => (all.includes(x as V) ? (x as V) : or);
 const flag = (x: unknown, or: boolean): boolean => (typeof x === 'boolean' ? x : or);
-/** A moment, or a number of things: finite, and not less than nothing. */
-const isCount = (x: unknown): x is number => Number.isFinite(x) && (x as number) >= 0;
 const time = (x: unknown): number => (isCount(x) ? x : 0);
 const times = (x: unknown): Record<string, number> =>
   isObject(x)
@@ -130,9 +127,6 @@ const bookmarks = (x: unknown): Record<string, Bookmark> =>
         ),
       )
     : {};
-
-/** Something that should be a T: each of its keys may be there, with anything at all behind it. */
-type Stored<T> = { readonly [K in keyof T]?: unknown };
 
 const isDrillRecord = (x: unknown): x is DrillRecord => {
   if (!isObject(x)) return false;

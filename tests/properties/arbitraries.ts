@@ -20,7 +20,7 @@ import {
   cardsCode,
   contract,
   DECK,
-  type Deal,
+  type Dealt,
   type Game,
   type GameState,
   GRAND,
@@ -90,10 +90,10 @@ export const decks = (): fc.Arbitrary<Card[]> =>
     return deck;
   });
 
-const wordsOf = (d: Deal): string =>
+const wordsOf = (d: Dealt): string =>
   `${d.hands.map((h, s) => `${s}: ${cardsCode(h)}`).join(' | ')} | skat: ${cardsCode(d.skat)}`;
 
-const deals = (): fc.Arbitrary<Deal> =>
+const deals = (): fc.Arbitrary<Dealt> =>
   decks().map((d) =>
     shown({ hands: [d.slice(0, 10), d.slice(10, 20), d.slice(20, 30)], skat: [d[30]!, d[31]!] }, wordsOf),
   );
@@ -374,7 +374,7 @@ function renamed({ states, log }: Played, a: Card, b: Card): Played | null {
   const name = (c: Card): Card => (c === a ? b : c === b ? a : c);
   const both = ([x, y]: Pair): Pair => [name(x), name(y)];
   const { seed, dealer, dealt, rules } = states[0]!;
-  const hands = dealt.hands.map((h) => h.map(name)) as Deal['hands'];
+  const hands = dealt.hands.map((h) => h.map(name)) as Dealt['hands'];
   const story: Action[] = log.map((x) => {
     if (x.type === 'play') return { ...x, card: name(x.card) };
     if (x.type === 'push') return { ...x, cards: both(x.cards) };

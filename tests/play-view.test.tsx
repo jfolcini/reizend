@@ -11,7 +11,7 @@ import { reviewBid } from '../src/app/play/review.ts';
 import { declarerGoal, goalOf, type Wish } from '../src/app/play/state.ts';
 import { TableView } from '../src/app/play/TableView.tsx';
 import { Table } from '../src/app/play/table.ts';
-import { chantEn, gameDe, gameEn, pct, signed } from '../src/app/play/words.ts';
+import { chantEn, gameDe, gameEn, pct } from '../src/app/play/words.ts';
 import { DEFAULTS } from '../src/app/progress.ts';
 import {
   apply,
@@ -31,6 +31,7 @@ import {
   rng,
   type Seat,
   settle,
+  signed,
   sortHand,
   toAct,
   viewOf,

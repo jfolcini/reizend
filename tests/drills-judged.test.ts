@@ -4,10 +4,10 @@ import type { BidAdvice } from '../src/ai/types.ts';
 import { gameQuestion, onAverage, prospects } from '../src/app/drills/gen/grand.ts';
 import { bestSuit, discardQuestion, handQuestion, pairs } from '../src/app/drills/gen/pik.ts';
 import { discardAdvice, opinionOnDiscard, outcomeOf, quickDiscards } from '../src/app/drills/judge.ts';
-import { gameOutcome, signed, whyGame } from '../src/app/drills/screens/grand.tsx';
+import { gameOutcome, whyGame } from '../src/app/drills/screens/grand.tsx';
 import { bidOutcome, countLabel, countNote, mainGame, whyBid } from '../src/app/drills/screens/pik.tsx';
 import { whatLeaks } from '../src/coach/discard.ts';
-import { cardText, type Game, parseCards } from '../src/engine/index.ts';
+import { cardText, type Game, parseCards, signed } from '../src/engine/index.ts';
 
 /** Traces of a template that met a missing value, and things that do not belong into a sentence. */
 const clean = (text: string): void =>

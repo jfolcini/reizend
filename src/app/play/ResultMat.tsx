@@ -7,6 +7,7 @@ import {
   reasonOf,
   type Seat,
   type Settlement,
+  signed,
   sumPoints,
   tournamentScores,
 } from '../../engine/index.ts';
@@ -14,11 +15,11 @@ import { Both } from '../../ui/both.tsx';
 import { Scope } from '../../ui/gloss.tsx';
 import { SayingLine } from './Coach.tsx';
 import { Headline } from './Headline.tsx';
-import { nameOf, type Regular } from './people.ts';
+import { nameOf, partnerAgainst, type Regular } from './people.ts';
 import { RamschMat } from './RamschMat.tsx';
 import { Bust, type Mood } from './Regulars.tsx';
 import { type Deal, goalOf, type TableState } from './state.ts';
-import { chantEn, signed } from './words.ts';
+import { chantEn } from './words.ts';
 
 /** The color of each game, as on the mats of the levels. */
 const FIELD = ['#f39a00', '#c8102e', '#00713a', '#17130f', '#5b2a6e', '#1c4f9c', '#00696f'];
@@ -71,9 +72,8 @@ function outcome({ g, r, declarer, me, gaveUp }: Finished): string {
     return `You played alone and ${r.won ? 'won' : 'lost'}. ${g.contract ? reasonOf(r, g.contract, g.bid, 'You') : r.reason}`;
   const alone = nameOf(declarer);
   if (r.won) return `${alone} got away with it. ${r.reason}`;
-  return `You and ${nameOf(partnerOf(declarer))} beat ${alone}. ${r.reason}`;
+  return `You and ${nameOf(partnerAgainst(declarer))} beat ${alone}. ${r.reason}`;
 }
-const partnerOf = (declarer: Seat): Regular => (declarer === 1 ? 2 : 1);
 
 /** Points of both sides, on one bar with the number that matters. */
 function Score({ g, r, declarer, me }: Finished) {
@@ -84,7 +84,7 @@ function Score({ g, r, declarer, me }: Finished) {
     <>
       <p class="pl-score num">
         <span>
-          <b>{mine}</b> {me ? 'you' : `you and ${nameOf(partnerOf(declarer))}`}
+          <b>{mine}</b> {me ? 'you' : `you and ${nameOf(partnerAgainst(declarer))}`}
         </span>
         <span>
           <b>{120 - mine}</b> {me ? 'they' : nameOf(declarer)}

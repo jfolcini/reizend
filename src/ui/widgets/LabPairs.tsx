@@ -1,6 +1,8 @@
 /** Two ways to play the same deals, as measured by the lab: win rates side by side. */
+
 import type { ComponentChildren } from 'preact';
 import data from '../../../data/lab/sayings.json' with { type: 'json' };
+import { per100 } from '../../engine/index.ts';
 import { Both } from '../both.tsx';
 import { glossed } from '../gloss.tsx';
 
@@ -40,9 +42,6 @@ export function labGroup(mode: LabMode, start: string): LabGroup {
   return g;
 }
 
-/** 0.635 -> 64 */
-export const pct = (p: number): number => Math.round(p * 100);
-
 /** Something with a German name. */
 interface Named {
   en: string;
@@ -72,8 +71,8 @@ export function LabPairs({
         <Both {...label} />
       </dt>
       <dd>
-        <span style={{ width: `${pct(value) * 0.86}%` }} />
-        <b>{pct(value)}</b>
+        <span style={{ width: `${per100(value) * 0.86}%` }} />
+        <b>{per100(value)}</b>
       </dd>
     </div>
   );
@@ -85,8 +84,8 @@ export function LabPairs({
             <Both {...r.title} side />
           </p>
           <dl>
-            {bar(first, r.first, pct(r.first) >= pct(r.second))}
-            {bar(second, r.second, pct(r.second) >= pct(r.first))}
+            {bar(first, r.first, per100(r.first) >= per100(r.second))}
+            {bar(second, r.second, per100(r.second) >= per100(r.first))}
           </dl>
         </div>
       ))}

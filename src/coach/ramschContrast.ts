@@ -3,7 +3,7 @@
  * the hand. This file names the difference that speaks for one card and against another. Which difference comes first depends
  * on the kind of decision, and was read off how often the card with the advantage was the better one (docs/coach.md).
  */
-import { type Card, isDud, isFull, isJack, pointsOf } from '../engine/index.ts';
+import { type Card, cap, isDud, isFull, isJack, pointsOf } from '../engine/index.ts';
 import {
   higherOut,
   isLowJack,
@@ -17,7 +17,7 @@ import {
   takes,
 } from './ramschRead.ts';
 import { allAre, kindOf, many, one, someAre, taker } from './ramschWords.ts';
-import { cap, cards, count, howOften, num, odds, onlyOdds, pts, seated, t } from './words.ts';
+import { cards, count, howOften, num, odds, onlyOdds, pts, seated, t } from './words.ts';
 
 export interface Contrast {
   id: string;

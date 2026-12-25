@@ -3,11 +3,13 @@ import { countGrand, countSuitGame, type HandCount } from '../ai/handcount.ts';
 import {
   type Card,
   type Contract,
+  cap,
   type Game,
   GRAND,
   gameValue,
   isTrump,
   leadOf,
+  list,
   NULL,
   nextSeat,
   nullRank,
@@ -17,7 +19,7 @@ import {
   type View,
 } from '../engine/index.ts';
 import type { Reason } from './types.ts';
-import { cap, cards, count, gameName, list } from './words.ts';
+import { cards, count, gameName } from './words.ts';
 
 /** Losing costs double, so a game has to win two times out of three. */
 export const BREAK_EVEN = 2 / 3;
