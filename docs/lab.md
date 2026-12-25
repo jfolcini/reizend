@@ -604,6 +604,9 @@ better news than two or three: then the partner has the others. The kind of trum
 with three or more top ones (jacks, ace, ten) leave him 70, 63 and 57 %. Side aces hardly count before the third. Against a Grand two jacks are not enough by themselves, two jacks and two aces are. A closed Null at this level fails so often
 that doubling pays unless one has no low card at all.
 
+The auction tells almost as much. Grands played for 18 were won 95.6 ± 0.3 % of the time, for 20 to 24 83.1 ± 0.8, for 27 to 46 76.6 ± 1.1, and for 48 or more 63.8 ± 1.8: there a
+Kontra breaks even with any hand. In suit games it makes less difference (82.6 ± 0.7 for 18, 72.9 ± 0.9 for 20 to 24). The numbers are in the file under `byBid`.
+
 Hand games, open Nulls and overbid games are left out. Nobody in these deals played a Grand without a jack, so nothing is known about a
 defender with all four. The computer players use a finer version of this table, see docs/ai.md.
 
