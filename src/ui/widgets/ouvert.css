@@ -418,6 +418,15 @@
 .rb-long {
   display: none;
 }
+/* On a phone the tricks, the question and the keys belong on one screen. The table that fills up follows below. */
+@media (max-width: 899px) {
+  .rb-grid {
+    order: 1;
+  }
+  .rb-talk {
+    min-height: 0;
+  }
+}
 @media (min-width: 560px) {
   .rb-long {
     display: inline;
