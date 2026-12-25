@@ -32,7 +32,7 @@ export const GRAND_SCENARIOS: Scenario[] = [
       {
         pick: 'SA',
         verdict: 'fine',
-        why: 'Also an ace, but from four cards. The longer your suit, the sooner somebody has none of it. Here it is the declarer: ♠A falls to a jack, and the Grand is made.',
+        why: 'Also an ace, and over many deals nearly as good. But it comes from four cards, and the longer your suit, the sooner somebody has none of it. In this deal it is the declarer: ♠A falls to a jack, and the Grand is made.',
       },
       {
         pick: 'S7',
