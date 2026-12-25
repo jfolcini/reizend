@@ -87,7 +87,7 @@ function Info({ g, past }: { g: GameState; past: boolean }) {
 }
 
 /** The numbers a player keeps in mind, in the free corners beside your card. */
-function Counts({ g }: { g: GameState }) {
+function Counts({ g, covered }: { g: GameState; covered: boolean }) {
   if (g.contract?.game === NULL) return null;
   const k = knowledge(viewOf(g, 0));
   const alone = g.declarer === 0;
@@ -105,7 +105,7 @@ function Counts({ g }: { g: GameState }) {
       </p>
       <p class="pz-count is-right num">
         <span>Trumps out </span>
-        <b>{k.trumpsOut.length}</b>
+        <b>{covered ? '?' : k.trumpsOut.length}</b>
       </p>
     </>
   );
@@ -298,9 +298,11 @@ export interface PuzzleTableProps {
   hand: ComponentChildren;
   /** Controls at the lower edge of the table. */
   foot?: ComponentChildren;
+  /** The trumps still out are the question, so the table does not tell. */
+  covered?: boolean;
 }
 
-export function PuzzleTable({ g, trick, open, past, onPast, hand, foot }: PuzzleTableProps) {
+export function PuzzleTable({ g, trick, open, past, onPast, hand, foot, covered = false }: PuzzleTableProps) {
   const cards: [Card | null, Card | null, Card | null] = [null, null, null];
   const shown = trick ?? { leader: g.leader, cards: g.trick };
   shown.cards.forEach((c, i) => {
@@ -329,7 +331,7 @@ export function PuzzleTable({ g, trick, open, past, onPast, hand, foot }: Puzzle
             winner={trick ? trick.winner : null}
             size="var(--trick, 72px)"
           />
-          <Counts g={g} />
+          <Counts g={g} covered={covered} />
         </div>
       ) : (
         <Auction g={g} />

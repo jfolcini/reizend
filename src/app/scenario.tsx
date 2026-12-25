@@ -320,6 +320,7 @@ function Round({ s, next, onJudged, afresh, again }: PuzzlePlayerProps & { again
           trick={frame?.trick ?? null}
           open={open}
           past={past}
+          covered={s.level === 'ouvert' && !judged}
           onPast={() => setPast(!past)}
           hand={
             frame ? (

@@ -49,20 +49,27 @@ export function reviewBid(v: View, a: BidAction, advice: BidAdvice): MoveReview 
   if (a.type === 'pass') {
     if (limit === 0) return review('best', 'Nothing to bid on with this hand.');
     if (n > limit) return review('best', `Right to stop. This hand is good for ${covers} at most.`);
+    if (plan?.thin) return review('good', 'Fine. No game here pays by itself, so little was lost.');
     if (n > covers)
       return review(
         'good',
         `Careful, and fine. ${game} covers ${covers}, beyond that you would bet ${beyond}.`,
       );
-    const why =
-      best && best.win >= 2 / 3
-        ? ` ${game} would win about ${pct(best.win)} of the time, and it is worth ${best.value}.`
-        : ' No single game wins two times out of three yet. But with the right two cards one of them will, and you choose after you have seen them.';
+    const why = best
+      ? ` ${game} would win about ${pct(best.win)} of the time, and it is worth ${best.value}.`
+      : '';
     return review(
       best && best.win >= 0.72 ? 'mistake' : 'slip',
       `This hand is worth a bid, up to ${covers}.${why}`,
     );
   }
+  if (n <= limit && plan?.thin)
+    return review(
+      'good',
+      n <= 18
+        ? 'Fine, for a look at two more cards.'
+        : 'Daring. No game here pays by itself, the skat has to help.',
+    );
   if (n <= covers)
     return review('best', n === covers ? `Fine, and ${covers} is the end of it.` : `Fine, up to ${covers}.`);
   if (n <= limit)
