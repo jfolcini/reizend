@@ -1,6 +1,5 @@
 /** Before a Schieberamsch: look at the skat or hand it on unseen, and choose the two cards that go on. */
 import { type Card, cardName, type GameState, nextSeat, sumPoints, whyNotPush } from '../../engine/index.ts';
-import { Both } from '../../ui/both.tsx';
 import { Face } from './Face.tsx';
 import { nameOf } from './people.ts';
 
@@ -78,7 +77,10 @@ export function PushButton({
       onClick={() => a !== undefined && b !== undefined && onGo([a, b])}
     >
       {missing === null ? (
-        <Both de={g.dealer === 0 ? 'Drücken' : 'Weitergeben'} en={`hand them on`} />
+        <>
+          <b lang="de">{g.dealer === 0 ? 'Drücken' : 'Weitergeben'}</b>
+          <span>{g.dealer === 0 ? 'put them into the skat' : 'hand them on'}</span>
+        </>
       ) : (
         <span>{put.length === 1 ? 'One more card' : 'Two cards'}</span>
       )}

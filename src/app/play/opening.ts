@@ -32,7 +32,7 @@ export function openingText(g: GameState): string {
   const c = g.contract;
   if (g.ramsch) {
     const n = 2 ** g.ramsch.shoved.length;
-    return `Everybody has passed: *Ramsch*. Everybody plays alone, only the jacks are trumps, and the most points lose${
+    return `Everybody has passed: *Ramsch*. Only the jacks are trumps, and the most points lose${
       n > 1 ? `, **${n}** times over` : ''
     }.`;
   }
