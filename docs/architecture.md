@@ -50,6 +50,15 @@ localStorage. Inside a claude.ai artifact it is also stored in the page's privat
 overwritten: every entry carries its time, the later one wins, and a clean slate drops whatever is older. The app has to work with no store at
 all.
 
+## The table
+
+`src/app/play/table.ts` is a full game without a picture: a starting position plus a log of actions, so any earlier moment can be rebuilt and
+taken back. It paces the two computer players, collects the coach's opinion in the background and hands out plain data; `TableView.tsx` draws it.
+Whatever makes running work obsolete (a card, a take-back, a new deal) raises a counter, and everybody who comes back from an `await` checks it.
+
+Two choices follow the learner until they are made by hand (`strengthOf`, `skipsAuction` in `learn-next.ts`): before level 2 the coach bids,
+puts two cards away and names the game, and before level 3 the two others play like beginners.
+
 ## Inside claude.ai
 
 Three things light up only there and are absent everywhere else: the German voice of the platform (`ui/speak.tsx`, otherwise the browser's own
