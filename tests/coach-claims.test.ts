@@ -357,6 +357,16 @@ function conditions(p: Pos, id: string, pro: readonly Card[]): void {
 }
 
 describe('what the coach says is true', () => {
+  afterAll(() => {
+    if (process.env['COACH_CLAIMS'])
+      console.log(
+        [...said]
+          .sort((a, b) => a[1] - b[1])
+          .map(([k, n]) => `${String(n).padStart(6)}  ${k}`)
+          .join('\n'),
+      );
+  });
+
   it(`in the auction and before the first card, ${DEALS * 2} deals`, { timeout: 3_600_000 }, () => {
     for (let i = 0; i < DEALS * 2; i++) {
       const seed = 40000 + i;
@@ -365,10 +375,10 @@ describe('what the coach says is true', () => {
         const v = viewOf(g, toAct(g)!);
         const a = adviseBid(v);
         const note = explainBid(v, a);
-        const next = inQuestion(v);
-        const plan = bidPlan(v, a, next)!;
+        const number = inQuestion(v);
+        const plan = bidPlan(v, a, number)!;
         const texts = [note.headline, ...note.reasons.map((r) => r.text), ...note.thinking];
-        check(texts, AUCTION, { v, a, plan, next, headline: note.headline }, `auction ${seed}`);
+        check(texts, AUCTION, { v, a, plan, next: number, headline: note.headline }, `auction ${seed}`);
         g = apply(g, bidAction(v, a.limit));
       }
       if (g.phase !== 'skat') continue;
@@ -456,14 +466,4 @@ describe('what the coach says is true', () => {
     },
     { runs: 200 },
   );
-
-  afterAll(() => {
-    if (process.env['COACH_CLAIMS'])
-      console.log(
-        [...said]
-          .sort((a, b) => a[1] - b[1])
-          .map(([k, n]) => `${String(n).padStart(6)}  ${k}`)
-          .join('\n'),
-      );
-  });
 });

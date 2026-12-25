@@ -163,8 +163,8 @@ body {
     background: none;
     box-shadow: none;
   }
-  .opts-link {
-    display: none !important;
+  .app-main .opts-link {
+    display: none;
   }
 }
 

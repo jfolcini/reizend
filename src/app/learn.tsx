@@ -104,7 +104,7 @@ const READ: Record<Step['state'], string> = {
 function Stop({ l, steps }: { l: Level; steps: readonly Step[] }) {
   const done = steps.filter((s) => s.state === 'done').length;
   const missed = steps.filter((s) => s.state === 'missed').length;
-  const text = progressText(steps);
+  const progressLine = progressText(steps);
   const lesson = steps.find((s) => s.kind === 'lesson')?.state ?? 'new';
   return (
     <li class={`path-stop lv-${l.id}`}>
@@ -117,9 +117,9 @@ function Stop({ l, steps }: { l: Level; steps: readonly Step[] }) {
           </small>
         </h2>
         <p>{promise(l)}</p>
-        {text && (
+        {progressLine && (
           <p class="path-count num">
-            {done === steps.length ? `A full mat: ${done} strokes` : text}
+            {done === steps.length ? `A full mat: ${done} strokes` : progressLine}
             {missed > 0 && `, ${missed} to win back`}
           </p>
         )}

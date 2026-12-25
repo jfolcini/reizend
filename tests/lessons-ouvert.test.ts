@@ -636,12 +636,12 @@ describe('the decision chart', () => {
     for (const a of twelve)
       for (const b of twelve) if (a < b) expect(chance([a, b])).toBeLessThanOrEqual(mine);
     // only three cards beat ♠10, ♠K or ♠Q
-    for (const mine of H(e('high-enough').pick!)) {
+    for (const card of H(e('high-enough').pick!)) {
       const over = DECK.filter(
         (c) =>
           !H(e('high-enough').hand).includes(c) &&
           isTrump(c, 2 as Game) &&
-          strength(c, 2 as Game) > strength(mine, 2 as Game),
+          strength(c, 2 as Game) > strength(card, 2 as Game),
       );
       expect(codes(over)).toEqual(['DJ', 'SA', 'SJ']);
     }

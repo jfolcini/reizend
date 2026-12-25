@@ -129,7 +129,7 @@ describe('worker', () => {
     vi.stubGlobal('postMessage', (r: Reply) => replies.push(r));
     await import('../src/ai/worker.ts');
     expect(replies).toEqual([{ id: 0, result: 'ready' }]);
-    const send = (globalThis as unknown as { onmessage(e: { data: Request }): void }).onmessage;
+    const send = (globalThis as unknown as { onmessage: (e: { data: Request }) => void }).onmessage;
     const g = await inPlay();
     const v = viewOf(g, toAct(g)!);
     send({ data: { id: 1, method: 'play', args: [v, 'master'] } });
