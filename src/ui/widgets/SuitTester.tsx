@@ -1,7 +1,7 @@
 /** Null: hold any cards of one suit and see whether the defenders can break it, and how. */
 import { useState } from 'preact/hooks';
 import { type Card, cardText, nullRank, parseCards, type Suit } from '../../engine/index.ts';
-import { PlayingCard } from '../cards.tsx';
+import { PlayingCard, Ranks } from '../cards.tsx';
 import { rich } from '../rich.tsx';
 
 export interface SuitRound {
@@ -96,7 +96,7 @@ export function SuitTester() {
               aria-label={`Hold ${label}`}
               onClick={() => setHeld(set)}
             >
-              {label}
+              <Ranks>{label}</Ranks>
             </button>
           );
         })}
