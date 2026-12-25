@@ -97,6 +97,14 @@ describe('screens', () => {
     const t = show(<OptionsScreen />);
     expect(t).toContain('International Skat Order');
   });
+  it('cards by name: every suit and every rank, and what a German deck prints on it', () => {
+    const t = show(<PhrasesScreen part="cards" />);
+    for (const name of ['Kreuz', 'Pik', 'Herz', 'Karo', 'das Ass', 'die Zehn', 'der König', 'die Dame'])
+      expect(t).toContain(` ${name} `);
+    expect(t).toContain('Printed J, on a German deck B. Worth 2 points.');
+    expect(t).toContain('Printed A. Worth 11 points.');
+    expect(t).toContain('Printed 7. Worth no points.');
+  });
   it('drills are linked from the training page', () => {
     const t = show(<TrainScreen />);
     for (const d of DRILLS) expect(t).toContain(d.title);
