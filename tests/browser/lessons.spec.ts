@@ -10,7 +10,10 @@ for (const { n, id } of LEVELS) {
       [...document.querySelectorAll('a[href]')].map((a) => a.getAttribute('href')!),
     );
     const inside = list.filter((href) => href.startsWith('#')).map((href) => href.slice(1));
-    const missing = await page.evaluate((ids) => ids.filter((x) => !document.getElementById(x)), inside);
+    const missing = await page.evaluate(
+      (ids) => ids.filter((x) => !document.querySelector(`#${CSS.escape(x)}`)),
+      inside,
+    );
     expect(missing).toEqual([]);
     for (const file of new Set(
       list.filter((href) => href.startsWith('./')).map((href) => href.split('#')[0]!),
