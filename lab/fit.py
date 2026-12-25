@@ -300,7 +300,7 @@ def predict(w, d):
         f = fore[k]
         out[k] = (w["g_jack"][f, jacks[k]] + w["g_side"][b[:, None], side[k]].sum(1)
                   + f * w["g_sidef"][side[k]].sum(1) + w["g_lose"][b, np.minimum(lose[k].sum(1), 11)]
-                  + w["g_pts"][b] * pts[k])
+                  + w["g_pts"][b] * pts[k] + w["g_noace"][0] * ((side[k] >> 6 & 1).sum(1) == 0))
     for code, pre in ((5, "n"), (6, "o")):
         k = g == code
         if k.any():

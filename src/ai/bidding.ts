@@ -19,6 +19,7 @@ import {
   forehand,
   fromMask,
   type Game,
+  GRAND,
   NULL,
   nullValue,
   rng,
@@ -50,6 +51,21 @@ export const expected = (value: number, win: number): number => value * (3 * win
  * number costs a little. ("Es gibt keine drei Spiele": there are no three games in one deal.)
  */
 const RIVAL = 0.25;
+
+/**
+ * The best of some fifty discards looks better than it is: every estimate is a little off, and the pair on top owes part of its place
+ * to a lucky error. Measured on 4,200 played Grands and 3,570 suit games, each with the discard the evaluator liked best: said 50 %, won 40;
+ * said 65, won 54; from 85 % on it was right. Both kinds of game need the same line in log-odds. (For a discard somebody else has chosen the
+ * evaluator is right as it is.) Null showed no such error.
+ */
+const sober = (kind: number, logOdds: number): number => (kind >= NULL ? logOdds : 1.13 * logOdds - 0.44);
+
+/**
+ * With open cards the declarer wins less often than at the table, because the defenders find everything: 68 against 76 % in suit games, 81
+ * against 90 % in Grand, 43 against 59 % in Null (docs/lab.md). The differences in log-odds:
+ */
+const atTheTable = (kind: number): number =>
+  kind === OPEN_NULL ? 0 : kind === NULL ? 0.65 : kind === GRAND ? 0.75 : 0.4;
 
 /** Value with these twelve cards, without Schneider. */
 const worth = (kind: number, twelve: number, hand: boolean): number =>
@@ -104,7 +120,7 @@ function outlook(hand: number, lead: boolean, penalty: number): Outlook {
     const twelve = hand | skat;
     for (let kind = 0; kind < KINDS; kind++) {
       value[i * KINDS + kind] = worth(kind, twelve, false);
-      win[i * KINDS + kind] = sigmoid(bestDiscard(twelve, kind, lead) - penalty);
+      win[i * KINDS + kind] = sigmoid(sober(kind, bestDiscard(twelve, kind, lead)) - penalty);
     }
   });
   return { skats, value, win };
@@ -208,8 +224,11 @@ export function adviseSkat(v: View): SkatAdvice {
   const o = outlook(toMask(v.hand), isLead(v), penalty);
   const pickupExpected = averageScore(o, Math.max(18, v.bid));
   const hand = handGame(v, penalty);
-  // Two more cards to choose from are worth a lot, so a hand game has to be clearly better, not just by a hair.
-  return { pickup: !hand || hand.expected < pickupExpected + 1, hand, pickupExpected };
+  // Playing by hand adds one step to the value. At least half of that step has to be left after counting the greater risk. Played both
+  // ways, Grands with that much advantage brought 19 ± 3 points more without the skat (66 deals); smaller advantages brought
+  // nothing (-11 ± 14, 64 deals).
+  const step = hand && hand.contract.game !== NULL ? BASE[hand.contract.game]! : 12;
+  return { pickup: !hand || hand.expected < pickupExpected + step / 2, hand, pickupExpected };
 }
 
 export interface DeclareSettings {
@@ -249,9 +268,8 @@ export function* declareSteps(
     for (let i = 0; i < 12; i++)
       for (let j = i + 1; j < 12; j++) {
         const pair = (1 << v.hand[i]!) | (1 << v.hand[j]!);
-        const p = sigmoid(
-          winLogit(twelve & ~pair, pair, game, lead, maskPoints(pair), kind === OPEN_NULL) - penalty,
-        );
+        const raw = winLogit(twelve & ~pair, pair, game, lead, maskPoints(pair), kind === OPEN_NULL);
+        const p = sigmoid(sober(kind, raw) - penalty);
         const cost = covers ? value : overbidValue(kind, v.bid);
         const win = covers ? p : cost - value <= BASE[kind]! ? schneiderChance(p) : 0;
         all.push({ kind, pair, value, covers, win, score: expected(cost, win) });
@@ -342,7 +360,8 @@ function* check(
     });
   }
   finalists.forEach((o, i) => {
-    o.win = (ESTIMATE_WEIGHT * o.win + wins[i]!) / (ESTIMATE_WEIGHT + weight);
+    const made = sigmoid(logit((wins[i]! + 0.5) / (weight + 1)) + atTheTable(o.kind));
+    o.win = (ESTIMATE_WEIGHT * o.win + weight * made) / (ESTIMATE_WEIGHT + weight);
     o.score = expected(o.covers ? o.value : overbidValue(o.kind, v.bid), o.win);
   });
 }

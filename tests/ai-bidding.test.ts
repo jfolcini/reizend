@@ -85,6 +85,22 @@ describe('bidding', () => {
     expect(hearts.limit).toBeLessThanOrEqual(40);
   });
 
+  it('does not fall for a Grand without aces', () => {
+    // Three jacks, two tens, no ace: played out 1,200 times by the lab's players the Grand won 57 ± 1.4 %.
+    const { limit, games } = bid('SJ HJ DJ C8 H10 HK H8 D10 DQ D9', 1);
+    const chance = (game: Game): number => games.find((g) => g.game === game)!.win;
+    expect(chance(GRAND)).toBeGreaterThan(0.5);
+    expect(chance(GRAND)).toBeLessThan(0.62);
+    expect(chance(0)).toBeGreaterThan(0.8); // diamonds: 88 ± 2 %
+    expect(limit).toBeLessThan(33);
+    // With weak hands and hardly an ace it has to stay modest, whatever the seat.
+    for (const hand of ['SJ HJ CA C9 C8 HK H9 S10 S8 D7', 'CJ DJ H10 HK HQ H8 S10 S9 D9 D8']) {
+      const g = bid(hand, 1).games.find((x) => x.game === GRAND)!;
+      expect(g.win, hand).toBeLessThan(0.5);
+      expect(g.limit, hand).toBe(0);
+    }
+  });
+
   it('thinks less of its hand when others bid too', () => {
     const quiet = dealt('CJ HJ HA HK H9 H7 CA C8 S9 D7', 1);
     const loud = apply(quiet, { type: 'bid', value: 18 });
@@ -138,6 +154,22 @@ describe('skat and discard', () => {
         if (i > 0) expect(options[i - 1]!.expected).toBeGreaterThanOrEqual(o.expected);
       });
     }
+  });
+
+  it('leaves the suit it has bid on for a Grand only if that is really worth more', () => {
+    const hand = 'SJ HJ DJ C8 H10 HK H8 D10 DQ D9';
+    let grands = 0;
+    for (const skat of ['C7 S9', 'S7 CK', 'C9 S8', 'CA SA', 'CA HA', 'CJ HA', 'D7 HQ', 'S10 CQ']) {
+      const g = apply(won(hand, 2, 18, skat), { type: 'pickup' });
+      const [best, ...others] = declare(g);
+      if (best!.contract.game !== GRAND) continue;
+      grands++;
+      const suit = others.find((o) => o.contract.game < 4)!;
+      expect(best!.win, skat).toBeGreaterThan(0.7);
+      expect(best!.expected, skat).toBeGreaterThan(suit.expected);
+    }
+    expect(grands).toBeGreaterThan(0); // two aces make it a Grand
+    expect(grands).toBeLessThan(5); // junk does not
   });
 
   it('checks the favourites with the solver', () => {

@@ -57,6 +57,7 @@ const G_SIDE = spread(W.grandSide);
 const G_SIDE_LEAD = spread([W.grandSideLead]);
 const G_LOSS = flat(W.grandLosers);
 const G_SKAT = Float64Array.from(W.grandSkat);
+const G_NO_ACE = W.grandNoAce[0]!;
 const N_SUIT = Float64Array.from(W.nullSuit);
 const O_SUIT = Float64Array.from(W.openSuit);
 
@@ -98,6 +99,7 @@ export function winLogit(
   if (game === GRAND) {
     const b = jackCount <= 1 ? 0 : jackCount - 1;
     let v = G_JACKS[(forehand ? 16 : 0) + jacks]! + G_SKAT[b]! * skatPoints * 0.1;
+    let any = 0;
     for (let sh = 0; sh < 32; sh += 8) {
       let m = (ten >>> sh) & 127;
       const k = (skat >>> sh) & 127;
@@ -105,7 +107,9 @@ export function winLogit(
       v += G_SIDE[b * 128 + m]!;
       if (forehand) v += G_SIDE_LEAD[m]!;
       lose += LOSERS[m]!;
+      any |= m;
     }
+    if (!(any & 64)) v += G_NO_ACE;
     return v + G_LOSS[b * 12 + Math.min(lose, 11)]!;
   }
   const own = (ten >>> (game * 8)) & 127;

@@ -16,6 +16,8 @@ int weights_load(const char *path) {
   if (!f) return -1;
   char name[64];
   int n, seen = 0;
+  W.g_noace[0] = 0; /* came later, older files do without it */
+  int old = 1;
   while (fscanf(f, "%63s %d", name, &n) == 2) {
     float *dst = NULL;
     int want = 0;
@@ -31,6 +33,7 @@ int weights_load(const char *path) {
     for (int i = 0; i < n; i++)
       if (fscanf(f, "%f", &dst[i]) != 1) return fclose(f), -3;
     seen++;
+    if (dst == W.g_noace) old = 0;
   }
   fclose(f);
   int all = 0;
@@ -38,7 +41,7 @@ int weights_load(const char *path) {
   TABLES(X)
 #undef X
   eval_init();
-  return seen == all ? 0 : -4;
+  return seen == all - old ? 0 : -4;
 }
 
 u32 discard_pool(u32 twelve, int game) {

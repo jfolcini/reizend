@@ -64,10 +64,14 @@ Everything rests on the lab's evaluator (docs/lab.md): the chance to win a game 
 
 - **Bid**: for each of the 231 possible skats the best game and discard. The limit is the highest number at which the average score is still above zero. An overbid
   hand is charged with what it would cost, so "without" bids that collapse when a jack turns up are priced in. Each opponent who has bid costs a quarter of a point in log-odds.
-- **Skat**: the same average against playing without looking.
+- **Skat**: the same average against playing without looking. A hand game must keep at least half of the extra step in value it earns.
 - **Discard and game**: all 66 pairs times seven kinds of game; the best six are checked against 30 sampled layouts with the solver.
 
-Scores are pub scores (a lost game counts double), so a game pays from 2 in 3 upwards.
+Scores are pub scores (a lost game counts double), so a game pays from 2 in 3 upwards. Two corrections keep the chances honest:
+
+- **The best of fifty discards looks better than it is**, because it owes part of its place to a lucky error of the evaluator. Said 50 %, won 40; said 65 %, won 54; from 85 % on it was right
+  (4,200 played Grands, 3,570 suit games, both the same). The player corrects for it. For a discard somebody else has made, the evaluator holds as it is.
+- **Open cards make the declarer look worse than he is** (81 against 90 % in Grand), so the solver's check is moved to the level of played games before it counts.
 
 ### 5. Worker (`worker.ts`, `client.ts`)
 
@@ -98,16 +102,16 @@ All on the development machine (a shared cloud server, two cores at 2.3 GHz, oth
 
 ### Results in self-play
 
-260 deals, three masters with 30 layouts per card: 6.5 % passed in, declarers won **81.1 ± 2.5 %**.
+300 deals, three masters with 30 layouts per card: 9.7 % passed in, declarers won **81.9 ± 2.3 %** of 271 games.
 
 | game | share | won | expected before the first card |
 |---|---|---|---|
-| suit games | 53 % | 72 ± 4 % | 77 % (without hand games) |
-| Grand | 42 % | 93 ± 3 % | 88 % (without hand games) |
-| Null | 5 % | 77 ± 12 % | 71 % (without hand games) |
+| suit games | 50 % | 76 ± 4 % | 76 % |
+| Grand | 43 % | 89 ± 3 % | 90 % |
+| Null | 7 % | 80 ± 9 % | 66 % |
 
-Expected and actual results agree within the noise in every band (70 to 80 %: said 76, won 67 ± 10; 80 to 90 %: said 86, won 80 ± 6; over 90 %: said 96, won 97 ± 2). Suit games come out
-a little below, Grands a little above. No suit is special: spades, which looked weak in one early sample, won 81 of 108 games over four runs, 75 %.
+(Expected: without hand games.) Expected and actual results agree in every band: said 60 to 70 %, won 71 ± 13; 70 to 80 %: 72 ± 9; 80 to 90 %: 82 ± 5; over 90 %: 97 ± 2. By seat: forehand
+79 ± 4 %, middlehand 81 ± 4 %, rearhand 86 ± 4 %, too close together to say that one is better.
 
 ### Strength
 
@@ -115,17 +119,18 @@ a little below, Grands a little above. No suit is special: spades, which looked 
 
 ## Why so many Grands?
 
-Club players declare a Grand in perhaps a quarter to a third of their games. Our players do it in about 42 %. We checked whether they overrate it. They do not:
+Club players declare a Grand in perhaps a quarter to a third of their games. Our players do it in 43 %. Part of that was a mistake, and it is corrected: hands without an ace were overrated. With three jacks, two tens and
+no ace the player expected to win 73 % of its Grands and bid up to 48; the lab's players won 57 ± 1.4 % with that hand (1,200 games). Now it says 58 %, stops at 24, and turns to a Grand only when the skat helps, in about one
+deal out of five. The evaluator had never seen such weak hands; it has now been fitted on 6,000 more played Grands (docs/lab.md).
 
-- Grands win *more* often than expected: 93.7 ± 2.0 % against 91 % (143 games), 95.5 ± 2.2 % against 90 % (89 games).
-- The same twelve cards played as Grand and as the best suit game: Grand scored 28 ± 9 points more per deal in pub scoring, 25 ± 16 more in tournament scoring (48 deals). The defenders have been improved
-  since; that took another 1.1 ± 0.7 card points off a Grand (110 contracts) and changes nothing in the picture.
-- Tournament scoring, which rewards safe games, changes the share only from 49 to 45 % (500 deals, estimates only).
-- There is a hand with five or more points by the rule of five, which the course itself teaches, in about every second deal (0.52 per deal, 500 deals). Seven in ten Grands come from such hands, most of the
-  rest from hands with four points that found something in the skat.
+The rest is a real edge, as far as we can measure it. The share hardly moved after the correction, because weak suit games were dropped as well.
 
-So with these cards, against these defenders, it is an edge and not a mistake. The caveat is "these defenders": ours do not signal to each other, and good human partners do, above all against a Grand.
-Expect the edge to be smaller at a real table.
+- Grands are won as often as expected: 89 ± 3 % against 90 %.
+- The same twelve cards played as Grand and as the best suit game: Grand scored 28 ± 9 points more per deal in pub scoring, 25 ± 16 more in tournament scoring (48 deals, before the correction).
+- Tournament scoring, which rewards safe games, changed the share only from 49 to 45 % (500 deals, estimates only, before the correction).
+- There is a hand with five or more points by the rule of five, which the course itself teaches, in about every second deal (0.52 per deal, 500 deals).
+
+The caveat is "against these defenders": ours do not signal to each other, and good human partners do, above all against a Grand. Expect the edge to be smaller at a real table.
 
 ## What it cannot do
 

@@ -43,6 +43,7 @@ fields = [
     ("grandSideLead", "Extra per suit for forehand.", w["g_sidef"][rep]),
     ("grandLosers", "[jack bucket][losers], 0..11.", w["g_lose"]),
     ("grandSkat", "[jack bucket] per ten card points in the skat.", w["g_pts"]),
+    ("grandNoAce", "No ace in any suit.", w["g_noace"]),
     ("nullSuit", "Null. Risk of a suit; cards held as bits in the order 7 8 9 Q K 10 A J. P(win) = exp(-sum of risks).", w["n_suit"][to_null]),
     ("nullBase", "[base risk, factor for forehand, extra risk for forehand]", w["n_misc"][:3]),
     ("openSuit", "Null with open cards, same layout.", w["o_suit"][to_null]),

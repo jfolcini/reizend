@@ -4,7 +4,7 @@ import numpy as np
 SHAPES = {
     "s_cnt": (12,), "s_jack": (6, 16), "s_own": (128,), "s_side": (6, 128), "s_lose": (6, 10),
     "s_fore": (6,), "s_pts": (6,),
-    "g_jack": (2, 16), "g_side": (4, 128), "g_sidef": (128,), "g_lose": (4, 12), "g_pts": (4,),
+    "g_jack": (2, 16), "g_side": (4, 128), "g_sidef": (128,), "g_lose": (4, 12), "g_pts": (4,), "g_noace": (1,),
     "n_suit": (256,), "n_misc": (4,), "o_suit": (256,), "o_misc": (4,),
 }
 

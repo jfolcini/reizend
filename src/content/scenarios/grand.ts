@@ -31,7 +31,7 @@ export const GRAND_SCENARIOS: Scenario[] = [
       {
         pick: 'SA',
         verdict: 'fine',
-        why: 'Also an ace, but from four cards. The longer your suit, the sooner somebody has none of it. Here it is the declarer, and ♠A falls to a jack.',
+        why: 'Also an ace, but from four cards. The longer your suit, the sooner somebody has none of it. Here it is the declarer: ♠A falls to a jack, and the Grand is made.',
       },
       {
         pick: 'S7',
@@ -121,7 +121,7 @@ export const GRAND_SCENARIOS: Scenario[] = [
       {
         pick: 'H9',
         verdict: 'best',
-        why: 'You cannot win this trick, so lose it cheaply. ♥10 comes out, and ♥K becomes the highest heart. As soon as they lead a club or a diamond, ♠J gets you back in, and it takes something with it: here ♦K and ♦10.',
+        why: 'They win this trick, so make it a cheap one. ♥10 comes out, and ♥K becomes the highest heart. As soon as they lead a club or a diamond, ♠J gets you back in, and it takes something with it: here ♦K and ♦10.',
       },
       {
         pick: 'SK',
@@ -215,8 +215,8 @@ export const GRAND_SCENARIOS: Scenario[] = [
     dealer: 2,
     hands: [
       'CJ DJ CA CK C9 S10 H10 HQ DK D7',
-      'C10 C8 SK SQ S9 S8 S7 DA D9 D8',
-      'SJ HJ CQ C7 SA HK H9 H8 D10 DQ',
+      'CQ C8 C7 SA SK SQ HK DA D10 D9',
+      'SJ HJ C10 S9 S8 S7 H9 H8 DQ D8',
     ],
     skat: 'HA H7',
     before: 'pass; pass; bid 18; pickup; declare G S10 DK; CJ C8 SJ',
@@ -227,7 +227,7 @@ export const GRAND_SCENARIOS: Scenario[] = [
       {
         pick: 'HA',
         verdict: 'best',
-        why: '♥J will win one trick, whatever you do. Every full that is home before that is safe. Here ♥A, ♥10 and the clubs take you to 70 before anybody trumps.',
+        why: '♥J will win one trick, whatever you do. Every full that is home before that is safe. Here ♥A, ♥10 and ♣A take you to 64 before anybody trumps.',
       },
       {
         pick: 'H10',
@@ -242,12 +242,12 @@ export const GRAND_SCENARIOS: Scenario[] = [
       {
         pick: 'DJ',
         verdict: 'bad',
-        why: 'It looks like drawing trumps, but ♥J is higher. The defenders win, lead spades again and again, and you have no jack left to stop them. In this deal you stay at 18.',
+        why: 'It looks like drawing trumps, but ♥J is higher. The defenders win, lead spades again and again, and you have no jack left to stop them. In this deal you end with 43.',
       },
       {
         pick: 'CK',
         verdict: 'bad',
-        why: '♣10 is still out and takes the king. Once the defenders have the lead, they run their spades and you stay at 18.',
+        why: '♣10 is still out and takes the king. Then ♥J pulls your ♦J, the spades run, and you end with 29.',
       },
     ],
     otherwise:
@@ -260,7 +260,7 @@ export const GRAND_SCENARIOS: Scenario[] = [
     ],
     say: 'doerfer',
     takeaway: 'Do not chase a jack that is higher than yours. Cash your fulls and let it trump once.',
-    after: 'HA D9 H8; CA C10 C7; CK D8 CQ; C9 S7 DQ; H10 S8 H9; D7 DA D10; S9 SA DJ; H7 SQ HK; HJ HQ SK',
+    after: 'HA HK H9; H10 D9 H8; CA C7 C10; CK CQ HJ; S9 D7 SA; SK S8 DJ; C9 SQ S7; H7 D10 D8; HQ DA DQ',
   },
   {
     id: 'twelve-cards-two-jacks',
@@ -303,7 +303,7 @@ export const GRAND_SCENARIOS: Scenario[] = [
     otherwise:
       'You lose two tricks in clubs and diamonds in any case. Lose them with small cards, and choose the game that pays.',
     think: [
-      'The Grand count: two jacks, ♣J once more, two aces, and I lead. That is six, and five are enough to think about it.',
+      'The rule of five: two jacks, ♣J once more, two aces, and the lead. That is six, and from six on a Grand gets played.',
       'Do I have something to play after the jacks? Five hearts with ace, ten and king. Only ♥Q and ♥9 are out.',
       'What do I lose? A trick to a jack at most, one in clubs, one in diamonds.',
       'Those two I want to lose with seven and eight. So ♣10 and ♦K go into the skat, where nobody can catch them.',
@@ -390,7 +390,7 @@ export const GRAND_SCENARIOS: Scenario[] = [
       {
         pick: 'S7',
         verdict: 'bad',
-        why: 'Nothing on a safe trick, and one card less beside ♠10. Now ♠A and ♠K catch it in two rounds. In this deal that alone makes the Grand.',
+        why: 'Nothing on a safe trick, and one small card less beside ♠10. ♥A and ♥10 stay at home and later fall into the declarer’s last tricks. In this deal that alone makes the Grand.',
       },
       {
         pick: 'H9',
@@ -403,7 +403,7 @@ export const GRAND_SCENARIOS: Scenario[] = [
       'The last diamond has won, the declarer has thrown ♣K, I am last. So points.',
       'Usually ♠10 would go first, because ♠A is still out.',
       'But against a Grand I have to ask where the long suit is. Hearts are mine, and a king of clubs has just been thrown away. So it is probably spades.',
-      'With ♠10 and two small ones I have the third round. ♥A I can spare, ♥10 takes its place.',
+      'With small cards beside it, ♠10 wins a spade trick. ♥A I can spare, ♥10 takes its place.',
     ],
     takeaway:
       'Against a Grand keep the ten that guards the declarer’s suit. Smear from the suit in which you have two fulls.',

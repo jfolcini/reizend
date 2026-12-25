@@ -4,7 +4,7 @@
 
 The open-card runs are cheap, so they fix the shape of the evaluator (fit.py). Games between players who do not see
 each other's cards are expensive; they correct it. In suit games and Grand the correction is deliberately small: a
-new scale and a handful of terms (trumps, jacks, aces, points in the skat, the lead). An earlier version adjusted every table
+new scale and a handful of terms (trumps, jacks, aces, points in the skat, the lead; in Grand also empty suits and hands without any ace). An earlier version adjusted every table
 entry and looked better in cross-validation, but the played hands all had the best discard, and for other discards
 it was off by 15 points (see "Checks" in docs/lab.md).
 
@@ -86,7 +86,7 @@ def read_played(paths, kind):
 
 
 SUIT_TERMS = ["trumps", "trumps squared", "jacks", "side aces", "points in the skat", "lead"]
-GRAND_TERMS = ["jacks", "jack of clubs", "aces", "points in the skat", "lead"]
+GRAND_TERMS = ["jacks", "jack of clubs", "aces", "points in the skat", "lead", "empty suits", "no ace"]
 
 
 def terms(kind, d, w0):
@@ -100,7 +100,8 @@ def terms(kind, d, w0):
         aces = (np.take_along_axis(side, others, 1) >> 6 & 1).sum(1)
         cols += [t, t * t / 4, POP8[jacks] - 2, aces - 1, pts, fore]
     else:
-        cols += [POP8[jacks] - 2, jacks >> 3 & 1, (side >> 6 & 1).sum(1) - 2, pts, fore]
+        aces = (side >> 6 & 1).sum(1)
+        cols += [POP8[jacks] - 2, jacks >> 3 & 1, aces - 2, pts, fore, (side == 0).sum(1), aces == 0]
     return np.column_stack(cols).astype(float)
 
 
@@ -123,7 +124,9 @@ def apply_terms(kind, b, w0):
     club = np.array([j >> 3 & 1 for j in range(16)])
     w["g_jack"] = w["g_jack"] + b[0] + b[2] * (pop - 2) + b[3] * club - 2 * b[4] + b[6] * np.array([[0], [1]])
     w["g_side"] = w["g_side"] + b[4] * ace
+    w["g_side"][:, 0] += b[7]
     w["g_pts"] = w["g_pts"] + b[5]
+    w["g_noace"] = np.array([b[8]])
     return w
 
 

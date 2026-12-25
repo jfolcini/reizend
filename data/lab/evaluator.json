@@ -1,5 +1,5 @@
 {
- "about": {"method": "How well src/ai/handEval.ts predicts played games it was not fitted on (five-fold cross-validation). tenths: hands sorted by predicted chance, average prediction and observed win rate in each tenth. auction: the games of the auction simulation, which no fit has seen. Open Null is fitted on open-card results only.", "n": 14427, "date": "2026-12-24", "caveat": "Simulated players, not people. They judge layouts with open cards, so they neither plan a bluff nor read signals; expect real win rates to differ by a few points, and trust differences more than levels."},
+ "about": {"method": "How well src/ai/handEval.ts predicts played games it was not fitted on (five-fold cross-validation). tenths: hands sorted by predicted chance, average prediction and observed win rate in each tenth. auction: the games of the auction simulation, which no fit has seen. Open Null is fitted on open-card results only.", "n": 20427, "date": "2026-12-25", "caveat": "Simulated players, not people. They judge layouts with open cards, so they neither plan a bluff nor read signals; expect real win rates to differ by a few points, and trust differences more than levels."},
  "rows": [
   {
    "model": "suit games",
@@ -23,22 +23,22 @@
   },
   {
    "model": "Grand",
-   "n": 3360,
-   "wins": 0.904,
-   "logloss": 0.1983,
-   "constant": 0.3152,
-   "auc": 0.912,
+   "n": 9360,
+   "wins": 0.727,
+   "logloss": 0.3625,
+   "constant": 0.5859,
+   "auc": 0.889,
    "tenths": [
-    [0.476, 0.515],
-    [0.77, 0.72],
-    [0.893, 0.89],
-    [0.952, 0.955],
-    [0.977, 0.976],
-    [0.988, 0.994],
-    [0.994, 0.997],
-    [0.997, 0.997],
-    [0.998, 1.0],
-    [0.999, 1.0]
+    [0.138, 0.142],
+    [0.345, 0.363],
+    [0.541, 0.548],
+    [0.68, 0.663],
+    [0.786, 0.767],
+    [0.877, 0.874],
+    [0.941, 0.936],
+    [0.976, 0.985],
+    [0.992, 0.995],
+    [0.998, 1.0]
    ]
   },
   {
@@ -63,9 +63,9 @@
   }
  ],
  "auction": [
-  {"model": "all", "predicted": 0.768, "win": 0.78, "se": 0.012, "n": 1189},
+  {"model": "all", "predicted": 0.772, "win": 0.78, "se": 0.012, "n": 1189},
   {"model": "suit games", "predicted": 0.717, "win": 0.737, "se": 0.02, "n": 482},
-  {"model": "Grand", "predicted": 0.813, "win": 0.82, "se": 0.015, "n": 650},
+  {"model": "Grand", "predicted": 0.82, "win": 0.82, "se": 0.015, "n": 650},
   {"model": "Null", "predicted": 0.516, "win": 0.571, "se": 0.094, "n": 28},
   {"model": "open Null", "predicted": 0.855, "win": 0.793, "se": 0.075, "n": 29}
  ]

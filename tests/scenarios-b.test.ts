@@ -94,39 +94,43 @@ describe('numbers quoted in the texts', () => {
     ['what-is-left-to-lead', 'DQ', 63],
     ['your-partner-leads-a-queen', 'H10', 57],
     ['your-partner-leads-a-queen', 'H7', 67],
-    ['one-card-has-to-go', 'CQ', 58],
-    ['one-card-has-to-go', 'S7', 71],
+    ['one-card-has-to-go', 'CQ', 56],
+    ['one-card-has-to-go', 'S7', 69],
+    ['one-card-has-to-go', 'HA', 63],
     ['the-highest-trump', 'DQ', 52],
     ['the-highest-trump', 'CJ', 81],
     ['the-highest-trump', 'HA', 71],
-    ['seventeen-points-missing', 'H10', 56],
-    ['seventeen-points-missing', 'HK', 62],
-    ['seventeen-points-missing', 'HQ', 63],
+    ['twenty-one-points-missing', 'H10', 60],
+    ['twenty-one-points-missing', 'HK', 66],
+    ['twenty-one-points-missing', 'HQ', 67],
     ['five-points-to-go', 'SJ', 58],
-    ['one-jack-is-out', 'DJ', 18],
-    ['one-jack-is-out', 'CK', 18],
+    ['one-jack-is-out', 'DJ', 43],
+    ['one-jack-is-out', 'CK', 29],
     ['your-partners-eight-wins', 'S10', 78],
+    ['your-partners-eight-wins', 'S7', 65],
+    ['your-partners-eight-wins', 'HK', 60],
     ['your-partner-throws-a-heart', 'C10', 79],
     ['five-cards-and-the-lead', 'D7', 67],
     ['the-eleventh-trump', 'CJ', 42],
     ['the-eleventh-trump', 'SA', 67],
     ['the-eleventh-trump', 'HQ', 74],
-    ['two-trumps-against-one', 'C7', 73],
-    ['two-trumps-against-one', 'CQ', 70],
-    ['two-trumps-against-one', 'DA', 55],
-    ['two-trumps-against-one', 'DK', 55],
+    ['two-trumps-against-one', 'HQ', 63],
+    ['two-trumps-against-one', 'H10', 56],
+    ['two-trumps-against-one', 'C10', 56],
     ['one-trump-against-one', 'C9', 70],
     ['one-trump-against-one', 'H10', 36],
     ['your-partner-trumps-an-ace', 'DQ', 50],
     ['your-partner-trumps-an-ace', 'D10', 64],
-    ['king-or-ace', 'CK', 74],
-    ['king-or-ace', 'CA', 53],
+    ['king-or-ace', 'CK', 83],
+    ['king-or-ace', 'CA', 58],
     ['the-first-two-tricks', 'DQ', 57],
     ['the-first-two-tricks', 'D7', 71],
     ['three-hidden-cards', 'H9', 64],
     ['three-hidden-cards', 'CA', 58],
     ['three-hidden-cards', 'C9', 47],
     ['five-cards-on-a-safe-trick', 'S8', 49],
+    ['five-cards-on-a-safe-trick', 'HK', 59],
+    ['five-cards-on-a-safe-trick', 'H9', 59],
     ['five-cards-on-a-safe-trick', 'SA', 84],
   ])('%s: after %s the declarer ends at %i', (id, card, points) => {
     expect(openPoints(find(id), { type: 'play', card: parseCard(card) })).toBe(points);
@@ -140,16 +144,16 @@ describe('numbers quoted in the texts', () => {
     ['fifty-one-points', 51],
     ['what-is-left-to-lead', 31],
     ['your-partner-leads-a-queen', 33],
-    ['one-card-has-to-go', 34],
+    ['one-card-has-to-go', 15],
     ['a-nine-from-your-partner', 35],
     ['the-highest-trump', 37],
-    ['seventeen-points-missing', 43],
+    ['twenty-one-points-missing', 39],
     ['your-partners-eight-wins', 28],
     ['five-points-to-go', 56],
     ['one-jack-is-out', 18],
     ['five-cards-and-the-lead', 32],
     ['the-eleventh-trump', 23],
-    ['two-trumps-against-one', 38],
+    ['two-trumps-against-one', 40],
     ['one-trump-against-one', 36],
     ['your-partner-trumps-an-ace', 18],
     ['the-first-two-tricks', 43],
@@ -169,6 +173,15 @@ describe('numbers quoted in the texts', () => {
     expect(ends('S7')).toBeGreaterThanOrEqual(61);
   });
 
+  it('one jack is out: three fulls are home before it trumps', () => {
+    const s = find('one-jack-is-out');
+    const g = shownEnd(s);
+    const mine = g.tricks.slice(0, 4);
+    expect(mine.every((t) => t.winner === 0)).toBe(true);
+    expect(mine.reduce((sum, t) => sum + t.points, sumPoints(g.skat))).toBe(64);
+    expect(texts(g.tricks[4]!.cards)).toContain(cardText(parseCard('HJ')));
+  });
+
   it('game values', () => {
     const value = (cards: string, game: Game): number => gameValue(parseCards(cards), contract(game)).value;
     const twelve = `${find('twelve-cards-two-jacks').hands[0]} ${find('twelve-cards-two-jacks').skat}`;
@@ -183,12 +196,12 @@ describe('what the texts say about the cards', () => {
   it.each([
     ['fifty-one-points', 'C8'],
     ['the-highest-trump', 'SJ HK H8 H7'],
-    ['seventeen-points-missing', 'S7'],
+    ['twenty-one-points-missing', 'S7'],
     ['five-points-to-go', ''],
     ['one-jack-is-out', 'HJ'],
     ['five-cards-and-the-lead', ''],
     ['the-eleventh-trump', 'DA'],
-    ['two-trumps-against-one', 'CA'],
+    ['two-trumps-against-one', 'DJ'],
     ['one-trump-against-one', 'CJ'],
     ['three-hidden-cards', 'DJ'],
     ['five-cards-on-a-safe-trick', 'C7'],
@@ -201,11 +214,12 @@ describe('what the texts say about the cards', () => {
     ['a-nine-from-your-partner', 0, 'DA'],
     ['jack-or-nine', 1, 'H10'],
     ['three-spades-and-a-king', 0, 'D10 D9'],
+    ['two-trumps-against-one', 3, ''],
     ['one-trump-against-one', 3, 'C7'],
     ['king-or-ace', 3, 'C10 CQ'],
   ])('%s: what is left of suit %i: %s', (id, suit, cards) => {
     const v = viewOf(positionOf(find(id)), 0);
-    expect(texts(knowledge(v).suitOut[suit]!)).toEqual(named(cards));
+    expect(texts(knowledge(v).suitOut[suit]!)).toEqual(cards ? named(cards) : []);
   });
 
   it('hidden cards that can lie in one place only', () => {
@@ -219,15 +233,18 @@ describe('what the texts say about the cards', () => {
     };
     everywhere('three-hidden-cards', 1, 'DJ S10 S9', true);
     everywhere('king-or-ace', 2, 'C10 CQ');
-    everywhere('two-trumps-against-one', 1, 'CA');
+    everywhere('two-trumps-against-one', 2, 'DJ');
   });
 
-  it('a partner who stops at 22 has the jack of clubs', () => {
-    const s = find('the-missing-jack');
-    const v = viewOf(positionOf(s), 0);
-    const layouts = sampleLayouts(v, 400, 3);
-    const jack = parseCard('CJ');
-    expect(layouts.filter((l) => l.hands[1].includes(jack)).length / layouts.length).toBeGreaterThan(0.95);
+  it.each([
+    // A partner who stops at 22 has the jack of clubs.
+    ['the-missing-jack', 1, 'CJ', 0.95],
+    // A partner who gives the king of trumps away does not have the seven.
+    ['twenty-one-points-missing', 1, 'S7', 0.6],
+  ] as const)('%s: player %i probably has %s', (id, seat, card, share) => {
+    const layouts = sampleLayouts(viewOf(positionOf(find(id)), 0), 400, 3);
+    const c = parseCard(card);
+    expect(layouts.filter((l) => l.hands[seat].includes(c)).length / layouts.length).toBeGreaterThan(share);
   });
 });
 

@@ -40,6 +40,7 @@ fit_open() {
 # 2. Hands of every strength, played out. They feed both the tables and the correction of the evaluator.
 play_hands() {
   $RUN lab/bin/exp grands --threads $T --n 240 --seed 31 --weights $L/w0.txt --out $L/a_grands.csv
+  $RUN lab/bin/exp weakgrands --threads $T --n 1000 --seed 33 --weights $L/w0.txt --out $L/a_weakgrands.csv
   $RUN lab/bin/exp hands --threads $T --n 260 --seed 32 --weights $L/w0.txt --out $L/a_hands.csv
   [ -f $L/p1_null.bin ] || $RUN lab/bin/gen --threads $T --kind null --play 1 --n 6000 --seed 23 --temp 0.6 --accept 0.7 \
     --weights $L/w0.txt --out $L/p1_null.bin
@@ -63,7 +64,7 @@ experiments() {
 # 4. Played games set the level; then the final weights go to TypeScript.
 fit_played() {
   python3 lab/refine.py --start $L/w0.txt --out lab/weights.txt \
-    suit=$L/a_hands.csv,$L/x_void.csv,$L/x_ten.csv grand=$L/a_grands.csv null=$L/p1_null.bin
+    suit=$L/a_hands.csv,$L/x_void.csv,$L/x_ten.csv grand=$L/a_grands.csv,$L/a_weakgrands.csv null=$L/p1_null.bin
   lab/bin/evaldump lab/weights.txt 420 > data/lab/eval-fixture.json
   python3 lab/export_ts.py lab/weights.txt src/ai/weights.ts "Shape from open-card deals, level from played games, see docs/lab.md."
   [ -f $L/sim_tells.csv ] || $RUN lab/bin/sim tells --threads $T --n 12000 --skats 60 --seed 52 --weights lab/weights.txt --out $L/sim_tells.csv

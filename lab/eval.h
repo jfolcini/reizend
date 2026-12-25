@@ -24,6 +24,7 @@
   X(g_sidef, 128)    /* extra when on lead */                                              \
   X(g_lose, 4 * 12)  /* [jack bucket][losers] */                                           \
   X(g_pts, 4)        /* [jack bucket] per ten points in the skat */                        \
+  X(g_noace, 1)      /* no ace in any suit */                                              \
   X(n_suit, 256)     /* Null: risk of a suit, cards held in the order 7 8 9 10 J Q K A */  \
   X(n_misc, 4)       /* base risk, factor for forehand, extra risk for forehand, 0 */      \
   X(o_suit, 256)     /* open Null */                                                       \
@@ -74,13 +75,16 @@ static inline float eval_grand(u32 ten, u32 skat, int pts, int fore) {
   int b = jack_bucket(POP(ten >> 28));
   float v = W.g_jack[(fore ? 16 : 0) + (ten >> 28)];
   int lose = 0;
+  u32 any = 0;
   for (int s = 0; s < 28; s += 7) {
     u32 m = (ten >> s) & 127, k = (skat >> s) & 127;
     if (k) m = promote(m, k);
     v += W.g_side[b * 128 + m];
     if (fore) v += W.g_sidef[m];
     lose += LOSERS[m];
+    any |= m;
   }
+  if (!(any & 64)) v += W.g_noace[0];
   v += W.g_lose[b * 12 + (lose > 11 ? 11 : lose)];
   return v + W.g_pts[b] * pts * 0.1f;
 }

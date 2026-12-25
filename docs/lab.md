@@ -58,7 +58,7 @@ Node on the busy machine this was written on):
   K Q and how many duds), separately for 4, 5, 6, 7, 8, 9+ trumps; number of side cards that can be beaten; points in the skat;
   forehand;
 - **Grand**: which jacks, with and without the lead; the pattern of each suit by number of jacks, plus an extra when on lead;
-  losers; points in the skat;
+  losers; points in the skat; whether there is any ace at all;
 - **Null** (closed and open): every suit has a risk that depends on the cards held in it, zero if you can always play under. The
   chance to win is exp(-sum of the risks): you have to survive every suit.
 
@@ -66,27 +66,27 @@ A card in the skat is out of the game, so what lies below it moves up: ace-king 
 
 Fitting takes two steps, because played games are expensive and open-card results are cheap. The shape comes from open-card deals: 60,000 suit
 games, 40,000 Grands, 60,000 each for Null and open Null. Then played games set the level: a new scale plus a handful of
-terms (trumps, jacks, aces, points in the skat, the lead), and for Null the risk of each pattern. Open Null is not corrected, because
+terms (trumps, jacks, aces, points in the skat, the lead; in Grand also empty suits and "no ace"), and for Null the risk of each pattern. Open Null is not corrected, because
 there the defenders do see the declarer's cards.
 
 <!-- lab:evaluator -->
 | model | played games | won % | log loss | log loss of a constant | area under the curve |
 |---|---|---|---|---|---|
 | suit games | 5067 | 73 | 0.315 | 0.583 | 0.916 |
-| Grand | 3360 | 90 | 0.198 | 0.315 | 0.912 |
+| Grand | 9360 | 73 | 0.362 | 0.586 | 0.889 |
 | Null | 6000 | 59 | 0.451 | 0.678 | 0.861 |
 
 | predicted → observed %, by tenth | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
 |---|---|---|---|---|---|---|---|---|---|---|
 | suit games | 9→7 | 31→34 | 51→54 | 69→69 | 82→79 | 92→90 | 97→97 | 100→100 | 100→100 | 100→100 |
-| Grand | 48→52 | 77→72 | 89→89 | 95→96 | 98→98 | 99→99 | 99→100 | 100→100 | 100→100 | 100→100 |
+| Grand | 14→14 | 34→36 | 54→55 | 68→66 | 79→77 | 88→87 | 94→94 | 98→98 | 99→100 | 100→100 |
 | Null | 9→8 | 23→23 | 33→33 | 42→42 | 52→53 | 63→64 | 76→76 | 89→91 | 97→98 | 99→99 |
 
 | auction games (seen by no fit) | games | predicted % | won % |
 |---|---|---|---|
-| all | 1189 | 76.8 | 78.0 ± 1.2 |
+| all | 1189 | 77.2 | 78.0 ± 1.2 |
 | suit games | 482 | 71.7 | 73.7 ± 2.0 |
-| Grand | 650 | 81.3 | 82.0 ± 1.5 |
+| Grand | 650 | 82.0 | 82.0 ± 1.5 |
 | Null | 28 | 51.6 | 57.1 ± 9.4 |
 | open Null | 29 | 85.5 | 79.3 ± 7.5 |
 <!-- /lab -->
@@ -97,6 +97,17 @@ A maxim says "do A rather than B". The lab takes one deal, forces A, plays it ou
 again. Both results come from the same cards, so the noise is much smaller than in two separate samples. "Open cards" means that
 everybody sees everything *after* the forced card. That is far cheaper and therefore more precise, but it answers a different question: a lead
 whose point is to find out something, or to hide something, is worth nothing there.
+
+### A correction after the first version
+
+The first played Grands all had at least four jacks and aces together. For weaker hands the evaluator was guessing, and it guessed too high: three jacks, two tens and no ace
+were said to win 73 % of their Grands and won 57 ± 1.4 %. `exp weakgrands` therefore plays 6,000 Grands with only three or four jacks and aces, and the fit got two more terms, empty suits and "no ace at all".
+On hands without an ace the prediction is now right in every band (said 61 %, won 63 ± 2; said 77 %, won 79 ± 2). Suit games and Null did not change, and the tables below
+moved by one point at most, within their standard errors, so they are shown as first published.
+
+A second effect remains and belongs to whoever uses the evaluator to *choose*: the best of some fifty discards looks better than it is, because it owes part of its place to a lucky error. For the discard it likes best the
+evaluator said 50 % and 40 % won, said 65 % and 54 % won; above 85 % it was right (4,200 Grands; 3,570 suit games show the same). `src/ai/bidding.ts` corrects for that. For a discard somebody else has made the
+numbers hold as they are.
 
 ## Results
 

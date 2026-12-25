@@ -12,9 +12,9 @@ src/
   content/    Sayings, glossary, scenarios, annotated games. Data, not markup.
   ui/         Shared look: tokens, cards, hands, tricks, sayings, small widgets.
   lessons/    One file per level, built from the ui kit.
-  app/        The trainer: learn, train, play, phrasebook.
-scripts/      Build and validation.
-lab/          C code for the big simulations; results land in data/.
+  app/        The trainer: path, puzzles and drills, the table, phrasebook, options.
+scripts/      Build, puzzle checker, benchmarks for the computer players.
+lab/          C code for the big simulations; results land in data/lab/ and src/ai/weights.ts.
 tests/        Vitest.
 ```
 
@@ -39,3 +39,29 @@ website (relative links) and as claude.ai artifacts (`--links=artifacts`, absolu
 
 The AI worker is bundled to a string (`virtual:ai-worker`) and started from a blob URL. If a worker cannot be
 started, the same code runs in the page.
+
+`artifacts.json` holds the addresses of the claude.ai copies. They are private to their owner, so the links in such a build work only for
+people the pages were shared with. Everybody else uses `npm run build`.
+
+## Progress
+
+`src/app/progress.ts` keeps one document per learner: what is solved, what went wrong, drill records, deals, settings. It lives in
+localStorage. Inside a claude.ai artifact it is also stored in the page's private per-person storage. Two devices are *joined*, never
+overwritten: every entry carries its time, the later one wins, and a clean slate drops whatever is older. The app has to work with no store at
+all.
+
+## Inside claude.ai
+
+Three things light up only there and are absent everywhere else: the German voice of the platform (`ui/speak.tsx`, otherwise the browser's own
+voice), free questions about a position (`app/ask.tsx`) and the shared progress. Each asks for its capability once and copes with a no.
+
+## Adding content
+
+- **A puzzle**: add it to `src/content/scenarios/<level>.ts` (the format is explained in `src/content/scenario.ts`), then run
+  `node scripts/check-scenarios.ts <level>`. The checker replays the position, solves it over many layouts of the hidden cards and complains
+  if the recommended card is not the best one or a card worth mentioning has no text.
+- **An annotated game**: `src/content/games/`, format in `src/content/walkthrough.ts`. The tests replay every card.
+- **A saying**: `src/content/sayings.ts`. German as it is really said, a literal translation, what is meant, and the occasions on which a
+  computer player may say it.
+- **A drill**: a generator in `src/app/drills/gen/`, a screen in `src/app/drills/screens/`, and an entry in `src/app/drills/index.tsx`.
+- **A rule for the coach**: see `docs/coach.md`.
