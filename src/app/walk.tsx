@@ -51,6 +51,7 @@ export function GameScreen({ id }: { id: string }) {
       />
       <Scope class="walk">
         <p class="walk-intro">{text(w.intro)}</p>
+        <p class="cap">It is the game from lesson {l.n}, card for card.</p>
         <div class="walk-game" ref={game}>
           <GameStepper
             key={id}
