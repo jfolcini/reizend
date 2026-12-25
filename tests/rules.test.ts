@@ -6,6 +6,7 @@ import {
   applyBid,
   type BidAction,
   type BidState,
+  cardsCode,
   contract,
   DECK,
   type Game,
@@ -32,6 +33,16 @@ import {
 const HEARTS: Game = 1;
 const pass: BidAction = { type: 'pass' };
 const bid = (value: number): BidAction => ({ type: 'bid', value });
+
+it('the number of a deal stands for the same cards for ever, or nobody could play the deal of a friend', () => {
+  const { hands, skat } = newGame(47_111, 0);
+  expect([...hands, skat].map(cardsCode)).toEqual([
+    'HJ C9 C7 CQ SK DK C10 D10 CK S7',
+    'S9 D9 CJ DJ DA S10 H8 CA SQ D7',
+    'S8 SA HQ SJ HA DQ H7 C8 H10 HK',
+    'D8 H9',
+  ]);
+});
 
 describe('a card that may not be played', () => {
   const hand = parseCards('CJ HA H7 SK S8 D9');
@@ -165,6 +176,17 @@ describe('Kontra and Re', () => {
     expect(whyNotKontra(viewOf(newGame(1, 2, undefined, { kontra: 'anyone', ramsch: 'off' }), 1))).toBe(
       'There is no game to double.',
     );
+  });
+
+  it('have no place where nobody plays alone, and none after the end', () => {
+    const ramsch = [pass, pass, pass].reduce(
+      apply,
+      newGame(1, 2, undefined, { kontra: 'anyone', ramsch: 'plain' }),
+    );
+    expect(ramsch.phase).toBe('play');
+    expect(whyNotKontra(viewOf(ramsch, 1))).toBe('There is no game to double.');
+    const over = apply(grand('anyone'), { type: 'concede' });
+    expect(whyNotKontra(viewOf(over, 1))).toBe('There is no game to double.');
   });
 
   it('come too late once the declarer has given up', () => {
