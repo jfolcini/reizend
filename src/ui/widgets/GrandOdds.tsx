@@ -4,6 +4,9 @@ import handcount from '../../../data/lab/handcount.json' with { type: 'json' };
 import hands from '../../../data/lab/hands.json' with { type: 'json' };
 import sayings from '../../../data/lab/sayings.json' with { type: 'json' };
 import seats from '../../../data/lab/seats.json' with { type: 'json' };
+import { Both } from '../both.tsx';
+import { glossed } from '../gloss.tsx';
+import { Aces } from './LabHands.tsx';
 
 export const COUNT_ROWS = handcount.grand;
 export const COUNT_HANDS = COUNT_ROWS.reduce((n, r) => n + r.n, 0);
@@ -25,41 +28,42 @@ export const LEAD_IN_GRAND = Math.round(
 
 const BREAK_EVEN = 200 / 3;
 
-export const CountBars = () => (
-  <figure>
-    <ul class="bars even" style={{ '--label': '4.4rem' }} aria-label="Grands won out of 100 by count">
-      {COUNT_ROWS.map((r) => (
-        <li key={r.count} class={r.win * 100 < BREAK_EVEN ? 'low' : undefined}>
-          <span>
-            Count {r.count}
-            {r.orMore ? '+' : ''}
-          </span>
-          <span class="track">
-            <span class="fill" style={{ width: `${r.win * 86}%` }} />
-            <span class="val num">{per100(r.win)}</span>
-            <span class="line" style={{ left: `${BREAK_EVEN * 0.86}%` }} />
-          </span>
-        </li>
-      ))}
-    </ul>
-    <figcaption style={{ marginTop: '12px' }}>
-      Grands won out of 100, by the count on the ten dealt cards. The dashed line is two out of three, where a
-      game starts to pay. Simulation with {COUNT_HANDS.toLocaleString('en-US')} hands: skat picked up, three
-      computer players who do not see each other’s cards. The bar for five is partly an estimate.
-    </figcaption>
-  </figure>
-);
+export const CountBars = () =>
+  glossed(
+    <figure>
+      <ul class="bars even" style={{ '--label': '4.4rem' }} aria-label="Grands won out of 100 by count">
+        {COUNT_ROWS.map((r) => (
+          <li key={r.count} class={r.win * 100 < BREAK_EVEN ? 'low' : undefined}>
+            <span>
+              Count {r.count}
+              {r.orMore ? '+' : ''}
+            </span>
+            <span class="track">
+              <span class="fill" style={{ width: `${r.win * 86}%` }} />
+              <span class="val num">{per100(r.win)}</span>
+              <span class="line" style={{ left: `${BREAK_EVEN * 0.86}%` }} />
+            </span>
+          </li>
+        ))}
+      </ul>
+      <figcaption style={{ marginTop: '12px' }}>
+        Grands won out of 100, by the count on the ten dealt cards. The dashed line is two out of three, where
+        a game starts to pay. Simulation with {COUNT_HANDS.toLocaleString('en-US')} hands: skat picked up,
+        three computer players who do not see each other’s cards. The bar for five is partly an estimate.
+      </figcaption>
+    </figure>,
+  );
 
 export function JackAceTable() {
   const [lead, setLead] = useState(true);
-  return (
+  return glossed(
     <figure>
       <fieldset class="seg" aria-label="Who leads">
         <button type="button" aria-pressed={lead} onClick={() => setLead(true)}>
-          You lead
+          <Both en="You lead" de="Du spielst aus" />
         </button>
         <button type="button" aria-pressed={!lead} onClick={() => setLead(false)}>
-          Somebody else leads
+          <Both en="Somebody else leads" de="Ein anderer spielt aus" />
         </button>
       </fieldset>
       <table class="grand-odds num">
@@ -70,7 +74,7 @@ export function JackAceTable() {
             </th>
             {[0, 1, 2, 3, 4].map((a) => (
               <th scope="col" key={a}>
-                {a} {a === 1 ? 'ace' : 'aces'}
+                <Aces n={a} />
               </th>
             ))}
           </tr>
@@ -79,7 +83,7 @@ export function JackAceTable() {
           {[1, 2, 3, 4].map((j) => (
             <tr key={j}>
               <th scope="row">
-                {j} {j === 1 ? 'jack' : 'jacks'}
+                <Both en={j === 1 ? '1 jack' : `${j} jacks`} de={j === 1 ? '1 Bube' : `${j} Buben`} />
               </th>
               {[0, 1, 2, 3, 4].map((a) => {
                 const w = grandWin(j, a, lead);
@@ -100,6 +104,6 @@ export function JackAceTable() {
         few thousand more to smooth them. Filled fields win more than two out of three. The error is up to
         four.
       </figcaption>
-    </figure>
+    </figure>,
   );
 }

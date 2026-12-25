@@ -96,13 +96,16 @@ export function findWords(text: string): Found[] {
 
 const bare = (german: string): string =>
   ` ${german
+    .replaceAll('\u00ad', '') // a soft hyphen
     .toLowerCase()
     .replace(/[^\p{L}\p{N}]+/gu, ' ')
     .trim()} `;
 const ARTICLE = /^(der|die|das) /;
 /** Every German form with the words it stands for. */
 const GERMAN: readonly (readonly [string, Word])[] = WORDS.flatMap((word) =>
-  [word.de.replace(ARTICLE, ''), ...Object.values(word.forms)].map((form) => [bare(form), word] as const),
+  [word.de.replace(ARTICLE, ''), ...Object.values(word.forms), ...(word.also ?? [])].map(
+    (form) => [bare(form), word] as const,
+  ),
 );
 
 /** The words whose German is said in a German text. */

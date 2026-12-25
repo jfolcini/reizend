@@ -1,4 +1,5 @@
 import { DEAD_LINES, KONTRA_SPOTS, SEVENS_LINES, SHARP_LINES, SIXTY_GAME } from '../content/games/kontra.ts';
+import { Both } from '../ui/both.tsx';
 import { GameStepper } from '../ui/GameStepper.tsx';
 import { rich } from '../ui/rich.tsx';
 import { SpeakButton } from '../ui/speak.tsx';
@@ -172,9 +173,15 @@ function Force() {
         <table>
           <thead>
             <tr>
-              <th scope="col">He trumped</th>
-              <th scope="col">The declarer has</th>
-              <th scope="col">You have</th>
+              <th scope="col">
+                <Both en="He trumped" de="Er hat gestochen" />
+              </th>
+              <th scope="col">
+                <Both en="The declarer has" de="Der Alleinspieler hat" />
+              </th>
+              <th scope="col">
+                <Both en="You have" de="Du hast" />
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -205,18 +212,18 @@ export default function Kontra() {
       lead="You play alone in one deal out of three. In the other two you have a partner and may not say a word to him. This page is about the cards that say it for you."
       hero={<LeadBySeat />}
       toc={[
-        ['seat', 'His seat'],
-        ['lead', 'What to lead'],
-        ['smear', 'Smearing'],
-        ['partner', 'Whose trick?'],
-        ['work', 'His work'],
-        ['force', 'Forcing'],
-        ['throw', 'Discards'],
-        ['read', 'Reading him'],
-        ['sixty', 'Sixty'],
-        ['game', 'A whole game'],
-        ['manners', 'Manners'],
-        ['mat', 'Beer mat'],
+        ['seat', 'His seat', 'Sein Platz'],
+        ['lead', 'What to lead', 'Was ausspielen?'],
+        ['smear', 'Smearing', 'Schmieren'],
+        ['partner', 'Whose trick?', 'Wessen Stich?'],
+        ['work', 'His work', 'Seine Arbeit'],
+        ['force', 'Forcing', 'Zum Stechen zwingen'],
+        ['throw', 'Discards', 'Abwerfen'],
+        ['read', 'Reading him', 'Sein Blatt lesen'],
+        ['sixty', 'Sixty', 'Sechzig'],
+        ['game', 'A whole game', 'Ein ganzes Spiel'],
+        ['manners', 'Manners', 'Benehmen'],
+        ['mat', 'Beer mat', 'Bierdeckel'],
         ['quiz', 'Quiz'],
       ]}
     >
@@ -240,11 +247,11 @@ export default function Kontra() {
         <h3>How much is the rule worth?</h3>
         <LabPairs
           rows={[
-            { title: 'Declarer plays next', ...next },
-            { title: 'Partner plays next', ...last },
+            { title: { en: 'Declarer plays next', de: 'Alleinspieler als Nächster' }, ...next },
+            { title: { en: 'Partner plays next', de: 'Partner als Nächster' }, ...last },
           ]}
-          first="long suit"
-          second="short suit"
+          first={{ en: 'long suit', de: 'lange Farbe' }}
+          second={{ en: 'short suit', de: 'kurze Farbe' }}
         >
           Games won by the defenders out of 100. {LENGTH.played.n.toLocaleString('en-US')} deals, each played
           out with both leads by three simulated players who do not see each other’s cards. Differences below
@@ -268,9 +275,15 @@ export default function Kontra() {
         <table class="facts">
           <thead>
             <tr>
-              <th>You hold</th>
-              <th>Lead it?</th>
-              <th>Why</th>
+              <th>
+                <Both en="You hold" de="Du hast" />
+              </th>
+              <th>
+                <Both en="Lead it?" de="Ausspielen?" />
+              </th>
+              <th>
+                <Both en="Why" de="Warum" />
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -309,7 +322,7 @@ export default function Kontra() {
         <h3>Safe trick: which full goes first?</h3>
         <SpotPick
           spot={KONTRA_SPOTS.whichFull}
-          facts={['You two **10**']}
+          facts={[['You two', 10]]}
           answers={{
             D10: {
               best: true,
@@ -340,7 +353,7 @@ export default function Kontra() {
         <h3>Not safe yet</h3>
         <SpotPick
           spot={KONTRA_SPOTS.notYet}
-          facts={['You two **29**']}
+          facts={[['You two', 29]]}
           answers={{
             C9: {
               best: true,
@@ -372,7 +385,7 @@ export default function Kontra() {
         </p>
         <SpotPick
           spot={KONTRA_SPOTS.leaveIt}
-          facts={['You two **31**']}
+          facts={[['You two', 31]]}
           answers={{
             SQ: {
               best: true,
@@ -401,7 +414,7 @@ export default function Kontra() {
         <Say id="zweiter-mann" />
         <SpotPick
           spot={KONTRA_SPOTS.second}
-          facts={['You two **49**']}
+          facts={[['You two', 49]]}
           answers={{
             DK: {
               best: true,
@@ -423,7 +436,7 @@ export default function Kontra() {
         </p>
         <SpotPick
           spot={KONTRA_SPOTS.takeOver}
-          facts={['You two **24**']}
+          facts={[['You two', 24]]}
           answers={{
             CA: {
               best: true,
@@ -530,7 +543,7 @@ export default function Kontra() {
         <Think title="Thinking after the first trick">
           <p>
             {rich(
-              'Neither of them has a diamond. I hold five of the seven. The other two, ♦K and ♦Q, can only lie in the skat. So he starts with seven points, and I know which cards they are.',
+              'Neither of them has a diamond. I hold five of the seven cards. The other two, ♦K and ♦Q, can only lie in the skat. So he starts with seven points, and I know which cards they are.',
             )}
           </p>
           <p>
@@ -587,7 +600,7 @@ export default function Kontra() {
       <Section id="game" title="A whole game: every point counts">
         <p>
           {rich(
-            'You are in forehand, and a decent heart game sits on your left. With best play on both sides this deal ends 60 to 60. Look at what your partner throws as closely as at your own cards.',
+            'You are in forehand, and a decent heart game sits on your left. With best play on both sides this deal ends 60 to 60, without a point to spare. Look at what your partner throws as closely as at your own cards.',
           )}
         </p>
         <div class="wide">
