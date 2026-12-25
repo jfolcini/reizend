@@ -348,7 +348,6 @@ export function totals(rows: readonly SheetRow[]): [SeatTotals, SeatTotals, Seat
   return [of(0), of(1), of(2)];
 }
 
-/** Has anything on this sheet been decided by a rule of the pub? */
 /**
  * What it costs to give up now. In a hand game nobody has seen the skat, and a jack in it would change the value. So the price is
  * that of the ten cards in the hand, with two harmless ones under the table.
@@ -356,12 +355,12 @@ export function totals(rows: readonly SheetRow[]): [SeatTotals, SeatTotals, Seat
 export function priceOfGivingUp(g: GameState): number {
   const v = viewOf(g, 0);
   const game = v.contract!.game;
-  const harmless = (c: Card): number => (isTrump(c, game) ? 1 : 0);
-  const [a, b] = [...knowledge(v).unseen].sort((x, y) => harmless(x) - harmless(y));
+  const [a, b] = knowledge(v).unseen.toSorted((x, y) => Number(isTrump(x, game)) - Number(isTrump(y, game)));
   const known = v.skat ? g : { ...g, skat: [a!, b!] };
   return -apply(known, { type: 'concede' }).result!.score;
 }
 
+/** Has anything on this sheet been decided by a rule of the pub? */
 export const hasPubScores = (rows: readonly SheetRow[]): boolean =>
   rows.some((r) => !!r.ramsch || (r.factor ?? 1) > 1);
 

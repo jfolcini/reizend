@@ -84,17 +84,25 @@ export function speakGerman(words: string, rate = 0.92): Promise<void> {
   return say(words, rate);
 }
 
-let line: Promise<void> = Promise.resolve();
-let waiting = 0;
-/** Says it when the ones before have finished, as at a table. If the voice falls behind the game, the rest is left out. */
-export function speakInTurn(words: string): void {
-  if (waiting > 1) return;
-  waiting++;
-  line = line
-    .then(() => say(words, 0.92))
-    .finally(() => {
-      waiting--;
-    });
+let speaking = false;
+let waiting: string | null = null;
+async function sayNext(): Promise<void> {
+  speaking = true;
+  while (waiting !== null) {
+    const words = waiting;
+    waiting = null;
+    await say(words, 0.92).catch(() => undefined);
+  }
+  speaking = false;
+}
+/**
+ * Says it when the one before has finished, as at a table. If the voice falls behind the game, only the newest call waits, for
+ * the last one is the name of the game. A saying waits for nobody: it would push a call aside.
+ */
+export function speakInTurn(words: string, isCall: boolean): void {
+  if (waiting !== null && !isCall) return;
+  waiting = words;
+  if (!speaking) void sayNext();
 }
 
 export function useSpeech(): boolean {

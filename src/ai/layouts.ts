@@ -29,7 +29,7 @@ import {
   type View,
   winningIndex,
 } from '../engine/index.ts';
-import { doubles } from './defense.ts';
+import { doubles, type Heard, heardBy } from './defense.ts';
 import { winLogit } from './handEval.ts';
 
 export interface Layouts {
@@ -328,14 +328,14 @@ function hintsFrom(v: View, k: Knowledge, t: Trick, place: 1 | 2): Hint[] {
  * What Kontra gives away. Whoever has said it holds the cards for it; whoever could have said it and has played on does not.
  * If one defender was quicker, the other's silence means nothing.
  */
-function doubling(v: View): { seat: Seat; said: boolean; spoke: boolean }[] {
+function doubling(v: View): { seat: Seat; said: boolean; heard: Heard }[] {
   const { rules, contract, declarer, kontra } = v;
   if (rules.kontra === 'off' || declarer === null || !contract || contract.ouvert) return [];
-  const spoke = (s: Seat): boolean => refusedAtOnce(v.bidding, s, v.dealer) !== 18;
-  if (kontra) return kontra.by === v.seat ? [] : [{ seat: kontra.by, said: true, spoke: spoke(kontra.by) }];
+  const heard = (seat: Seat): Heard => heardBy(v, seat, declarer);
+  if (kontra) return kontra.by === v.seat ? [] : [{ seat: kontra.by, said: true, heard: heard(kontra.by) }];
   return SEATS.filter((s) => s !== v.seat && s !== declarer && hasPlayed(v, s))
-    .filter((s) => rules.kontra === 'anyone' || spoke(s))
-    .map((seat) => ({ seat, said: false, spoke: spoke(seat) }));
+    .filter((s) => rules.kontra === 'anyone' || refusedAtOnce(v.bidding, s, v.dealer) !== 18)
+    .map((seat) => ({ seat, said: false, heard: heard(seat) }));
 }
 const hasPlayed = (v: View, seat: Seat): boolean =>
   v.tricks.length > 0 || v.trick.some((_, i) => (v.leader + i) % 3 === seat);
@@ -400,9 +400,9 @@ export function plausibility(v: View, k: Knowledge, l: Layouts): void {
           l.hands[seat][i]! & cards ? w * factor : w,
     ),
     ...doubling(v).map(
-      ({ seat, said, spoke }): Reason =>
+      ({ seat, said, heard }): Reason =>
         (w, i) => {
-          const odds = doubles(l.hands[seat][i]! | played[seat], k.game, spoke);
+          const odds = doubles(l.hands[seat][i]! | played[seat], k.game, heard);
           return w * (said ? odds : 1 - odds);
         },
     ),

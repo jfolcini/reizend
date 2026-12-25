@@ -51,7 +51,12 @@ let outdated = false;
 if (typeof document !== 'undefined') {
   addEventListener('pagehide', write);
   addEventListener('storage', (e) => {
-    if (e.key === KEY && document.hidden) outdated = true;
+    if (e.key !== KEY) return;
+    if (document.hidden) outdated = true;
+    else {
+      const now = stored();
+      if (now) shared?.takeOver(now);
+    }
   });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) return write();
@@ -105,7 +110,7 @@ const deps: Deps = {
 
 let shared: Table | null = null;
 
-/** The one table of the app. It keeps its cards while other tabs are open. */
+/** The one table of the app. It keeps its cards while the learner looks at other screens. */
 export function theTable(): Table {
   if (!shared) {
     shared = new Table(deps, load());

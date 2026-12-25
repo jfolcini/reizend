@@ -4,9 +4,11 @@ import type { DeclareAdvice, GameEstimate } from '../ai/types.ts';
 import {
   type Card,
   type Contract,
+  cap,
   type Game,
   GRAND,
   gameValue,
+  list,
   NULL,
   nullHoles,
   R10,
@@ -20,7 +22,7 @@ import { discardFaults, discardPoints, whatLeaks } from './discard.ts';
 import { BREAK_EVEN, isForehand, pct, percent, shape, suitIn, trumpsIn, valueReason } from './hands.ts';
 import { compose } from './reasons.ts';
 import type { CoachNote, MoveReview, Names, Reason, Verdict } from './types.ts';
-import { cap, cards, gameName, list, num, pts, suitName } from './words.ts';
+import { cards, gameName, num, pts, suitName } from './words.ts';
 
 const contractName = (c: Contract): string =>
   `${gameName(c.game)}${c.ouvert && c.game === NULL ? ' *ouvert*' : ''}${c.hand ? ' hand' : ''}`;

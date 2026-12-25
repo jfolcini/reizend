@@ -1,6 +1,7 @@
 /** What defenders tell each other after the deal about the tricks that somebody else has led. Sections 6 and 7 of docs/knowledge.md. */
 import {
   type Card,
+  cap,
   isFull,
   isJack,
   pointsOf,
@@ -28,7 +29,7 @@ import {
 } from './judge.ts';
 import type { Maxim } from './maxim.ts';
 import { after, foeTakes, higherOut, isBoss, isGrand, isTrumpCard, type Pos } from './read.ts';
-import { cap, cards, howOften, odds, onlyOdds, pts, suitName, suitOne, t, vary } from './words.ts';
+import { cards, howOften, odds, onlyOdds, pts, suitName, suitOne, t, vary } from './words.ts';
 
 const follows = (p: Pos): boolean => defends(p) && p.turn > 0;
 

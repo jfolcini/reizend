@@ -1,5 +1,5 @@
 /** Shuffles until the cards fit the wish of the learner. */
-import { declarerChance, SAY_BELOW } from '../../ai/defense.ts';
+import { declarerChance, type Heard, SAY_BELOW } from '../../ai/defense.ts';
 import { SimpleAi } from '../../ai/index.ts';
 import type { BidAdvice } from '../../ai/types.ts';
 import {
@@ -54,10 +54,10 @@ export function rulesFor(wish: Wish, rules: HouseRules, pub: HouseRules): HouseR
 
 /**
  * Is Kontra a real question with these ten cards? `yes`: the hand ought to say it. `tempting`: it only looks like that, and
- * nobody should learn that the answer is always the same. `spoke`: the learner has not refused the first number.
+ * nobody should learn that the answer is always the same. `heard`: what the auction has told the learner.
  */
-export function kontraQuestion(hand: readonly Card[], game: Game, spoke: boolean): 'yes' | 'tempting' | null {
-  const chance = declarerChance(toMask(hand), game, spoke);
+export function kontraQuestion(hand: readonly Card[], game: Game, heard: Heard): 'yes' | 'tempting' | null {
+  const chance = declarerChance(toMask(hand), game, heard);
   if (chance < SAY_BELOW) return 'yes';
   return chance < SAY_BELOW + 0.15 ? 'tempting' : null;
 }
@@ -71,6 +71,12 @@ interface Wanted {
   /** For a Kontra: a hand that is worth one, or one that only looks like it. */
   question: 'yes' | 'tempting';
 }
+
+/** What two defenders will have said when they give up: each as far as the own cards go. */
+const saidBy = (me: BidAdvice, partner: BidAdvice): Heard => ({
+  partner: partner.limit >= 18 ? partner.limit : 0,
+  bid: Math.max(18, me.limit, partner.limit),
+});
 
 /** Do these hands (the learner's first) make the deal that was wished for? */
 function fits({ wish, suitsOnly, question }: Wanted, g: GameState, [me, left, right]: Hands): boolean {
@@ -93,7 +99,8 @@ function fits({ wish, suitsOnly, question }: Wanted, g: GameState, [me, left, ri
       return against() !== null;
     case 'kontra': {
       const game = against();
-      return game !== null && kontraQuestion(g.hands[0], game, me.limit >= 18) === question;
+      const heard = saidBy(me, other === left ? right : left);
+      return game !== null && kontraQuestion(g.hands[0], game, heard) === question;
     }
     case 'ramsch':
       return me.limit < 18 && other.limit < 18;

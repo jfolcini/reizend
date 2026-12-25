@@ -6,6 +6,7 @@
  * makes running work obsolete (a card, a take-back, a new deal) raises `turn`; whoever comes back from an
  * `await` and finds another number there simply stops.
  */
+import { heardBy } from '../../ai/defense.ts';
 import type { Ai, Strength } from '../../ai/types.ts';
 import {
   type Action,
@@ -17,7 +18,6 @@ import {
   NULL,
   newGame,
   nextSeat,
-  refusedAtOnce,
   type Seat,
   toAct,
   tournamentScores,
@@ -147,7 +147,17 @@ export class Table {
     this.forget();
     this.state = this.opened(saved);
     for (const f of this.listeners) f();
-    void this.run();
+    // Plays on, and asks for the opinions that had not arrived in the other window.
+    if (!this.asleep) this.wake();
+  }
+
+  /**
+   * Somebody is playing in another window while this one is in sight. Its sheet is the one to go on with, or the next card here
+   * would write the old one over it. The cards on this table stay. Nothing is saved: the other window has done that.
+   */
+  takeOver({ sheet, dealer, recent, streaks }: Saved): void {
+    this.state = { ...this.state, sheet, dealer, recent, streaks };
+    for (const f of [...this.listeners]) f();
   }
 
   // -- outside view -----------------------------------------------------------------------------------------
@@ -245,7 +255,8 @@ export class Table {
 
   private begin(base: GameState, practice: Deal['practice'], given = practice !== null): void {
     const { random, settings } = this.deps;
-    const skip = base.phase === 'bidding' && settings().auction === 'skip';
+    // A puzzle about the auction is about nothing else, so nobody bids for the learner there.
+    const skip = base.phase === 'bidding' && practice !== 'puzzle' && settings().auction === 'skip';
     const deal: Deal = {
       base,
       log: [],
@@ -490,8 +501,8 @@ export class Table {
       case 'kontra': {
         // Against open cards nobody may double.
         if (seat === 0 || ouvert) return true;
-        const { hands, bidding, dealer } = this.state.game!;
-        return !kontraQuestion(hands[0], game, refusedAtOnce(bidding, 0, dealer) !== 18);
+        const g = this.state.game!;
+        return !kontraQuestion(g.hands[0], game, heardBy(g, 0, seat));
       }
       default:
         return false;

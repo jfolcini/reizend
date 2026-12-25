@@ -12,6 +12,7 @@ import {
   isVoid,
   knowledge,
   type Lead,
+  list,
   NULL,
   nextSeat,
   POSITION_DE,
@@ -20,6 +21,7 @@ import {
   type Seat,
   SUIT_NAME,
   type Suit,
+  signed,
   sumPoints,
   TRUMP,
   viewOf,
@@ -46,11 +48,11 @@ import { type Settings, setSettings, useProgress } from '../progress.ts';
 import { BalanceTable } from './Balance.tsx';
 import { dealNumber } from './deal-number.ts';
 import { Portrait } from './Face.tsx';
-import { nameOf, PEOPLE, type Regular } from './people.ts';
+import { nameOf, PEOPLE, partnerAgainst, type Regular } from './people.ts';
 import { AIDS, aidOf, setAid } from './Setup.tsx';
 import { hasPubScores, priceOfGivingUp, rowScores, type SheetRow, totals } from './state.ts';
 import type { Table } from './table.ts';
-import { gameEn, list, signed } from './words.ts';
+import { gameEn } from './words.ts';
 
 const VOICE = [
   { value: 'off', label: 'Off', de: 'aus', about: 'You read what they say.' },
@@ -452,7 +454,7 @@ export function YouBody({ g, skipped }: { g: GameState; skipped: boolean }) {
               ? 'Everybody plays alone, and the most points lose.'
               : g.declarer === null
                 ? 'Nobody plays yet.'
-                : `${nameOf(g.declarer)} plays alone, ${nameOf(g.declarer === 1 ? 2 : 1)} is your partner.`}
+                : `${nameOf(g.declarer)} plays alone, ${nameOf(partnerAgainst(g.declarer))} is your partner.`}
         </li>
       </ul>
       {passed && (

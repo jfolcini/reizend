@@ -1,8 +1,9 @@
 import { KONTRA_SPOTS, SEVENS_LINES, SHARP_LINES, SIXTY_GAME } from '../content/games/kontra.ts';
+import { per100 } from '../engine/index.ts';
 import { GameStepper } from '../ui/GameStepper.tsx';
 import { rich } from '../ui/rich.tsx';
 import { DeadSuit } from '../ui/widgets/DeadSuit.tsx';
-import { firstCard, outOf, per100, rule, wins } from '../ui/widgets/defense-lab.ts';
+import { firstCard, outOf, rule, wins } from '../ui/widgets/defense-lab.ts';
 import { FirstCards, type Holding } from '../ui/widgets/FirstCards.tsx';
 import { LeadBySeat } from '../ui/widgets/LeadBySeat.tsx';
 import { BothWays, SpotPick } from '../ui/widgets/Spot.tsx';

@@ -3,6 +3,7 @@ import { type ComponentChildren, Fragment } from 'preact';
 import { type LabelText, SEAT_NAME } from '../content/labels.ts';
 import {
   type Card,
+  cap,
   type GameState,
   knowledge,
   minimumCall,
@@ -27,8 +28,6 @@ import { rich } from '../ui/rich.tsx';
 import { Player, perSeat, roleOf, TrickTable } from '../ui/TrickTable.tsx';
 import { gameDe, gameEn } from './play/words.ts';
 import { sortGame } from './scenario-judge.ts';
-
-const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** "partner" or "declarer", seen from you; nothing while the sides are not fixed, or where there are none. */
 function role(g: GameState, s: Seat): LabelText | false {
@@ -205,7 +204,7 @@ function Past({ g }: { g: GameState }) {
         You sit in {positionOf(0, g.dealer)}, <i lang="de">{POSITION_DE[positionOf(0, g.dealer)]}</i>.
       </p>
       <p>
-        <Both en="Auction:" de="Reizen:" side />{' '}
+        <Both en="Auction" de="Reizen" side />:{' '}
         {g.bidding.history.map((e, i) => (
           <Fragment key={i}>
             {i > 0 && ', '}

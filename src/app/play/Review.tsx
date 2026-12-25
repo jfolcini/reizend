@@ -4,7 +4,7 @@ import { useState } from 'preact/hooks';
 import type { Ai } from '../../ai/types.ts';
 import { type MoveReview, summarize } from '../../coach/index.ts';
 import { LEVELS, level } from '../../content/levels.ts';
-import { type Card, type GameState, type Seat, sortHand } from '../../engine/index.ts';
+import { type Card, type GameState, list, type Seat, sortHand } from '../../engine/index.ts';
 import { Both } from '../../ui/both.tsx';
 import { CardRef, Hand } from '../../ui/cards.tsx';
 import { Scope } from '../../ui/gloss.tsx';
@@ -18,7 +18,7 @@ import { nameOf, PEOPLE } from './people.ts';
 import { wordFor } from './review.ts';
 import { type Deal, type Move, positionBefore } from './state.ts';
 import type { Table } from './table.ts';
-import { gameEn, list } from './words.ts';
+import { gameEn } from './words.ts';
 
 /** All thirty-two cards as they were dealt. */
 function AllHands({ g }: { g: GameState }) {

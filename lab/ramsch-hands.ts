@@ -14,7 +14,8 @@
  * rules    Simple rules for handing on, and handing on unseen, against the computer's choice. By seat, by the duds in the hand and
  *          by what takes tricks in it, counted as the coach does.
  * fulls    One more rule on the same deals: aces and tens with no dud beside them first.
- * jacks    A cheap trick in a suit you do not have: is it right to spend a jack on it? By whether a higher one is still out.
+ * jacks    A cheap trick in a suit you do not have: is it right to spend a jack on it? By whether a higher one is still out, and
+ *          whether a small card is left to get out with.
  */
 import { createHash } from 'node:crypto';
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -380,11 +381,7 @@ function pairs() {
 /** You cannot follow suit, and there is hardly anything in the trick: take it with a jack to be rid of it, or keep the jack? */
 function jacks() {
   const deals = Math.round(1200 * SCALE);
-  interface Seen {
-    top: boolean;
-    gain: number;
-  }
-  const seen = collect('jacks', deals, (i) => {
+  const seen = collect('spare-jacks', deals, (i) => {
     let seed = seedAt(20, i);
     let g = newGame(seed, 2, undefined, PLAIN);
     while (!SEATS.every((s) => wouldPass(g, s))) g = newGame(++seed, 2, undefined, PLAIN);
@@ -396,34 +393,42 @@ function jacks() {
       if (isFreeForJack(v)) {
         const best = (jack: boolean): number =>
           Math.max(...options.filter((o) => isJack(o.card) === jack).map((o) => o.score));
-        const higher = knowledge(v).unseen.some((c) => isJack(c) && c > Math.max(...v.hand.filter(isJack)));
-        found.push(`${Number(!higher)},${round(best(true) - best(false), 1)}`);
+        const hidden = knowledge(v).unseen;
+        const higher = hidden.some((c) => isJack(c) && c > Math.max(...v.hand.filter(isJack)));
+        const facts = [!higher, hasWayOut(v.hand, hidden), sumPoints(v.trick)].map(Number);
+        found.push([...facts, round(best(true) - best(false), 1)].join());
       }
       g = apply(g, { type: 'play', card: options[0]!.card });
     }
     return found.join(' ') || '-';
-  }).flatMap((line) =>
-    line === '-'
-      ? []
-      : line.split(' ').map((x): Seen => {
-          const [top, gain] = x.split(',').map(Number);
-          return { top: top === 1, gain: gain! };
-        }),
+  })
+    .filter((line) => line !== '-')
+    .flatMap((line) => line.split(' '))
+    .map((x) => x.split(',').map(Number));
+  return [1, 0].flatMap((top) =>
+    [1, 0].map((wayOut) => {
+      const some = seen.filter((x) => x[0] === top && x[1] === wayOut).map((x) => x[3]!);
+      const { lookIsAhead: gain, se } = ahead(some);
+      return {
+        /** Is it the highest jack that is still out? */
+        top: top === 1,
+        /** Is there a small card in the hand that gives the lead away afterwards? */
+        wayOut: wayOut === 1,
+        n: some.length,
+        /** What spending the jack is worth on the sheet, against the best other card. */
+        gain,
+        se,
+        better: round(mean(some.map((x) => Number(x > 0)))),
+      };
+    }),
   );
-  return [true, false].map((top) => {
-    const some = seen.filter((x) => x.top === top).map((x) => x.gain);
-    const { lookIsAhead: gain, se } = ahead(some);
-    return {
-      /** Is it the highest jack that is still out? */
-      top,
-      n: some.length,
-      /** What spending the jack is worth on the sheet, against the best other card. */
-      gain,
-      se,
-      better: round(mean(some.map((x) => Number(x > 0)))),
-    };
-  });
 }
+/** A card that is lower than everything of its suit that is still out. */
+const hasWayOut = (hand: readonly Card[], hidden: readonly Card[]): boolean =>
+  hand.some((c) => {
+    const out = hidden.filter((x) => !isJack(x) && suitOf(x) === suitOf(c));
+    return !isJack(c) && out.length > 0 && out.every((x) => x > c);
+  });
 /** Off suit, four points or less on the table and no jack among them, and both a jack and something else in the hand. */
 const isFreeForJack = (v: View): boolean =>
   v.trick.length > 0 &&
@@ -441,14 +446,19 @@ const about = {
     'Random deals round the given hands; the other players hold hands that would pass. Played by three sampling players who see only their own cards ' +
     '(src/ai/ramschPlay.ts). All choices of one kind are tried on the same deals.',
   seed: SEED,
-  date: new Date().toISOString().slice(0, 10),
   caveat: 'Computer players, not people. Trust differences more than levels.',
 };
+interface Saved {
+  /** `parts`: when each part was measured, and with which player (the start of a hash over its files). */
+  about?: { parts?: Record<string, { date: string; player: string }> };
+}
 // Each part is written as soon as it is done, and the others stay as they are.
 for (const folder of ['data/lab', RAW]) mkdirSync(folder, { recursive: true });
 for (const part of (ONLY ? ONLY.split(',') : Object.keys(PARTS)) as Part[]) {
-  const before = existsSync(FILE) ? (JSON.parse(readFileSync(FILE, 'utf8')) as object) : {};
-  const next = { ...before, about: { ...about, n: Math.round(900 * SCALE) }, [part]: PARTS[part]() };
+  const before = existsSync(FILE) ? (JSON.parse(readFileSync(FILE, 'utf8')) as Saved) : {};
+  const made = { date: new Date().toISOString().slice(0, 10), player: PLAYER };
+  const parts = { ...before.about?.parts, [part]: made };
+  const next = { ...before, about: { ...about, parts }, [part]: PARTS[part]() };
   writeFileSync(FILE, `${JSON.stringify(next, null, 2)}\n`);
   console.error(`${part} done`);
 }

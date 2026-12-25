@@ -52,6 +52,7 @@ import {
   type View,
   viewOf,
 } from '../src/engine/index.ts';
+import { isMain } from './is-main.ts';
 
 // ---------------------------------------------------------------------------------------------- the counting
 
@@ -400,7 +401,7 @@ function again(dir: string, id: StackId, layouts: number): void {
 
 // ----------------------------------------------------------------------------------------------------- start
 
-const [command, first = '', ...rest] = process.argv[1] === import.meta.filename ? process.argv.slice(2) : [];
+const [command, first = '', ...rest] = isMain(import.meta.url) ? process.argv.slice(2) : [];
 if (command === 'mine') mine(first as Kind, rest[0]!, Number(rest[1] ?? Number.POSITIVE_INFINITY));
 if (command === 'write') write(first, rest[0]);
 if (command === 'again') again(first, rest[0] as StackId, Number(rest[1] ?? 1000));

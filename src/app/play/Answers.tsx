@@ -58,8 +58,9 @@ export function Answers({
     case 're':
       return (
         <div class="pl-bigs">
-          <BigButton de="Weiterspielen" en="play on" onClick={onPlayOn} />
-          <BigButton de="Re" en="double again" yes onClick={() => onAct({ type: 're' })} />
+          {/* The usual answer is none, and it is the one that the Enter key should give. */}
+          <BigButton de="Weiterspielen" en="play on" yes onClick={onPlayOn} />
+          <BigButton de="Re" en="double again" onClick={() => onAct({ type: 're' })} />
         </div>
       );
     default:

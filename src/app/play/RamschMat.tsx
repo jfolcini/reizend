@@ -4,8 +4,10 @@ import {
   type Card,
   cardText,
   type GameState,
+  list,
   type RamschResult,
   type Seat,
+  signed,
   sumPoints,
 } from '../../engine/index.ts';
 import { Both } from '../../ui/both.tsx';
@@ -13,7 +15,6 @@ import { Scope } from '../../ui/gloss.tsx';
 import { rich } from '../../ui/rich.tsx';
 import { Headline } from './Headline.tsx';
 import { nameOf, namesOf } from './people.ts';
-import { list, signed } from './words.ts';
 
 const SEATS: readonly Seat[] = [0, 1, 2];
 const cardsOf = (cards: readonly Card[]): string => cards.map((c) => cardText(c)).join(' ');

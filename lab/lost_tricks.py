@@ -53,7 +53,7 @@ def main(path: Path) -> None:
     everything = share(games)
     lost, won = (mean(p for g in games for who, p in g.tricks if who == side) for side in "LW")
     about = {
-        "method": "Suit games on hands with a club count of 8.5 or more on the ten dealt cards. The player with the "
+        "method": "Suit games on hands with a club count of 8 or more on the ten dealt cards. The player with the "
         "highest count of the three takes the skat, declares the suit and puts away the two cards that the evaluator "
         "likes best. Played to the last card by three simulated players who do not see each other's cards; once a game "
         "is decided, everybody plays for points.",

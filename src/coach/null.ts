@@ -1,5 +1,16 @@
 /** Null: everything upside down. Section 8 of docs/knowledge.md. */
-import { type Card, isVoid, leadOf, NULL, nullRank, type Seat, type Suit, suitOf } from '../engine/index.ts';
+import {
+  type Card,
+  cap,
+  isVoid,
+  leadOf,
+  list,
+  NULL,
+  nullRank,
+  type Seat,
+  type Suit,
+  suitOf,
+} from '../engine/index.ts';
 import type { Maxim } from './maxim.ts';
 import {
   after,
@@ -13,7 +24,7 @@ import {
   sameCard,
   sideSuits,
 } from './read.ts';
-import { cap, cards, list, num, suitName, suitOne, t, vary } from './words.ts';
+import { cards, num, suitName, suitOne, t, vary } from './words.ts';
 
 const held = (p: Pos): SuitView[] => sideSuits(p).filter((s) => s.mine.length > 0);
 const line = (p: Pos, c: Card): SuitView => p.suits[suitOf(c)];

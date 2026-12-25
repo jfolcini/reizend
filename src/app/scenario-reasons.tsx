@@ -6,6 +6,7 @@ import type { Scenario } from '../content/scenario.ts';
 import { type GameState, viewOf } from '../engine/index.ts';
 import { Say } from '../lessons/kit.tsx';
 import { Both, Label } from '../ui/both.tsx';
+import { glossed } from '../ui/gloss.tsx';
 import { Ask } from './ask.tsx';
 import { describePosition } from './describe.ts';
 import { levelSteps } from './learn-next.ts';
@@ -57,7 +58,7 @@ export function VerdictText({
       {verdict !== 'best' && (
         <p>
           <b>
-            <Both en="Better:" de="Besser:" side /> <PickText s={s} o={best} g={g} />
+            <Both en="Better" de="Besser" side />: <PickText s={s} o={best} g={g} />
             {/[.?]$/.test(best.pick) ? '' : '.'}
           </b>{' '}
           {text(best.why)}
@@ -140,7 +141,7 @@ export function Reasons({
 function Others({ s, g, judged }: { s: Scenario; g: GameState; judged: Judged }) {
   const rest = s.options.filter((o) => o !== judged.option && o !== judged.best);
   if (!rest.length) return null;
-  return (
+  return glossed(
     <details class="pz-others">
       <summary>
         <Both en="What about the others?" de="Und die anderen?" side />
@@ -165,7 +166,7 @@ function Others({ s, g, judged }: { s: Scenario; g: GameState; judged: Judged })
           </div>
         ))}
       </dl>
-    </details>
+    </details>,
   );
 }
 

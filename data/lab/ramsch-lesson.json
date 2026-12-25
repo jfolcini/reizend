@@ -4,7 +4,7 @@
     "n": 3000,
     "seed": 1000000,
     "date": "2026-12-25",
-    "caveat": "Computer players, not people. Trust differences more than levels."
+    "caveat": "Computer players, not people. Trust differences more than levels. Made before the last two improvements of the player, about 7 points per deal (docs/ai.md)."
   },
   "course": {
     "passedIn": 0.093,

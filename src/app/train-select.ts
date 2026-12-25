@@ -4,6 +4,7 @@ import { LEVELS } from '../content/levels.ts';
 import { rng, shuffled } from '../engine/game.ts';
 import { type Content, currentLevel } from './learn-next.ts';
 import type { Progress } from './progress.ts';
+import { isObject, isText, only, type Stored } from './stored.ts';
 
 export const MIXED_SIZE = 10;
 
@@ -36,7 +37,9 @@ export function mixedTen(p: Progress, c: Content, seed: number, size = MIXED_SIZ
   return out;
 }
 
-export type Verdict = 'best' | 'fine' | 'bad';
+const VERDICTS = ['best', 'fine', 'bad'] as const;
+export type Verdict = (typeof VERDICTS)[number];
+const isVerdict = (x: unknown): x is Verdict => VERDICTS.some((v) => v === x);
 
 export interface Run {
   ids: string[];
@@ -47,19 +50,29 @@ export interface Run {
 const KEY = 'reizend.mixed';
 let current: Run | null | undefined;
 
+/** A run as it was stored. With anything in it that is not understood, the learner starts a new one. */
+export function readRun(x: unknown): Run | null {
+  if (!isObject(x)) return null;
+  const r: Stored<Run> = x;
+  const ids = only(r.ids, isText);
+  const results = only(r.results, isVerdict);
+  const whole = Array.isArray(r.ids) && ids.length === r.ids.length;
+  const answers = Array.isArray(r.results) && results.length === r.results.length;
+  return whole && answers && ids.length > 0 && results.length <= ids.length ? { ids, results } : null;
+}
+
 /** The run under way, if any. Survives leaving the screen and reloading the page. */
 export function loadRun(known: (id: string) => boolean): Run | null {
   if (current === undefined) {
     current = null;
     try {
-      const r = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Run | null;
-      if (r && Array.isArray(r.ids) && Array.isArray(r.results)) current = r;
+      current = readRun(JSON.parse(localStorage.getItem(KEY) ?? 'null'));
     } catch {
       /* no store: a run lives as long as the page */
     }
   }
   // Puzzles may have been renamed or removed since.
-  if (current && (!current.ids.length || !current.ids.every(known))) current = null;
+  if (current && !current.ids.every(known)) current = null;
   return current;
 }
 

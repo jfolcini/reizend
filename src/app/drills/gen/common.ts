@@ -120,12 +120,5 @@ export const playedAs = (g: { game: Game; value: number }): string =>
   g.game === NULL && g.value >= 46 ? 'open Null' : gameWord(g.game);
 export const playedAsDe = (g: { game: Game; value: number }): string =>
   g.game === NULL && g.value >= 46 ? 'Null ouvert' : gameWordDe(g.game);
-export const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 export const plural = (n: number, one: string, many = `${one}s`): string =>
   `${word(n)} ${n === 1 ? one : many}`;
-
-/** "a", "a and b", "a, b and c" */
-export function list(items: readonly string[], joint: 'and' | 'or' = 'and'): string {
-  if (items.length < 2) return items.join('');
-  return `${items.slice(0, -1).join(', ')} ${joint} ${items.at(-1)}`;
-}

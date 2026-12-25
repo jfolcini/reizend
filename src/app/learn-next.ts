@@ -5,7 +5,7 @@ import { LABELS } from '../content/labels.ts';
 import { inlineTitle, LEVELS, type Level, type LevelId } from '../content/levels.ts';
 import type { Scenario } from '../content/scenario.ts';
 import type { Walkthrough } from '../content/walkthrough.ts';
-import { type HouseRules, OFFICIAL_RULES } from '../engine/index.ts';
+import { cap, type HouseRules, OFFICIAL_RULES } from '../engine/index.ts';
 import type { Drill } from './drills/index.tsx';
 import type { Progress } from './progress.ts';
 import { hashOf } from './shell-route.ts';
@@ -207,7 +207,6 @@ function suggest(s: Step, p: Progress, c: Content): Suggestion {
       };
   }
 }
-const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** The one thing to do next. */
 export function nextStep(p: Progress, c: Content, now: number): Suggestion {

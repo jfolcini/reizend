@@ -1,6 +1,8 @@
 /** Brings the maxims and the simulation together: which card to recommend, and why. What was wrong with a card: review.ts. */
+
 import type { PlayAdvice } from '../ai/types.ts';
 import type { Card, View } from '../engine/index.ts';
+import { cap } from '../engine/index.ts';
 import {
   bringItHome,
   bringPoints,
@@ -28,7 +30,7 @@ import { RAMSCH_MAXIMS } from './ramschRules.ts';
 import { isNull, type Pos, read, sameCard } from './read.ts';
 import { type Found, firstSaying, gather, toReason } from './reasons.ts';
 import type { CoachNote, Names } from './types.ts';
-import { cap, cards, count, lower, nameOf, num, t, vary, whoI } from './words.ts';
+import { cards, count, lower, nameOf, num, t, vary, whoI } from './words.ts';
 
 const BOTH = [
   cashWinners,

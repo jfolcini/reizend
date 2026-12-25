@@ -9,6 +9,7 @@ import {
   isTrump,
   leadOf,
   legalCards,
+  list,
   pointsOf,
   R10,
   RA,
@@ -23,7 +24,7 @@ import {
   sumPoints,
   TRUMP,
 } from '../../../engine/index.ts';
-import { chance, int, list, mixed, pick, stream, sumChoices } from './common.ts';
+import { chance, int, mixed, pick, stream, sumChoices } from './common.ts';
 
 // ---------------------------------------------------------------------------------------------- legal cards
 
