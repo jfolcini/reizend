@@ -1,7 +1,7 @@
 /** One learner with the app in front of him: opens screens, changes settings, taps cards. */
 import { test as base, expect, type Page } from '@playwright/test';
 import type { Progress, Settings } from '../../src/app/progress.ts';
-import { complaints } from '../helpers/german-visible.ts';
+import { faults } from '../helpers/german-visible.ts';
 import { misfits } from './misfits.ts';
 
 const KEY = 'reizend.progress';
@@ -76,7 +76,7 @@ export class App {
   /** No word of the game is on the screen without its German: what tests/german-*.test.tsx check, after a tap. */
   async speaksGerman(what: string): Promise<void> {
     const html = await this.page.locator('.app-main').evaluate((e) => e.outerHTML);
-    expect.soft(complaints(html), `${what} lacks some German`).toEqual([]);
+    expect.soft(faults(html), `${what} lacks some German`).toEqual([]);
   }
 
   /** The table, and what one does there. */

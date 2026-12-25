@@ -1,6 +1,7 @@
 /** Choose one card of your hand, and hear what the coach says about it. Shared by all exercises about a single card. */
 import { useState } from 'preact/hooks';
 import { type Card, cardText, type View, whyIllegal } from '../../engine/index.ts';
+import { Glossed } from '../../ui/gloss.tsx';
 import type { Outcome } from './climb.ts';
 import { type Feedback, Thoughts } from './frame.tsx';
 import type { CardOpinion } from './opinion.ts';
@@ -89,7 +90,11 @@ export function ChoiceHand({
         glow={(c) => c === opinion?.best}
         dim={(c) => !legal.includes(c)}
       />
-      {tags.size > 0 && <p class="cap d-legend">{scale.legend}</p>}
+      {tags.size > 0 && (
+        <p class="cap d-legend">
+          <Glossed>{scale.legend}</Glossed>
+        </p>
+      )}
     </div>
   );
 }
