@@ -1,5 +1,3 @@
-import '../ui/table.css';
-import './herz.css';
 import { LISTENING } from '../content/games/herz.ts';
 import { saying } from '../content/sayings.ts';
 import { contract, type Game, matadors, parseCards } from '../engine/index.ts';

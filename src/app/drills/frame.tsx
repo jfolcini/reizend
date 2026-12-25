@@ -1,5 +1,4 @@
 /** The look all exercises share: step and streak, the task, the table, and a panel in reach of the thumb. */
-import '../../lessons/kit.css';
 import './drills.css';
 import type { ComponentChildren, CSSProperties } from 'preact';
 import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';

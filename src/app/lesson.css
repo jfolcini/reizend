@@ -1,0 +1,76 @@
+/* a lesson inside the trainer: the head stays, the contents fold out under it */
+.rd-head {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+}
+.rd-head .ihead {
+  position: static;
+  padding-right: 0;
+}
+.rd-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 52px;
+  height: 52px;
+  padding: 0 14px 0 10px;
+  border: 0;
+  background: none;
+  font-size: 15px;
+  white-space: nowrap;
+}
+.rd-contents {
+  position: absolute;
+  inset: 100% 0 auto;
+  max-height: calc(100dvh - 52px);
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  background: var(--raised);
+  color: var(--ink);
+  box-shadow: 0 14px 28px #00000040;
+}
+.rd-contents ol {
+  max-width: var(--page);
+  margin-inline: auto;
+  padding: 6px 0 10px;
+  list-style: none;
+}
+.rd-contents button {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 48px;
+  padding: 8px var(--gut);
+  border: 0;
+  background: none;
+  text-align: left;
+  line-height: 1.25;
+}
+.rd-contents button[aria-current] {
+  font-weight: 600;
+  box-shadow: inset 5px 0 0 var(--field);
+}
+.rd-contents :focus-visible {
+  outline-color: var(--accent);
+  outline-offset: -4px;
+}
+/* the field of the lesson goes on where the head ends */
+.reading .hero {
+  padding-top: 8px;
+}
+@media (max-width: 899.9px) {
+  .reading .toc {
+    display: none;
+  }
+}
+@media (min-width: 900px) {
+  .reading .toc {
+    top: 52px;
+  }
+}
+@media (hover: hover) {
+  .rd-contents button:hover {
+    background: var(--soft);
+  }
+}

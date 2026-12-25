@@ -33,6 +33,7 @@ export const PAGES = {
   kontra: 'src/lessons/kontra.tsx',
   grand: 'src/lessons/grand.tsx',
   ouvert: 'src/lessons/ouvert.tsx',
+  ramsch: 'src/lessons/ramsch.tsx',
   ...(args.sheet ? { sheet: 'src/ui/sheet.tsx' } : {}),
 };
 

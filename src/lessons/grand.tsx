@@ -1,6 +1,3 @@
-import '../ui/table.css';
-import '../ui/widgets/widgets.css';
-import './grand.css';
 import { LAST_JACK, SEVEN_OF_SPADES } from '../content/games/grand.ts';
 import { parseCards } from '../engine/cards.ts';
 import { Hand } from '../ui/cards.tsx';

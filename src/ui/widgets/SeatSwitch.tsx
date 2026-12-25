@@ -1,6 +1,4 @@
 /** The same decision from two seats: last to play you know everything, in the middle you have to guess. */
-import '../../lessons/kreuz.css';
-import '../table.css';
 import { useState } from 'preact/hooks';
 import { type Card, CLUBS, cardText, parseCards, sortHand } from '../../engine/index.ts';
 import { Hand } from '../cards.tsx';

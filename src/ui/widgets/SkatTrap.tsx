@@ -1,6 +1,4 @@
 /** A hand "without two", bid to its limit: what happens when a black jack turns up in the skat? */
-import './widgets.css';
-import '../../lessons/herz.css';
 import { useState } from 'preact/hooks';
 import { contract, gameValue, matadors, parseCards, SPADES, sortHand } from '../../engine/index.ts';
 import { Hand } from '../cards.tsx';

@@ -1,5 +1,4 @@
 /** Opening leads by kind of card, as measured by the lab: better or worse than a small card from a long suit. */
-import '../../lessons/kontra.css';
 import data from '../../../data/lab/sayings.json';
 
 export interface LeadRow {

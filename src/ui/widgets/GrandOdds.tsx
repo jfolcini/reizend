@@ -62,7 +62,7 @@ export function JackAceTable() {
           Somebody else leads
         </button>
       </fieldset>
-      <table class="odds num">
+      <table class="grand-odds num">
         <thead>
           <tr>
             <th scope="col">

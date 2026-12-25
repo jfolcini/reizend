@@ -1,5 +1,4 @@
 /** Which trump do I lead first? Depends on the jacks you hold and the ones you miss. */
-import '../../lessons/kreuz.css';
 import { useState } from 'preact/hooks';
 import { cardText, parseCards } from '../../engine/index.ts';
 import { Hand, SuitIcon } from '../cards.tsx';

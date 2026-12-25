@@ -1,6 +1,4 @@
 /** Sit in all three chairs of an auction. The others answer in German; every word stays on the table as in a script. */
-import './widgets.css';
-import '../../lessons/herz.css';
 import { useState } from 'preact/hooks';
 import {
   applyBid,

@@ -1,6 +1,4 @@
 /** What are the chances that the skat helps? Tap the cards that would, and read off the exact odds. */
-import './widgets.css';
-import '../../lessons/pik.css';
 import { useContext, useState } from 'preact/hooks';
 import { percent, skatHolds } from '../../content/odds.ts';
 import {

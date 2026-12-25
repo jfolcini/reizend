@@ -58,7 +58,15 @@ export interface Progress {
   missed: Record<string, number>;
   drills: Record<string, DrillRecord>;
   games: GameRecord[];
+  /** Level id → the bookmark in its lesson. An empty part means that the lesson has been read to the end. */
+  reading: Record<string, Bookmark>;
   settings: Settings;
+}
+
+export interface Bookmark {
+  /** Anchor of the section. */
+  part: string;
+  at: number;
 }
 
 export const DEFAULTS: Progress = {
@@ -69,6 +77,7 @@ export const DEFAULTS: Progress = {
   missed: {},
   drills: {},
   games: [],
+  reading: {},
   settings: {
     germanLetters: false,
     strength: null,
@@ -94,6 +103,17 @@ const times = (x: unknown): Record<string, number> =>
     ? Object.fromEntries(Object.entries(x).filter((e): e is [string, number] => Number.isFinite(e[1])))
     : {};
 
+const bookmarks = (x: unknown): Record<string, Bookmark> =>
+  isObject(x)
+    ? Object.fromEntries(
+        Object.entries(x).flatMap(([id, b]) =>
+          isObject(b) && typeof b.part === 'string' && Number.isFinite(b.at)
+            ? [[id, { part: b.part, at: b.at as number }]]
+            : [],
+        ),
+      )
+    : {};
+
 /** Whatever was stored, by an older or a newer version or by accident: only what this version understands gets through. */
 export function clean(x: unknown): Progress {
   const p = isObject(x) ? x : {};
@@ -117,6 +137,7 @@ export function clean(x: unknown): Progress {
     games: (Array.isArray(p.games) ? p.games : [])
       .filter((g): g is GameRecord => isObject(g) && Number.isFinite(g.seed) && Number.isFinite(g.at))
       .slice(-MAX_GAMES),
+    reading: bookmarks(p.reading),
     settings: {
       germanLetters: flag(s.germanLetters, d.germanLetters),
       strength: oneOf<Strength | null>(strength, ['beginner', 'club', 'master'], d.strength),
@@ -137,6 +158,10 @@ function readLocal(): Progress {
     return clean(null);
   }
 }
+
+/** At the same moment the later section wins, so that it does not matter which device asks. */
+const isLater = (a: Bookmark, b: Bookmark | undefined): boolean =>
+  !b || a.at > b.at || (a.at === b.at && a.part > b.part);
 
 /**
  * Joins two histories: what was solved or played on either device stays, the newer settings win, a clean slate stays
@@ -160,6 +185,9 @@ export function merge(a: Progress, b: Progress): Progress {
   const games = new Map(
     [...a.games, ...b.games].filter((g) => g.at >= since).map((g) => [`${g.at}-${g.seed}`, g]),
   );
+  const reading: Record<string, Bookmark> = {};
+  for (const [k, m] of [...Object.entries(a.reading), ...Object.entries(b.reading)])
+    if (m.at >= since && isLater(m, reading[k])) reading[k] = m;
   return clean({
     v: 1,
     at: Math.max(a.at, b.at),
@@ -168,6 +196,7 @@ export function merge(a: Progress, b: Progress): Progress {
     missed,
     drills,
     games: [...games.values()].sort((x, y) => x.at - y.at),
+    reading,
     settings: (a.at >= b.at ? a : b).settings,
   });
 }
@@ -280,6 +309,10 @@ export const markDone = (id: string): void =>
 
 export const markMissed = (id: string): void =>
   update((p) => ({ ...p, missed: { ...p.missed, [id]: Date.now() } }));
+
+/** Puts the bookmark into a lesson. */
+export const markReading = (id: string, part: string): void =>
+  update((p) => ({ ...p, reading: { ...p.reading, [id]: { part, at: Date.now() } } }));
 
 /** Wipes everything but the settings, here and at the next visit on every other device. */
 export const cleanSlate = (): void =>

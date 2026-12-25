@@ -1,9 +1,5 @@
-import '../ui/table.css';
-import '../ui/widgets/widgets.css';
-import './ouvert.css';
 import { SIX_TRICKS } from '../content/games/ouvert.ts';
 import { GameStepper } from '../ui/GameStepper.tsx';
-import { links } from '../ui/links.ts';
 import { rich, T } from '../ui/rich.tsx';
 import { SpeakButton } from '../ui/speak.tsx';
 import { AssumeTable } from '../ui/widgets/AssumeTable.tsx';
@@ -12,7 +8,7 @@ import { Playbook } from '../ui/widgets/Playbook.tsx';
 import { RebuildGrid } from '../ui/widgets/RebuildGrid.tsx';
 import { RiskDial, range } from '../ui/widgets/RiskDial.tsx';
 import { XRay } from '../ui/widgets/XRay.tsx';
-import { Keep, Lesson, Mat, type Question, Quiz, Say, Section, Think } from './kit.tsx';
+import { Keep, Lesson, Mat, type Question, Quiz, Say, Section, Think, TrainerLink } from './kit.tsx';
 
 export const page = {
   title: 'Skat level 7: reading the table',
@@ -632,22 +628,19 @@ export default function Ouvert() {
             <li key={w.title}>
               <h3>{w.title}</h3>
               <p>{w.text}</p>
-              {links.index && (
-                <p class="weeks-go">
-                  {w.drills.map(([id, name]) => (
-                    <a key={id} href={`${links.index}#drill-${id}`}>
-                      {name}
-                    </a>
-                  ))}
-                </p>
-              )}
+              <p class="weeks-go">
+                {w.drills.map(([id, name]) => (
+                  <TrainerLink key={id} to={`drill-${id}`}>
+                    {name}
+                  </TrainerLink>
+                ))}
+              </p>
             </li>
           ))}
         </ol>
         <p>
-          After that, {links.index ? <a href={`${links.index}#mixed`}>the mixed set</a> : 'the mixed set'}{' '}
-          once a week: puzzles from all levels in no particular order. At the table nobody tells you the topic
-          either.
+          After that, <TrainerLink to="mixed">the mixed set</TrainerLink> once a week: puzzles from all levels
+          in no particular order. At the table nobody tells you the topic either.
         </p>
       </Section>
     </Lesson>

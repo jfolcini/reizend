@@ -1,6 +1,6 @@
 /**
  * Addresses of the screens. Plain hashes with letters, digits and hyphens only: nothing else survives between
- * a claude.ai artifact and its address bar. Lessons link to `#train-<level>`.
+ * a claude.ai artifact and its address bar. Lessons on pages of their own link to `#train-<level>`.
  */
 import { LEVELS, type LevelId } from '../lessons/levels.ts';
 
@@ -11,6 +11,8 @@ export type Route =
   | { at: 'path' }
   | { at: 'train' }
   | { at: 'level'; level: LevelId }
+  /** `part`: anchor of a section. */
+  | { at: 'lesson'; level: LevelId; part?: string }
   | { at: 'mixed' }
   | { at: 'puzzle'; id: string }
   | { at: 'game'; id: string }
@@ -34,6 +36,13 @@ export function parseRoute(hash: string): Route {
   switch (head) {
     case 'train':
       return isLevel(rest) ? { at: 'level', level: rest } : { at: 'train' };
+    case 'lesson': {
+      const [name = '', ...part] = rest.split('-');
+      if (!isLevel(name)) return { at: 'path' };
+      return part.some(Boolean)
+        ? { at: 'lesson', level: name, part: part.join('-') }
+        : { at: 'lesson', level: name };
+    }
     case 'mixed':
       return { at: 'mixed' };
     case 'puzzle':
@@ -55,6 +64,8 @@ export function hashOf(r: Route): string {
   switch (r.at) {
     case 'level':
       return `#train-${r.level}`;
+    case 'lesson':
+      return r.part ? `#lesson-${r.level}-${r.part}` : `#lesson-${r.level}`;
     case 'puzzle':
     case 'game':
     case 'drill':
@@ -83,5 +94,5 @@ export function tabOf(r: Route): Tab | null {
 }
 
 /** Screens that take the whole phone: one thing to do, a way back, no tabs. */
-export const isInner = (r: Route): boolean =>
-  r.at === 'puzzle' || r.at === 'game' || r.at === 'drill' || r.at === 'mixed' || r.at === 'options';
+const INNER: readonly Route['at'][] = ['lesson', 'puzzle', 'game', 'drill', 'mixed', 'options'];
+export const isInner = (r: Route): boolean => INNER.includes(r.at);

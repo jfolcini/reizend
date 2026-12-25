@@ -127,7 +127,7 @@ describe('helpers', () => {
     expect(nextPuzzle('c', p({}), all)).toBe('a');
   });
   it('counts what a level has, and what is done once something is', () => {
-    const c = { ...CONTENT, scenarios: all, games: [], drills: [], links: {} };
+    const c = { ...CONTENT, scenarios: all, games: [], drills: [] };
     expect(progressText(levelSteps('karo', p({}), c))).toBe('3 puzzles');
     expect(progressText(levelSteps('karo', p({ done: { a: 1 } }), c))).toBe('1 of 3 puzzles');
     expect(progressText(levelSteps('herz', p({}), c))).toBe('1 puzzle');

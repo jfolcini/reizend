@@ -1,5 +1,4 @@
 /** With or without how many? Pictures of the run at the top of the trumps, and an endless little exercise. */
-import '../../lessons/herz.css';
 import { useState } from 'preact/hooks';
 import {
   type Card,

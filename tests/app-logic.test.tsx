@@ -19,7 +19,6 @@ const HOUR = 3600_000;
 
 /** Every level with a lesson, one game, two drills and four puzzles. */
 const content: Content = {
-  links: Object.fromEntries(LEVELS.map((l) => [l.id, `./${l.id}.html`])),
   games: LEVELS.map((l) => ({ id: `${l.id}-game`, level: l.id, title: `Game ${l.n}` })),
   drills: LEVELS.flatMap((l) =>
     ['a', 'b'].map((x) => ({
@@ -63,6 +62,8 @@ describe('addresses', () => {
       { at: 'path' },
       { at: 'train' },
       { at: 'level', level: 'karo' },
+      { at: 'lesson', level: 'karo' },
+      { at: 'lesson', level: 'ouvert', part: 'six-tricks' },
       { at: 'mixed' },
       { at: 'puzzle', id: 'kontra-smear-2' },
       { at: 'game', id: 'first-game' },
@@ -87,6 +88,9 @@ describe('addresses', () => {
     expect(parseRoute('#nonsense')).toEqual({ at: 'path' });
     expect(parseRoute('#/train?x=1')).toEqual({ at: 'path' });
     expect(parseRoute('#train-poker')).toEqual({ at: 'train' });
+    expect(parseRoute('#lesson-poker')).toEqual({ at: 'path' });
+    expect(parseRoute('#lesson')).toEqual({ at: 'path' });
+    expect(parseRoute('#lesson-karo-')).toEqual({ at: 'lesson', level: 'karo' });
     expect(parseRoute('#puzzle-')).toEqual({ at: 'train' });
     expect(parseRoute('#phrases-verbs')).toEqual({ at: 'phrases', part: 'sayings' });
     expect(parseRoute('#PLAY')).toEqual({ at: 'play' });
@@ -97,6 +101,8 @@ describe('addresses', () => {
     expect(tabOf(parseRoute('#phrases-words'))).toBe('phrases');
     expect(tabOf(parseRoute('#options'))).toBeNull();
     expect(isInner(parseRoute('#puzzle-x'))).toBe(true);
+    expect(tabOf(parseRoute('#lesson-pik-mat'))).toBe('train');
+    expect(isInner(parseRoute('#lesson-pik'))).toBe(true);
     expect(isInner(parseRoute('#play'))).toBe(false);
   });
 });
@@ -122,9 +128,17 @@ describe('what a level offers', () => {
     p.drills['karo-drill-a'].right++;
     expect(levelSteps('karo', p, content)[2]!.state).toBe('done');
   });
-  it('leaves out a lesson that is not published', () => {
-    const steps = levelSteps('herz', blank(), { ...content, links: { herz: '' } });
-    expect(steps.some((s) => s.kind === 'lesson')).toBe(false);
+  it('knows a lesson with a bookmark from a new one and from one that has been read', () => {
+    const p = blank();
+    const lesson = () => levelSteps('herz', p, content)[0]!.state;
+    expect(lesson()).toBe('new');
+    p.reading.herz = { part: 'auction', at: NOW };
+    expect(lesson()).toBe('begun');
+    p.reading.herz = { part: '', at: NOW + 1 };
+    expect(lesson()).toBe('new');
+    p.done[lessonKey('herz')] = NOW;
+    p.reading.herz = { part: 'auction', at: NOW + 2 };
+    expect(lesson()).toBe('done');
   });
 });
 
@@ -132,13 +146,20 @@ describe('the next step', () => {
   const next = (p: Progress, now = NOW, c = content) => nextStep(p, c, now);
 
   it('starts everybody with level 1', () => {
-    expect(next(blank())).toMatchObject({ kind: 'lesson', level: 'karo', href: './karo.html' });
+    expect(next(blank())).toMatchObject({ kind: 'lesson', level: 'karo', href: '#lesson-karo' });
   });
-  it('starts with practice when no lesson is published', () => {
-    expect(next(blank(), NOW, { ...content, links: {} })).toMatchObject({
-      kind: 'game',
-      href: '#game-karo-game',
+  it('leads back to the bookmark in a lesson that has been put down', () => {
+    const p = blank();
+    p.reading.karo = { part: 'tricks', at: NOW };
+    expect(next(p)).toMatchObject({
+      kind: 'lesson',
+      href: '#lesson-karo',
+      title: 'Go on with the basics',
+      action: 'Go on reading',
     });
+    const q = finished(['karo']);
+    q.reading.herz = { part: 'auction', at: NOW };
+    expect(next(q)).toMatchObject({ level: 'herz', title: 'Go on with bidding' });
   });
   it('goes lesson, game, drill, puzzle', () => {
     const p = blank();
@@ -167,7 +188,7 @@ describe('the next step', () => {
     for (const k of [1, 2, 3]) p.done[`kreuz-${k}`] = NOW;
     expect(currentLevel(p, content).id).toBe('kreuz');
     expect(next(p)).toMatchObject({ level: 'kreuz', kind: 'game' });
-    const q = deals(finished(['kreuz', 'kontra', 'grand', 'ouvert']), 30);
+    const q = deals(finished(LEVELS.slice(3).map((l) => l.id)), 30);
     expect(next(q)).toMatchObject({ level: 'karo', kind: 'lesson' });
   });
   it('moves on when a level is complete', () => {
@@ -210,9 +231,11 @@ describe('the next step', () => {
     one.missed['pik-2'] = 1;
     expect(next(one)).toMatchObject({ kind: 'again', href: '#puzzle-pik-2' });
   });
-  it('never comes up empty, whatever is published', () => {
-    const nothing: Content = { scenarios: [], games: [], drills: [], links: {} };
-    expect(next(blank(), NOW, nothing)).toMatchObject({ kind: 'deal', href: '#play' });
+  it('never comes up empty, even without anything to practice', () => {
+    const nothing: Content = { scenarios: [], games: [], drills: [] };
+    expect(next(blank(), NOW, nothing)).toMatchObject({ kind: 'lesson', level: 'karo' });
+    const p = finished(LEVELS.map((l) => l.id));
+    expect(next(deals(p, 30), NOW, nothing)).toMatchObject({ kind: 'deal', href: '#play' });
   });
   it('keeps names of games in capitals', () => {
     expect(lower('Grand and Null')).toBe('Grand and Null');

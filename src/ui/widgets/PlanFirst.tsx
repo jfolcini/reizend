@@ -1,5 +1,4 @@
 /** Four numbers before the first card: trumps out, points in the skat, losers, what they cost. Then: is there a 61? */
-import '../../lessons/kreuz.css';
 import { useState } from 'preact/hooks';
 import { CLUBS, isTrump, parseCards, sumPoints } from '../../engine/index.ts';
 import { Hand, PlayingCard, SuitIcon } from '../cards.tsx';

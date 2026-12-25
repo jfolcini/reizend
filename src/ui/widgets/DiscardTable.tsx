@@ -1,6 +1,4 @@
 /** Twelve cards, two have to go. Your choice is ranked against all others with win rates from a simulation. */
-import './widgets.css';
-import '../../lessons/pik.css';
 import { useMemo, useState } from 'preact/hooks';
 import {
   type Card,

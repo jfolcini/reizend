@@ -1,6 +1,4 @@
 /** Is this a game? Decide first, then watch the club count being made on the cards themselves. */
-import './widgets.css';
-import '../../lessons/pik.css';
 import type { CSSProperties } from 'preact';
 import { useState } from 'preact/hooks';
 import {

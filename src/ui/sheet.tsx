@@ -1,5 +1,5 @@
 /** Development only: all cards on one page. `node scripts/build.mjs --sheet --only=sheet` */
-import './base.css';
+import './styles.css';
 import { DECK } from '../engine/cards.ts';
 import { GermanLetters, Hand, PlayingCard } from './cards.tsx';
 

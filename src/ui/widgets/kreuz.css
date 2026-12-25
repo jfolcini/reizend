@@ -28,14 +28,14 @@
 .both .seg .cardref,
 .seats p .suit,
 .seats p .cardref,
-.count p .suit,
-.count p .cardref {
+.count-drill p .suit,
+.count-drill p .cardref {
   color: inherit;
 }
 .plan p .chip .suit,
 .both p .chip .suit,
 .seats p .chip .suit,
-.count p .chip .suit {
+.count-drill p .chip .suit {
   color: #17130f;
 }
 .table p .chip .s0 {
@@ -485,14 +485,14 @@
 }
 
 /* counting drill */
-.count {
+.count-drill {
   display: grid;
   gap: 14px;
 }
-.count .gs-info {
+.count-drill .gs-info {
   align-items: center;
 }
-.count .gs-info span:first-child {
+.count-drill .gs-info span:first-child {
   font-weight: 400;
 }
 .count-own {
@@ -552,10 +552,10 @@
   color: #17130f;
   border-color: #fff;
 }
-.count button:disabled {
+.count-drill button:disabled {
   cursor: default;
 }
-.count .seg button.is,
+.count-drill .seg button.is,
 .count-fulls button.is {
   box-shadow: 0 0 0 3px var(--accent);
 }

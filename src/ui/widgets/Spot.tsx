@@ -2,8 +2,6 @@
  * Positions from the middle of a deal: "what would you play?" with the trick on the table, and "both ways", where the
  * same open cards are played out along two or three lines.
  */
-import '../../lessons/kreuz.css';
-import '../table.css';
 import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import type { Spot } from '../../content/games/kreuz.ts';

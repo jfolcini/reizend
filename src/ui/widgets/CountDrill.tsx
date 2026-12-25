@@ -1,6 +1,4 @@
 /** Tricks go by at your own pace; afterwards you say what you kept: trumps out, your points, the fulls still against you. */
-import '../../lessons/kreuz.css';
-import '../table.css';
 import { useState } from 'preact/hooks';
 import {
   type Card,
@@ -123,7 +121,7 @@ export function CountDrill({ tapes }: { tapes: readonly Tape[] }) {
   const onward = useFocusOn<HTMLButtonElement>(done, done);
   const step = useFocusOn<HTMLButtonElement>(k, true, true);
   return (
-    <div class="table count">
+    <div class="table count-drill">
       <p class="gs-info num">
         <span>
           Trump: <TrumpChip game={tape.game} />

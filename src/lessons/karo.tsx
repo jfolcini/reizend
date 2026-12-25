@@ -1,4 +1,3 @@
-import '../ui/table.css';
 import { FIRST_GAME } from '../content/games/first-game.ts';
 import { parseCard } from '../engine/cards.ts';
 import { Hand, SuitIcon, TrickRow } from '../ui/cards.tsx';

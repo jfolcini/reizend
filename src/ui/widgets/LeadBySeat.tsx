@@ -1,5 +1,4 @@
 /** Opening lead: the same thirty cards, once with the declarer right after you and once with him last. */
-import '../../lessons/kontra.css';
 import { useState } from 'preact/hooks';
 import { LEAD_CHOICES, LEAD_DEAL, type LeadLine } from '../../content/games/kontra.ts';
 import { type Card, HEARTS, leadOf, parseCards, trickPoints, winningIndex } from '../../engine/index.ts';

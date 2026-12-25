@@ -1,6 +1,5 @@
 /** Building blocks shared by all lessons. Text inside is plain JSX; strings from data go through <T>. */
-import '../ui/base.css';
-import './kit.css';
+import '../ui/styles.css';
 import { type ComponentChildren, createContext } from 'preact';
 import { useContext, useEffect, useMemo, useState } from 'preact/hooks';
 import { saying } from '../content/sayings.ts';
@@ -8,12 +7,12 @@ import { type Card, parseCards, type Suit } from '../engine/cards.ts';
 import { GermanLetters, Hand, SUIT_PATH } from '../ui/cards.tsx';
 import { useFocusOn } from '../ui/focus.ts';
 import { ControlsOnTop } from '../ui/GameStepper.tsx';
-import { links } from '../ui/links.ts';
 import { AnswerMark } from '../ui/mark.tsx';
 import { quizOrder } from '../ui/mixed.ts';
 import { rich, T } from '../ui/rich.tsx';
 import { SpeakButton } from '../ui/speak.tsx';
 import { inlineTitle, LEVELS, type LevelId, level } from './levels.ts';
+import { type Contents, Where } from './place.ts';
 
 const SUIT_OF_LEVEL: Partial<Record<LevelId, Suit>> = { karo: 0, herz: 1, pik: 2, kreuz: 3 };
 
@@ -27,7 +26,8 @@ export const LevelMark = ({ id }: { id: LevelId }) => {
   );
 };
 
-const SetLetters = createContext<(german: boolean) => void>(() => {});
+/** Changes the letters on all cards. The trainer brings its own setting, a page of its own keeps one here. */
+export const SetLetters = createContext<(german: boolean) => void>(() => {});
 const LETTERS = 'reizend-letters';
 
 /** The letters on all cards of the page. The choice is kept in this browser, if it lets us. */
@@ -73,60 +73,102 @@ export interface LessonProps {
   lead: ComponentChildren;
   /** The picture beside the title: something to look at or to try at once. */
   hero: ComponentChildren;
-  /** Section links: [anchor, label]. */
-  toc: [string, string][];
+  toc: Contents;
   children: ComponentChildren;
 }
 
 export function Lesson(props: LessonProps) {
+  const inTrainer = !!useContext(Where).Head;
+  return (
+    <ControlsOnTop.Provider value={true}>
+      {inTrainer ? (
+        <Frame {...props} />
+      ) : (
+        <OwnLetters>
+          <Frame {...props} />
+        </OwnLetters>
+      )}
+    </ControlsOnTop.Provider>
+  );
+}
+
+function OwnLetters({ children }: { children: ComponentChildren }) {
   const [german, setGerman] = useLetters();
   return (
     <GermanLetters.Provider value={german}>
-      <SetLetters.Provider value={setGerman}>
-        <ControlsOnTop.Provider value={true}>
-          <Frame {...props} />
-        </ControlsOnTop.Provider>
-      </SetLetters.Provider>
+      <SetLetters.Provider value={setGerman}>{children}</SetLetters.Provider>
     </GermanLetters.Provider>
   );
 }
 
+/** The bar of a page of its own: home, and the way to all other levels. */
+function Bar({ id }: { id: LevelId }) {
+  const place = useContext(Where);
+  return (
+    <header class="bar">
+      <div class="wrap">
+        <a class="home" href={place.trainer('path') || '#top'} lang="de">
+          Reizend
+        </a>
+        <nav class="steps" aria-label="Levels">
+          {LEVELS.map((x) =>
+            place.lesson(x.id) || x.id === id ? (
+              <a
+                key={x.id}
+                href={x.id === id ? '#top' : place.lesson(x.id)}
+                aria-current={x.id === id ? 'page' : undefined}
+                aria-label={`Level ${x.n}: ${x.de}, ${x.title}`}
+                title={`Level ${x.n}: ${x.de}, ${inlineTitle(x)}`}
+              >
+                <LevelMark id={x.id} />
+              </a>
+            ) : (
+              <span key={x.id} title={`Level ${x.n}: ${x.de}, not published yet`}>
+                <LevelMark id={x.id} />
+              </span>
+            ),
+          )}
+        </nav>
+      </div>
+    </header>
+  );
+}
+
+/** A link to a section of this lesson. */
+export function SectionLink({ to, children }: { to: string; children: ComponentChildren }) {
+  const place = useContext(Where);
+  return (
+    <a
+      href={place.section(to)}
+      onClick={(e) => {
+        if (!place.jump) return;
+        e.preventDefault();
+        place.jump(to);
+      }}
+    >
+      {children}
+    </a>
+  );
+}
+
+/** A link to a screen of the trainer; plain text as long as there is no trainer. */
+export function TrainerLink({ to, children }: { to: string; children: string }) {
+  const href = useContext(Where).trainer(to);
+  return href ? <a href={href}>{children}</a> : children;
+}
+
 function Frame({ id, lead, hero, toc, children }: LessonProps) {
   const l = level(id);
+  const { Head } = useContext(Where);
   return (
-    <div class={`lv-${id}`} id="top">
-      <header class="bar">
-        <div class="wrap">
-          <a class="home" href={links.index || '#top'} lang="de">
-            Reizend
-          </a>
-          <nav class="steps" aria-label="Levels">
-            {LEVELS.map((x) =>
-              links[x.id] || x.id === id ? (
-                <a
-                  key={x.id}
-                  href={x.id === id ? '#top' : links[x.id]}
-                  aria-current={x.id === id ? 'page' : undefined}
-                  aria-label={`Level ${x.n}: ${x.de}, ${x.title}`}
-                  title={`Level ${x.n}: ${x.de}, ${inlineTitle(x)}`}
-                >
-                  <LevelMark id={x.id} />
-                </a>
-              ) : (
-                <span key={x.id} title={`Level ${x.n}: ${x.de}, not published yet`}>
-                  <LevelMark id={x.id} />
-                </span>
-              ),
-            )}
-          </nav>
-        </div>
-      </header>
+    <div class={`lesson lv-${id}`} id="top">
+      {Head ? <Head contents={toc} /> : <Bar id={id} />}
       <div class="hero">
         <div class="wrap">
           <div>
             <h1 lang="de">{l.de}</h1>
             <p class="title">
-              Level {l.n} of 7: {inlineTitle(l)}
+              Level {l.n} of {LEVELS.length}: {inlineTitle(l)}
             </p>
             <p class="lead">{lead}</p>
           </div>
@@ -136,9 +178,9 @@ function Frame({ id, lead, hero, toc, children }: LessonProps) {
       <nav class="toc" aria-label="Sections">
         <div class="wrap">
           {toc.map(([a, label]) => (
-            <a key={a} href={`#${a}`}>
+            <SectionLink key={a} to={a}>
               {label}
-            </a>
+            </SectionLink>
           ))}
         </div>
       </nav>
@@ -151,25 +193,29 @@ function Frame({ id, lead, hero, toc, children }: LessonProps) {
 function Onward({ id }: { id: LevelId }) {
   const l = level(id);
   const next = LEVELS[l.n];
+  const place = useContext(Where);
+  const practice = place.trainer(`train-${id}`);
   return (
-    <footer class="onward">
+    <footer class="onward" id="onward">
       <div class="wrap">
         <div>
           <h2>Now play it</h2>
           <p>
-            {links.index
-              ? 'Reading is a third of it. The trainer has drills, puzzles and full games for this level, with two computer players and a coach who explains.'
-              : 'The trainer with drills, puzzles and computer opponents is being built. This page will link to it.'}
+            {!practice
+              ? 'The trainer with drills, puzzles and computer opponents is being built. This page will link to it.'
+              : `Reading is a third of it. ${
+                  place.Head ? 'The other two are' : 'The trainer has'
+                } drills, puzzles and full games for this level, with two computer players and a coach who explains.`}
           </p>
         </div>
         <div class="row">
-          {links.index && (
-            <a class="btn primary" href={`${links.index}#train-${id}`}>
+          {practice && (
+            <a class="btn primary" href={practice}>
               Practice level {l.n}
             </a>
           )}
-          {next && links[next.id] && (
-            <a class="btn" href={links[next.id]}>
+          {next && place.lesson(next.id) && (
+            <a class="btn" href={place.lesson(next.id)}>
               Next: {next.de}, {inlineTitle(next)}
             </a>
           )}
@@ -272,17 +318,20 @@ export const Pause = ({
   id: LevelId;
   title: string;
   children: ComponentChildren;
-}) => (
-  <aside class="pause">
-    <h3>{title}</h3>
-    <p>{children}</p>
-    {links.index && (
-      <a class="btn" href={`${links.index}#train-${id}`}>
-        Practice level {level(id).n}
-      </a>
-    )}
-  </aside>
-);
+}) => {
+  const practice = useContext(Where).trainer(`train-${id}`);
+  return (
+    <aside class="pause">
+      <h3>{title}</h3>
+      <p>{children}</p>
+      {practice && (
+        <a class="btn" href={practice}>
+          Practice level {level(id).n}
+        </a>
+      )}
+    </aside>
+  );
+};
 
 /** The whole level on one beer mat, with its title in English under it. Strings use the tiny markup of <T>. */
 export const Mat = ({

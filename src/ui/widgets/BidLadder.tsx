@@ -1,5 +1,4 @@
 /** The bidding ladder and the games behind it: tap a number to see the games, tap a game to see how far it carries you. */
-import '../../lessons/herz.css';
 import { useState } from 'preact/hooks';
 import {
   BASE_VALUE,

@@ -1,5 +1,4 @@
 /** Two ways to play the same deals, as measured by the lab: win rates side by side. */
-import '../../lessons/kreuz.css';
 import type { ComponentChildren } from 'preact';
 import data from '../../../data/lab/sayings.json';
 

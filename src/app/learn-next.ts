@@ -6,13 +6,13 @@ import type { Walkthrough } from '../content/walkthrough.ts';
 import { inlineTitle, LEVELS, type Level, type LevelId } from '../lessons/levels.ts';
 import type { Drill } from './drills/index.tsx';
 import type { Progress } from './progress.ts';
+import { hashOf } from './shell-route.ts';
 
+/** What there is besides the lessons: every level has exactly one of those. */
 export interface Content {
   scenarios: readonly Pick<Scenario, 'id' | 'level' | 'title'>[];
   games: readonly Pick<Walkthrough, 'id' | 'level' | 'title'>[];
   drills: readonly Pick<Drill, 'id' | 'level' | 'title' | 'blurb'>[];
-  /** Level id → address of the lesson; empty or missing = not published yet. */
-  links: Readonly<Record<string, string>>;
 }
 
 /** Right answers after which a drill counts as done and earns its stroke. */
@@ -28,17 +28,23 @@ export interface Step {
   id: string;
   level: LevelId;
   title: string;
-  state: 'new' | 'missed' | 'done';
+  /** `begun` is for lessons only: there is a bookmark in it. */
+  state: 'new' | 'begun' | 'missed' | 'done';
 }
 
 export const lessonKey = (id: LevelId): string => `lesson-${id}`;
+export const lessonHref = (id: LevelId): string => hashOf({ at: 'lesson', level: id });
+
+function lessonState(id: LevelId, p: Progress): Step['state'] {
+  if (p.done[lessonKey(id)]) return 'done';
+  return p.reading[id]?.part ? 'begun' : 'new';
+}
 
 /** Everything a level offers, in the order it is meant to be done. */
 export function levelSteps(id: LevelId, p: Progress, c: Content): Step[] {
-  const steps: Step[] = [];
   const l = LEVELS.find((x) => x.id === id)!;
   const done = (key: string): Step['state'] => (p.done[key] ? 'done' : 'new');
-  if (c.links[id]) steps.push({ kind: 'lesson', id, level: id, title: l.title, state: done(lessonKey(id)) });
+  const steps: Step[] = [{ kind: 'lesson', id, level: id, title: l.title, state: lessonState(id, p) }];
   for (const g of c.games)
     if (g.level === id) steps.push({ kind: 'game', id: g.id, level: id, title: g.title, state: done(g.id) });
   for (const d of c.drills)
@@ -75,9 +81,9 @@ export function currentLevel(p: Progress, c: Content): Level {
   return found;
 }
 
-/** Has the learner opened the lesson of this level, or of a higher one? */
+/** Has the learner begun to read this level, or a higher one? */
 export const reached = (id: LevelId, p: Progress): boolean =>
-  LEVELS.slice(LEVELS.findIndex((l) => l.id === id)).some((l) => p.done[lessonKey(l.id)]);
+  LEVELS.slice(LEVELS.findIndex((l) => l.id === id)).some((l) => lessonState(l.id, p) !== 'new');
 
 /** Whoever has not chosen sits down with beginners, and from level 3 on with club players. */
 export const strengthOf = (p: Progress): Strength =>
@@ -113,10 +119,19 @@ function suggest(s: Step, p: Progress, c: Content): Suggestion {
   const base = { level: s.level, id: s.id };
   switch (s.kind) {
     case 'lesson':
+      if (s.state === 'begun')
+        return {
+          ...base,
+          kind: 'lesson',
+          href: lessonHref(l.id),
+          title: `Go on with ${l.n === 1 ? 'the basics' : inlineTitle(l)}`,
+          text: `You are in the middle of level ${l.n}. The page opens where you left it.`,
+          action: 'Go on reading',
+        };
       return {
         ...base,
         kind: 'lesson',
-        href: c.links[s.id]!,
+        href: lessonHref(l.id),
         title: l.n === 1 ? 'Start with the basics' : `Next: ${inlineTitle(l)}`,
         text:
           l.n === 1
@@ -184,10 +199,12 @@ export function nextStep(p: Progress, c: Content, now: number): Suggestion {
   const order = [...LEVELS.slice(cur.n - 1), ...LEVELS.slice(0, cur.n - 1)];
   for (const l of order) {
     const steps = levelSteps(l.id, p, c);
-    const open = steps.find((s) => s.state === 'new' && !(s.kind === 'lesson' && practiced(steps) > 0));
+    const open = steps.find(
+      (s) => (s.state === 'new' || s.state === 'begun') && !(s.kind === 'lesson' && practiced(steps) > 0),
+    );
     if (open) return suggest(open, p, c);
     const wanted = DEALS_PER_LEVEL * (l.n - 1);
-    if (steps.length > 0 && l.n >= cur.n && p.games.length < wanted) {
+    if (l.n >= cur.n && p.games.length < wanted) {
       const n = Math.min(DEALS_PER_LEVEL, wanted - p.games.length);
       return {
         kind: 'deal',

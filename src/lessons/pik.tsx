@@ -1,5 +1,3 @@
-import '../ui/table.css';
-import './pik.css';
 import handcount from '../../data/lab/handcount.json';
 import sayingsLab from '../../data/lab/sayings.json';
 import seats from '../../data/lab/seats.json';

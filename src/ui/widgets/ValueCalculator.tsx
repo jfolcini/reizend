@@ -1,6 +1,4 @@
 /** What is this game worth? Choose jacks, game and extras; the count is written on a beer mat, in German and English. */
-import './widgets.css';
-import '../../lessons/herz.css';
 import { useState } from 'preact/hooks';
 import {
   type Card,

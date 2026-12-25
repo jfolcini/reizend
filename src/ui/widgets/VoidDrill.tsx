@@ -1,6 +1,4 @@
 /** One bit per player and suit: watch a few tricks from a defender's chair, then tick who is out of what. */
-import '../../lessons/kontra.css';
-import '../table.css';
 import { useMemo, useState } from 'preact/hooks';
 import { parseActions, startOf } from '../../content/walkthrough.ts';
 import {

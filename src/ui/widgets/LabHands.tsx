@@ -1,5 +1,4 @@
 /** What ten cards are worth, as measured by the lab: by trumps and aces, and by the club count. */
-import '../../lessons/pik.css';
 import handcount from '../../../data/lab/handcount.json';
 import hands from '../../../data/lab/hands.json';
 import { half } from './HandJudge.tsx';

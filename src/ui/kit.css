@@ -28,11 +28,23 @@
   --field: #5b2a6e;
   --on-field: #ffffff;
   --accent: light-dark(#5b2a6e, #d3a0e8);
+  /* bars of a chart, strong and pale */
+  --bar: light-dark(#5b2a6e, #8a52a3);
+  --bar-low: light-dark(#b9a3c3, #57406a);
 }
 .lv-ouvert {
   --field: #7a4a24;
   --on-field: #ffffff;
   --accent: light-dark(#7a4a24, #e0aa7a);
+  --bar: light-dark(#7a4a24, #a86d3c);
+  --bar-low: light-dark(#c9ac93, #6b4a30);
+}
+.lv-ramsch {
+  --field: #00696f;
+  --on-field: #ffffff;
+  --accent: light-dark(#00696f, #5fc9cf);
+  --bar: light-dark(#00696f, #2f9aa1);
+  --bar-low: light-dark(#9cc7ca, #2b5357);
 }
 
 .wrap {
@@ -59,10 +71,10 @@
   margin-right: auto;
   padding: 8px 0;
 }
-/* as wide as a thumb wherever the bar has room for seven of them */
+/* as wide as a thumb wherever the bar has room for all of them */
 .steps {
   display: flex;
-  flex: 0 1 308px;
+  flex: 0 1 352px;
 }
 .steps a {
   display: grid;

@@ -1,10 +1,7 @@
-import '../ui/table.css';
-import './kontra.css';
 import { DEAD_LINES, KONTRA_SPOTS, SEVENS_LINES, SHARP_LINES, SIXTY_GAME } from '../content/games/kontra.ts';
 import { GameStepper } from '../ui/GameStepper.tsx';
 import { rich } from '../ui/rich.tsx';
 import { SpeakButton } from '../ui/speak.tsx';
-import '../ui/widgets/index.ts';
 import { LabPairs, labGroup, labTest, pct } from '../ui/widgets/LabPairs.tsx';
 import { LeadBySeat } from '../ui/widgets/LeadBySeat.tsx';
 import { LeadChart } from '../ui/widgets/LeadChart.tsx';

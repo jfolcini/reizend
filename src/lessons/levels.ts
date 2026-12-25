@@ -1,5 +1,8 @@
-/** The seven levels climb the way the games do: ♦ 9, ♥ 10, ♠ 11, ♣ 12, then Kontra, Grand and open cards. */
-export type LevelId = 'karo' | 'herz' | 'pik' | 'kreuz' | 'kontra' | 'grand' | 'ouvert';
+/**
+ * The levels climb the way the games do: ♦ 9, ♥ 10, ♠ 11, ♣ 12, then Kontra, Grand and open cards. The last one is about
+ * what is left when nobody wants to play: Ramsch and the other rules of the pub.
+ */
+export type LevelId = 'karo' | 'herz' | 'pik' | 'kreuz' | 'kontra' | 'grand' | 'ouvert' | 'ramsch';
 
 export interface Level {
   id: LevelId;
@@ -77,6 +80,16 @@ export const LEVELS: readonly Level[] = [
     title: 'Reading the table',
     promise: 'You play closed cards as if they were open, and know what everybody is supposed to do next.',
     minutes: 25,
+  },
+  {
+    id: 'ramsch',
+    n: 8,
+    de: 'Ramsch',
+    gloss: 'junk: what is left when nobody wants to play',
+    title: 'The rules of the pub',
+    promise:
+      'You say Kontra at the right moment, survive a Ramsch, and know what to ask before the first deal.',
+    minutes: 20,
   },
 ];
 

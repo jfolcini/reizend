@@ -2,11 +2,6 @@
    cs counter-suit, st suit tester, nd Null discard, hc hole cost, no Null order */
 
 /* the purple of the level is too dark for marks on the dark page */
-.lv-grand {
-  --bar: light-dark(#5b2a6e, #8a52a3);
-  --bar-low: light-dark(#b9a3c3, #57406a);
-}
-
 /* one hand, three readings */
 .tr {
   display: grid;
@@ -192,7 +187,7 @@
 }
 
 /* Grands by jacks and aces */
-.odds {
+.grand-odds {
   width: 100%;
   margin-top: 14px;
   border-collapse: separate;
@@ -201,35 +196,35 @@
   text-align: center;
   line-height: 1.2;
 }
-.odds th {
+.grand-odds th {
   font-size: 14px;
   font-weight: 600;
   color: var(--muted);
 }
-.odds thead th:first-child {
+.grand-odds thead th:first-child {
   width: 4rem;
 }
-.odds tbody th {
+.grand-odds tbody th {
   text-align: left;
 }
-.odds td {
+.grand-odds td {
   height: 44px;
   border-radius: 6px;
   font-size: 19px;
   font-weight: 700;
 }
-.odds .low {
+.grand-odds .low {
   box-shadow: inset 0 0 0 1.5px var(--line);
   font-weight: 400;
 }
-.odds .ok {
+.grand-odds .ok {
   background: light-dark(#d9cbe0, #4a3357);
 }
-.odds .high {
+.grand-odds .high {
   background: var(--bar);
   color: #ffffff;
 }
-.odds .none {
+.grand-odds .none {
   color: var(--muted);
 }
 

@@ -1,5 +1,4 @@
 /** Will my ace go round? One dot per deal out of a hundred, for every length of the suit. */
-import '../../lessons/kreuz.css';
 import { useState } from 'preact/hooks';
 import { goesRound, percent } from '../../content/odds.ts';
 import { parseCards, SPADES } from '../../engine/index.ts';

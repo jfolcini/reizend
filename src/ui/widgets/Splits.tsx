@@ -1,5 +1,4 @@
 /** How the missing trumps lie: exact odds as bars, and what pulling them would cost you. */
-import '../../lessons/kreuz.css';
 import { useState } from 'preact/hooks';
 import { percent, splits } from '../../content/odds.ts';
 

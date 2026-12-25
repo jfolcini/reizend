@@ -1,6 +1,4 @@
 /** Pick up the skat or play a hand game? Decide, then compare what both are worth on average. */
-import './widgets.css';
-import '../../lessons/pik.css';
 import { useState } from 'preact/hooks';
 import { contract, gameValue, parseCards, SUIT_NAME, type Suit, sortHand } from '../../engine/index.ts';
 import { Hand } from '../cards.tsx';

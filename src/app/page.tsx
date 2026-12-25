@@ -1,16 +1,14 @@
 /** The trainer: one frame, four tabs, and a screen for every address. */
-import '../ui/base.css';
-import '../lessons/kit.css';
-import '../ui/table.css';
-import '../ui/widgets/index.ts';
+import '../ui/styles.css';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { GAMES } from '../content/games/index.ts';
 import { positionOf } from '../content/scenario.ts';
-import { level } from '../lessons/levels.ts';
+import { inlineTitle, level } from '../lessons/levels.ts';
 import { GermanLetters } from '../ui/cards.tsx';
 import { DRILLS } from './drills/index.tsx';
 import { PathScreen } from './learn.tsx';
 import { lessonKey } from './learn-next.ts';
+import { LessonScreen } from './lesson.tsx';
 import { OptionsScreen } from './options.tsx';
 import { PhrasesScreen } from './phrases.tsx';
 import { PlayScreen } from './play/index.tsx';
@@ -26,7 +24,7 @@ import './app.css';
 export const page = {
   title: 'Reizend: Skat trainer',
   description:
-    'Skat trainer in English: a seven-level path with drills, puzzles, annotated games, a phrasebook of German table talk, and full games against two computer players with a coach who explains every card. Looks like a brown pub table with beer mats and hand-drawn playing cards.',
+    'Learn and practice Skat in English: eight lessons, drills, puzzles, annotated games, a phrasebook of German table talk, and full games against two computer players with a coach who explains every card. Looks like a brown pub table with beer mats and hand-drawn playing cards.',
   rerender: true,
 };
 
@@ -63,6 +61,8 @@ function Screen({ route: r }: { route: Route }) {
       return <TrainScreen />;
     case 'level':
       return <LevelScreen id={r.level} />;
+    case 'lesson':
+      return <LessonScreen key={r.level} id={r.level} part={r.part} />;
     case 'mixed':
       return <MixedScreen />;
     case 'puzzle':
@@ -80,7 +80,7 @@ function Screen({ route: r }: { route: Route }) {
   }
 }
 
-/** Whoever opens the app at "#train-karo" comes from the foot of that lesson and has read it. */
+/** Whoever opens the app at "#train-karo" comes from the foot of that lesson on its own page, and has read it. */
 function noteArrival(): void {
   const r = parseRoute(location.hash);
   const nav = performance.getEntriesByType?.('navigation')[0] as PerformanceNavigationTiming | undefined;
@@ -93,6 +93,7 @@ function titleOf(r: Route): string {
     path: '',
     train: 'practice',
     level: r.at === 'level' ? level(r.level).de : '',
+    lesson: r.at === 'lesson' ? `level ${level(r.level).n}, ${inlineTitle(level(r.level))}` : '',
     mixed: 'mixed set',
     puzzle: r.at === 'puzzle' ? scenarioById(r.id)?.title : '',
     game: r.at === 'game' ? GAMES.find((g) => g.id === r.id)?.title : '',

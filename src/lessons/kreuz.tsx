@@ -1,5 +1,3 @@
-import '../ui/table.css';
-import './kreuz.css';
 import lostTricks from '../../data/lab/lost-tricks.json';
 import { HELMSMAN_LINES, KREUZ_SPOTS, LIMIT_GAME } from '../content/games/kreuz.ts';
 import { parseCard } from '../engine/cards.ts';
@@ -9,7 +7,6 @@ import { rich } from '../ui/rich.tsx';
 import { AceOdds } from '../ui/widgets/AceOdds.tsx';
 import { CountDrill, type Tape } from '../ui/widgets/CountDrill.tsx';
 import { FirstTrump } from '../ui/widgets/FirstTrump.tsx';
-import '../ui/widgets/index.ts';
 import { LabPairs, labGroup, labTest, pct } from '../ui/widgets/LabPairs.tsx';
 import { PlanFirst } from '../ui/widgets/PlanFirst.tsx';
 import { SeatSwitch } from '../ui/widgets/SeatSwitch.tsx';
