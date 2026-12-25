@@ -255,8 +255,7 @@ describe('the learner as a defender', () => {
     await until(() => t.state.doubling !== null, 'the coach');
     expect(missedChance(t.state.deal!, t.state.game!)).toBeNull();
     const play = async (): Promise<void> => {
-      const { act } = simple;
-      expect(t.act(await act.call(simple, viewOf(t.state.game!, 0)))).toBeNull();
+      expect(t.act(await simple.act(viewOf(t.state.game!, 0)))).toBeNull();
       await until(() => t.state.deal!.moves.at(-1)!.review !== null, 'the verdict');
     };
     await play();

@@ -139,7 +139,7 @@ describe('drawing the table', () => {
     await t.next();
     while (!(t.state.advice && t.state.doubling)) await tick();
     const g = t.state.game!;
-    const advice = t.state.advice!;
+    const { advice } = t.state;
     for (const say of [true, false]) {
       const doubling = { say, declarerWins: say ? 0.3 : 0.6, even: 2 / 3, samples: 0 };
       const panel = text(

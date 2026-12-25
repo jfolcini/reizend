@@ -433,6 +433,13 @@ const KIND_OF: Record<GameState['phase'], Advice['kind']> = {
   done: 'play',
 };
 
+/**
+ * As long as the learner may say Kontra, that is the first question: with the card the chance is gone. Null while there is
+ * nothing to decide before the card.
+ */
+const kontraFirst = (advice: Advice | null, doubling: KontraAdvice | null): Advice | null =>
+  doubling && advice?.kind === 'play' ? { kind: 'kontra', data: doubling } : null;
+
 export function CoachBody({
   g,
   game = null,
@@ -524,13 +531,6 @@ export function useReveal(key: string): [boolean, () => void] {
   const [at, setAt] = useState<string | null>(null);
   return [at === key, () => setAt(key)];
 }
-
-/**
- * As long as the learner may say Kontra, that is the first question: with the card the chance is gone. Null while there is
- * nothing to decide before the card.
- */
-export const kontraFirst = (advice: Advice | null, doubling: KontraAdvice | null): Advice | null =>
-  doubling && advice?.kind === 'play' ? { kind: 'kontra', data: doubling } : null;
 
 /** Does what the coach would do. */
 export function TakeOver({
