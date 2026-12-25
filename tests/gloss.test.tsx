@@ -2,10 +2,19 @@
 import type { ComponentChild } from 'preact';
 import { renderToString } from 'preact-render-to-string';
 import { describe, expect, it } from 'vitest';
+import { wordsIn } from '../src/content/find-words.ts';
 import type { Word } from '../src/content/words.ts';
 import { Both } from '../src/ui/both.tsx';
 import { GermanWords, Gloss, Glossed, LongText, Plain, Scope } from '../src/ui/gloss.tsx';
-import { aside, type Books, type Claims, claimWords, giveBack, leave } from '../src/ui/gloss-claims.ts';
+import {
+  aside,
+  type Books,
+  type Claims,
+  claim,
+  claimWords,
+  giveBack,
+  leave,
+} from '../src/ui/gloss-claims.ts';
 import { rich } from '../src/ui/rich.tsx';
 
 /** Text with the German in square brackets: "trick [Stich]". */
@@ -221,6 +230,25 @@ describe('claims', () => {
     expect(said(claims, second, 'A trick and a trump')).toEqual(['Stich']);
     giveBack(claims, first);
     expect(said(claims, second, 'A trick and a trump')).toEqual(['Stich', 'Trumpf']);
+  });
+
+  it('go to the next one that shows the word when the first one leaves', () => {
+    // A button with "Stich" makes room for a label with "Stich". The label comes before the button has gone.
+    const claims: Claims = { texts: new Map() };
+    const [button, label] = [{}, {}];
+    claim(claims, button, wordsIn('Nächster Stich'));
+    claim(claims, label, wordsIn('Der letzte Stich'));
+    giveBack(claims, button);
+    expect(said(claims, first, 'A trick')).toEqual([]);
+    giveBack(claims, label);
+    expect(said(claims, first, 'A trick')).toEqual(['Stich']);
+  });
+
+  it('stay with a text although a label below shows the word as well', () => {
+    const claims: Claims = { texts: new Map() };
+    said(claims, first, 'A trick');
+    claim(claims, second, wordsIn('Nächster Stich'));
+    expect(said(claims, first, 'A trick')).toEqual(['Stich']);
   });
 
   it('cut a text into pieces that add up to it', () => {

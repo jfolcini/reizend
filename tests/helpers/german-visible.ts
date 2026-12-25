@@ -235,16 +235,19 @@ const twins = (root: Element): string[] =>
     .filter(([en = '', de = '']) => en.toLowerCase().replaceAll(' and ', ' und ') === de.toLowerCase())
     .map(([en]) => `“${en}” stands there twice`);
 
-/** Everything a reader would complain about, one line each: German that is missing, and German that is in the way. */
-export function complaints(html: string, reach = IN_ITS_SCOPE): string[] {
+/** What is wrong at any time, also after a tap: German that is missing, and German that tears a sentence apart. */
+export function faults(html: string, reach = IN_ITS_SCOPE): string[] {
   const root = parseHtml(html);
   return [
-    ...new Set([
-      ...lonelyWords(root, reach),
-      ...englishLabels(root),
-      ...repeats(root, reach),
-      ...tornPhrases(root),
-      ...twins(root),
-    ]),
+    ...new Set([...lonelyWords(root, reach), ...englishLabels(root), ...tornPhrases(root), ...twins(root)]),
   ];
 }
+
+/**
+ * Everything a reader would complain about on a page that has just been drawn: there nothing is said twice, either. Later on a
+ * label may appear above a text that has its German already. It stays there: nobody wants words to vanish while reading.
+ */
+export const complaints = (html: string, reach = IN_ITS_SCOPE): string[] => [
+  ...faults(html, reach),
+  ...new Set(repeats(parseHtml(html), reach)),
+];

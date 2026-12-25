@@ -215,7 +215,7 @@
 }
 /* below the sections on a phone, at the end of their last line where there is room */
 .toc .two-ways {
-  flex: 1 0 auto;
+  flex: 1 1 100%;
   padding: 10px var(--pad);
 }
 @media (hover: hover) {
@@ -234,6 +234,7 @@
     padding-block: 0;
   }
   .toc .two-ways {
+    flex: 1 0 auto;
     justify-content: end;
     padding-block: 5px;
   }
