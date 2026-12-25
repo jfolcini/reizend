@@ -379,6 +379,7 @@
         "src/ui/sheet.tsx",
         "src/globals.d.ts",
         "*.config.ts",
+        "stryker.config.mjs",
         ".htmlvalidate.mjs"
       ],
       "linter": { "rules": { "style": { "noDefaultExport": "off" } } }
