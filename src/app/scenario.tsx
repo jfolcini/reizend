@@ -3,7 +3,7 @@ import './scenario.css';
 import type { ComponentChildren, Ref } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { level } from '../content/levels.ts';
-import { pickCards, positionOf, type Scenario, type ScenarioOption } from '../content/scenario.ts';
+import { gameAtQuestion, pickCards, type Scenario, type ScenarioOption } from '../content/scenario.ts';
 import {
   type Card,
   contract,
@@ -208,7 +208,7 @@ function useAnswer(s: Scenario, g: GameState, before: Given | null, onGiven: (v:
 }
 
 function Round({ s, next, onJudged, afresh, again }: PuzzlePlayerProps & { again: () => void }) {
-  const g = useMemo(() => positionOf(s), [s]);
+  const g = useMemo(() => gameAtQuestion(s), [s]);
   const frames = useMemo(() => framesOf(s, g), [s, g]);
   const options = useMemo(() => optionOrder(s), [s]);
   // Only what was there when the puzzle came up counts, not the answer given in the meantime.

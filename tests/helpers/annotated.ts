@@ -3,7 +3,7 @@ import { expect } from 'vitest';
 import { openValues } from '../../src/ai/direct.ts';
 import { load, solve } from '../../src/ai/solver.ts';
 import { saying } from '../../src/content/sayings.ts';
-import { positionOf, type Scenario } from '../../src/content/scenario.ts';
+import { gameAtQuestion, type Scenario } from '../../src/content/scenario.ts';
 import { parseActions, startOf, type Walkthrough } from '../../src/content/walkthrough.ts';
 import {
   type Action,
@@ -63,7 +63,7 @@ export function playedCards(game: Walkthrough): Played[] {
 
 /** Final declarer points with all cards open and best play by everybody after this step. */
 export function openPoints(s: Scenario, a: Action): number {
-  const g = apply(positionOf(s), a);
+  const g = apply(gameAtQuestion(s), a);
   load({
     game: g.contract!.game,
     declarer: g.declarer!,

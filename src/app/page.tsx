@@ -3,7 +3,7 @@ import '../ui/styles.css';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { GAMES } from '../content/games/index.ts';
 import { inlineTitle, level } from '../content/levels.ts';
-import { positionOf } from '../content/scenario.ts';
+import { gameAtQuestion } from '../content/scenario.ts';
 import { GermanLetters } from '../ui/cards.tsx';
 import { GermanWords } from '../ui/gloss.tsx';
 import { DRILLS } from './drills/index.tsx';
@@ -53,7 +53,7 @@ const toPath = (): void => go({ at: 'path' });
 /** Plays out the position of a puzzle. The table is set up once per position, so hand over the same object. */
 function PuzzleTable({ id }: { id: string }) {
   const s = scenarioById(id);
-  const from = useMemo(() => s && positionOf(s), [s]);
+  const from = useMemo(() => s && gameAtQuestion(s), [s]);
   // Out of a mixed set and back into it; from anywhere else to the puzzle itself.
   const [back] = useState<Route>(placeBefore() === '#mixed' ? { at: 'mixed' } : { at: 'puzzle', id });
   return from ? <PlayScreen from={from} onLeave={() => go(back)} /> : <Missing what="position" />;

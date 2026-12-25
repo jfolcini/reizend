@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { checkScenario, sampleLayouts } from '../scripts/check-scenarios.ts';
-import { positionOf, type Scenario } from '../src/content/scenario.ts';
+import { gameAtQuestion, type Scenario } from '../src/content/scenario.ts';
 import { GRAND_SCENARIOS } from '../src/content/scenarios/grand.ts';
 import { KONTRA_SCENARIOS } from '../src/content/scenarios/kontra.ts';
 import { OUVERT_SCENARIOS } from '../src/content/scenarios/ouvert.ts';
@@ -57,7 +57,7 @@ describe.each(LEVELS)('puzzles of level %s', (level, list, count) => {
 
 /** The deal played on as the puzzle shows it. */
 function shownEnd(s: Scenario): GameState {
-  return parseActions(s.after!).reduce<GameState>((g, a) => apply(g, a), positionOf(s));
+  return parseActions(s.after!).reduce<GameState>((g, a) => apply(g, a), gameAtQuestion(s));
 }
 
 describe('numbers quoted in the texts', () => {
@@ -149,7 +149,7 @@ describe('numbers quoted in the texts', () => {
     ['three-hidden-cards', 43],
     ['five-cards-on-a-safe-trick', 14],
   ])('%s: your side has %i points when the question is asked', (id, points) => {
-    const g = positionOf(find(id));
+    const g = gameAtQuestion(find(id));
     const { declarer, defenders } = pointsBySide(g);
     expect(g.declarer === 0 ? declarer + sumPoints(g.skat) : defenders).toBe(points);
   });
@@ -195,7 +195,7 @@ describe('what the texts say about the cards', () => {
     ['three-hidden-cards', 'DJ'],
     ['five-cards-on-a-safe-trick', 'C7'],
   ])('%s: trumps still out: %s', (id, cards) => {
-    const v = viewOf(positionOf(find(id)), 0);
+    const v = viewOf(gameAtQuestion(find(id)), 0);
     expect(texts(knowledge(v).trumpsOut)).toEqual(cards ? named(cards) : []);
   });
 
@@ -207,13 +207,13 @@ describe('what the texts say about the cards', () => {
     ['one-trump-against-one', 3, 'C7'],
     ['king-or-ace', 3, 'C10 CQ'],
   ])('%s: what is left of suit %i: %s', (id, suit, cards) => {
-    const v = viewOf(positionOf(find(id)), 0);
+    const v = viewOf(gameAtQuestion(find(id)), 0);
     expect(texts(knowledge(v).suitOut[suit]!)).toEqual(cards ? named(cards) : []);
   });
 
   it('hidden cards that can lie in one place only', () => {
     const everywhere = (id: string, seat: Seat, cards: string, exactly = false): void => {
-      const v = viewOf(positionOf(find(id)), 0);
+      const v = viewOf(gameAtQuestion(find(id)), 0);
       for (const l of sampleLayouts(v, 60, 3)) {
         const hand = texts(l.hands[seat]);
         if (exactly) expect(hand).toEqual(named(cards));
@@ -232,7 +232,7 @@ describe('what the texts say about the cards', () => {
     // A partner who gives the king of trumps away does not have the seven.
     ['twenty-one-points-missing', 1, 'S7', 0.6],
   ] as const)('%s: player %i probably has %s', (id, seat, card, share) => {
-    const layouts = sampleLayouts(viewOf(positionOf(find(id)), 0), 400, 3);
+    const layouts = sampleLayouts(viewOf(gameAtQuestion(find(id)), 0), 400, 3);
     const c = parseCard(card);
     expect(layouts.filter((l) => l.hands[seat].includes(c)).length / layouts.length).toBeGreaterThan(share);
   });
@@ -257,7 +257,7 @@ describe('the deals as they are shown', () => {
   it('whoever plays last on a trick of the own side pays in', () => {
     const kept: string[] = [];
     for (const s of shown) {
-      let g = positionOf(s);
+      let g = gameAtQuestion(s);
       parseActions(s.after!).forEach((a, i) => {
         if (i > 0 && a.type === 'play' && g.trick.length === 2 && g.contract!.game !== NULL) {
           const seat = toAct(g)!;
@@ -281,7 +281,7 @@ describe('the deals as they are shown', () => {
 
   /** Puzzles in which the game has been named. */
   const NAMED = ALL.flatMap((s) => {
-    const g = positionOf(s);
+    const g = gameAtQuestion(s);
     return g.contract && g.declarer !== null
       ? [{ id: s.id, g, contract: g.contract, declarer: g.declarer }]
       : [];

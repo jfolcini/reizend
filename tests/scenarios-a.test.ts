@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { checkScenario, layoutSource, sampleLayouts } from '../scripts/check-scenarios.ts';
-import { pickCards, positionOf, type Scenario } from '../src/content/scenario.ts';
+import { gameAtQuestion, pickCards, type Scenario } from '../src/content/scenario.ts';
 import { HERZ_SCENARIOS } from '../src/content/scenarios/herz.ts';
 import { KARO_SCENARIOS } from '../src/content/scenarios/karo.ts';
 import { KREUZ_SCENARIOS } from '../src/content/scenarios/kreuz.ts';
@@ -122,7 +122,7 @@ describe('numbers quoted in the texts', () => {
 describe('layouts for the check', () => {
   it('give nobody a card they cannot have', () => {
     for (const s of ALL.filter((x) => x.kind === 'play')) {
-      const v = viewOf(positionOf(s), 0);
+      const v = viewOf(gameAtQuestion(s), 0);
       const k = knowledge(v);
       for (const l of sampleLayouts(v, 10, 5)) {
         const all = [...l.hands.flat(), ...l.skat].sort((a, b) => a - b);
@@ -143,7 +143,7 @@ describe('layouts for the check', () => {
   it('are drawn evenly before anything is weighed', () => {
     // Both black jacks missing: at least one of them lies in the skat in 17.7 percent of all deals.
     const s = find('three-aces');
-    const next = layoutSource(viewOf(positionOf(s), 0), rng(7));
+    const next = layoutSource(viewOf(gameAtQuestion(s), 0), rng(7));
     const n = 8000;
     let hits = 0;
     for (let i = 0; i < n; i++) if (next().skat.some((c) => pickCards('CJ SJ').includes(c))) hits++;

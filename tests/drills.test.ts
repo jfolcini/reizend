@@ -24,7 +24,7 @@ import {
   cardText,
   contract,
   DECK,
-  type Deal,
+  type Dealt,
   type Game,
   type GameState,
   GRAND,
@@ -69,7 +69,7 @@ function tableWith(hand: readonly Card[], trick: readonly Card[], game: Game): G
   const rest = DECK.filter((c) => !hand.includes(c) && !trick.includes(c));
   const fill = (cs: readonly Card[]): Card[] => [...cs, ...rest.splice(0, 10 - cs.length)];
   const leader = ((3 - trick.length) % 3) as Seat;
-  const hands: Deal['hands'] = [fill(hand), [], []];
+  const hands: Dealt['hands'] = [fill(hand), [], []];
   trick.forEach((c, i) => {
     hands[(leader + i) % 3] = [c];
   });
