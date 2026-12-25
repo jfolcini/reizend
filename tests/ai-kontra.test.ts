@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { declarerChance, SAY_BELOW } from '../src/ai/defense.ts';
+import { declarerChance, EVEN, SAY_BELOW } from '../src/ai/defense.ts';
 import { DirectAi } from '../src/ai/direct.ts';
-import { EVEN, KONTRA_CLUB, KONTRA_MASTER, kontraSteps } from '../src/ai/kontra.ts';
+import { KONTRA_CLUB, KONTRA_MASTER, kontraSteps } from '../src/ai/kontra.ts';
 import { dealLayouts, plausibility } from '../src/ai/layouts.ts';
 import { finish } from '../src/ai/play.ts';
+import { simpleKontra } from '../src/ai/simple.ts';
 import {
   announcements,
   apply,
@@ -16,6 +17,7 @@ import {
   type HouseRules,
   isTrump,
   knowledge,
+  legalCards,
   NULL,
   newGame,
   PUB_RULES,
@@ -173,6 +175,24 @@ describe('the declarer', () => {
     }
   });
 
+  it('can still answer after a whole trick, and counts what happened in it', () => {
+    // He leads, the third player says Kontra before the own first card, and he takes his time.
+    const start = named({ hand: 'DJ C7 HK HQ H9 S10 SK S9 D10 DK', declarer: sure, game: CLUBS });
+    let g = apply(start, { type: 'play', card: parseCards('CJ')[0]! });
+    const [first] = legalCards(g.hands[2], g.trick, CLUBS);
+    // Kontra comes from the seat behind him, then both follow.
+    g = apply(g, { type: 'kontra', seat: 2 });
+    g = apply(g, { type: 'play', card: first! });
+    const [second] = legalCards(g.hands[0], g.trick, CLUBS);
+    g = apply(g, { type: 'play', card: second! });
+    expect(g.tricks).toHaveLength(1);
+    const late = advice(g, 1);
+    expect(late.say).toBe(true);
+    expect(late.declarerWins).toBeGreaterThan(0.9);
+    // Once the second card is out it is too late.
+    expect(advice(apply(g, { type: 'play', card: parseCards('SJ')[0]! }), 1).say).toBe(false);
+  });
+
   it('comes to an end at once when somebody is in a hurry', () => {
     const g = apply(named({ hand: 'DJ C7 HK HQ H9 S10 SK S9 D10 DK', declarer: sure, game: CLUBS }), {
       type: 'kontra',
@@ -181,6 +201,40 @@ describe('the declarer', () => {
     const settings = { ...KONTRA_MASTER, budget: Number.POSITIVE_INFINITY };
     const steps = kontraSteps(viewOf(g, 1), settings, rng(1), { hurry: true });
     expect(finish(steps).samples).toBe(settings.atLeast);
+  });
+});
+
+describe('a beginner', () => {
+  it('counts high cards, not trumps, and leaves a Null alone', () => {
+    const says = (hand: string, game: Game): boolean => simpleKontra(viewOf(named({ hand, game }), 2)).say;
+    expect(says('CJ HJ CA C7 HA H7 H8 S9 SQ D8', CLUBS)).toBe(true);
+    expect(says('C10 HJ CA C7 H9 HA H8 S9 SQ D8', CLUBS)).toBe(true);
+    // Five trumps would be reason enough, but only two of them are high.
+    expect(says('CJ C10 C9 C8 C7 H7 H8 S9 SQ D8', CLUBS)).toBe(false);
+    // The ten of a side suit is no trick in his eyes, and in a Grand no ten is.
+    expect(says('CJ HJ CA H10 H7 H8 H9 S9 SQ D8', CLUBS)).toBe(false);
+    expect(says('CJ HJ CA C10 H7 H8 H9 S9 SQ D8', GRAND)).toBe(false);
+    expect(says('CJ HJ CA HA H7 H8 H9 S9 SQ D8', GRAND)).toBe(true);
+    expect(says('C7 S7 H7 D7 CA CJ DJ HA SA DA', NULL)).toBe(false);
+  });
+
+  it('keeps to the rules of the table', () => {
+    const hand = 'CJ SJ CA C10 HA SA DA H7 S9 D8';
+    const g = named({ hand, game: CLUBS });
+    expect(simpleKontra(viewOf(g, 2)).say).toBe(true);
+    expect(simpleKontra(viewOf(apply(g, { type: 'kontra', seat: 2 }), 2)).say).toBe(false);
+    const off = named({ hand, game: CLUBS, rules: { kontra: 'off', ramsch: 'off' } });
+    expect(simpleKontra(viewOf(off, 2)).say).toBe(false);
+  });
+
+  it('answers with Re only on a hand that looks certain', () => {
+    const answer = (declarer: string): boolean => {
+      const g = named({ hand: 'C7 C8 HK HQ H9 S10 SK S9 D10 DK', declarer, game: CLUBS });
+      expect(simpleKontra(viewOf(g, 1)).say).toBe(false); // nobody has said Kontra
+      return simpleKontra(viewOf(apply(g, { type: 'kontra', seat: 2 }), 1)).say;
+    };
+    expect(answer('CJ SJ HJ CA C10 CK CQ C9 HA SA')).toBe(true);
+    expect(answer('HJ DJ CK CQ C9 HA H8 S8 D9 D7')).toBe(false);
   });
 });
 

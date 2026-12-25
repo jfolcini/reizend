@@ -82,6 +82,9 @@ export function declarerChance(ten: number, game: Game, spoke: boolean): number 
   return sigmoid(game === NULL ? z : 0.35 + 0.9 * z);
 }
 
+/** Where a doubled game breaks even: a win counts once, a loss twice. */
+export const EVEN = 2 / 3;
+
 /**
  * Below this chance a Kontra is said. The even point is two in three. Up to 55 % every Kontra earned about 25 points in the lab,
  * between 60 and 65 % nothing any more, and that is before the declarer uses what the word has told him.

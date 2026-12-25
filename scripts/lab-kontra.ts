@@ -8,8 +8,7 @@
  * value v brings the declarer v or costs him 2v; a Kontra puts the same on top once more.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
-import { declarerChance, SAY_BELOW } from '../src/ai/defense.ts';
-import { EVEN } from '../src/ai/kontra.ts';
+import { declarerChance, EVEN, SAY_BELOW } from '../src/ai/defense.ts';
 import {
   type Card,
   fromMask,

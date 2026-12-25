@@ -334,18 +334,22 @@ function doubling(v: View): { seat: Seat; said: boolean; spoke: boolean }[] {
 const hasPlayed = (v: View, seat: Seat): boolean =>
   v.tricks.length > 0 || v.trick.some((_, i) => (v.leader + i) % 3 === seat);
 
+/** Cards that each seat has played so far, those on the table included. */
+export function playedCards(v: View): [number, number, number] {
+  const played: [number, number, number] = [0, 0, 0];
+  for (const { leader, cards } of [...v.tricks, { leader: v.leader, cards: v.trick }])
+    cards.forEach((c, i) => {
+      played[((leader + i) % 3) as Seat] |= 1 << c;
+    });
+  return played;
+}
+
 /** Multiplies the weight of every layout by how well it explains the auction, the discard and the play so far. */
 export function plausibility(v: View, k: Knowledge, l: Layouts): void {
   if (v.declarer === null || !v.contract) return;
   const { game } = k;
   const { contract, declarer, bid } = v;
-  const played = [0, 0, 0];
-  const see = (leader: Seat, cards: readonly Card[]): void =>
-    cards.forEach((c, i) => {
-      played[(leader + i) % 3]! |= 1 << c;
-    });
-  for (const t of v.tricks) see(t.leader, t.cards);
-  see(v.leader, v.trick);
+  const played = playedCards(v);
   const first = forehand(v.dealer);
   const hints = playHints(v, k);
   const seats = SEATS.filter((s) => s !== v.seat);

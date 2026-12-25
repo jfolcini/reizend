@@ -9,25 +9,23 @@ import {
   type Contract,
   forehand,
   GRAND,
+  type Knowledge,
   knowledge,
   NULL,
   refusedAtOnce,
   rng,
-  type Seat,
   toMask,
   type View,
   whyNotKontra,
   whyNotRe,
 } from '../engine/index.ts';
-import { declarerChance, SAY_BELOW } from './defense.ts';
+import { declarerChance, EVEN, SAY_BELOW } from './defense.ts';
 import { winLogit } from './handEval.ts';
-import { dealLayouts, drawLayouts, maskPoints, plausibility } from './layouts.ts';
+import { dealLayouts, drawLayouts, maskPoints, plausibility, playedCards } from './layouts.ts';
 import { EVERY_TRICK, type Patience, pointsNeeded, seedOf } from './play.ts';
 import { load, type OpenPosition, reaches } from './solver.ts';
 import type { KontraAdvice } from './types.ts';
 
-/** Where a doubled game breaks even: a win counts once, a loss twice. */
-export const EVEN = 2 / 3;
 /** A Re has to be worth more than pride: doubling again only from here on. */
 const RE_ABOVE = 0.75;
 
@@ -52,7 +50,7 @@ export function* kontraSteps(
 ): Generator<void, KontraAdvice> {
   const { contract, declarer } = v;
   if (!contract || declarer === null) throw new Error('No game is being played.');
-  const ten = toMask(v.hand) | playedBy(v, v.seat);
+  const ten = toMask(v.hand) | playedCards(v)[v.seat];
   if (v.seat !== declarer) {
     const chance = declarerChance(ten, contract.game, refusedAtOnce(v.bidding, v.seat, v.dealer) !== 18);
     return {
@@ -87,10 +85,6 @@ function ownChance(v: View, c: Contract, ten: number, open: number, samples: num
   return sigmoid(base + own * cards + count * Math.log(share / (1 - share)) - shaken);
 }
 
-/** Cards somebody has played in the trick on the table. Nothing older exists: doubling comes before the second card. */
-const playedBy = (v: View, seat: Seat): number =>
-  v.trick.reduce((m, c, i) => ((v.leader + i) % 3 === seat ? m | (1 << c) : m), 0);
-
 /** Share of the plausible layouts in which the declarer wins with open cards. The Kontra is left out; it is weighed separately. */
 function* countWins(
   v: View,
@@ -111,7 +105,7 @@ function* countWins(
     if (samples >= settings.atLeast && (patience?.hurry || performance.now() - start >= settings.budget))
       break;
     const hands = [l.hands[0][index]!, l.hands[1][index]!, l.hands[2][index]!] as const;
-    if (declarerWins(v, contract, hands, l.skat[index]!)) open += weight;
+    if (declarerWins(v, contract, k, hands, l.skat[index]!)) open += weight;
     share += weight;
     samples++;
     yield;
@@ -119,25 +113,33 @@ function* countWins(
   return { open: share > 0 ? open / share : 0.5, samples };
 }
 
-function declarerWins(v: View, c: Contract, hands: readonly [number, number, number], skat: number): boolean {
+/** With all cards open, from where the deal stands. That may be after a whole trick: Re can wait until the declarer's next card. */
+function declarerWins(
+  v: View,
+  c: Contract,
+  k: Knowledge,
+  hands: readonly [number, number, number],
+  skat: number,
+): boolean {
   const position: OpenPosition = {
     game: c.game,
     declarer: v.seat,
     hands,
     leader: v.leader,
     trick: v.trick,
-    points: maskPoints(skat),
+    points: k.declarerPoints + maskPoints(skat),
   };
   if (c.game === NULL) {
     load(position);
     return !reaches(1);
   }
-  const need = pointsNeeded(c, v.bid, toMask(v.hand) | playedBy(v, v.seat) | skat);
+  const need = pointsNeeded(c, v.bid, toMask(v.hand) | playedCards(v)[v.seat] | skat);
   if (need < EVERY_TRICK) {
     load(position);
     return reaches(need);
   }
-  // Every trick is needed, so count tricks: one point for each card in play.
+  if (v.tricks.some((t) => t.winner !== v.seat)) return false;
+  // Every trick is needed, so count tricks: one point for each card still in play.
   load({ ...position, points: 0 }, true);
-  return reaches(30);
+  return reaches(v.trick.length + k.cardsLeft[0] + k.cardsLeft[1] + k.cardsLeft[2]);
 }
