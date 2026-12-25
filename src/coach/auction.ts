@@ -2,6 +2,7 @@
 import type { BidAdvice } from '../ai/types.ts';
 import {
   type Card,
+  cap,
   contract,
   DECK,
   type Game,
@@ -9,6 +10,7 @@ import {
   gameValue,
   highestBidOf,
   legalBidActions,
+  list,
   matadors,
   minimumCall,
   NULL,
@@ -35,7 +37,7 @@ import {
   valueReason,
 } from './hands.ts';
 import type { CoachNote, Names, Reason } from './types.ts';
-import { cap, cards, gameName, list, nameOf, num, t, vary } from './words.ts';
+import { cards, gameName, nameOf, num, t, vary } from './words.ts';
 
 type Bid = BidAdvice['games'][number];
 type HandGame = NonNullable<BidAdvice['hand']>;

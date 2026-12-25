@@ -1,6 +1,7 @@
 /** Playing alone: how the declarer brings 61 home. Sections 5 and 7 of docs/knowledge.md. */
 import {
   type Card,
+  cap,
   isDud,
   isFull,
   isJack,
@@ -34,7 +35,6 @@ import {
   type Pos,
 } from './read.ts';
 import {
-  cap,
   cards,
   count,
   howOften,

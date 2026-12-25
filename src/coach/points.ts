@@ -1,8 +1,8 @@
 /** Counting to the finish: which trick decides, and which card would give the game away. */
-import { type Card, pointsOf } from '../engine/index.ts';
+import { type Card, cap, pointsOf } from '../engine/index.ts';
 import type { Maxim } from './maxim.ts';
 import { after, isNull, type Pos } from './read.ts';
-import { cap, cards, pts, t, vary } from './words.ts';
+import { cards, pts, t, vary } from './words.ts';
 
 /** Is the game decided, as far as this player can count? */
 export const decided = (p: Pos): 'won' | 'lost' | null =>

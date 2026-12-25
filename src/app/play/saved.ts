@@ -13,7 +13,7 @@ import {
   OFFICIAL_RULES,
   type Seat,
 } from '../../engine/index.ts';
-import { isCard, isCount, isObject, isPair, isText, list, type Stored } from '../stored.ts';
+import { isCard, isCount, isObject, isPair, isText, only, type Stored } from '../stored.ts';
 import { type Deal, type Move, type Prefs, passedOut, replayLog, type SheetRow, WISHES } from './state.ts';
 
 /** What has to survive a reload. */
@@ -92,7 +92,7 @@ function readRules(x: unknown): HouseRules {
 function readBase(x: unknown): GameState {
   const g: Stored<GameState> = isObject(x) ? x : {};
   const dealt: Stored<GameState['dealt']> = isObject(g.dealt) ? g.dealt : {};
-  const [a, b, c] = Array.isArray(dealt.hands) ? dealt.hands.map((h) => list(h, isCard)) : [];
+  const [a, b, c] = Array.isArray(dealt.hands) ? dealt.hands.map((h) => only(h, isCard)) : [];
   if (!isCount(g.seed) || !isSeat(g.dealer) || !a || !b || !c || !isPair(dealt.skat))
     throw new Error('Not a deal.');
   if ([a, b, c].some((h) => h.length !== 10)) throw new Error('Ten cards for everybody.');
@@ -161,11 +161,11 @@ function readDeal(x: unknown): Deal | null {
       recorded: over && d.scored === true && d.recorded === true,
       closed: over && d.closed === true,
       talkLeft: isNumber(d.talkLeft) ? d.talkLeft : 0,
-      heard: list(
+      heard: only(
         d.heard,
         (h): h is Deal['heard'][number] => isObject(h) && isSeat(h['seat']) && isText(h['id']),
       ),
-      quizAfter: list(d.quizAfter, isCount),
+      quizAfter: only(d.quizAfter, isCount),
       lastQuiz: isText(d.lastQuiz) ? d.lastQuiz : '',
       skip: d.skip === true,
       given: d.given === true,
@@ -225,7 +225,7 @@ export function readSaved(x: unknown): Saved | null {
     sheet: Array.isArray(s.sheet) ? s.sheet.flatMap(readRow) : [],
     prefs: readPrefs(s.prefs),
     dealer: isSeat(s.dealer) ? s.dealer : 0,
-    recent: list(s.recent, isText),
+    recent: only(s.recent, isText),
     streaks: Object.fromEntries(streaks) as Saved['streaks'],
   };
 }

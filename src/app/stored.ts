@@ -16,5 +16,5 @@ export const isCard = (x: unknown): x is Card => isCount(x) && x < 32;
 export const isPair = (x: unknown): x is Pair => Array.isArray(x) && x.length === 2 && x.every(isCard);
 export const isGame = (x: unknown): x is Game => isCount(x) && x <= RAMSCH;
 /** Only what fits. */
-export const list = <T>(x: unknown, is: (y: unknown) => y is T): T[] =>
+export const only = <T>(x: unknown, is: (y: unknown) => y is T): T[] =>
   Array.isArray(x) ? x.filter(is) : [];

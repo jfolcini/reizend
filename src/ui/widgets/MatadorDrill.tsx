@@ -2,6 +2,7 @@
 import { useState } from 'preact/hooks';
 import {
   type Card,
+  cap,
   cardText,
   contract,
   type Game,
@@ -67,8 +68,6 @@ export function matadorQuestion(seed: number): MatadorQuestion {
     if (matadors(trumps, game).count <= 5) return { game, trumps };
   }
 }
-
-const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** Top trumps side by side: held ones as cards, missing ones as ghosts, counted from ♣J down. */
 export function RunPicture({ trumps, game, show }: { trumps: readonly Card[]; game: Game; show?: number }) {

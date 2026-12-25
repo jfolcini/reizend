@@ -9,6 +9,7 @@ import {
   cardText,
   GRAND,
   isTrump,
+  list,
   NULL,
   R10,
   RA,
@@ -25,7 +26,7 @@ import { Both, Label } from '../../../ui/both.tsx';
 import { rich } from '../../../ui/rich.tsx';
 import type { Outcome } from '../climb.ts';
 import { Frame, Waiting } from '../frame.tsx';
-import { gameWord, list, playedAs, plural } from '../gen/common.ts';
+import { gameWord, playedAs, plural } from '../gen/common.ts';
 import { isWatertight, onAverage } from '../gen/grand.ts';
 import { type DiscardQuestion, discardQuestion, type HandQuestion, handQuestion } from '../gen/pik.ts';
 import { discardAdvice, opinionOnDiscard, type Pair } from '../judge.ts';

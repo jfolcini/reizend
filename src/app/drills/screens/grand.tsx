@@ -2,19 +2,21 @@
 import { useState } from 'preact/hooks';
 import {
   type Card,
+  cap,
   cardText,
   type Game,
   NULL,
   nextSeat,
   SUIT_NAME,
   type Suit,
+  signed,
   sortHand,
   suitOf,
 } from '../../../engine/index.ts';
 import { Both } from '../../../ui/both.tsx';
 import type { Outcome } from '../climb.ts';
 import { Choices, Frame } from '../frame.tsx';
-import { cap, gameWord, playedAs } from '../gen/common.ts';
+import { gameWord, playedAs } from '../gen/common.ts';
 import {
   attack,
   type GameQuestion,
@@ -59,10 +61,6 @@ export function gameOutcome(chosen: Game, all: readonly Prospect[]): Outcome {
 }
 
 const gameIn = (all: readonly Prospect[], g: Game | null): number => all.findIndex((x) => x.game === g);
-export function signed(x: number): string {
-  const n = Math.round(x);
-  return n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0';
-}
 
 /** Two chances that are the same for all practical purposes. */
 const SAME = 0.03;

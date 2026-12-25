@@ -4,7 +4,7 @@ import { LEVELS } from '../content/levels.ts';
 import { rng, shuffled } from '../engine/game.ts';
 import { type Content, currentLevel } from './learn-next.ts';
 import type { Progress } from './progress.ts';
-import { isObject, isText, list, type Stored } from './stored.ts';
+import { isObject, isText, only, type Stored } from './stored.ts';
 
 export const MIXED_SIZE = 10;
 
@@ -54,8 +54,8 @@ let current: Run | null | undefined;
 export function readRun(x: unknown): Run | null {
   if (!isObject(x)) return null;
   const r: Stored<Run> = x;
-  const ids = list(r.ids, isText);
-  const results = list(r.results, isVerdict);
+  const ids = only(r.ids, isText);
+  const results = only(r.results, isVerdict);
   const whole = Array.isArray(r.ids) && ids.length === r.ids.length;
   const answers = Array.isArray(r.results) && results.length === r.results.length;
   return whole && answers && ids.length > 0 && results.length <= ids.length ? { ids, results } : null;

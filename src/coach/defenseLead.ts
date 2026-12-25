@@ -1,11 +1,13 @@
 /** What defenders tell each other after the deal about leads. Sections 6 and 7 of docs/knowledge.md. */
 import {
   type Card,
+  cap,
   isDud,
   isFull,
   isVoid,
   type Lead,
   leadOf,
+  list,
   pointsOf,
   R9,
   R10,
@@ -43,7 +45,7 @@ import {
   type SuitView,
   sideSuits,
 } from './read.ts';
-import { cap, cards, count, list, num, suitName, suitOne, t, vary } from './words.ts';
+import { cards, count, num, suitName, suitOne, t, vary } from './words.ts';
 
 const leads = (p: Pos): boolean => defends(p) && p.turn === 0;
 /** The declarer plays right after me: "short way". */

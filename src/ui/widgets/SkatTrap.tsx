@@ -1,6 +1,6 @@
 /** A hand "without two", bid to its limit: what happens when a black jack turns up in the skat? */
 import { useState } from 'preact/hooks';
-import { contract, gameValue, matadors, parseCards, SPADES, sortHand } from '../../engine/index.ts';
+import { cap, contract, gameValue, matadors, parseCards, SPADES, sortHand } from '../../engine/index.ts';
 import { Both } from '../both.tsx';
 import { Hand } from '../cards.tsx';
 import { glossed } from '../gloss.tsx';
@@ -85,5 +85,3 @@ export function SkatTrap() {
     </div>,
   );
 }
-
-const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);

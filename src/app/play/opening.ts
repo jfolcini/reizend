@@ -4,19 +4,18 @@
  */
 import {
   cardText,
-  GAME_NAME,
   type GameState,
   GRAND,
   NULL,
   nextSeat,
   refusedAtOnce,
   type Seat,
-  SUIT_SYMBOL,
   sortHand,
   viewOf,
   whyNotKontra,
 } from '../../engine/index.ts';
-import { nameOf, PEOPLE, type Regular, verb } from './people.ts';
+import { nameOf, PEOPLE, partnerAgainst, type Regular, verb } from './people.ts';
+import { gameLabel } from './words.ts';
 
 /** Before a Schieberamsch, while the skat goes round. */
 export function pushText(g: GameState): string {
@@ -65,7 +64,7 @@ export function openingText(g: GameState): string {
   const doubled = doubledText(g);
   if (doubled) return doubled;
   const { game } = c;
-  const what = game < 4 ? `${SUIT_SYMBOL[game]} ${GAME_NAME[game]}` : game === GRAND ? 'Grand' : 'Null';
+  const what = gameLabel(game);
   const how = c.ouvert ? ' with open cards' : c.hand ? ' with the skat closed' : '';
   const order = 'No trumps, the ten ranks under the jack.';
   const jacks = game === GRAND ? ' Only the jacks are trumps.' : '';
@@ -84,5 +83,5 @@ export function openingText(g: GameState): string {
   const d = PEOPLE[g.declarer as Regular];
   const kontra = doublingText(g);
   if (game === NULL) return `${d.name} plays **${what}**${how} and must not take a trick. ${order}${kontra}`;
-  return `${d.name} plays **${what}** alone${how}.${jacks} You and ${PEOPLE[g.declarer === 1 ? 2 : 1].name} try to stop ${d.object}.${kontra}`;
+  return `${d.name} plays **${what}** alone${how}.${jacks} You and ${nameOf(partnerAgainst(g.declarer))} try to stop ${d.object}.${kontra}`;
 }

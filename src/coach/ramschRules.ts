@@ -4,7 +4,7 @@
  * numbers, and the comments here say where the usual advice turned out to be wrong.
  */
 import { JACKS_IN_A_RAMSCH } from '../content/said-alike.ts';
-import { type Card, isDud, isFull, isJack, isVoid, pointsOf, TRUMP } from '../engine/index.ts';
+import { type Card, cap, isDud, isFull, isJack, isVoid, list, pointsOf, TRUMP } from '../engine/index.ts';
 import type { Maxim } from './maxim.ts';
 import {
   higherOut,
@@ -21,7 +21,7 @@ import {
   throwCost,
 } from './ramschRead.ts';
 import { allAre, kindOf, many, one, someAre, taker } from './ramschWords.ts';
-import { cap, cards, count, howOften, list, num, pts, seated, t, vary } from './words.ts';
+import { cards, count, howOften, num, pts, seated, t, vary } from './words.ts';
 
 type Rule = Maxim<RamschPos>;
 

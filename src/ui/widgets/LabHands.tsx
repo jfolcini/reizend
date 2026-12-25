@@ -1,13 +1,14 @@
 /** What ten cards are worth, as measured by the lab: by trumps and aces, and by the club count. */
+
 import handcount from '../../../data/lab/handcount.json' with { type: 'json' };
 import hands from '../../../data/lab/hands.json' with { type: 'json' };
+import { per100 } from '../../engine/index.ts';
 import { Both, Label } from '../both.tsx';
 import { glossed } from '../gloss.tsx';
 import { half } from './HandJudge.tsx';
 
 /** From here on a game pays, because a loss counts double. */
 export const LINE = 2 / 3;
-const pct = (p: number): number => Math.round(100 * p);
 
 export const COUNT_ROWS = handcount.suit.map((r) => ({
   label: `${half(r.count)}${r.orMore ? ' or more' : ''}`,
@@ -31,12 +32,12 @@ export const CountChart = () =>
             <i style={{ width: `${r.win * 100}%` }} />
             <s style={{ left: `${LINE * 100}%` }} />
           </span>
-          <b>{pct(r.win)}</b>
+          <b>{per100(r.win)}</b>
         </p>
       ))}
     </div>,
   );
-const countText = `Games won out of 100, by hand count: ${COUNT_ROWS.map((r) => `${r.label}: ${pct(r.win)}`).join('; ')}.`;
+const countText = `Games won out of 100, by hand count: ${COUNT_ROWS.map((r) => `${r.label}: ${per100(r.win)}`).join('; ')}.`;
 
 const TRUMPS = [4, 5, 6, 7];
 const ACES = [0, 1, 2, 3];
@@ -84,7 +85,7 @@ export const TrumpsAces = () =>
                   class={win >= LINE ? 'over' : ''}
                   style={{ background: `color-mix(in srgb, var(--field) ${shade(win)}%, var(--soft))` }}
                 >
-                  {pct(win)}
+                  {per100(win)}
                 </td>
               );
             })}
