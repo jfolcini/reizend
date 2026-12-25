@@ -1,8 +1,11 @@
-/** What the table finds in the store may be anything. It must neither lock the learner out nor cost more than what is broken. */
+/**
+ * What the table finds in the store may be anything. It must neither lock the learner out nor cost more than what is broken.
+ * What the coach has said is an exception: if that cannot be drawn, the cards are put away (`Guard` in play/index.tsx).
+ */
 import * as fc from 'fast-check';
 import { renderToString } from 'preact-render-to-string';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { type Saved, savedFrom } from '../../src/app/play/saved.ts';
+import { readSaved, type Saved } from '../../src/app/play/saved.ts';
 import { TableView } from '../../src/app/play/TableView.tsx';
 import { viewOf } from '../../src/engine/index.ts';
 import { playOut, ready, rig, simple } from '../helpers/table-rig.ts';
@@ -34,12 +37,16 @@ function places(x: unknown, path: string[] = []): string[][] {
   return [path, ...Object.entries(x).flatMap(([k, v]) => places(v, [...path, k]))];
 }
 /** The document with something else in one place, or with nothing there. */
-function damaged(x: unknown, [key, ...rest]: string[], to: unknown): unknown {
+function damaged(x: unknown, path: readonly string[], to: unknown): unknown {
+  const [key, ...rest] = path;
   if (key === undefined) return to;
-  const copy = (Array.isArray(x) ? [...x] : { ...(x as object) }) as Record<string, unknown>;
-  if (rest.length === 0 && to === undefined) delete copy[key];
-  else copy[key] = damaged(copy[key], rest, to);
-  return copy;
+  if (Array.isArray(x)) {
+    const i = Number(key);
+    const gone = rest.length === 0 && to === undefined;
+    return [...x.slice(0, i), ...(gone ? [] : [damaged(x[i], rest, to)]), ...x.slice(i + 1)];
+  }
+  const { [key]: old, ...others } = x as Record<string, unknown>;
+  return rest.length === 0 && to === undefined ? others : { ...others, [key]: damaged(old, rest, to) };
 }
 
 const nonsense = fc.oneof(
@@ -49,15 +56,18 @@ const nonsense = fc.oneof(
 );
 
 /** The table comes up, can be looked at, and can be played at. */
-async function works(stored: unknown): Promise<Saved | null> {
-  const kept = savedFrom(stored);
+async function works(stored: unknown, drawn = true): Promise<Saved | null> {
+  const kept = readSaved(stored);
   const { table } = rig(3, {}, stored);
-  expect(renderToString(<TableView table={table} />)).toContain('class="pl');
+  const look = (): void => {
+    if (drawn) expect(renderToString(<TableView table={table} />)).toContain('class="pl');
+  };
+  look();
   table.wake();
   if (table.state.deal) {
     await playOut(table);
     expect(table.over).toBe(true);
-    expect(renderToString(<TableView table={table} />)).toContain('class="pl');
+    look();
   }
   await table.next({ seed: 77 });
   await ready(table);
@@ -66,7 +76,7 @@ async function works(stored: unknown): Promise<Saved | null> {
 
 describe('a table from the store', () => {
   it('comes through unharmed if nothing is wrong with it', () => {
-    expect(JSON.stringify(savedFrom(JSON.parse(real)))).toBe(real);
+    expect(JSON.stringify(readSaved(JSON.parse(real)))).toBe(real);
     expect(JSON.parse(real).sheet).toHaveLength(3);
     expect(JSON.parse(real).deal.log.length).toBeGreaterThan(6);
   });
@@ -75,7 +85,8 @@ describe('a table from the store', () => {
     const good = JSON.parse(real) as Saved;
     const all = places(good);
     const path = all[at % all.length]!;
-    const kept = await works(damaged(good, path, to));
+    const said = ['advice', 'review', 'chance'].some((x) => path.includes(x));
+    const kept = await works(damaged(good, path, to), !said);
     // What lies in another drawer is still there.
     if (path[0] !== undefined && path[0] !== 'v') {
       if (path[0] !== 'sheet') expect(kept?.sheet).toEqual(good.sheet);

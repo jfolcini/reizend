@@ -1,10 +1,14 @@
 import * as fc from 'fast-check';
 import { describe, expect } from 'vitest';
+import { WISHES } from '../../src/app/play/state.ts';
 import { hashOf, isInner, PARTS, parseRoute, type Route, tabOf } from '../../src/app/shell-route.ts';
 import { LEVELS } from '../../src/lessons/levels.ts';
 import { forAll } from './property.ts';
 
-const id = fc.stringMatching(/^[a-z0-9][a-z0-9-]{0,20}$/);
+/** Of a puzzle, a game or an exercise. A wish for certain cards is none. */
+const id = fc
+  .stringMatching(/^[a-z0-9][a-z0-9-]{0,20}$/)
+  .filter((x) => !(WISHES as readonly string[]).includes(x));
 const level = fc.constantFrom(...LEVELS.map((l) => l.id));
 const plain = { noNullPrototype: true } as const;
 
@@ -16,6 +20,7 @@ const routes: fc.Arbitrary<Route> = fc.oneof(
   fc.record({ at: fc.constant('lesson'), level, part: id }, plain),
   fc.record({ at: fc.constantFrom('puzzle', 'game', 'drill'), id }, plain),
   fc.record({ at: fc.constant('play'), from: id }, plain),
+  fc.record({ at: fc.constant('play'), wish: fc.constantFrom(...WISHES) }, plain),
   fc.record({ at: fc.constant('phrases'), part: fc.constantFrom(...PARTS) }, plain),
 );
 /** Hashes as somebody might mistype them, and texts that are no hashes at all. */

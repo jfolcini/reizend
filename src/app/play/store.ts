@@ -3,7 +3,7 @@ import { type Ai, createAi } from '../../ai/index.ts';
 import type { GameState } from '../../engine/index.ts';
 import { reached, rulesOf, skipsAuction, strengthOf } from '../learn-next.ts';
 import { progress, recordDrill, recordGame } from '../progress.ts';
-import { type Saved, savedFrom } from './saved.ts';
+import { readSaved, type Saved } from './saved.ts';
 import { PACE } from './state.ts';
 import { type Deps, Table } from './table.ts';
 
@@ -17,14 +17,14 @@ const hot = (): Hot | undefined => (globalThis as { claude?: { hot?: Hot } }).cl
 
 function stored(): Saved | null {
   try {
-    return savedFrom(JSON.parse(localStorage.getItem(KEY) ?? 'null'));
+    return readSaved(JSON.parse(localStorage.getItem(KEY) ?? 'null'));
   } catch {
     return null;
   }
 }
 /** A new version of the page may have been published while this one was open. Then the table is handed over directly. */
 const load = (): Saved | null =>
-  savedFrom((hot()?.data as { table?: unknown } | undefined)?.table) ?? stored();
+  readSaved((hot()?.data as { table?: unknown } | undefined)?.table) ?? stored();
 
 let unsaved: Saved | null = null;
 let timer: ReturnType<typeof setTimeout> | null = null;

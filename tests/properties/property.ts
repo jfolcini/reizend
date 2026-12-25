@@ -18,7 +18,7 @@ declare module 'vitest' {
 }
 
 const env = process.env;
-const TIMES = Math.max(1, Number(env['PROPERTY_TIMES'] ?? 1));
+const TIMES = Number(env['PROPERTY_TIMES'] ?? 1);
 const SEED = env['PROPERTY_SEED'] ? Number(env['PROPERTY_SEED']) : TIMES > 1 ? Date.now() % 2 ** 31 : 32;
 /** Values per property, unless it says otherwise. */
 const RUNS = 100;
