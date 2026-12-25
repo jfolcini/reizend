@@ -172,13 +172,13 @@ export const TERMS: readonly Term[] = [
   },
   {
     de: 'der Skat',
-    en: 'the two cards face down in the middle',
+    en: 'the skat: two cards face down in the middle',
     note: 'They belong to the declarer and count at the end.',
     group: 'auction',
   },
   {
     de: 'drücken',
-    en: 'to put two cards into the skat',
+    en: 'to put two cards away, into the skat',
     lit: 'to press',
     group: 'auction',
   },
@@ -225,7 +225,7 @@ export const TERMS: readonly Term[] = [
   },
   {
     de: 'abwerfen',
-    en: 'to discard',
+    en: 'to throw away, to discard',
     note: 'You cannot follow and do not want to trump.',
     lit: 'to throw off',
     group: 'play',

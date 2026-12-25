@@ -4,6 +4,7 @@
  * one by one.
  */
 @import "./base.css";
+@import "./german.css";
 @import "./kit.css";
 @import "./table.css";
 @import "./widgets/widgets.css";
