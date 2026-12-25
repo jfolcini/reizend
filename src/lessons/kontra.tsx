@@ -1,6 +1,6 @@
 import { KONTRA_SPOTS, SEVENS_LINES, SHARP_LINES, SIXTY_GAME } from '../content/games/kontra.ts';
 import { GameStepper } from '../ui/GameStepper.tsx';
-import { rich, T } from '../ui/rich.tsx';
+import { rich } from '../ui/rich.tsx';
 import { SpeakButton } from '../ui/speak.tsx';
 import { DeadSuit } from '../ui/widgets/DeadSuit.tsx';
 import { outOf, rule, wins } from '../ui/widgets/defense-lab.ts';
@@ -8,7 +8,8 @@ import { FirstCards, type Holding } from '../ui/widgets/FirstCards.tsx';
 import { LeadBySeat } from '../ui/widgets/LeadBySeat.tsx';
 import { BothWays, SpotPick } from '../ui/widgets/Spot.tsx';
 import { VoidDrill, type VoidRound } from '../ui/widgets/VoidDrill.tsx';
-import { Keep, Lesson, LevelLink, Mat, type Question, Quiz, Say, Section, Think } from './kit.tsx';
+import { Keep, Lesson, Mat, type Question, Quiz, Say, Section, Think } from './kit.tsx';
+import { KontraWord, WORD_LINE, WORD_QUESTION } from './kontra-word.tsx';
 
 export const page = {
   title: 'Skat level 5: defending together',
@@ -186,6 +187,7 @@ export const QUESTIONS: Question[] = [
     answer: 0,
     why: 'He has to decide before your partner does. If he trumps, your partner can trump higher. If he throws something away, the trick is yours. In last seat he would like your spades much better.',
   },
+  WORD_QUESTION,
 ];
 
 /** A suit the declarer is out of, against another suit; and two habits of the second seat. */
@@ -594,24 +596,7 @@ export default function Kontra() {
         </table>
       </Section>
 
-      <Section id="kontra-re" title="The word you may say">
-        <p>
-          <T>
-            At many tables a defender who does not believe in the game may say *Kontra*. It then counts
-            double. The declarer can answer *Re*, and it counts double once more. He still needs 61, no more
-            and no less.
-          </T>
-        </p>
-        <p>
-          Say it before you play your first card. At many tables you also need to have bid yourself. It counts
-          for both of you, and it tells him where the trumps are, so keep quiet when it is close.
-        </p>
-        <p>
-          Official tournaments know neither word. Ask before the first deal:{' '}
-          <i lang="de">Spielt ihr mit Kontra und Re?</i> What makes a hand good enough, and what it costs if
-          you are wrong, is in <LevelLink to="ramsch">level 8</LevelLink>.
-        </p>
-      </Section>
+      <KontraWord />
 
       <Mat
         title="Kontra, zu zweit"
@@ -626,6 +611,7 @@ export default function Kontra() {
           'Ace and ten gone, and he plays last: leave the suit. No idea: your partner’s suit',
           'Remember who is out of what. One tick per player and suit',
           'You need **60** together. Always know how much is missing',
+          WORD_LINE,
         ]}
       />
 

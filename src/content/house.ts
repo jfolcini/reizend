@@ -45,7 +45,11 @@ export const TABLE_QUESTIONS: readonly TableQuestion[] = [
         en: 'Then we play Ramsch.',
         means: 'Everybody alone, and the most points lose. So *weg* is no longer free.',
       },
-      { de: 'Dann wird neu gegeben.', en: 'Then we deal again.', means: 'That is the official rule.' },
+      {
+        de: 'Eingepasst, der Nächste gibt.',
+        en: 'Passed in, the next one deals.',
+        means: 'That is the official rule.',
+      },
     ],
   },
   {
@@ -145,6 +149,14 @@ export const SAID: readonly SpokenHand[] = [
     word: 'Kontra',
     won: 85,
     why: 'The prettiest hand of them all, and no reason to say anything. The declarer knew that ♣J and two aces were missing and has bid all the same.',
+  },
+  {
+    story: 'Hearts again. No ace this time. Two red jacks and three small hearts.',
+    game: HEARTS,
+    cards: 'HJ DJ H9 H8 H7 SQ S8 D9 CQ C8',
+    word: 'Kontra',
+    won: 48,
+    why: 'It looks like nothing, and it is a Kontra. Five trumps are yours, so the declarer has six at most and must draw yours one by one.',
   },
   {
     story: 'Hearts. Four trumps, and something in every suit.',

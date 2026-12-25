@@ -623,7 +623,7 @@ describe('page and quiz', () => {
   it('has one right option per question, not always in the same place', () => {
     expect(page.description.length).toBeLessThan(500);
     expect(QUESTIONS.length).toBeGreaterThanOrEqual(8);
-    expect(QUESTIONS.length).toBeLessThanOrEqual(10);
+    expect(QUESTIONS.length).toBeLessThanOrEqual(11);
     for (const q of QUESTIONS) {
       expect(q.options[q.answer]).toBeTruthy();
       expect(new Set(q.options).size).toBe(q.options.length);

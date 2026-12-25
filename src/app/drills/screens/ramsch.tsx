@@ -99,7 +99,7 @@ function Throw({ run, q }: Props<CardQuestion, PlayAdvice>) {
         legend={
           <Both
             en="How often you get away without paying, in 100 deals, against the best card"
-            de="Wie oft du ohne Zahlen davonkommst, in 100 Spielen"
+            de="Wie oft du nicht zahlst, in 100 Spielen"
           />
         }
       />
