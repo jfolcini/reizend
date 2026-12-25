@@ -41,9 +41,9 @@ function damaged(x: unknown, path: readonly string[], to: unknown): unknown {
   const [key, ...rest] = path;
   if (key === undefined) return to;
   if (Array.isArray(x)) {
-    const i = Number(key);
+    const list: unknown[] = x;
     const gone = rest.length === 0 && to === undefined;
-    return [...x.slice(0, i), ...(gone ? [] : [damaged(x[i], rest, to)]), ...x.slice(i + 1)];
+    return list.flatMap((y, i) => (i !== Number(key) ? [y] : gone ? [] : [damaged(y, rest, to)]));
   }
   const { [key]: old, ...others } = x as Record<string, unknown>;
   return rest.length === 0 && to === undefined ? others : { ...others, [key]: damaged(old, rest, to) };
@@ -76,9 +76,10 @@ async function works(stored: unknown, drawn = true): Promise<Saved | null> {
 
 describe('a table from the store', () => {
   it('comes through unharmed if nothing is wrong with it', () => {
-    expect(JSON.stringify(readSaved(JSON.parse(real)))).toBe(real);
-    expect(JSON.parse(real).sheet).toHaveLength(3);
-    expect(JSON.parse(real).deal.log.length).toBeGreaterThan(6);
+    const good = JSON.parse(real) as Saved;
+    expect(readSaved(JSON.parse(real))).toEqual(good);
+    expect(good.sheet).toHaveLength(3);
+    expect(good.deal!.log.length).toBeGreaterThan(6);
   });
 
   forAll('may be damaged in any one place', [fc.nat(), nonsense], async (at, to) => {
