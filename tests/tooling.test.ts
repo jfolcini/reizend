@@ -119,6 +119,12 @@ describe('lockfile check', () => {
     resolved: 'https://registry.npmjs.org/@a/b/-/b-1.2.3.tgz',
     integrity: `sha512-${'A'.repeat(86)}==`,
   };
+  const alias: LockedPackage = {
+    ...good,
+    name: 'c',
+    resolved: 'https://registry.npmjs.org/c/-/c-1.2.3.tgz',
+  };
+  const bundled: LockedPackage = { version: '1.2.3', inBundle: true };
   const lock = (p: LockedPackage, top: LockedPackage = {}): Lockfile => ({
     lockfileVersion: 3,
     packages: { '': top, 'node_modules/@a/b': p },
@@ -126,10 +132,6 @@ describe('lockfile check', () => {
 
   it('accepts packages from the registry with a checksum', () => {
     expect(lockProblems(lock(good))).toEqual([]);
-    expect(
-      lockProblems(lock({ ...good, name: 'c', resolved: 'https://registry.npmjs.org/c/-/c-1.2.3.tgz' })),
-    ).toEqual([]);
-    expect(lockProblems(lock({ version: '1.2.3', inBundle: true }))).toEqual([]);
   });
 
   it.each<[string, LockedPackage, RegExp]>([
@@ -154,8 +156,22 @@ describe('lockfile check', () => {
     ['no checksum', { version: '1.2.3', resolved: good.resolved ?? '' }, /no SHA-512/],
     ['an old checksum', { ...good, integrity: 'sha1-2jmj7l5rSw0yVb/vlWAYkK/YBwk=' }, /no SHA-512/],
     ['a link to a folder', { link: true, resolved: '../b' }, /link to a folder/],
+    ['an alias', alias, /^node_modules\/@a\/b holds another package, c$/],
+    ['a package inside another one', bundled, /^node_modules\/@a\/b comes inside another package$/],
   ])('complains about %s', (_, p, complaint) => {
     expect(lockProblems(lock(p)).join('\n')).toMatch(complaint);
+  });
+
+  it('lets an alias and a bundled package pass if somebody has written down why, but not their addresses', () => {
+    const why = { 'node_modules/@a/b': 'reason' };
+    expect(lockProblems(lock(alias), why)).toEqual([]);
+    expect(lockProblems(lock(bundled), why)).toEqual([]);
+    const elsewhere = { ...good, resolved: 'https://a.b/c.tgz' };
+    for (const p of [
+      { ...alias, ...elsewhere },
+      { ...bundled, ...elsewhere },
+    ])
+      expect(lockProblems(lock(p), why).join('\n')).toMatch(/comes from https:\/\/a\.b\/c\.tgz$/);
   });
 
   it('wants exact versions in package.json, and the same ones in both files', () => {
