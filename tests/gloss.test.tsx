@@ -76,7 +76,7 @@ describe('a scope', () => {
       ),
     ).toBe('A trick is a trick.Germans call it Stich.');
     expect(read(<Scope>{rich('Throw it away (*abwerfen*) or trump it.')}</Scope>)).toBe(
-      'Throw it away (abwerfen) or trump [stechen] it.',
+      'Throw it away (abwerfen) or trump it [stechen].',
     );
   });
 
@@ -87,8 +87,27 @@ describe('a scope', () => {
   });
 
   it('reads strings as a whole, cards and bold type included', () => {
-    expect(read(<Scope>{rich('Then ♥10 trumps ♦10.')}</Scope>)).toBe('Then 10 trumps [sticht] 10.');
+    expect(read(<Scope>{rich('Then ♥10 trumps it.')}</Scope>)).toBe('Then 10 trumps it [sticht].');
     expect(read(<Scope>{rich('**Trumps** out')}</Scope>)).toBe('Trumps [Trümpfe] out');
+    expect(read(<Scope>{rich('**Trump** it.')}</Scope>)).toBe('Trump it [stechen].');
+  });
+
+  it('reads markup line by line, across bold type and up to whatever is no text', () => {
+    const line = (
+      <p>
+        You <b>lead</b> <i lang="de">Pik</i>, and then they <b>lead</b>.
+      </p>
+    );
+    expect(read(<Scope>{line}</Scope>)).toBe('You lead Pik, and then they lead [ausspielen].');
+    const two = (
+      <>
+        <p>
+          One <b>jack</b> {5}
+        </p>
+        <p>One jack</p>
+      </>
+    );
+    expect(read(<Scope>{two}</Scope>)).toBe('One jack 5One jack [Bube]');
   });
 
   it('reaches into components that say so, and stays out of <Plain>', () => {

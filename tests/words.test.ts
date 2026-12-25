@@ -78,7 +78,8 @@ describe('words with more than one sense', () => {
   // Every line was wrong at some time, or could easily be.
   const cases: readonly (readonly [string, readonly string[]])[] = [
     ['Ten cards each, ten tricks, ten points.', ['tricks=Stiche', 'points=Augen']],
-    ['The ten beats the king.', ['ten=Zehn', 'beats=sticht', 'king=König']],
+    ['The ten beats the king.', ['ten=Zehn', 'beats the king=sticht den König']],
+    ['The ten beats any king.', ['ten=Zehn', 'beats=sticht', 'king=König']],
     ['Lead the seven, not a bare ten.', ['Lead=ausspielen', 'seven=Sieben', 'bare ten=blanke Zehn']],
     ['Seven and a half or eight is a gamble.', []],
     ['Six trumps with ♣J on top.', ['trumps=Trümpfe']],
@@ -142,13 +143,61 @@ describe('words with more than one sense', () => {
     ['Deal. Clockwise, three cards each.', ['Deal=geben', 'Clockwise=im Uhrzeigersinn']],
     ['The deal moves one seat on.', ['The deal=das Geben']],
     ['Two trumps fewer to deal with them', ['trumps=Trümpfe']],
-    ['It costs 14 points per deal.', ['points=Punkte', 'deal=Spiel']],
+    ['It costs 14 points per deal.', ['points per deal=Punkte pro Spiel']],
     ['The ace alone is worth 11 points.', ['ace=Ass', 'points=Augen']],
     ['Random hands, each bid by the computer', ['hands=Blätter']],
     ['Everybody passed. The deal was passed in.', ['passed=gepasst', 'deal=Spiel', 'passed in=eingepasst']],
   ];
   it.each(cases)('%s', (text, expected) => {
     expect(gloss(text)).toEqual(expected);
+  });
+});
+
+describe('the German of a word', () => {
+  /** The text with a bar wherever German may stand. */
+  const places = (text: string): string => {
+    let marked = text;
+    for (const { word, place } of findWords(text).reverse())
+      if (!word.plain && place !== undefined) marked = `${marked.slice(0, place)}|${marked.slice(place)}`;
+    return marked;
+  };
+
+  it.each([
+    // right behind a noun
+    ['The trick is yours, and a jack wins it.', 'The trick| is yours, and a jack| wins it.'],
+    ['Hearts are trumps and clubs run.', 'Hearts| are trumps| and clubs| run.'],
+    // behind the phrase of a verb, where that ends
+    ['You have to lead.', 'You have to lead|.'],
+    ['Can he follow?', 'Can he follow|?'],
+    ['**Follow suit**, if you can.', '**Follow suit|**, if you can.'],
+    ['You have to follow suit although it hurts.', 'You have to follow suit| although it hurts.'],
+    ['Keep a small card to follow with.', 'Keep a small card to follow with|.'],
+    ['It is hard to get off lead with', 'It is hard to get off lead with|'],
+    ['Whoever is out may trump it, or not.', 'Whoever is out may trump it|, or not.'],
+    ['Middlehand has held 20, so go on.', 'Middlehand| has held 20|, so go on.'],
+    ['The jack wins a trick by itself.', 'The jack| wins a trick by itself|.'],
+    ['Your ten is bare.', 'Your ten| is bare|.'],
+  ])('stands behind the word and what belongs to it: %s', (text, expected) => {
+    expect(places(text)).toBe(expected);
+  });
+
+  it.each([
+    // before the rest of the verb, before its object, in the middle of what somebody does
+    ['Do not trump in with a jack.', 'Do not trump in with a jack|.'],
+    ['You lead ♣J.', 'You lead ♣J.'],
+    ['Now you have to lead again.', 'Now you have to lead again.'],
+    ['When you play alone and hear it', 'When you play alone and hear it'],
+    ['He throws one away before anybody looks.', 'He throws one away before anybody looks.'],
+    ['You need one to get off lead with afterwards.', 'You need one to get off lead with afterwards.'],
+    ['It is bare now.', 'It is bare now.'],
+    // before the rest of a noun
+    ['The ace of it', 'The ace of it'],
+    ['The declarer’s own jack', 'The declarer’s own jack|'],
+    ['Trick 5', 'Trick 5'],
+    ['Two points each', 'Two points each'],
+    ['One jack trick', 'One jack trick|'],
+  ])('is left out where it would tear the phrase apart: %s', (text, expected) => {
+    expect(places(text)).toBe(expected);
   });
 });
 

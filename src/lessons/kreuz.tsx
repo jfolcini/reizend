@@ -518,7 +518,7 @@ export default function Kreuz() {
         </p>
         <h3>Lose to the left</h3>
         <p>
-          You cannot always choose your seat, but when you give up a trick you can often choose who wins it.
+          You cannot always choose your seat, but when you give up a trick, you can often choose who wins it.
           If the player on your <b>left</b> wins, he leads, his partner plays second, and you play last. If
           the player on your right wins, you sit in the middle. So look for the loser that goes to the left.
         </p>

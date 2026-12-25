@@ -71,6 +71,10 @@ No English word of the game stands on a page without its German. There is one to
 - `return glossed(<div>…</div>)` at the end of a component, because a scope does not look into components. Strings from data go through `rich()`.
 - `<Plain>` for text that is better off without: a word in another sense, or a list that brings its own translation.
 
+German never tears a phrase apart. It stands right behind a noun ("the trick *Stich* is yours"), but not where the noun goes on ("the ace of hearts", "trick 5").
+A verb gets it behind its whole phrase and only where that ends ("a small card to follow with *bedienen*."). Where there is no such place it is left to the next
+sentence, or left out (`place` in `content/find-words.ts`).
+
 The dictionary finds words by what stands beside them: "trumps" is *Trümpfe* after "three" and *sticht* after "the declarer". A new sentence can bring a sense
 nobody has thought of. Then sharpen the form in `words.ts`, or change the sentence, and add it to the cases in `tests/words.test.ts`. The same entries, sorted by
 their `level`, are the list of new words at the end of each lesson.

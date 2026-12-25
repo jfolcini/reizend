@@ -8,7 +8,7 @@ import { JACKS_IN_A_RAMSCH } from '../content/said-alike.ts';
 import { cardText, parseCards, per100 } from '../engine/index.ts';
 import { Both } from '../ui/both.tsx';
 import { GameStepper } from '../ui/GameStepper.tsx';
-import { Glossed, Plain } from '../ui/gloss.tsx';
+import { Plain } from '../ui/gloss.tsx';
 import { PickCard } from '../ui/PickCard.tsx';
 import { rich, T } from '../ui/rich.tsx';
 import { SpeakButton } from '../ui/speak.tsx';
@@ -464,9 +464,7 @@ export default function Ramsch() {
             <b>Bring them in.</b> On lead, look for the suit in which your partner can win or trump.
           </li>
         </ul>
-        <h3>
-          <Glossed>When you play alone and hear it</Glossed>
-        </h3>
+        <h3>When you play alone and hear it</h3>
         <Think title="Before I say Re">
           <p>
             Somebody has looked at ten cards and thinks that I lose. What do they hold? I give them every
@@ -565,7 +563,7 @@ export default function Ramsch() {
           <b class="num">{duds(1)}</b> of 100, with three in <b class="num">{duds(3)}</b>, with six in{' '}
           <b class="num">{duds(6)}</b>.
         </p>
-        <Think title={<Glossed>Ten cards, nobody has bid</Glossed>}>
+        <Think title="Ten cards, nobody has bid">
           <p>
             {rich(
               '♠10 ♠K ♠Q: nothing underneath. When spades are led I win, with whatever the others throw on it. That is my problem suit. ♥9 ♥8 ♥7: nobody can make me win a heart. And ♦K is alone. One round of diamonds, and after that I throw spades on it.',
