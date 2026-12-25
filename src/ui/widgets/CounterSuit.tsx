@@ -43,13 +43,13 @@ function reply(r: SignalRound, s: Suit): string {
       return `**Yes.** ${cardText(t)} asks for the other ${right < 2 ? 'red' : 'black'} suit. Lead ${SUIT_SYMBOL[right]} and hope for the ace.`;
     if (s === running) return `**No.** ${SUIT_SYMBOL[s]} is the suit the declarer is running.`;
     if (s === t >> 3)
-      return `**No.** That is what the card says in everyday life. In the counter-suit code the suit that is thrown is the one not wanted.`;
+      return '**No.** That is what the card says in everyday life. In the counter-suit code the suit that is thrown is the one not wanted.';
     return `**No.** Same color, other suit: ${cardText(t)} points to ${SUIT_SYMBOL[right]}.`;
   }
   if (s === right)
     return `**Yes.** A small ${SUIT_SYMBOL[s]} says: please lead ${SUIT_SYMBOL[r.want!]}. And you did not need it anyway.`;
-  if (s === r.want) return `**No.** You would throw away the very cards you want to win with.`;
-  if (s === running) return `**No.** You have none. If you had, you would have to follow.`;
+  if (s === r.want) return '**No.** You would throw away the very cards you want to win with.';
+  if (s === running) return '**No.** You have none. If you had, you would have to follow.';
   return `**No.** ${SUIT_SYMBOL[s]} asks for ${SUIT_SYMBOL[counterSuit(s)]}. You want ${SUIT_SYMBOL[r.want!]}.`;
 }
 

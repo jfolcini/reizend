@@ -36,4 +36,4 @@ const attributes = (text: string): Record<string, string> =>
   );
 
 export const hasClass = (e: Element, name: string): boolean =>
-  (e.attrs.class ?? '').split(' ').includes(name);
+  (e.attrs['class'] ?? '').split(' ').includes(name);

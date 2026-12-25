@@ -49,7 +49,7 @@ function regions(root: Element, alone: (e: Element) => boolean): Region[] {
         run += x;
         return;
       }
-      if (x.attrs.lang === 'de') {
+      if (x.attrs['lang'] === 'de') {
         region.german.push(textOf(x));
         // A word that the author puts between English ones interrupts the sentence, a gloss does not.
         if (!hasClass(x, 'gl')) run += ' ¤ ';
@@ -94,4 +94,4 @@ export function withoutGerman(root: Element, alone: (e: Element) => boolean = ()
 }
 
 export const nameOf = (e: Element): string =>
-  `${e.tag}${e.attrs.id ? `#${e.attrs.id}` : ''}${e.attrs.class ? `.${e.attrs.class.split(' ').join('.')}` : ''}`;
+  `${e.tag}${e.attrs['id'] ? `#${e.attrs['id']}` : ''}${e.attrs['class'] ? `.${e.attrs['class'].split(' ').join('.')}` : ''}`;

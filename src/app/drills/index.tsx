@@ -8,6 +8,7 @@ import { FirstLead, SmearOrSave, WhoHasNoneLeft } from './screens/kontra.tsx';
 import { PlanFor61, RunningCount, TrumpCountdown } from './screens/kreuz.tsx';
 import { LastThree, RebuildTheHand, WhatTheBidGivesAway } from './screens/ouvert.tsx';
 import { IsItAGame, WhatToPutAway } from './screens/pik.tsx';
+import { KontraOrNot, WhichCardIsTheDanger } from './screens/ramsch.tsx';
 
 export interface Drill extends DrillInfo {
   Component: ComponentType<DrillProps>;
@@ -34,6 +35,8 @@ const SCREENS: Record<DrillId, ComponentType<DrillProps>> = {
   'stops-at': WhatTheBidGivesAway,
   'rebuild-the-hand': RebuildTheHand,
   'last-three': LastThree,
+  'kontra-or-not': KontraOrNot,
+  'which-card-is-the-danger': WhichCardIsTheDanger,
 };
 
 /** Endless exercises, in course order. */

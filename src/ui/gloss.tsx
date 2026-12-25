@@ -75,7 +75,7 @@ const propsOf = (node: ComponentChildren): Props => (isValidElement(node) ? (nod
 
 /** A row of a table with a German cell is a translation already. */
 const translates = (tag: string, cells: ComponentChildren): boolean =>
-  tag === 'tr' && Array.isArray(cells) && cells.some((cell) => propsOf(cell).lang === 'de');
+  tag === 'tr' && Array.isArray(cells) && cells.some((cell) => propsOf(cell)['lang'] === 'de');
 
 /** Puts a <Gloss> around every text in a piece of markup. It stops at components: each of them looks after its own texts. */
 function withGlosses(node: ComponentChildren): ComponentChildren {

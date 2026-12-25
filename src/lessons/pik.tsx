@@ -1,8 +1,8 @@
 import type { ComponentChildren } from 'preact';
-import handcount from '../../data/lab/handcount.json';
-import sayingsLab from '../../data/lab/sayings.json';
-import seats from '../../data/lab/seats.json';
-import worth from '../../data/lab/worth.json';
+import handcount from '../../data/lab/handcount.json' with { type: 'json' };
+import sayingsLab from '../../data/lab/sayings.json' with { type: 'json' };
+import seats from '../../data/lab/seats.json' with { type: 'json' };
+import worth from '../../data/lab/worth.json' with { type: 'json' };
 import { FORTY_FIVE } from '../content/games/pik.ts';
 import { saying } from '../content/sayings.ts';
 import { parseCards, SPADES } from '../engine/index.ts';

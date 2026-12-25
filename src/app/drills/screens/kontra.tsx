@@ -1,4 +1,6 @@
 /** Level 5: the first lead, what to put on partner's trick, and who has run out of what. */
+
+import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import type { PlayAdvice } from '../../../ai/types.ts';
 import { SEAT_NAME } from '../../../content/labels.ts';
@@ -87,11 +89,16 @@ export function JudgedHand({
   run,
   hand,
   legal,
+  legend = (
+    <Both en="Wins in 100 deals, against the best card" de="Siege in 100 Spielen, gegen die beste Karte" />
+  ),
 }: {
   j: CardJudgment;
   run: Run<unknown, PlayAdvice>;
   hand: readonly Card[];
   legal: readonly Card[];
+  /** What the small numbers on the cards count. */
+  legend?: ComponentChildren;
 }) {
   const done = run.outcome !== null && j.opinion !== null;
   const marks = new Map(
@@ -112,14 +119,7 @@ export function JudgedHand({
         glow={(c) => done && c === j.opinion!.best}
         dim={(c) => !legal.includes(c)}
       />
-      {tags.size > 0 && (
-        <p class="cap d-legend">
-          <Both
-            en="Wins in 100 deals, against the best card"
-            de="Siege in 100 Spielen, gegen die beste Karte"
-          />
-        </p>
-      )}
+      {tags.size > 0 && <p class="cap d-legend">{legend}</p>}
     </div>
   );
 }

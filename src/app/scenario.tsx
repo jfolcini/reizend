@@ -13,6 +13,7 @@ import {
   type Game,
   type GameState,
   GRAND,
+  isJack,
   legalCards,
   NULL,
   type Suit,
@@ -80,6 +81,11 @@ export function keepAnswer(k: Kept | null): void {
     /* see above */
   }
 }
+/** The answer is two cards of the hand: put away by the declarer, or handed on before a Ramsch. */
+const twoCards = (s: Scenario): boolean => s.kind === 'discard' || s.kind === 'push';
+/** The answer is something you say. */
+const spoken = (s: Scenario): boolean => s.kind === 'bid' || s.kind === 'kontra';
+
 /** Judges the remembered answer again. The puzzle may have changed since, then it starts afresh. */
 function restore(s: Scenario, g: GameState): { answer: Answer; judged: Judged } | null {
   const answer = lastAnswer(s.id);
@@ -88,7 +94,7 @@ function restore(s: Scenario, g: GameState): { answer: Answer; judged: Judged } 
     const fits =
       s.kind === 'play'
         ? answer.kind === 'play' && g.hands[0].includes(answer.card)
-        : s.kind === 'discard'
+        : twoCards(s)
           ? answer.kind === 'discard' && answer.cards.every((c) => g.hands[0].includes(c))
           : answer.kind === 'say' && s.options.some((o) => o.pick === answer.pick);
     return fits ? { answer, judged: judge(s, g, answer) } : null;
@@ -139,6 +145,17 @@ function ConfirmText({ s, cards, game }: { s: Scenario; cards: readonly Card[]; 
         de={`${namesDe(cards)} spielen`}
       />
     );
+  if (s.kind === 'push')
+    return (
+      <Both
+        en={
+          <>
+            Hand on <Cards cards={cards} />
+          </>
+        }
+        de={`${namesDe(cards)} weitergeben`}
+      />
+    );
   return (
     <Both
       en={
@@ -168,7 +185,13 @@ function PickText({ s, o, g }: { s: Scenario; o: ScenarioOption; g: GameState })
       </>
     );
   }
-  if (s.kind === 'bid') {
+  if (s.kind === 'push')
+    return (
+      <>
+        Hand on <Cards cards={pickCards(o.pick)} />
+      </>
+    );
+  if (spoken(s)) {
     const { en, de } = sayLabel(o.pick, g);
     return (
       <>
@@ -195,7 +218,11 @@ function plainPick(s: Scenario, o: ScenarioOption, g: GameState): string {
     const cards = pickCards(o.pick).map((c) => cardText(c));
     return `put ${cards.join(' ')} away${game === null ? '' : ` and play ${GAME_NAME_DE[game]}`}`;
   }
-  return s.kind === 'bid' ? sayLabel(o.pick, g).en : o.pick;
+  if (s.kind === 'push')
+    return `hand on ${pickCards(o.pick)
+      .map((c) => cardText(c))
+      .join(' ')}`;
+  return spoken(s) ? sayLabel(o.pick, g).en : o.pick;
 }
 
 /** "Solve it again" starts a new player, so that nothing of the first try is left over. */
@@ -247,10 +274,13 @@ function Round({ s, next, onJudged, afresh, again }: PuzzlePlayerProps & { again
   const verdict = useRef<HTMLHeadingElement>(null);
 
   const options = useMemo(() => optionOrder(s), [s]);
-  const byCard = s.kind === 'play' || s.kind === 'discard';
-  const wanted = s.kind === 'discard' ? 2 : 1;
+  const byCard = s.kind === 'play' || twoCards(s);
+  const wanted = twoCards(s) ? 2 : 1;
   const needsGame = asksForGame(s);
-  const legal = s.kind === 'play' ? legalCards(g.hands[0], g.trick, g.contract!.game) : g.hands[0];
+  const legal =
+    s.kind === 'play'
+      ? legalCards(g.hands[0], g.trick, g.contract!.game)
+      : g.hands[0].filter((c) => s.kind !== 'push' || !isJack(c));
 
   const answer = (a: Answer): void => {
     if (judged) return;
@@ -260,6 +290,8 @@ function Round({ s, next, onJudged, afresh, again }: PuzzlePlayerProps & { again
     keepAnswer({ id: s.id, answer: a });
     setJudged(j);
     setNote('');
+    // An open list of tricks would push the verdict off the screen.
+    setPast(false);
     setFresh(j.verdict !== 'bad' && (!done[s.id] || !!missed[s.id]));
     if (j.verdict === 'bad') markMissed(s.id);
     else markDone(s.id);
@@ -271,7 +303,11 @@ function Round({ s, next, onJudged, afresh, again }: PuzzlePlayerProps & { again
   };
   const pick = (c: Card): void => {
     if (!legal.includes(c)) {
-      setNote(whyIllegal(c, g.hands[0], g.trick, g.contract!.game) ?? '');
+      setNote(
+        s.kind === 'push'
+          ? 'Jacks stay with you. That is the usual rule.'
+          : (whyIllegal(c, g.hands[0], g.trick, g.contract!.game) ?? ''),
+      );
       return;
     }
     setNote('');
@@ -294,9 +330,9 @@ function Round({ s, next, onJudged, afresh, again }: PuzzlePlayerProps & { again
   /** What the learner did, in plain words. */
   const chosen = (): string => {
     if (s.kind === 'play') return cardText(picked[0]!);
-    if (s.kind === 'discard')
-      return `${picked.map((c) => cardText(c)).join(' ')} away${game === null ? '' : `, ${GAME_NAME_DE[game]}`}`;
-    return s.kind === 'bid' ? sayLabel(said ?? '', g).en : (said ?? '');
+    if (twoCards(s))
+      return `${picked.map((c) => cardText(c)).join(' ')} ${s.kind === 'push' ? 'handed on' : 'away'}${game === null ? '' : `, ${GAME_NAME_DE[game]}`}`;
+    return spoken(s) ? sayLabel(said ?? '', g).en : (said ?? '');
   };
 
   const frame = step === null ? null : frames[step]!;
@@ -307,14 +343,13 @@ function Round({ s, next, onJudged, afresh, again }: PuzzlePlayerProps & { again
     reveal(table.current);
   };
   const bestCards = judged && byCard ? pickCards(judged.best.pick) : [];
-  const words =
-    s.kind === 'discard' && judged?.verdict === 'bad' ? NOT_LIKE_THIS : VERDICT[judged?.verdict ?? 'best'];
+  const words = twoCards(s) && judged?.verdict === 'bad' ? NOT_LIKE_THIS : VERDICT[judged?.verdict ?? 'best'];
   const ready = picked.length === wanted && (!needsGame || game !== null);
   const prompt =
     picked.length === 0
       ? s.kind === 'play'
         ? 'Tap the card you would play'
-        : `Tap two cards${needsGame && game === null ? ' and choose a game' : ''}`
+        : `Tap two cards${s.kind === 'push' ? ' to hand on' : needsGame && game === null ? ' and choose a game' : ''}`
       : picked.length < wanted
         ? 'One more card'
         : 'Now choose the game';
@@ -379,7 +414,7 @@ function Round({ s, next, onJudged, afresh, again }: PuzzlePlayerProps & { again
                 onPick={byCard && !judged ? pick : undefined}
                 picked={picked}
                 win={bestCards}
-                dim={s.kind === 'play' && !judged ? g.hands[0].filter((c) => !legal.includes(c)) : []}
+                dim={byCard && !judged ? g.hands[0].filter((c) => !legal.includes(c)) : []}
               />
             )
           }
@@ -428,6 +463,7 @@ function Round({ s, next, onJudged, afresh, again }: PuzzlePlayerProps & { again
                   key={o.pick}
                   type="button"
                   class={`opt${mark ? ` ${mark}` : ''}`}
+                  data-pick={o.pick}
                   aria-disabled={judged ? 'true' : undefined}
                   onClick={() => {
                     if (judged) return;
@@ -435,7 +471,7 @@ function Round({ s, next, onJudged, afresh, again }: PuzzlePlayerProps & { again
                     answer({ kind: 'say', pick: o.pick });
                   }}
                 >
-                  {s.kind === 'bid' ? <BidText pick={o.pick} g={g} /> : <span>{text(o.pick)}</span>}
+                  {spoken(s) ? <BidText pick={o.pick} g={g} /> : <span>{text(o.pick)}</span>}
                   {mark && mark !== 'off' && <AnswerMark is={mark} />}
                 </button>
               );

@@ -191,7 +191,7 @@ function Force() {
                 <td class={5 - k > 4 ? 'longer' : ''}>
                   <Pips n={5 - k} of={5} />
                 </td>
-                <td class={4 > 5 - k ? 'longer' : ''}>
+                <td class={5 - k < 4 ? 'longer' : ''}>
                   <Pips n={4} of={4} />
                 </td>
               </tr>

@@ -84,7 +84,10 @@ export function gameOutcome(chosen: Game, all: readonly Prospect[]): Outcome {
 }
 
 const gameIn = (all: readonly Prospect[], g: Game | null): number => all.findIndex((x) => x.game === g);
-const signed = (x: number): string => `${x < 0 ? '−' : '+'}${Math.abs(Math.round(x))}`;
+export function signed(x: number): string {
+  const n = Math.round(x);
+  return n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0';
+}
 
 /** Two chances that are the same for all practical purposes. */
 const SAME = 0.03;

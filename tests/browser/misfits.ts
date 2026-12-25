@@ -6,7 +6,8 @@
  */
 export function misfits(options: { root: string; finger: number; print: number }): string[] {
   const { root: selector, finger, print } = options;
-  const CARD_STRIP = 28;
+  /** Five or six cards side by side leave a strip of each, and that has to do. */
+  const CARD_STRIP = 30;
   const out = new Set<string>();
   const width = document.documentElement.clientWidth;
   const root = document.querySelector<HTMLElement>(selector);
@@ -58,14 +59,18 @@ export function misfits(options: { root: string; finger: number; print: number }
     }
     return [best, middle] as const;
   };
-  /** Cards overlap in the hand, and small circles have a wide halo: so look for the free part, a bit beyond the box. */
+  /** Cards overlap to the side and from below, and small circles have a wide halo: so look for the free part, a bit beyond the box. */
   const free = (e: Element) => {
     const b = e.getBoundingClientRect();
     const beyond = finger / 2;
-    const y = b.top + b.height / 2;
-    const [w, x] = stretch(e, Math.floor(b.left - beyond), Math.ceil(b.right + beyond), (i) => [i, y]);
-    const [h] = stretch(e, Math.floor(b.top - beyond), Math.ceil(b.bottom + beyond), (i) => [x, i]);
-    return [w, h] as const;
+    const across = (y: number) =>
+      stretch(e, Math.floor(b.left - beyond), Math.ceil(b.right + beyond), (i) => [i, y]);
+    const down = (x: number) =>
+      stretch(e, Math.floor(b.top - beyond), Math.ceil(b.bottom + beyond), (i) => [x, i]);
+    const [, x] = across(b.top + b.height / 4);
+    const [h, y] = down(x);
+    const [w] = across(y);
+    return { w, h, middle: y };
   };
 
   for (const e of root.querySelectorAll('*')) {
@@ -86,10 +91,11 @@ export function misfits(options: { root: string; finger: number; print: number }
     if (e.tagName === 'A' && style.display === 'inline') continue;
     if ((e as HTMLButtonElement).disabled) continue;
     e.scrollIntoView({ block: 'center', inline: 'nearest' });
-    const [w, h] = free(e);
-    // ten cards next to each other leave a strip of thirty pixels each, and that has to do
-    const wide = e.matches('.card') ? CARD_STRIP : finger;
-    if (w < wide || h < finger) out.add(`only ${w} by ${h} px for a finger: ${name(e)}`);
+    const { w, h, middle } = free(e);
+    const card = e.matches('.card, .d-card');
+    if (w < (card ? CARD_STRIP : finger) || h < finger)
+      out.add(`only ${w} by ${h} px for a finger: ${name(e)}`);
+    if (card && !answers(e, b.left + CARD_STRIP / 2, middle)) out.add(`covered where people aim: ${name(e)}`);
   }
   return [...out];
 }

@@ -419,7 +419,7 @@ export function explainBid(v: View, advice: BidAdvice, names?: Names): CoachNote
 }
 
 const bestLength = (hand: readonly Card[]): number =>
-  Math.max(...([0, 1, 2, 3] as Suit[]).map((s) => suitIn(hand, 0 === s ? 1 : 0, s).length));
+  Math.max(...([0, 1, 2, 3] as Suit[]).map((s) => suitIn(hand, s === 0 ? 1 : 0, s).length));
 
 /** "Six trumps in clubs with ♣J ♠J, and ♥A outside." */
 function shape(hand: readonly Card[], game: Game): string {

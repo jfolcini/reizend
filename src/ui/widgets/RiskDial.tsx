@@ -1,6 +1,6 @@
 /** How often a game has to be won before it pays: pub scoring and tournament scoring side by side. */
 import { useState } from 'preact/hooks';
-import data from '../../../data/lab/breakeven.json';
+import data from '../../../data/lab/breakeven.json' with { type: 'json' };
 import { Both } from '../both.tsx';
 import { glossed } from '../gloss.tsx';
 

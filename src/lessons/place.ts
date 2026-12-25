@@ -24,7 +24,7 @@ export interface Place {
 
 export const OWN_PAGE: Place = {
   lesson: (id) => links[id] ?? '',
-  trainer: (screen) => (links.index ? `${links.index}#${screen}` : ''),
+  trainer: (screen) => (links['index'] ? `${links['index']}#${screen}` : ''),
   section: (anchor) => `#${anchor}`,
 };
 

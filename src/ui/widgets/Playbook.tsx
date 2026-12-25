@@ -1,7 +1,7 @@
 /** What the table expects: every branch by role and place in the trick, each with one hand. Look it up or test yourself. */
 import { useState } from 'preact/hooks';
-import handcount from '../../../data/lab/handcount.json';
-import lab from '../../../data/lab/sayings.json';
+import handcount from '../../../data/lab/handcount.json' with { type: 'json' };
+import lab from '../../../data/lab/sayings.json' with { type: 'json' };
 import { saying } from '../../content/sayings.ts';
 import {
   type Card,

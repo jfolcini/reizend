@@ -9,8 +9,10 @@ import {
   NULL,
   POSITION_DE,
   positionOf,
+  RAMSCH,
   type Seat,
   type Suit,
+  seatTally,
   sortHand,
   spokenBid,
   sumPoints,
@@ -28,7 +30,7 @@ import { sortGame } from './scenario-judge.ts';
 
 const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 
-/** "partner" or "declarer", seen from you; nothing while the sides are not fixed. */
+/** "partner" or "declarer", seen from you; nothing while the sides are not fixed, or where there are none. */
 function role(g: GameState, s: Seat): LabelText | false {
   if (!g.contract || g.declarer === null) return false;
   return s === 0 && g.declarer === 0 ? 'alone' : roleOf(s, g.declarer);
@@ -37,15 +39,24 @@ function role(g: GameState, s: Seat): LabelText | false {
 /** The game on a white chip: suit and name, or just the name. */
 export const GameChip = ({ g }: { g: GameState }) => {
   const c = g.contract!;
+  const doubled = g.kontra ? (g.kontra.re ? ', Kontra, Re' : ', Kontra') : '';
   return (
     <span class="chip on-card">
       {c.game < 4 && <SuitIcon suit={c.game as Suit} />}
       <b>
-        <Both en={gameEn(c)} de={gameDe(c)} />
+        <Both en={gameEn(c) + doubled} de={gameDe(c) + doubled} />
       </b>
     </span>
   );
 };
+
+/** A Schieberamsch before the first card: whose turn it is with the skat, and what that means. */
+function pushLine(g: GameState): string {
+  if (g.ramsch?.turn !== 0) return 'The skat goes round.';
+  return g.hands[0].length > 10
+    ? 'You have looked at the skat. Two cards go on, jacks stay.'
+    : 'The skat is with you. Look at it, or hand it on unseen.';
+}
 
 /** Where the auction stands and what your part in it is: listening (hören) or calling (sagen). */
 function auctionLine(g: GameState): string {
@@ -77,17 +88,44 @@ function Info({ g, past }: { g: GameState; past: boolean }) {
   const n = past || g.phase === 'done' ? g.tricks.length : g.tricks.length + 1;
   return (
     <div class="pz-info num">
-      <GameChip g={g} /> <Both en={`for ${g.bid}`} de={`für ${g.bid}`} />
-      <span class="pz-no">
-        <Nth what="Trick" n={n} of={10} />
-      </span>
+      <GameChip g={g} /> {g.contract.game !== RAMSCH && <Both en={`for ${g.bid}`} de={`für ${g.bid}`} />}
+      {g.phase === 'push' ? (
+        <span>{pushLine(g)}</span>
+      ) : (
+        <span class="pz-no">
+          <Nth what="Trick" n={n} of={10} />
+        </span>
+      )}
     </div>
+  );
+}
+
+/** In a Ramsch everybody counts for himself. Whoever has the most stands out, because he pays as things are. */
+function RamschCounts({ g }: { g: GameState }) {
+  const points = g.ramsch?.result?.points ?? seatTally(g.tricks).points;
+  const most = Math.max(...points);
+  const jacks = knowledge(viewOf(g, 0)).trumpsOut.length;
+  return (
+    <>
+      <p class="pz-count num">
+        {SEAT_NAME.map((name, s) => (
+          <Fragment key={name}>
+            <Label en={name} side />{' '}
+            <b class={most > 0 && points[s] === most ? 'is-most' : undefined}>{points[s]}</b>
+          </Fragment>
+        ))}
+      </p>
+      <p class="pz-count is-right num">
+        <Label en="Jacks out" /> <b>{jacks}</b>
+      </p>
+    </>
   );
 }
 
 /** The numbers a player keeps in mind, in the free corners beside your card. */
 function Counts({ g, covered }: { g: GameState; covered: boolean }) {
   if (g.contract?.game === NULL) return null;
+  if (g.contract?.game === RAMSCH) return <RamschCounts g={g} />;
   const k = knowledge(viewOf(g, 0));
   const alone = g.declarer === 0;
   const mine = alone
@@ -192,6 +230,29 @@ function Past({ g }: { g: GameState }) {
             <Mini key={c} c={c} />
           ))}
           {points && `, ${sumPoints(g.skat)} points`}.
+        </p>
+      )}
+      {g.kontra && (
+        <p>
+          {SEAT_NAME[g.kontra.by]}: <i lang="de">Kontra</i>.
+          {g.kontra.re && g.declarer !== null && (
+            <>
+              {' '}
+              {SEAT_NAME[g.declarer]}: <i lang="de">Re</i>.
+            </>
+          )}
+        </p>
+      )}
+      {g.ramsch?.shoved.map((s) => (
+        <p key={s}>{SEAT_NAME[s]} handed the skat on unseen. The deal counts double.</p>
+      ))}
+      {g.ramsch?.passed[0] && (
+        <p>
+          You handed on{' '}
+          {g.ramsch.passed[0].map((c) => (
+            <Mini key={c} c={c} />
+          ))}
+          .
         </p>
       )}
       {g.tricks.length > 0 && (
@@ -323,7 +384,7 @@ export function PuzzleTable({ g, trick, open, past, onPast, hand, foot, covered 
       ]}
     />
   ));
-  const history = g.contract && !trick;
+  const history = g.contract && g.phase !== 'push' && !trick;
   const said = g.tricks.length > 0 ? ' the auction and all tricks' : ' the auction';
   const saidDe = g.tricks.length > 0 ? 'Reizen und alle Stiche ' : 'Reizen ';
   return (

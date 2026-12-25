@@ -203,6 +203,12 @@ export function TrainerLink({ to, children }: { to: string; children: ComponentC
   return href ? <a href={href}>{children}</a> : children;
 }
 
+/** A link to another lesson; plain text as long as that one is not published. */
+export function LevelLink({ to, children }: { to: LevelId; children: string }) {
+  const href = useContext(Where).lesson(to);
+  return href ? <a href={href}>{children}</a> : children;
+}
+
 function Frame({ id, lead, hero, toc, children }: LessonProps) {
   const l = level(id);
   const { Head } = useContext(Where);

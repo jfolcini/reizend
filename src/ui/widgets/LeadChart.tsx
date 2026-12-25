@@ -1,5 +1,5 @@
 /** Opening leads by kind of card, as measured by the lab: better or worse than a small card from a long suit. */
-import data from '../../../data/lab/sayings.json';
+import data from '../../../data/lab/sayings.json' with { type: 'json' };
 import { Both } from '../both.tsx';
 import { glossed } from '../gloss.tsx';
 

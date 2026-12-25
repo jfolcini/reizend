@@ -703,6 +703,8 @@ body {
   color: var(--on-field);
 }
 .lvl-strip {
+  position: relative;
+  z-index: 1;
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);

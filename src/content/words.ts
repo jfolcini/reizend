@@ -747,10 +747,10 @@ const PLAYING: readonly Word[] = [
 const AFTERWARDS: readonly Word[] = [
   {
     en: 'score sheet',
-    de: 'die Liste',
-    sound: 'LISS-tuh',
+    de: 'die Spielliste',
+    sound: 'SHPEEL-liss-tuh',
     level: 'karo',
-    forms: { 'score sheet': 'Liste', '(the) sheet': 'Liste' },
+    forms: { 'score sheet': 'Spielliste', '(the) sheet': 'Liste' },
   },
   {
     en: 'tournament',

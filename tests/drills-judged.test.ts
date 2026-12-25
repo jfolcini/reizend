@@ -15,7 +15,7 @@ import {
   quickDiscards,
   stakes,
 } from '../src/app/drills/judge.ts';
-import { gameOutcome, prospects, whyGame } from '../src/app/drills/screens/grand.tsx';
+import { gameOutcome, prospects, signed, whyGame } from '../src/app/drills/screens/grand.tsx';
 import { bidOutcome, countLabel, countNote, mainGame, whyBid } from '../src/app/drills/screens/pik.tsx';
 import { whatLeaks } from '../src/coach/bids.ts';
 import { saying } from '../src/content/sayings.ts';
@@ -163,6 +163,8 @@ describe('questions the computer player judges', () => {
     expect(gameOutcome(5, all)).toBe('wrong');
     expect(gameOutcome(0, all)).toBe('wrong');
     for (const g of [3, 4, 5] as Game[]) clean(whyGame(g, all));
+    // Next to nothing is nothing, with no sign in front of it.
+    expect([-12.4, -0.4, 0, 0.3, 7.5].map(signed)).toEqual(['−12', '0', '0', '0', '+8']);
   });
 
   it('shows what a card costs only if something was counted', () => {

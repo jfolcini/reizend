@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import tells from '../data/lab/bidding-tells.json';
-import breakeven from '../data/lab/breakeven.json';
-import handcount from '../data/lab/handcount.json';
-import hands from '../data/lab/hands.json';
-import sayings from '../data/lab/sayings.json';
-import seats from '../data/lab/seats.json';
+import tells from '../data/lab/bidding-tells.json' with { type: 'json' };
+import breakeven from '../data/lab/breakeven.json' with { type: 'json' };
+import handcount from '../data/lab/handcount.json' with { type: 'json' };
+import hands from '../data/lab/hands.json' with { type: 'json' };
+import sayings from '../data/lab/sayings.json' with { type: 'json' };
+import seats from '../data/lab/seats.json' with { type: 'json' };
 import { saying } from '../src/content/sayings.ts';
 
 const FILES = { tells, breakeven, handcount, hands, sayings, seats };

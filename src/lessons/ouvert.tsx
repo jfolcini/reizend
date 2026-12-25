@@ -9,7 +9,18 @@ import { Playbook } from '../ui/widgets/Playbook.tsx';
 import { RebuildGrid } from '../ui/widgets/RebuildGrid.tsx';
 import { RiskDial, range } from '../ui/widgets/RiskDial.tsx';
 import { XRay } from '../ui/widgets/XRay.tsx';
-import { Keep, Lesson, Mat, type Question, Quiz, Say, Section, Think, TrainerLink } from './kit.tsx';
+import {
+  Keep,
+  Lesson,
+  LevelLink,
+  Mat,
+  type Question,
+  Quiz,
+  Say,
+  Section,
+  Think,
+  TrainerLink,
+} from './kit.tsx';
 
 export const page = {
   title: 'Skat level 7: reading the table',
@@ -130,19 +141,6 @@ const MESSAGES: readonly [string, string][] = [
   ['You smear an ace', 'The ten is there too, or the ace was going to be trumped.'],
   ['A full on a trick that is not safe', 'Please take it.'],
   ['Partner’s suit does not come back', 'There is a reason. It is dead, or you have none.'],
-];
-
-const HOUSE_RULES: readonly [string, string][] = [
-  [
-    'Kontra, Re',
-    'A defender does not believe in the game and says so: it counts double. The declarer may answer with *Re*, and it doubles again.',
-  ],
-  [
-    'Ramsch',
-    'Everybody has passed. Now everybody plays alone, only the jacks are trumps, and whoever takes the most points loses.',
-  ],
-  ['Schieberamsch', 'The same, but first the skat is pushed round the table.'],
-  ['Bock', 'A round in which everything counts double, for example after a 60 to 60 or a *Kontra*.'],
 ];
 
 const EVENING: readonly [string, string][] = [
@@ -567,24 +565,10 @@ export default function Ouvert() {
 
       <Section id="evening" title="House rules, and how to learn from an evening">
         <p>
-          Tournaments know none of the following. Private tables like them, each in its own way, so ask before
-          the first deal. Ask as well what a point costs, if you play for money.
-        </p>
-        <table class="facts">
-          <tbody>
-            {HOUSE_RULES.map(([de, en]) => (
-              <tr key={de}>
-                <td lang="de">
-                  <b>{de}</b>
-                </td>
-                <td>{rich(en)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        <p>
-          <i lang="de">Kontra</i> changes the arithmetic. If every game you lose gets doubled and none of
-          those you win, two out of three becomes four out of five.
+          Tournaments know neither <i lang="de">Kontra</i> nor <i lang="de">Ramsch</i> nor{' '}
+          <i lang="de">Bock</i>. Private tables like them, each in its own way, so ask before the first deal.
+          Ask as well what a point costs, if you play for money. What the words mean, and how to play when
+          they are said, is in <LevelLink to="ramsch">level 8, the rules of the pub</LevelLink>.
         </p>
         <h3>Ask after the last trick, not during it</h3>
         <p>

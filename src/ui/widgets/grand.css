@@ -145,12 +145,16 @@
 }
 
 /* bars: win rates and risks */
-.bars {
+.bars,
+.col .bars {
   display: grid;
   gap: 8px;
   margin: 0;
   padding: 0;
   list-style: none;
+}
+.bars + figcaption {
+  margin-top: 12px;
 }
 .col .bars li {
   display: grid;

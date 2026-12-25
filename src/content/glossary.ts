@@ -2,6 +2,8 @@
  * The vocabulary of the table (docs/knowledge.md, section 12), the numbers of the auction and the sentences for a
  * first evening. German nouns come with their article, because that is how you will need them.
  */
+import { TABLE_QUESTIONS, TABLE_TALK } from './house.ts';
+
 export type TermGroup = 'people' | 'cards' | 'play' | 'auction' | 'result' | 'house' | 'everyday';
 
 export interface Term {
@@ -272,7 +274,7 @@ export const TERMS: readonly Term[] = [
   {
     de: 'Kontra, Re',
     en: 'double, redouble',
-    note: 'A defender does not believe the declarer; the declarer may answer.',
+    note: 'A defender does not believe the declarer; the declarer may answer. Whoever says it *gibt Kontra*.',
     group: 'house',
   },
   {
@@ -284,12 +286,39 @@ export const TERMS: readonly Term[] = [
   },
   {
     de: 'der Schieberamsch',
-    en: 'Ramsch in which the skat is passed round first',
+    en: 'Ramsch in which the skat goes round first',
+    note: 'Everybody in turn may exchange two cards with it. Jacks stay in the hand.',
     lit: 'pushing Ramsch',
     group: 'house',
   },
-  { de: 'die Jungfrau', en: 'no trick at all in Ramsch', lit: 'the virgin', group: 'house' },
-  { de: 'der Durchmarsch', en: 'every trick in Ramsch', lit: 'the march through', group: 'house' },
+  {
+    de: 'schieben',
+    en: 'to hand the skat on unseen',
+    note: 'It doubles the deal. Said as *Ich schiebe.*',
+    lit: 'to push',
+    group: 'house',
+  },
+  {
+    de: 'die Jungfrau',
+    en: 'a player without a single trick in Ramsch',
+    note: 'Whoever loses then pays double.',
+    lit: 'the maiden',
+    group: 'house',
+  },
+  {
+    de: 'der Durchmarsch',
+    en: 'all ten tricks in Ramsch',
+    note: 'Plus 120, and nobody else pays.',
+    lit: 'the march through',
+    group: 'house',
+  },
+  {
+    de: 'die Rückspielkarte',
+    en: 'a card that gives the lead away',
+    note: 'In a Ramsch, a small card that somebody else has to go over. Keep one for the end.',
+    lit: 'the card to play back with',
+    group: 'house',
+  },
   {
     de: 'die Bockrunde',
     en: 'a round that counts double',
@@ -400,6 +429,11 @@ export const SENTENCES: readonly { title: string; de: string; list: readonly Sen
     ],
   },
   {
+    title: 'House rules, before the first deal',
+    de: 'Hausregeln',
+    list: TABLE_QUESTIONS.map(({ de, en }) => ({ de, en })),
+  },
+  {
     title: 'In the auction',
     de: 'Beim Reizen',
     list: [
@@ -425,10 +459,14 @@ export const SENTENCES: readonly { title: string; de: string; list: readonly Sen
     ],
   },
   {
+    title: 'When Kontra and Ramsch are played',
+    de: 'Bei Kontra und Ramsch',
+    list: TABLE_TALK.map(([de, en]) => ({ de, en })),
+  },
+  {
     title: 'Afterwards',
     de: 'Danach',
     list: [
-      { de: 'Wie viele Augen hast du?', en: 'How many points do you have?' },
       { de: 'Gut gespielt.', en: 'Well played.' },
       {
         de: 'Was hätte ich spielen sollen?',

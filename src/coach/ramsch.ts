@@ -74,7 +74,7 @@ function threatFact(p: RamschPos): string | null {
   const played = p.v.tricks.length;
   if (p.sweeper !== null && played >= 4)
     return p.sweeper === p.me
-      ? `You have every trick so far. All ten would be a *Durchmarsch* and bring you 120.`
+      ? 'You have every trick so far. All ten would be a *Durchmarsch* and bring you 120.'
       : `${cap(name(p, p.sweeper))} has every trick so far. All ten would be a *Durchmarsch*: 120 for them.`;
   const without = ([0, 1, 2] as Seat[]).filter((s) => p.tricks[s] === 0);
   if (played >= 5 && without.length === 1)

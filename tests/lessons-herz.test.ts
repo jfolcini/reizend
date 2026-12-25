@@ -2,7 +2,7 @@
 import { h } from 'preact';
 import renderToString from 'preact-render-to-string';
 import { describe, expect, it } from 'vitest';
-import breakeven from '../data/lab/breakeven.json';
+import breakeven from '../data/lab/breakeven.json' with { type: 'json' };
 import { openValues } from '../src/ai/direct.ts';
 import { countSuitGame } from '../src/ai/handcount.ts';
 import { load, reaches } from '../src/ai/solver.ts';

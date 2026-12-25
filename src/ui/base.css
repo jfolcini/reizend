@@ -307,6 +307,16 @@ button.card {
 .hand.left {
   justify-content: start;
 }
+@media (max-width: 480px) {
+  .hand.long {
+    grid-template-columns:
+      repeat(calc(var(--half) - 1), minmax(0, calc(var(--cw, 72px) + 4px)))
+      var(--cw, 72px);
+  }
+  .hand.long > .low {
+    margin-top: calc(var(--cw, 72px) * -0.66);
+  }
+}
 
 /* three cards of a trick with who played them */
 .trick {

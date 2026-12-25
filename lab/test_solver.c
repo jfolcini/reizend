@@ -56,6 +56,7 @@ static int ref(u32 h[3], int leader, int n, int *t, int g) {
   return best;
 }
 
+/* NOLINTNEXTLINE(readability-function-cognitive-complexity): one long list of things that have to hold */
 int main(int argc, char **argv) {
   int rounds = argc > 1 ? atoi(argv[1]) : 20000;
   Solver *s = solver_new(12); /* small on purpose, so that overwriting is exercised */

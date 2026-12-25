@@ -169,7 +169,7 @@ interface NetProps {
 /** Catches an error inside one screen, so that the rest of the app stays usable. */
 export class Net extends Component<NetProps, { error: Error | null; name: string }> {
   override state = { error: null as Error | null, name: this.props.name };
-  static getDerivedStateFromProps(
+  static override getDerivedStateFromProps(
     p: NetProps,
     s: { error: Error | null; name: string },
   ): { error: Error | null; name: string } | null {

@@ -5,7 +5,7 @@
 import { estimateWinAfterDiscard } from '../../ai/handEval.ts';
 import { createAi } from '../../ai/index.ts';
 import { SimpleAi } from '../../ai/simple.ts';
-import type { Ai, BidAdvice, DeclareAdvice, GameEstimate, PlayAdvice } from '../../ai/types.ts';
+import type { Ai, BidAdvice, DeclareAdvice, GameEstimate, KontraAdvice, PlayAdvice } from '../../ai/types.ts';
 import { explainPlay, type MoveReview, reviewDeclare, reviewPlay, type Verdict } from '../../coach/index.ts';
 import {
   type Card,
@@ -35,6 +35,7 @@ async function ask<T>(f: (ai: Ai) => Promise<T>): Promise<T> {
 
 export const playAdvice = (v: View): Promise<PlayAdvice> => ask((ai) => ai.play(v, 'master'));
 export const bidAdvice = (v: View): Promise<BidAdvice> => ask((ai) => ai.bid(v, 'master'));
+export const kontraAdvice = (v: View): Promise<KontraAdvice> => ask((ai) => ai.kontra(v, 'master'));
 
 const OUTCOME: Record<Verdict, Outcome> = {
   best: 'right',

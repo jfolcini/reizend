@@ -194,8 +194,8 @@ export function OptionsScreen() {
             legend={['The auction', 'Das Reizen']}
             value={skipsAuction(p) ? 'skip' : 'bid'}
             options={[
-              ['skip', 'Skip it', 'überspringen'],
-              ['bid', 'I bid myself', 'Ich reize selbst'],
+              ['skip', 'Skip it', 'auslassen'],
+              ['bid', 'I bid myself', 'selbst reizen'],
             ]}
             hint={{
               skip: 'The coach bids for you, puts two cards away and names the game. Good before you have read level 2.',
@@ -204,7 +204,7 @@ export function OptionsScreen() {
           />
           <Choice
             name="coach"
-            legend={['The coach speaks', 'Der Trainer spricht']}
+            legend={['The coach speaks', 'Der Trainer meldet sich']}
             value={s.coach}
             options={[
               ['always', 'After every card', 'nach jeder Karte'],
@@ -217,7 +217,7 @@ export function OptionsScreen() {
               asked: 'Only when you press the button. The review after the deal is always there.',
             }}
           />
-          <Switch name="tracker" label={['Memory aid', 'Gedächtnisstütze']} value={s.tracker}>
+          <Switch name="tracker" label={['Memory aid', 'Merkhilfe']} value={s.tracker}>
             Trumps out, points and aces and tens still to come, above your hand. Switch it off when you can
             keep the numbers yourself.
           </Switch>

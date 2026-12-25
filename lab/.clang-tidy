@@ -1,0 +1,41 @@
+# Everything that looks for mistakes, and of the style checks those that clang-format and the compiler do not cover. Off are:
+#
+#   *narrowing*, *signed-bitwise*          A card is an int, a set of cards a u32, and every shift mixes them. Conversions that can
+#                                          lose something are caught by -Wconversion.
+#   *ArrayBound, *core.uninitialized*,     The analyzer cannot know that a seat is 0, 1 or 2 and that a list of moves is never empty.
+#   *Undefined*, *CallAndMessage           The self-tests run under the address, memory and undefined behavior sanitizers instead.
+#   *taint*, *string-to-number*, err34     The numbers on the command line are our own.
+#   *UnsafeBufferHandling, err33           Want functions that no C library here has, and a check after every printf.
+#   misc-no-recursion                      A solver is recursive.
+#   mt-unsafe                              getenv and exit are called before the threads start.
+#   the rest                               Taste: short names for cards and seats, numbers, braces, one declaration for two hands.
+Checks: >
+  bugprone-*, cert-*, clang-analyzer-*, concurrency-*, misc-*, performance-*, portability-*, readability-*,
+  -bugprone-easily-swappable-parameters,
+  -bugprone-narrowing-conversions,
+  -bugprone-signed-bitwise,
+  -bugprone-unchecked-string-to-number-conversion,
+  -cert-err33-c,
+  -cert-err34-c,
+  -clang-analyzer-core.CallAndMessage,
+  -clang-analyzer-core.UndefinedBinaryOperatorResult,
+  -clang-analyzer-core.uninitialized.*,
+  -clang-analyzer-optin.taint.*,
+  -clang-analyzer-security.ArrayBound,
+  -clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling,
+  -concurrency-mt-unsafe,
+  -misc-include-cleaner,
+  -misc-no-recursion,
+  -readability-avoid-nested-conditional-operator,
+  -readability-braces-around-statements,
+  -readability-identifier-length,
+  -readability-inconsistent-ifelse-braces,
+  -readability-isolate-declaration,
+  -readability-magic-numbers,
+  -readability-math-missing-parentheses,
+  -readability-trailing-comma,
+  -readability-uppercase-literal-suffix
+WarningsAsErrors: "*"
+HeaderFilterRegex: 'lab/[a-z-]+\.h$'
+CheckOptions:
+  readability-function-cognitive-complexity.Threshold: 60
