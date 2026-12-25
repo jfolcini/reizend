@@ -6,6 +6,7 @@ import lab from '../../data/lab/ramsch-lesson.json' with { type: 'json' };
 import { OUT_IN_TIME } from '../content/games/ramsch.ts';
 import { SAID, TABLE_TALK } from '../content/house.ts';
 import { cardText, parseCards } from '../engine/index.ts';
+import { Both } from '../ui/both.tsx';
 import { GameStepper } from '../ui/GameStepper.tsx';
 import { Glossed, Plain } from '../ui/gloss.tsx';
 import { PickCard } from '../ui/PickCard.tsx';
@@ -34,6 +35,8 @@ export const page = {
 };
 
 const course = lab.course;
+/** What it is worth to the first player to have handed on a card of this rank, in points on the sheet. */
+const gone = (rank: keyof typeof hands.worth.handedOn): number => Math.round(hands.worth.handedOn[rank]);
 /** Suit games in which our players would have said Kontra. */
 const ours = kontra.ours.suit[0]!;
 const shape = (name: string): number =>
@@ -308,7 +311,7 @@ export default function Ramsch() {
           So whoever plays alone and leads waits for a breath before the first card. When it is you: name the
           game, look up, then lead.
         </p>
-        <Fold title="What else you may meet">
+        <Fold title={<Both en="What else you may meet" de="Was euch sonst noch begegnet" side />}>
           <p>
             Some tables go on after Re, with words like <i lang="de">Supra</i> or <i lang="de">Hirsch</i>, and
             each of them doubles once more. Ask what the word costs before you nod.
@@ -376,7 +379,7 @@ export default function Ramsch() {
           <b class="num">{holding('2 jacks and two or more aces')}</b>. With one jack or none you say nothing,
           however many aces there are.
         </p>
-        <Fold title="What they mean by a sure trick">
+        <Fold title={<Both en="What they mean by a sure trick" de="Was ein sicherer Stich ist" side />}>
           <p>
             A trump is a sure trick if you hold as many smaller ones beside it as there are higher ones out.
             Each higher one costs you a small card, and then yours is the highest.
@@ -720,6 +723,14 @@ export default function Ramsch() {
             <b>What do I need at the end?</b> The sevens stay, even if they look like nothing.
           </li>
         </ol>
+        <p>
+          The computer has played out thousands of such hands with every pair that could be handed on. In
+          points on your own sheet, an ace that is gone is worth <b class="num">{gone('A')}</b>, a ten{' '}
+          <b class="num">{gone('10')}</b>, a king <b class="num">{gone('K')}</b>. A seven that is gone costs
+          you <b class="num">{-gone('7')}</b>. And an empty suit is the best thing you can have,{' '}
+          <b class="num">{Math.round(hands.worth.leftBehind.nothing - hands.worth.leftBehind['8'])}</b> points
+          better than a suit with a single eight left in it.
+        </p>
         <Think title="Twelve cards, two have to go">
           <p>
             {rich(

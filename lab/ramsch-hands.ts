@@ -2,7 +2,7 @@
  * Single hands and decisions around a Ramsch that lesson 8 shows, written to data/lab/ramsch-hands.json.
  *
  *   node lab/ramsch-hands.ts                    everything, about half an hour on one core
- *   node lab/ramsch-hands.ts --part=push,rules  some parts only, the rest of the file stays (passing, price, push, rules)
+ *   node lab/ramsch-hands.ts --part=push,rules  some parts only, the rest of the file stays (passing, price, push, worth, rules)
  *   node lab/ramsch-hands.ts --scale=0.1        a tenth of the deals
  *
  * Every finished deal is a line in lab/out. An interrupted run goes on where it stopped, and a larger scale only adds deals. The files
@@ -11,6 +11,8 @@
  * passing  Two hands that would pass, and how often each of them pays in a Ramsch when the two others have passed as well.
  * price    Forehand after two passes: a thin game for 18 against the Ramsch that starts with "weg".
  * push     Twelve cards of a Schieberamsch: every pair that may be handed on, played out on the same deals.
+ * worth    What it is worth to hand on a card of each rank, and to have a suit left with these cards in it, in points on the sheet. The
+ *          player's own table (src/ai/ramschTaste.ts), fitted on 124,000 pairs that were played out.
  * rules    Simple rules for handing on, and handing on unseen, against the computer's choice. By seat, by the duds in the hand and
  *          by what takes tricks in it, counted as the coach does.
  */
@@ -19,6 +21,7 @@ import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, write
 import { adviseBid, adviseSkat } from '../src/ai/bidding.ts';
 import { adviseRamsch, type RamschSettings } from '../src/ai/ramschPlay.ts';
 import { advisePush } from '../src/ai/ramschPush.ts';
+import { HANDED_ON, LEFT_BEHIND } from '../src/ai/ramschTaste.ts';
 import { dangerOf } from '../src/coach/push.ts';
 import {
   apply,
@@ -34,6 +37,7 @@ import {
   type Pair,
   parseCards,
   pointsOf,
+  RANK_LABEL,
   type RamschResult,
   rankOf,
   rng,
@@ -336,7 +340,16 @@ const ahead = (differences: readonly number[]) => {
   return { lookIsAhead: round(m, 1), se: round(Math.sqrt(variance / differences.length), 1) };
 };
 
-const PARTS = { passing, price, push, rules };
+function worth() {
+  const ranks = RANK_LABEL.slice(0, 7);
+  const named = (cards: number): string => ranks.filter((_, i) => (cards >> i) & 1).join(' ') || 'nothing';
+  return {
+    handedOn: Object.fromEntries(ranks.map((r, i) => [r, HANDED_ON[0]![i]!])),
+    leftBehind: Object.fromEntries(LEFT_BEHIND.map((points, cards) => [named(cards), points])),
+  };
+}
+
+const PARTS = { passing, price, push, worth, rules };
 type Part = keyof typeof PARTS;
 const FILE = 'data/lab/ramsch-hands.json';
 const about = {

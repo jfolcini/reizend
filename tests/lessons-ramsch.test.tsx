@@ -331,6 +331,24 @@ describe('the price of passing', () => {
   });
 });
 
+describe('Schieberamsch', () => {
+  const { handedOn, leftBehind } = hands.worth;
+  it('hands on what is high and keeps the sevens', () => {
+    const ranks = ['7', '8', '9', 'Q', 'K', '10', 'A'] as const;
+    expect(ranks.map((r) => handedOn[r])).toEqual(ranks.map((r) => handedOn[r]).sort((a, b) => a - b));
+    expect(text).toContain(`an ace that is gone is worth ${Math.round(handedOn.A)}`);
+    expect(text).toContain(`A seven that is gone costs you ${-Math.round(handedOn['7'])}`);
+  });
+  it('likes nothing better than an empty suit', () => {
+    const { nothing, ...others } = leftBehind;
+    expect(nothing).toBe(Math.max(...Object.values(leftBehind)));
+    for (const single of ['7', '8', '9', 'Q', 'K', '10', 'A'] as const)
+      expect(nothing - others[single]).toBeGreaterThan(13);
+    // The example: ace and ten with nothing small are the worst suit to keep.
+    expect(leftBehind['10 A']).toBe(Math.min(...Object.values(leftBehind)));
+  });
+});
+
 describe('the quiz', () => {
   const q = (start: string) => QUESTIONS.find((x) => x.q.startsWith(start))!;
   const SETTINGS = { layouts: 300, budget: 60_000, atLeast: 300 };
