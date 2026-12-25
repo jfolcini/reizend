@@ -211,6 +211,8 @@ describe('a whole deal', () => {
       phase: 'skat',
     });
     expect(apply(g, { type: 'pass' })).toMatchObject({ declarer: null, phase: 'done', result: null });
+    for (const other of [{ type: 'hold' }, { type: 'bid', value: 20 }] as const)
+      expect(() => apply(g, other)).toThrow(/18 or passes/);
   });
   it('refuses a Null that is worth less than the bid', () => {
     let g = newGame(1, 0);
