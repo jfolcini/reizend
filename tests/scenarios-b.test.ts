@@ -17,15 +17,19 @@ import {
   gameValue,
   isTrump,
   knowledge,
+  legalCards,
   NULL,
   parseCard,
   parseCards,
   pointsBySide,
+  pointsOf,
   type Seat,
   sortHand,
   sumPoints,
+  toAct,
   toMask,
   viewOf,
+  winningIndex,
 } from '../src/engine/index.ts';
 
 const LEVELS: [string, Scenario[], number][] = [
@@ -77,11 +81,11 @@ describe('numbers quoted in the texts', () => {
     ['a-ten-from-your-partner', 'C10', 60],
     ['a-ten-from-your-partner', 'HK', 66],
     ['a-ten-from-your-partner', 'C9', 70],
-    ['your-partner-plays-next', 'D8', 54],
-    ['your-partner-plays-next', 'C7', 63],
-    ['your-partner-plays-next', 'CA', 73],
+    ['your-partner-plays-next', 'D8', 57],
+    ['your-partner-plays-next', 'C7', 66],
+    ['your-partner-plays-next', 'CA', 70],
     ['the-declarer-plays-next', 'H8', 56],
-    ['the-declarer-plays-next', 'S7', 76],
+    ['the-declarer-plays-next', 'S7', 63],
     ['the-queen-of-diamonds', 'D10', 55],
     ['the-queen-of-diamonds', 'D9', 72],
     ['your-first-trick', 'S10', 52],
@@ -110,13 +114,14 @@ describe('numbers quoted in the texts', () => {
     ['your-partners-eight-wins', 'S7', 65],
     ['your-partners-eight-wins', 'HK', 60],
     ['your-partner-throws-a-heart', 'C10', 79],
-    ['five-cards-and-the-lead', 'D7', 67],
+    ['five-cards-and-the-lead', 'D7', 81],
     ['the-eleventh-trump', 'CJ', 42],
     ['the-eleventh-trump', 'SA', 67],
     ['the-eleventh-trump', 'HQ', 74],
-    ['two-trumps-against-one', 'HQ', 63],
-    ['two-trumps-against-one', 'H10', 56],
-    ['two-trumps-against-one', 'C10', 56],
+    ['two-trumps-against-one', 'DQ', 62],
+    ['two-trumps-against-one', 'DK', 61],
+    ['two-trumps-against-one', 'SA', 54],
+    ['two-trumps-against-one', 'C8', 54],
     ['one-trump-against-one', 'C9', 70],
     ['one-trump-against-one', 'H10', 36],
     ['your-partner-trumps-an-ace', 'DQ', 50],
@@ -151,9 +156,9 @@ describe('numbers quoted in the texts', () => {
     ['your-partners-eight-wins', 28],
     ['five-points-to-go', 56],
     ['one-jack-is-out', 18],
-    ['five-cards-and-the-lead', 32],
+    ['five-cards-and-the-lead', 39],
     ['the-eleventh-trump', 23],
-    ['two-trumps-against-one', 40],
+    ['two-trumps-against-one', 30],
     ['one-trump-against-one', 36],
     ['your-partner-trumps-an-ace', 18],
     ['the-first-two-tricks', 41],
@@ -214,7 +219,7 @@ describe('what the texts say about the cards', () => {
     ['a-nine-from-your-partner', 0, 'DA'],
     ['jack-or-nine', 1, 'H10'],
     ['three-spades-and-a-king', 0, 'D10 D9'],
-    ['two-trumps-against-one', 3, ''],
+    ['two-trumps-against-one', 2, ''],
     ['one-trump-against-one', 3, 'C7'],
     ['king-or-ace', 3, 'C10 CQ'],
   ])('%s: what is left of suit %i: %s', (id, suit, cards) => {
@@ -234,6 +239,7 @@ describe('what the texts say about the cards', () => {
     everywhere('three-hidden-cards', 1, 'DJ S10 S9', true);
     everywhere('king-or-ace', 2, 'C10 CQ');
     everywhere('two-trumps-against-one', 2, 'DJ');
+    everywhere('your-partner-trumps-an-ace', 1, 'DK D9');
   });
 
   it.each([
@@ -262,6 +268,31 @@ describe('the deals as they are shown', () => {
     const { declarerPoints } = g.result!;
     if (g.declarer === 0) expect(declarerPoints).toBeGreaterThanOrEqual(61);
     else expect(declarerPoints).toBeLessThanOrEqual(60);
+  });
+
+  it('whoever plays last on a trick of the own side pays in', () => {
+    const kept: string[] = [];
+    for (const s of shown) {
+      let g = positionOf(s);
+      parseActions(s.after!).forEach((a, i) => {
+        if (i > 0 && a.type === 'play' && g.trick.length === 2 && g.contract!.game !== NULL) {
+          const seat = toAct(g)!;
+          const winner = (g.leader + winningIndex(g.trick, g.contract!.game)) % 3;
+          const side = legalCards(g.hands[seat], g.trick, g.contract!.game).filter(
+            (c) => !isTrump(c, g.contract!.game),
+          );
+          if (
+            seat !== g.declarer &&
+            winner !== g.declarer &&
+            side.some((c) => pointsOf(c) > pointsOf(a.card))
+          )
+            kept.push(`${s.id} ${cardText(a.card)}`);
+        }
+        g = apply(g, a);
+      });
+    }
+    // The nine wins the trick itself, the seven is the lesson, and an ace that will win stays at home.
+    expect(kept).toEqual(['your-first-trick ♦9', 'one-card-has-to-go ♠7', 'five-points-to-go ♦10']);
   });
 
   it.each(ALL.map((s) => [s.id, s] as const))('%s: the game covers the bid', (_, s) => {

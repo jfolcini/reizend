@@ -9,20 +9,20 @@ export const OUVERT_SCENARIOS: Scenario[] = [
     dealer: 1,
     hands: [
       'SJ DJ HK H9 SA S10 S9 D10 D8 D7',
-      'HJ H10 C10 CQ C9 C8 SQ S8 DK D9',
+      'HJ H10 C10 C9 C8 SQ S8 DK DQ D9',
       'CJ HA HQ H8 H7 CA CK C7 SK DA',
     ],
-    skat: 'S7 DQ',
+    skat: 'S7 CQ',
     before:
-      'bid 18; hold; pass; pass; pickup; declare H SK S7; CJ H9 HJ; H8 HK H10; S8 HQ S9; H7 DJ SQ; SJ D9 HA',
+      'bid 18; hold; pass; pass; pickup; declare H SK S7; H8 H9 H10; S8 HQ S9; CJ HK HJ; H7 DJ C10; SJ DK HA',
     situation:
-      'Hearts are trumps, the declarer sits on your right. You have just pulled ♥A with ♠J and lead again. The trumps so far: ♣J ♥9 ♥J, ♥8 ♥K ♥10, ♥Q, ♥7 ♦J, ♠J ♥A. Your side has 32 points. You hold ♠A ♠10 and ♦10 ♦8 ♦7.',
+      'Hearts are trumps, the declarer sits on your right. You have just pulled ♥A with ♠J and lead again. The trumps so far: ♥8 ♥9 ♥10, ♥Q, ♣J ♥K ♥J, ♥7 ♦J, ♠J ♥A. Your side has 39 points. You hold ♠A ♠10 and ♦10 ♦8 ♦7.',
     question: 'What do you lead?',
     options: [
       {
         pick: 'SA',
         verdict: 'best',
-        why: 'Count the trumps: that was number eleven. Nobody can trump any more, so ♠A and ♠10 are two certain tricks. Your partner adds something to both, and here that already makes 70.',
+        why: 'Count the trumps: that was number eleven. Nobody can trump any more, so ♠A and ♠10 are two certain tricks. 39 and 21 make 60, even if your partner has nothing to add.',
       },
       {
         pick: 'S10',
@@ -32,7 +32,7 @@ export const OUVERT_SCENARIOS: Scenario[] = [
       {
         pick: 'D7',
         verdict: 'bad',
-        why: 'You give the lead away, then clubs come, and you have none. ♠A and ♠10 are thrown on them instead of winning tricks. In this deal the declarer gets to 67.',
+        why: 'You give the lead away, then clubs come, and you have none. ♠A and ♠10 are thrown on them instead of winning tricks. In this deal the declarer gets to 81.',
       },
       {
         pick: 'D10',
@@ -42,14 +42,14 @@ export const OUVERT_SCENARIOS: Scenario[] = [
     ],
     otherwise: 'That gives the lead away while you still have two certain tricks in your hand.',
     think: [
-      'I count: three trumps, three, one, two, two. That makes eleven. None is left.',
+      'I count: three trumps, one, three, two, two. That makes eleven. None is left.',
       'From now on the highest card of the suit that is led wins, and nobody can interfere.',
       '♠A and ♠10 are the two highest spades. So I have two tricks, as long as I am the one who leads.',
-      'We have 32. Those two bring 21 and whatever my partner adds. I take them now.',
+      'We have 39. Those two bring 21, and that is 60. I take them now.',
     ],
     say: 'einen-mitnehmen',
     takeaway: 'When the eleventh trump has fallen, cash your highest cards at once.',
-    after: 'SA DK C7; S10 C10 DQ; D8 C9 DA; CK D7 C8; CA D10 CQ',
+    after: 'SA SQ C7; S10 DQ CQ; D8 D9 DA; CK D7 C8; CA D10 C9',
   },
   {
     id: 'the-eleventh-trump',
@@ -82,7 +82,7 @@ export const OUVERT_SCENARIOS: Scenario[] = [
       {
         pick: 'HQ',
         verdict: 'bad',
-        why: 'You give the lead away. The declarer takes it with ♥A and plays clubs, and your spades fall on them: 74 in this deal. ♣J was made for this moment.',
+        why: 'You give the lead away. The declarer takes it with ♥A and plays clubs, you have none, and your spades are lost one after the other: 74 in this deal. ♣J was made for this moment.',
       },
     ],
     otherwise:
@@ -96,52 +96,57 @@ export const OUVERT_SCENARIOS: Scenario[] = [
     say: 'der-alte',
     takeaway:
       'Count to eleven. When one trump is missing, you can say which one it is, and usually who has it.',
-    after: 'CJ SQ DA; S10 SK C7; SA H10 CK; H9 H7 HA; CA HQ C9',
+    after: 'CJ H10 DA; S10 SK C7; SA SQ CK; H9 H7 HA; CA HQ C9',
   },
   {
     id: 'two-trumps-against-one',
     level: 'ouvert',
     title: 'Two trumps against one',
     kind: 'play',
-    dealer: 2,
+    dealer: 0,
     hands: [
-      'HJ H10 HQ H9 H8 CA C10 SK S8 DQ',
-      'CJ H7 CQ C8 SA S10 SQ S9 S7 D10',
-      'SJ DJ HA HK C9 C7 DK D9 D8 D7',
+      'CJ HJ DK DQ D9 CA SA SK H8 H7',
+      'DA D7 C10 CK C9 S9 S7 HA HK H9',
+      'SJ DJ D10 D8 CQ C7 SQ S8 H10 HQ',
     ],
-    skat: 'CK DA',
+    skat: 'C8 S10',
     before:
-      'bid 18; hold; bid 20; hold; bid 22; hold; pass; pass; pickup; declare H SK S8; H8 H7 HK; D8 DA D10; H9 CJ HA; C8 C9 CA; HJ S10 SJ; DK DQ CQ; C7 CK S7',
+      'pass; bid 18; pass; pickup; declare D H8 H7; S7 SQ S10; CJ D7 D8; HJ DA SJ; S8 SK S9; D9 HK D10; C7 CA C9',
     situation:
-      'You play hearts and have the lead. Three cards are left: ♥10 ♥Q and ♣10, the last club in play. The trumps so far: ♥8 ♥7 ♥K, ♥9 ♣J ♥A, ♥J ♠J. On ♥J the player on your left threw ♠10. You have 40 points with the skat.',
+      'You play diamonds and have the lead. Four cards are left: ♦K ♦Q, ♣8 and ♠A, the last spade in play. The trumps so far: ♣J ♦7 ♦8, ♥J ♦A ♠J, ♦9 ♦10. On ♦9 the player on your left threw ♥K. You have 30 points, and there are none in the skat.',
     question: 'What do you lead?',
     options: [
       {
-        pick: 'HQ',
+        pick: 'DQ',
         verdict: 'best',
-        why: 'The only trump against you is ♦J. It wins one trick whatever you do, so give it your cheaper card. After that ♥10 is the last trump, and ♣10 comes home behind it: 63 points.',
+        why: 'The only trump against you is ♦J. It wins one trick whatever you do, so give it your cheaper card. After that ♦K is the last trump, and ♠A comes home behind it. In this deal you end with 62.',
       },
       {
-        pick: 'H10',
+        pick: 'DK',
         verdict: 'bad',
-        why: 'The right plan with the wrong card. ♦J takes ten points instead of three, and ♥Q is left as your last trump. You end with 56.',
+        why: 'The right plan, one point dearer for the same job. Here you end with 61, which is just enough. In many other deals it is not.',
       },
       {
-        pick: 'C10',
+        pick: 'SA',
         verdict: 'bad',
-        why: 'It is the last club, but that does not help against a trump. ♦J takes the ten, and you end with 56.',
+        why: 'Nobody has to follow, so ♦J takes your ace at once, and the left player adds ♥A to it. You end with 54.',
+      },
+      {
+        pick: 'C8',
+        verdict: 'bad',
+        why: 'You give them a trick, and ♦J still has one to come. That is two tricks where one would have been enough: 54 points.',
       },
     ],
     think: [
       'Eight trumps have been played, and I hold two. The eleventh is ♦J, and it beats both of mine.',
-      'Where is it? The left player threw ♠10 on my ♥J. So it is on the right.',
+      'Where is it? The left player threw ♥K on my ♦9. So it is on the right.',
       'I cannot catch it. But I have two trumps, so I can afford to lose one, and then mine is the last.',
-      'Which one do I give away? The cheap one. My 40 with ♥10 and ♣10 are 60, and something always falls into those two tricks.',
+      'King or queen, the job is the same. I have 30 and need 31 more, so every point counts. The queen.',
     ],
     say: 'trumpf-seele',
     takeaway:
       'One higher trump is out and you have two: drive it out with the small one and keep the last trump for yourself.',
-    after: 'HQ SA DJ; D9 H10 S9; C10 SQ D7',
+    after: 'DQ C10 DJ; H10 DK H9; SA CK HQ; C8 HA CQ',
   },
   {
     id: 'one-trump-against-one',
@@ -262,7 +267,7 @@ export const OUVERT_SCENARIOS: Scenario[] = [
       {
         pick: 'CA',
         verdict: 'bad',
-        why: 'It feels safer, but against a trump the ace is no better than the king. Here ♠J takes it, and eleven points are gone. You end with 58 instead of 83.',
+        why: 'It feels safer, but against a trump the ace is no better than the king. Here ♠J takes it, and eleven points are gone. You end with 58 in this deal.',
       },
     ],
     think: [
@@ -273,7 +278,7 @@ export const OUVERT_SCENARIOS: Scenario[] = [
     ],
     takeaway:
       'Before you play an ace, ask who could still beat the king. If nobody can, the king does the same job and risks less.',
-    after: 'CK S8; D8 SJ D10; SA HQ D7; DJ S9 DK; DQ SQ CQ; DA SK HK; CA S10 C10',
+    after: 'CK S8; DJ SJ D10; SA HQ D7; DA S9 DK; DQ SQ CQ; D8 SK HK; CA S10 C10',
   },
   {
     id: 'the-missing-jack',
@@ -322,7 +327,7 @@ export const OUVERT_SCENARIOS: Scenario[] = [
     ],
     takeaway: 'A bid names the game. The jacks in your own hand tell you which jacks go with it.',
     after:
-      'H10 CJ; DA D8 DK; CK CA C9; DJ H7 H8; H9 SJ SA; CQ S10 C7; C10 SQ C8; S8 S9 HQ; HK D7 S7; HA D9 DQ',
+      'H10 CJ; DA D8 DK; CK CA C9; DJ H7 H8; H9 SJ SA; C10 S10 C7; CQ SQ C8; S8 S9 HQ; HK D7 S7; HA D9 DQ',
   },
   {
     id: 'the-first-two-tricks',
@@ -337,7 +342,7 @@ export const OUVERT_SCENARIOS: Scenario[] = [
     ],
     skat: 'HA HQ',
     before:
-      'pass; bid 18; pass; pickup; declare H C10 D8; C7 CA HA; D10 H7 DK; SK S8 SA; DJ SJ H9; SQ H10 S10',
+      'pass; bid 18; pass; pickup; declare H C10 D8; C7 CA HA; D10 H7 DK; SK S8 SA; DJ SJ H10; SQ H9 S10',
     situation:
       'Hearts are trumps, the declarer sits on your left. Trick one: your partner led ♣7, you played ♣A, the declarer trumped with ♥A. Trick two: the declarer led ♦10, and your partner trumped with ♥7. Now you have the lead with ♣J, ♣Q ♣8 and ♦Q ♦7. Your side has 41 points.',
     question: 'What do you lead?',
@@ -387,9 +392,9 @@ export const OUVERT_SCENARIOS: Scenario[] = [
     ],
     skat: 'CJ HA',
     before:
-      'bid 18; pass; bid 20; hold; bid 22; hold; pass; pickup; declare C D10 DK; DA C7 H8; CJ CQ C8; HA CK H7; SA S7 S8; SQ D7 C10; HJ SJ DQ; SK D8',
+      'bid 18; pass; bid 20; hold; bid 22; hold; pass; pickup; declare C D10 DK; DA C7 H8; CJ CQ C8; HA CK HQ; SA S7 S8; SQ D7 C10; HJ SJ DQ; SK D8',
     situation:
-      'You play clubs and have 43 points with the skat. The player on your left leads ♠K, the right one throws ♦8, and you have no spades. You hold ♣A ♣9 and ♥K ♥9. Still out are ♦J, ♠10 ♠9, ♥10 ♥Q and ♦9. On ♥J a moment ago the right player threw ♦Q, and on ♠Q before that ♦7.',
+      'You play clubs and have 43 points with the skat. The player on your left leads ♠K, the right one throws ♦8, and you have no spades. You hold ♣A ♣9 and ♥K ♥9. Still out are ♦J, ♠10 ♠9, ♥10 ♥7 and ♦9. On ♥J a moment ago the right player threw ♦Q, and on ♠Q before that ♦7.',
     question: 'What do you do?',
     options: [
       {
@@ -421,7 +426,7 @@ export const OUVERT_SCENARIOS: Scenario[] = [
     ],
     say: 'enten-fett',
     takeaway: 'With three cards left, name them. Then let the other side lead into what you have kept.',
-    after: 'H9; S9 HQ HK; DJ H10 C9; S10 D9 CA',
+    after: 'H9; S9 H7 HK; DJ H10 C9; S10 D9 CA',
   },
   {
     id: 'five-cards-on-a-safe-trick',
@@ -472,6 +477,6 @@ export const OUVERT_SCENARIOS: Scenario[] = [
     ],
     takeaway:
       'Near the end a safe trick is also the place to get rid of a loser. Keep every card that will win.',
-    after: 'S8 C7; S7 SA S9; H9 SK D9; H8 S10 SQ; HK D10 DK',
+    after: 'S8 C7; S7 SA S9; H9 SK DK; H8 S10 SQ; HK D10 D9',
   },
 ];

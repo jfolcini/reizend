@@ -54,7 +54,7 @@ export const GRAND_SCENARIOS: Scenario[] = [
     say: 'grand-aesse',
     takeaway: 'Against a Grand cash an ace at once, best of all the one with its ten behind it.',
     after:
-      'HA HK HQ; DK DA D7; SQ C8 SA; H10 H7 DJ; C7 S9 CQ; D10 CJ D9; SJ S8 H9; HJ S7 DQ; CK H8 C10; C9 CA D8',
+      'HA HK HQ; DK DA D7; SQ DJ S7; C8 SA CQ; H9 CJ H8; C7 H10 C10; D10 SJ D9; HJ S9 C9; CK S8 H7; CA D8 DQ',
   },
   {
     id: 'an-eight-on-its-own',
@@ -121,7 +121,7 @@ export const GRAND_SCENARIOS: Scenario[] = [
       {
         pick: 'H9',
         verdict: 'best',
-        why: 'They win this trick, so make it a cheap one. ♥10 comes out, and ♥K becomes the highest heart. As soon as they lead a club or a diamond, ♠J gets you back in, and it takes something with it: here ♦K and ♦10.',
+        why: 'They win this trick, so make it a cheap one. ♥10 comes out, and ♥K becomes the highest heart. As soon as they lead a club or a diamond, ♠J gets you back in, and it takes something with it: here ♦K.',
       },
       {
         pick: 'SK',
@@ -157,7 +157,7 @@ export const GRAND_SCENARIOS: Scenario[] = [
     ],
     say: 'enten-fett',
     takeaway: 'Do not lead your last jack. Keep it for a trick with points in it.',
-    after: 'H9 H10 DQ; DK D10 SJ; HK S9 D8; S7 C7 S8; SA SQ CQ; S10 SK C9',
+    after: 'H9 H10 D10; DK D8 SJ; HK S9 S8; S7 C7 S10; SA SQ CQ; DQ SK C9',
   },
   {
     id: 'null-with-twelve-cards',
@@ -507,6 +507,6 @@ export const GRAND_SCENARIOS: Scenario[] = [
     ],
     takeaway:
       'In a Grand the first discard is a request: a heart asks for diamonds, a club for spades, and the other way round. Ask first whether your table plays it.',
-    after: 'D7 DA DJ; SK S9 S7; S10 SQ SA; C9 CA C7; C8 C10 D8; D9 DK CQ; D10 CK DQ',
+    after: 'D7 DA DJ; CA C7 C9; SK SQ SA; DK C8 DQ; D10 CQ D9; D8 CK C10; S7 S10 S9',
   },
 ];

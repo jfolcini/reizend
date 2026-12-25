@@ -53,11 +53,11 @@ export const KONTRA_SCENARIOS: Scenario[] = [
     dealer: 2,
     hands: [
       'H10 H9 H7 CA CQ C9 C8 C7 SK D8',
-      'SJ DJ HQ CK S10 SQ S7 DA D9 D7',
-      'CJ HJ HA HK SA S8 DK DQ C10 S9',
+      'HJ DJ HK S10 SQ S9 DA DQ D9 D7',
+      'CJ SJ HA SA S8 S7 D10 DK C10 CK',
     ],
-    skat: 'H8 D10',
-    before: 'pass; bid 18; pass; pickup; declare H C10 D10',
+    skat: 'H8 HQ',
+    before: 'pass; bid 18; pass; pickup; declare H C10 CK',
     situation:
       'The declarer on your right plays hearts. You lead, your partner plays next, and the declarer comes last. You hold ♥10 ♥9 ♥7, five clubs with the ace, and two single cards: ♠K and ♦8.',
     question: 'What do you lead to the first trick?',
@@ -65,22 +65,22 @@ export const KONTRA_SCENARIOS: Scenario[] = [
       {
         pick: 'D8',
         verdict: 'best',
-        why: 'Your partner may well have something in diamonds, and from the second round on you have none. Here ♦A wins and diamonds come back. You throw ♠K on them, and now you can trump two suits: a little later ♥10 catches ♠A.',
+        why: 'Your partner may well have something in diamonds, and from the second round on you have none. Here ♦A wins, your partner leads diamonds again, and ♥10 trumps ♦10: 38 points in two tricks.',
       },
       {
         pick: 'SK',
         verdict: 'fine',
-        why: 'Also a single card, so the idea is the same, and here it works too. But it costs four points if the declarer has ♠A behind it. ♦8 is the cheaper try.',
+        why: 'Also a single card, so the idea is the same. But four points are gone if the declarer has ♠A behind it, and here that is the case. ♦8 is the cheaper try.',
       },
       {
         pick: 'C7',
         verdict: 'bad',
-        why: 'A long suit is right when the declarer has to play next. Here the declarer comes last, sees both cards and then trumps or throws a loser away, whichever is cheaper. In this deal that brings the declarer 63 points.',
+        why: 'A long suit is right when the declarer has to play next. Here the declarer comes last, sees both cards and then trumps or throws a loser away, whichever is cheaper. In this deal that brings the declarer 66 points.',
       },
       {
         pick: 'CA',
         verdict: 'bad',
-        why: 'You hold five of the seven clubs, so it is quite likely that the declarer has none. Here ♣10 went into the skat, a small trump is enough for your ace, and the declarer ends with 73.',
+        why: 'You hold five of the seven clubs, so it is quite likely that the declarer has none. Here ♣10 and ♣K went into the skat, a small trump is enough for your ace, and the declarer ends with 70.',
       },
     ],
     otherwise:
@@ -93,7 +93,7 @@ export const KONTRA_SCENARIOS: Scenario[] = [
     say: 'freunde-kurz',
     takeaway: 'Partner next, declarer last: lead your shortest suit.',
     after:
-      'D8 DA DQ; D9 DK SK; H8 H9 HQ; SQ S8 CA; S10 SA H10; C9 CK HK; HJ H7 SJ; S7 S9 C8; CJ C7 DJ; HA CQ D7',
+      'D8 DA DK; DQ D10 H10; SK S9 SA; CJ H9 HJ; SJ H7 DJ; HA C7 HK; S8 CQ S10; SQ S7 CA; D9 H8 C9; HQ C8 D7',
   },
   {
     id: 'the-declarer-plays-next',
@@ -103,11 +103,11 @@ export const KONTRA_SCENARIOS: Scenario[] = [
     dealer: 2,
     hands: [
       'DJ C8 HK HQ H9 H8 S10 S7 D10 D7',
-      'CJ C10 CQ C9 C7 SK SQ S9 HA H10',
-      'SJ CA CK SA S8 DA DK DQ D9 D8',
+      'CJ HJ CK C7 SA HA H10 H7 SK D8',
+      'SJ CA C10 CQ S9 S8 DA DK DQ D9',
     ],
-    skat: 'HJ H7',
-    before: 'bid 18; pass; pass; pickup; declare C SK SQ',
+    skat: 'SQ C9',
+    before: 'bid 18; pass; pass; pickup; declare C SK D8',
     situation:
       'The declarer on your left plays clubs and sits between you and your partner. You hold two trumps, ♦J and ♣8, four hearts from the king down, and twice a ten with its seven: ♠10 ♠7 and ♦10 ♦7.',
     question: 'What do you lead to the first trick?',
@@ -115,7 +115,7 @@ export const KONTRA_SCENARIOS: Scenario[] = [
       {
         pick: 'H8',
         verdict: 'best',
-        why: 'The long suit, and a small one. The declarer has to choose before your partner does. Here ♥A goes up, and your partner, who has no hearts, trumps it with ♣A: 22 points in the first trick.',
+        why: 'The long suit, and a small one. The declarer has to choose before your partner does. Here ♥A goes up, and your partner, who has no hearts, trumps it with ♣10: 21 points in the first trick.',
       },
       {
         pick: 'HK',
@@ -130,7 +130,7 @@ export const KONTRA_SCENARIOS: Scenario[] = [
       {
         pick: 'S7',
         verdict: 'bad',
-        why: 'Now ♠10 is alone, and the declarer plays right after you. The next spade can catch it. In this deal the declarer comes to 76.',
+        why: 'Now ♠10 is alone, and the declarer plays right after you. The next spade can catch it. In this deal the declarer comes to 63.',
       },
       {
         pick: 'D7',
@@ -149,7 +149,7 @@ export const KONTRA_SCENARIOS: Scenario[] = [
     say: 'kurzer-weg',
     takeaway: 'Declarer next: lead your longest suit, and not the small card beside a ten.',
     after:
-      'H8 HA CA; S8 S10 S9; HQ H10 CK; SA S7 C10; CJ SJ C8; HJ D8 DJ; H7 DA HK; D10 C7 D9; CQ DQ D7; C9 DK H9',
+      'H8 HA C10; DA D7 C7; CJ CQ C8; C9 CA DJ; HQ H7 DK; HK H10 SJ; D9 D10 HJ; SA S8 S7; CK S9 H9; SQ DQ S10',
   },
   {
     id: 'the-queen-of-diamonds',
@@ -202,9 +202,9 @@ export const KONTRA_SCENARIOS: Scenario[] = [
       'CJ DJ HA HK H7 C10 C9 S8 S7 D8',
     ],
     skat: 'C8 DQ',
-    before: 'bid 18; pass; pass; pickup; declare H C8 D10; CA H8 C9; SA S7 S9; HJ CJ',
+    before: 'bid 18; pass; pass; pickup; declare H C8 D10; CA H8 C9; SA S7 S9; SJ CJ',
     situation:
-      'Hearts are trumps. The declarer on your left trumped your ♣A and cashed ♠A, so your side has nothing yet. Now ♥J was led, your partner has taken it with ♣J, and you play last. You have no trumps. You hold ♣K ♣Q ♣7, ♠10 ♠K ♠Q and ♦A ♦9.',
+      'Hearts are trumps. The declarer on your left trumped your ♣A and cashed ♠A, so your side has nothing yet. Now ♠J was led, your partner has taken it with ♣J, and you play last. You have no trumps. You hold ♣K ♣Q ♣7, ♠10 ♠K ♠Q and ♦A ♦9.',
     question: 'What do you put on it?',
     options: [
       {
@@ -235,7 +235,7 @@ export const KONTRA_SCENARIOS: Scenario[] = [
       {
         pick: 'DA',
         verdict: 'bad',
-        why: 'One point more than the ten, and one trick less. Nobody has played a diamond yet, so your ace will win a trick by itself. Without it the declarer gets to 66 in this deal, with it only to 52.',
+        why: 'One point more than the ten, and one trick less. Nobody has played a diamond yet, so your ace should win a trick by itself. Without it the declarer gets to 66 in this deal.',
       },
       {
         pick: 'C7',
@@ -248,11 +248,11 @@ export const KONTRA_SCENARIOS: Scenario[] = [
       'My partner has the trick, and nobody plays after me. So points.',
       'I have two fulls, ♠10 and ♦A. Which one is in danger at home?',
       '♠A came out all by itself. Probably the declarer has no more spades and trumps the next one.',
-      'Diamonds have not been touched. There ♦A wins whenever they are led. So it stays, and the ten goes.',
+      'Diamonds have not been touched. There ♦A should win as soon as they are led. So it stays, and the ten goes.',
     ],
     takeaway:
       'First smear the full that would be lost at home. An ace that will win a trick by itself stays there.',
-    after: 'S10; S8 SQ HQ; D7 D8 DA; SK DQ C10; CQ DK HK; H7 C7 H10; H9 HA CK; DJ D9 SJ',
+    after: 'S10; S8 SQ HQ; D7 D8 D9; SK DQ C10; CK DK HK; H7 C7 H10; H9 HA DA; DJ CQ HJ',
   },
   {
     id: 'the-seven-of-spades',
@@ -295,7 +295,7 @@ export const KONTRA_SCENARIOS: Scenario[] = [
       {
         pick: 'DJ',
         verdict: 'bad',
-        why: 'You can win a trick with this jack at any time, and that is why you need not do it now. Your partner would have won this one without help. You pay a top trump for it, and the declarer ends with 79 points instead of 53.',
+        why: 'You can win a trick with this jack at any time, and that is why you need not do it now. Your partner would have won this one without help. You pay a top trump for it, and the declarer ends with 79 points.',
       },
     ],
     otherwise: 'Every jack of yours is too much for this trick. Your partner can win it without help.',
@@ -306,7 +306,7 @@ export const KONTRA_SCENARIOS: Scenario[] = [
       'I leave the trick alone and put a full on it. From ace and ten the ace goes first.',
     ],
     takeaway: 'Do not trump a trick your partner can win. High trumps do not run away.',
-    after: 'HA SQ; S10 SK H10; H9 H7 D10; H8 CK DK; C9 SJ D8; HJ D7 C8; DJ HQ C10',
+    after: 'HA SQ; S10 SK D10; H9 H7 H10; SJ HQ C9; HJ H8 C8; DJ D8 CK; DK D7 C10',
   },
   {
     id: 'fifty-one-points',
@@ -395,7 +395,7 @@ export const KONTRA_SCENARIOS: Scenario[] = [
     ],
     say: 'ass-und-zehn',
     takeaway: 'Leave a suit once ace and ten are gone, above all when the declarer is out of it.',
-    after: 'C9 H7 C8; CJ S9 CK; HJ SK DK; DQ SA C7; HQ CA S8',
+    after: 'C9 H7 CA; C8 DQ SA; S9 CK CJ; HJ SK DK; S8 HQ C7',
   },
   {
     id: 'your-partner-leads-a-queen',
@@ -495,7 +495,7 @@ export const KONTRA_SCENARIOS: Scenario[] = [
       'So ♠7 is worth more to me than three points.',
     ],
     takeaway: 'Do not bare your ace while the ten is still out. The small card beside it lets you wait.',
-    after: 'CQ; D9 S9 HQ; D8 H9 CK; S8 SQ S7; SK SA S10; HA H8 H10; HK DQ C10',
+    after: 'CQ; H8 H10 HA; HK D9 H9; S8 SK S7; SQ SA S10; HQ D8 S9; DQ C10 CK',
   },
   {
     id: 'a-nine-from-your-partner',
@@ -510,7 +510,7 @@ export const KONTRA_SCENARIOS: Scenario[] = [
     ],
     skat: 'CQ D8',
     before:
-      'pass; bid 18; hold; bid 20; hold; bid 22; hold; pass; pickup; declare C HQ H9; HJ C7 CJ; SA S8 SQ; SK D8 S9; D9 DQ D10',
+      'pass; bid 18; hold; bid 20; hold; bid 22; hold; pass; pickup; declare C HQ H9; SJ C7 CJ; SA S8 SQ; SK D8 S9; D9 DQ D10',
     situation:
       'Clubs are trumps, and your side already has 35 points. Your partner on the left led ♦9, the declarer on your right put ♦Q on it, and your ♦10 won. ♦8 was thrown away earlier. You hold ♦K ♦7, ♥A ♥7 and ♣A ♣10.',
     question: 'What do you lead now?',
@@ -533,7 +533,7 @@ export const KONTRA_SCENARIOS: Scenario[] = [
       {
         pick: 'CA',
         verdict: 'bad',
-        why: '♠J and ♦J are still out, and both beat your ace. Do not draw trumps for the declarer. ♣A and ♣10 are worth more when somebody else leads.',
+        why: '♥J and ♦J are still out, and both beat your ace. Do not draw trumps for the declarer. ♣A and ♣10 are worth more when somebody else leads.',
       },
     ],
     otherwise:
@@ -546,7 +546,7 @@ export const KONTRA_SCENARIOS: Scenario[] = [
     ],
     takeaway:
       'Look for the suit your partner can trump and the declarer has to follow. Go back to it at once.',
-    after: 'DK CK DA; S10 DJ D7; SJ C10 S7; C9 CA H10; HA H8 CQ; C8 H7 HK',
+    after: 'DK CK DA; S10 DJ D7; HJ C10 S7; C9 CA H10; HA H8 CQ; C8 H7 HK',
   },
   {
     id: 'the-highest-trump',
