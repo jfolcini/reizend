@@ -88,7 +88,7 @@ const staysOnTop: Test = (p, b, x) => {
   const kind = one(kindOf(x));
   return {
     id: 'stays-on-top',
-    text: `${kin(p, x).length ? `No ${kind} that is out beats ${t(x)}, so it keeps you on lead` : `Nobody else has a ${kind} left, so both others throw their worst cards on ${t(x)}`}. ${t(b)} can still lose the trick, to ${cards(higherOut(p, b).slice(-2), 'or')}.`,
+    text: `${kin(p, x).length ? `No ${kind} that is out beats ${t(x)}, so it probably keeps you on lead` : `Nobody else has a ${kind} left, so both others throw their worst cards on ${t(x)}`}. ${t(b)} can still lose the trick, to ${cards(higherOut(p, b).slice(-2), 'or')}.`,
     think: `${t(x)} would keep me on lead. ${t(b)} may not.`,
   };
 };

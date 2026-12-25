@@ -55,11 +55,13 @@ function standing(p: RamschPos): string {
   const mine = `You have ${bold(p.points[p.me])}`;
   const rest = p.others.map((s) => `${name(p, s)} ${p.points[s]}`).join(', ');
   const pays =
-    p.ahead.length > 1
-      ? 'The top is shared for now, and then both pay.'
-      : p.ahead[0] === p.me
-        ? 'You have the most, so for now you would pay.'
-        : `For now ${name(p, p.ahead[0]!)} would pay.`;
+    p.ahead.length === 3
+      ? 'All three are level, and then nobody pays.'
+      : p.ahead.length > 1
+        ? 'The top is shared for now, and then both pay.'
+        : p.ahead[0] === p.me
+          ? 'You have the most, so for now you would pay.'
+          : `For now ${name(p, p.ahead[0]!)} would pay.`;
   return `${mine}, ${rest}. ${pays}`;
 }
 
@@ -202,9 +204,10 @@ function stand(p: RamschPos): string {
   const left = `${cap(count(p.left, 'trick is', 'tricks are'))} left.`;
   if (!p.ahead.length) return `Nobody has any points yet. ${left}`;
   if (p.ahead.includes(p.me))
-    return `I have ${mine} points, more than ${p.ahead.length > 1 ? 'one of the others' : 'the others'}. Every further one hurts. ${left}`;
-  const first = p.ahead[0]!;
-  return `I have ${mine ? pts(mine) : 'nothing'}, ${seated(p.names, p.me, first, 'my')} has ${p.points[first]}. ${left}`;
+    return `I have ${mine} points, ${p.ahead.length > 1 ? 'and nobody has more' : 'more than the others'}. Every further one hurts. ${left}`;
+  const most = p.points[p.ahead[0]!];
+  const them = p.ahead.length > 1 ? 'the others have' : `${seated(p.names, p.me, p.ahead[0]!, 'my')} has`;
+  return `I have ${mine ? pts(mine) : 'nothing'}, ${them} ${most}${p.ahead.length > 1 ? ' each' : ''}. ${left}`;
 }
 
 export function explainRamsch(v: View, advice: PlayAdvice, names?: Names): CoachNote {

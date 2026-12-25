@@ -533,7 +533,7 @@ const noJackIn: Rule = {
       weight: 0.55,
       why: () => '',
       but: (c) =>
-        `${t(c)} trumps in and makes the trick yours, ${pts(p.pot + pointsOf(c))}${p.after.length ? ' and whatever comes on top' : ''}${hasWayOut(p) ? '' : '. And you have no small card to get off lead with'}.`,
+        `${t(c)} trumps in, and the trick is ${p.after.length && higherOut(p, c).length ? 'probably yours' : 'yours'}, ${pts(p.pot + pointsOf(c))}${p.after.length ? ' and whatever comes on top' : ''}.${hasWayOut(p) ? '' : ' And you have no small card to get off lead with.'}`,
     };
   },
 };
