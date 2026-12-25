@@ -4,22 +4,11 @@ import { Both, Label } from '../ui/both.tsx';
 import { Hand, SuitIcon, TrickRow } from '../ui/cards.tsx';
 import { GameStepper } from '../ui/GameStepper.tsx';
 import { glossed } from '../ui/gloss.tsx';
+import { PickCard } from '../ui/PickCard.tsx';
 import { rich } from '../ui/rich.tsx';
 import { SpeakButton } from '../ui/speak.tsx';
 import { ScoreBar, TrumpLadder, WhoTakesIt } from '../ui/widgets/index.ts';
-import {
-  Keep,
-  Lesson,
-  LettersSwitch,
-  Mat,
-  PickCard,
-  type Question,
-  Quiz,
-  Say,
-  Section,
-  Table,
-  Think,
-} from './kit.tsx';
+import { Keep, Lesson, LettersSwitch, Mat, type Question, Quiz, Say, Section, Table, Think } from './kit.tsx';
 
 export const page = {
   title: 'Skat level 1: the basics',

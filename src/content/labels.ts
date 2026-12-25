@@ -24,6 +24,7 @@ export const LABELS = {
   'Next trick': 'Nächster Stich',
   'See the result': 'Zum Ergebnis',
   Start: 'Los',
+  'Start over': 'Neu anfangen',
   'Try again': 'Neuer Versuch',
 
   // What became of an answer
@@ -38,17 +39,28 @@ export const LABELS = {
   'Playable.': 'Geht auch.',
   'Think again.': 'Überleg noch mal.',
 
+  // What became of an exercise
+  begun: 'angefangen',
+  done: 'geschafft',
+  read: 'gelesen',
+  solved: 'gelöst',
+  'try again': 'noch einmal',
+  watched: 'gesehen',
+
   // Choices
   Shown: 'An',
   Hidden: 'Aus',
 
   // Screens
+  'Mixed set': 'Gemischte Aufgaben',
   Options: 'Einstellungen',
   Path: 'Lernpfad',
   Phrases: 'Sprüche',
   Play: 'Spielen',
   'Play a deal': 'Ein Spiel machen',
   Practice: 'Üben',
+  Read: 'Lesen',
+  'Read again': 'Noch mal lesen',
   Train: 'Üben',
 
   // At the table
@@ -76,11 +88,38 @@ export const LABELS = {
   with: 'mit',
   without: 'ohne',
 
+  // The phrasebook
+  Sayings: 'Sprüche',
+  Words: 'Wörter',
+  Cards: 'Karten',
+  Numbers: 'Zahlen',
+  Sentences: 'Sätze',
+
+  // Under a position
+  'How a player thinks here': 'So denkt ein Spieler',
+  Hint: 'Tipp',
+  'Hide their cards': 'Karten verdecken',
+  'Show all cards': 'Alle Karten zeigen',
+  'Watch the rest': 'Rest ansehen',
+  'Play it out': 'Zu Ende spielen',
+  'Solve it again': 'Noch einmal lösen',
+  'Back to the question': 'Zurück zur Frage',
+  'Put away': 'Gedrückt',
+
+  forehand: 'Vorhand',
+  middlehand: 'Mittelhand',
+  rearhand: 'Hinterhand',
+
   // Behind the name of a player: "Left leads", "Links spielt aus"
   declarer: ALLEINSPIELER,
   partner: 'Partner',
+  alone: 'allein',
   lead: 'spielst aus',
   leads: 'spielt aus',
+  'take it': 'machst ihn',
+  'takes it': 'macht ihn',
+  'plays next': 'als Nächster',
+  'plays last': 'als Letzter',
 
   // Under a card: "leads", "spielt aus"
   'you lead': 'du spielst aus',
@@ -88,6 +127,7 @@ export const LABELS = {
   last: 'als Letzter',
   follows: 'bedient',
   'has to follow': 'muss bedienen',
+  led: 'ausgespielt',
   trumps: 'sticht',
   'throws away': 'wirft ab',
 } as const;

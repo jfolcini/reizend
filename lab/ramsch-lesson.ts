@@ -45,7 +45,7 @@ const PLAYED = 40;
 const TESTED = 100;
 const PER_MAXIM = Number(args.get('per') ?? 1500);
 const RULES: HouseRules = { kontra: 'off', ramsch: 'plain' };
-const settings = (layouts: number): RamschSettings => ({ layouts, budget: 60_000, atLeast: layouts, deals: layouts * 8 });
+const settings = (layouts: number): RamschSettings => ({ layouts, budget: 60_000, atLeast: layouts });
 
 const isDud = (c: Card): boolean => pointsOf(c) === 0;
 const SEATS: readonly Seat[] = [0, 1, 2];

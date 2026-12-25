@@ -1,7 +1,7 @@
 /** Keeps the table across reloads. Every step may fail: private mode, a full store, no store at all. */
 import { type Ai, createAi } from '../../ai/index.ts';
 import type { GameState } from '../../engine/index.ts';
-import { rulesOf, skipsAuction, strengthOf } from '../learn-next.ts';
+import { reached, rulesOf, skipsAuction, strengthOf } from '../learn-next.ts';
 import { progress, recordDrill, recordGame } from '../progress.ts';
 import { PACE, type Saved } from './state.ts';
 import { type Deps, Table } from './table.ts';
@@ -85,6 +85,7 @@ const deps: Deps = {
       strength: strengthOf(p),
       auction: skipsAuction(p) ? 'skip' : 'bid',
       house: rulesOf(p),
+      suitsOnly: !reached('grand', p),
     };
   },
   random: Math.random,
@@ -114,11 +115,13 @@ export function theTable(): Table {
   return shared;
 }
 
+const ignore = (): void => undefined;
+
 /** A table for one puzzle. It borrows the preferences and leaves sheet and store alone. */
 export function puzzleTable(from: GameState): Table {
   const { prefs, recent } = theTable().snapshot();
   const t = new Table(
-    { ...deps, save: () => {}, recordGame: () => {} },
+    { ...deps, save: ignore, recordGame: ignore },
     { v: 1, deal: null, sheet: [], prefs, dealer: 0, recent, streaks: {} },
   );
   t.playFrom(from, false);

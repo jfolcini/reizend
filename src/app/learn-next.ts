@@ -13,7 +13,7 @@ import { hashOf } from './shell-route.ts';
 export interface Content {
   scenarios: readonly Pick<Scenario, 'id' | 'level' | 'title'>[];
   games: readonly Pick<Walkthrough, 'id' | 'level' | 'title'>[];
-  drills: readonly Pick<Drill, 'id' | 'level' | 'title' | 'blurb'>[];
+  drills: readonly Pick<Drill, 'id' | 'level' | 'title' | 'titleDe' | 'blurb'>[];
 }
 
 /** Right answers after which a drill counts as done and earns its stroke. */
@@ -29,6 +29,8 @@ export interface Step {
   id: string;
   level: LevelId;
   title: string;
+  /** Lessons and drills have a German name, games and puzzles only their title. */
+  titleDe?: string;
   /** `begun` is for lessons only: there is a bookmark in it. */
   state: 'new' | 'begun' | 'missed' | 'done';
 }
@@ -45,7 +47,9 @@ function lessonState(id: LevelId, p: Progress): Step['state'] {
 export function levelSteps(id: LevelId, p: Progress, c: Content): Step[] {
   const l = LEVELS.find((x) => x.id === id)!;
   const done = (key: string): Step['state'] => (p.done[key] ? 'done' : 'new');
-  const steps: Step[] = [{ kind: 'lesson', id, level: id, title: l.title, state: lessonState(id, p) }];
+  const steps: Step[] = [
+    { kind: 'lesson', id, level: id, title: l.title, titleDe: l.titleDe, state: lessonState(id, p) },
+  ];
   for (const g of c.games)
     if (g.level === id) steps.push({ kind: 'game', id: g.id, level: id, title: g.title, state: done(g.id) });
   for (const d of c.drills)
@@ -55,6 +59,7 @@ export function levelSteps(id: LevelId, p: Progress, c: Content): Step[] {
         id: d.id,
         level: id,
         title: d.title,
+        titleDe: d.titleDe,
         state: (p.drills[d.id]?.right ?? 0) >= DRILL_GOAL ? 'done' : 'new',
       });
   for (const s of c.scenarios)
@@ -106,9 +111,12 @@ export interface Suggestion {
   id?: string;
   href: string;
   title: string;
+  /** Missing for a puzzle: those have English titles only. */
+  titleDe?: string;
   text: string;
   /** Label of the button. */
   action: string;
+  actionDe: string;
 }
 
 const COUNT = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
@@ -131,19 +139,23 @@ function suggest(s: Step, p: Progress, c: Content): Suggestion {
           kind: 'lesson',
           href: lessonHref(l.id),
           title: `Go on with ${l.n === 1 ? 'the basics' : inlineTitle(l)}`,
+          titleDe: `Weiter: ${l.titleDe}`,
           text: `You are in the middle of level ${l.n}. The page opens where you left it.`,
           action: 'Go on reading',
+          actionDe: 'Weiterlesen',
         };
       return {
         ...base,
         kind: 'lesson',
         href: lessonHref(l.id),
         title: l.n === 1 ? 'Start with the basics' : `Next: ${inlineTitle(l)}`,
+        titleDe: l.n === 1 ? 'Erst die Grundlagen' : `Als Nächstes: ${l.titleDe}`,
         text:
           l.n === 1
             ? 'The deck, the trumps, the tricks and the race to 61. Come back here afterwards and try it with real cards.'
             : `${l.promise} The lesson takes about ${l.minutes} minutes.`,
         action: `Read level ${l.n}`,
+        actionDe: `Stufe ${l.n} lesen`,
       };
     case 'game':
       return {
@@ -151,8 +163,10 @@ function suggest(s: Step, p: Progress, c: Content): Suggestion {
         kind: 'game',
         href: `#game-${s.id}`,
         title: 'Watch a whole game',
+        titleDe: 'Ein ganzes Spiel ansehen',
         text: `“${s.title}”, trick by trick, with the thoughts behind every card.`,
         action: 'Open the game',
+        actionDe: 'Spiel ansehen',
       };
     case 'drill': {
       const d = c.drills.find((x) => x.id === s.id)!;
@@ -162,12 +176,14 @@ function suggest(s: Step, p: Progress, c: Content): Suggestion {
         kind: 'drill',
         href: `#drill-${s.id}`,
         title: `Drill: ${lower(s.title)}`,
+        titleDe: `Übung: ${d.titleDe}`,
         text: `${d.blurb}${/[.?]$/.test(d.blurb) ? '' : '.'} ${
           right > 0
             ? `${cap(countWord(right))} right so far, ${countWord(DRILL_GOAL)} make a stroke on the mat.`
             : `${cap(countWord(DRILL_GOAL))} right answers make a stroke on the mat.`
         }`,
         action: right > 0 ? 'Go on' : 'Start the drill',
+        actionDe: right > 0 ? 'Weiter' : 'Übung starten',
       };
     }
     default:
@@ -178,6 +194,7 @@ function suggest(s: Step, p: Progress, c: Content): Suggestion {
         title: s.title,
         text: `A puzzle from level ${l.n}, ${inlineTitle(l)}. You hold the cards, one decision matters.`,
         action: 'Solve it',
+        actionDe: 'Lösen',
       };
   }
 }
@@ -195,10 +212,12 @@ export function nextStep(p: Progress, c: Content, now: number): Suggestion {
       ...(one ? { id: missed[0]!.id } : {}),
       href: one ? `#puzzle-${missed[0]!.id}` : '#mixed',
       title: `${cap(countWord(missed.length))} ${one ? 'puzzle' : 'puzzles'} to win back`,
+      titleDe: `${missed.length} ${one ? 'Aufgabe' : 'Aufgaben'} zurückholen`,
       text: one
         ? `“${missed[0]!.title}” went wrong last time. The second try is where it sticks.`
         : 'They went wrong last time. A mixed set starts with them, because the second try is where it sticks.',
       action: one ? 'Try it again' : 'Start a mixed set',
+      actionDe: one ? 'Neuer Versuch' : 'Gemischte Aufgaben',
     };
   }
   // From the current level upwards, then whatever was skipped below.
@@ -215,10 +234,12 @@ export function nextStep(p: Progress, c: Content, now: number): Suggestion {
       return {
         kind: 'deal',
         level: l.id,
-        href: '#play',
+        href: PLAY_AFTER[l.id]?.[0]?.href ?? '#play',
         title: `Now play ${countWord(n)} ${n === 1 ? 'deal' : 'deals'}`,
+        titleDe: `Jetzt ${n} ${n === 1 ? 'Spiel' : 'Spiele'} machen`,
         text: `Level ${l.n} is done on paper. At the table nobody tells you which question is being asked.`,
         action: 'Sit down',
+        actionDe: 'Hinsetzen',
       };
     }
   }
@@ -230,8 +251,10 @@ export function nextStep(p: Progress, c: Content, now: number): Suggestion {
       id: left.id,
       href: `#puzzle-${left.id}`,
       title: 'One puzzle to win back',
+      titleDe: '1 Aufgabe zurückholen',
       text: `“${left.title}” is the only one still open.`,
       action: 'Try it again',
+      actionDe: 'Neuer Versuch',
     };
   const lastDeal = p.games.at(-1)?.at ?? 0;
   const lastPuzzle = Math.max(0, ...c.scenarios.map((s) => p.done[s.id] ?? 0));
@@ -241,15 +264,37 @@ export function nextStep(p: Progress, c: Content, now: number): Suggestion {
       level: cur.id,
       href: '#mixed',
       title: 'Ten puzzles against the rust',
+      titleDe: 'Zehn Aufgaben gegen den Rost',
       text: 'You have done everything once. The mixed set brings back what you solved longest ago.',
       action: 'Start a mixed set',
+      actionDe: 'Gemischte Aufgaben',
     };
   return {
     kind: 'deal',
     level: cur.id,
     href: '#play',
     title: 'Play a deal',
+    titleDe: 'Ein Spiel machen',
     text: 'Everything here is done. What is left is practice at the table, and the review after every deal.',
     action: 'Sit down',
+    actionDe: 'Hinsetzen',
   };
 }
+
+export interface TableOffer {
+  href: string;
+  en: string;
+  de: string;
+}
+const ANY_DEAL: TableOffer = { href: '#play', en: 'Play a deal', de: 'eine Runde spielen' };
+/** What to practice at the table after a level. Without an entry any cards will do. */
+const PLAY_AFTER: Partial<Record<LevelId, readonly TableOffer[]>> = {
+  kreuz: [{ href: '#play-alone', en: 'Play alone', de: 'allein spielen' }],
+  kontra: [{ href: '#play-defend', en: 'Play as a defender', de: 'Gegenspiel üben' }],
+  grand: [
+    { href: '#play-grand', en: 'Play a Grand', de: 'einen Grand spielen' },
+    { href: '#play-null', en: 'Play a Null', de: 'einen Null spielen' },
+  ],
+  ramsch: [{ href: '#play-ramsch', en: 'Play a Ramsch', de: 'einen Ramsch spielen' }],
+};
+export const tableOffers = (id: LevelId): readonly TableOffer[] => PLAY_AFTER[id] ?? [ANY_DEAL];

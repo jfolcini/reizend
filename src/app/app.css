@@ -79,10 +79,11 @@ body {
   justify-items: center;
   align-content: center;
   gap: 1px;
-  height: 60px;
+  height: 64px;
   font-size: 13px;
   font-weight: 600;
   line-height: 1.2;
+  text-align: center;
   text-decoration: none;
 }
 .app-tabs a:not([aria-current]) {
@@ -97,8 +98,8 @@ body {
 .app-mat {
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
+  width: 30px;
+  height: 30px;
   border-radius: 50%;
 }
 .app-tabs a[aria-current] .app-mat {
@@ -150,6 +151,7 @@ body {
     padding-inline: 12px 18px;
     border-radius: 999px;
     font-size: 16px;
+    text-align: start;
   }
   .app-mat {
     width: 24px;
@@ -809,7 +811,7 @@ body {
   font-weight: 600;
   line-height: 1.15;
 }
-.ihead h1 [lang] {
+.ihead h1 > [lang] {
   font: 700 25px / 1 var(--gothic);
 }
 .ihead-side {

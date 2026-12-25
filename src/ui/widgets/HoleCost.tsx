@@ -1,5 +1,6 @@
 /** Null: how often a hand with exactly one hole goes down when somebody else leads. */
 import { parseCards } from '../../engine/index.ts';
+import { Ranks } from '../cards.tsx';
 import { glossed } from '../gloss.tsx';
 
 export interface HoleRow {
@@ -32,7 +33,9 @@ export const HoleCost = () =>
       <ul class="bars" aria-label="Lost Null games out of 100 by kind of hole">
         {HOLE_ROWS.map((r) => (
           <li key={r.label}>
-            <span>{r.label}</span>
+            <span>
+              <Ranks>{r.label}</Ranks>
+            </span>
             <span class="track">
               <span class="fill" style={{ width: `${r.played * 0.86}%` }} />
               <span class="val num">{r.played}</span>

@@ -17,6 +17,7 @@ import {
   reviewKontra,
   reviewPlay,
   reviewPush,
+  settle,
   situation,
   summarize,
 } from '../../src/coach/index.ts';
@@ -91,12 +92,18 @@ const numbers = fc.record(
 const adviceFor = (
   v: View,
   { results, samples }: { results: { win: number; points: number }[]; samples: number },
-): PlayAdvice => ({
-  options: legalCards(v.hand, v.trick, v.contract!.game)
-    .map((card, i) => ({ card, ...results[i]!, score: results[i]!.win }))
-    .sort((a, b) => b.score - a.score),
-  samples,
-});
+): PlayAdvice => {
+  const { game } = v.contract!;
+  // In a Ramsch the score is what the sheet will say, in points, and points are what nobody wants.
+  const score = ({ win, points }: { win: number; points: number }): number =>
+    game === RAMSCH ? 100 * win - points : win;
+  return {
+    options: legalCards(v.hand, v.trick, game)
+      .map((card, i) => ({ card, ...results[i]!, score: score(results[i]!) }))
+      .sort((a, b) => b.score - a.score),
+    samples,
+  };
+};
 
 /** What no sentence of the coach may look like. */
 const FLAWS: readonly [flaw: string, pattern: RegExp][] = [
@@ -138,14 +145,18 @@ describe('the coach', () => {
   );
 
   forAll(
-    'explains any card that comes out on top, and names it first',
+    'explains any card that comes out on top or as good as on top, and names it first',
     [deals('play'), numbers, names],
     ({ game }, made, called) => {
       const v = mine(game);
       const advice = adviceFor(v, made);
       const note = explainPlay(v, advice, called);
       cleanNote(note);
-      const best = advice.options[0]!.card;
+      const [recommended] = settle(v, advice).options;
+      const best = recommended!.card;
+      expect(advice.options[0]!.score - recommended!.score).toBeLessThan(
+        game.contract!.game === RAMSCH ? 1.5 : 0.07,
+      );
       const same = twins(v);
       const named = v.hand.filter((c) => note.headline.includes(cardText(c)));
       expect(named.some((c) => same(c, best))).toBe(true);

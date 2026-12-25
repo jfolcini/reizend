@@ -3,6 +3,8 @@ import './drills.css';
 import type { ComponentChildren, CSSProperties } from 'preact';
 import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 import { saying } from '../../content/sayings.ts';
+import { Both, Label } from '../../ui/both.tsx';
+import { Glossed, Scope } from '../../ui/gloss.tsx';
 import { rich } from '../../ui/rich.tsx';
 import { SpeakButton } from '../../ui/speak.tsx';
 import { Tally } from '../shell-tally.tsx';
@@ -40,6 +42,7 @@ export interface FrameProps {
 
 /** Not "Right": that is also the name of a player. */
 const VERDICT: Record<Outcome, string> = { right: 'Yes', close: 'Playable', wrong: 'No' };
+const VERDICT_DE: Record<Outcome, string> = { right: 'Ja', close: 'Geht auch', wrong: 'Nein' };
 
 /** "Yes, 46." "No, it is 46." "Playable, but the best is ♣10." */
 export function verdictLine(o: Outcome, f: Pick<Feedback, 'answer' | 'says' | 'verdict'>): string {
@@ -121,7 +124,14 @@ export function Frame({ run, task, children, panel, feedback }: FrameProps) {
 
   const { streak, best, outcome } = run;
   return (
-    <section class={`drill lv-${info.level}`} aria-label={info.title} ref={root} data-step={run.step}>
+    <Scope
+      as="section"
+      class={`drill lv-${info.level}`}
+      aria-label={info.title}
+      ref={root}
+      data-step={run.step}
+      page={run.n}
+    >
       <div class="d-strip num">
         <div class="d-steps" role="group" aria-label="Difficulty">
           {run.steps.map((name, i) => (
@@ -147,11 +157,15 @@ export function Frame({ run, task, children, panel, feedback }: FrameProps) {
             />
           </p>
         ) : (
-          best > 0 && <p class="d-streak">Best run: {best}</p>
+          best > 0 && (
+            <p class="d-streak">
+              <Both en={`Best run: ${best}`} de={`Rekord: ${best}`} />
+            </p>
+          )
         )}
       </div>
       <h2 class="d-task" tabIndex={-1} ref={question}>
-        {task}
+        <Glossed>{task}</Glossed>
       </h2>
       <div class="d-table">{children}</div>
       <div class={`d-panel${answered ? ` is-${outcome}` : ''}`}>
@@ -160,7 +174,9 @@ export function Frame({ run, task, children, panel, feedback }: FrameProps) {
             <>
               <p class="d-verdict">
                 <Mark kind={outcome!} />
-                <span class="num">{rich(verdictLine(outcome!, feedback))}</span>
+                <span class="num">
+                  <Both en={rich(verdictLine(outcome!, feedback))} de={VERDICT_DE[outcome!]} side />
+                </span>
               </p>
               <div class="d-why">
                 {typeof feedback.why === 'string' ? <p>{rich(feedback.why)}</p> : feedback.why}
@@ -180,13 +196,13 @@ export function Frame({ run, task, children, panel, feedback }: FrameProps) {
         </div>
         {answered ? (
           <button type="button" class="btn primary d-go" ref={nextButton} onClick={run.next}>
-            Next
+            <Label en="Next" />
           </button>
         ) : (
           panel
         )}
       </div>
-    </section>
+    </Scope>
   );
 }
 
@@ -212,7 +228,9 @@ export const Waiting = () => (
 export const Thoughts = ({ steps }: { steps: readonly string[] }) =>
   steps.length > 0 ? (
     <details class="d-think">
-      <summary>How a player thinks here</summary>
+      <summary>
+        <Label en="How a player thinks here" side />
+      </summary>
       <ol>
         {steps.map((x) => (
           <li key={x}>{rich(x)}</li>

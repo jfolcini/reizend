@@ -1,10 +1,11 @@
 /** Building blocks shared by all lessons. Text inside is plain JSX; strings from data go through <T>. */
 import '../ui/styles.css';
-import { type ComponentChildren, createContext } from 'preact';
+import { type ComponentChildren, createContext, type Ref } from 'preact';
 import { useContext, useEffect, useMemo, useState } from 'preact/hooks';
 import type { CountedThing } from '../content/labels.ts';
+import { inlineTitle, LEVELS, type LevelId, level } from '../content/levels.ts';
 import { saying } from '../content/sayings.ts';
-import { type Card, parseCards, type Suit } from '../engine/cards.ts';
+import { parseCards, type Suit } from '../engine/cards.ts';
 import { Both, Label, Nth } from '../ui/both.tsx';
 import { GermanLetters, Hand, SUIT_PATH } from '../ui/cards.tsx';
 import { useFocusOn } from '../ui/focus.ts';
@@ -15,7 +16,6 @@ import { quizOrder } from '../ui/mixed.ts';
 import { rich, T } from '../ui/rich.tsx';
 import { SpeakButton } from '../ui/speak.tsx';
 import { LevelWords, wordsOf } from './level-words.tsx';
-import { inlineTitle, LEVELS, type LevelId, level } from './levels.ts';
 import { type Contents, Where } from './place.ts';
 
 const SUIT_OF_LEVEL: Partial<Record<LevelId, Suit>> = { karo: 0, herz: 1, pik: 2, kreuz: 3 };
@@ -30,9 +30,11 @@ export const LevelMark = ({ id }: { id: LevelId }) => {
   );
 };
 
+/** Whoever keeps a choice of the reader. Where nobody does, there is no switch for it. */
+type Keeper = ((x: boolean) => void) | null;
 /** Changes the letters on all cards, or shows and hides the German words. The trainer brings its own settings for both. */
-export const SetLetters = createContext<(german: boolean) => void>(() => {});
-export const SetGermanWords = createContext<(shown: boolean) => void>(() => {});
+export const SetLetters = createContext<Keeper>(null);
+export const SetGermanWords = createContext<Keeper>(null);
 
 /** A choice that is kept in this browser, if it lets us. `yes` and `no` are what is written down. */
 function useKept(key: string, yes: string, no: string, first: boolean): [boolean, (x: boolean) => void] {
@@ -74,19 +76,20 @@ function OwnChoices({ children }: { children: ComponentChildren }) {
 interface TwoWaysProps {
   label: string;
   value: boolean;
-  set: (x: boolean) => void;
-  choices: readonly (readonly [value: boolean, text: ComponentChildren])[];
+  set: Keeper;
+  choices: readonly { is: boolean; text: ComponentChildren }[];
 }
 
-const TwoWays = ({ label, value, set, choices }: TwoWaysProps) => (
-  <fieldset class="seg two-ways" aria-label={label}>
-    {choices.map(([x, text]) => (
-      <button key={String(x)} type="button" aria-pressed={value === x} onClick={() => set(x)}>
-        {text}
-      </button>
-    ))}
-  </fieldset>
-);
+const TwoWays = ({ label, value, set, choices }: TwoWaysProps) =>
+  set && (
+    <fieldset class="seg two-ways" aria-label={label}>
+      {choices.map(({ is, text }) => (
+        <button key={String(is)} type="button" aria-pressed={value === is} onClick={() => set(is)}>
+          {text}
+        </button>
+      ))}
+    </fieldset>
+  );
 
 /** J Q K A or B D K A, for every card on the page. */
 export const LettersSwitch = () => (
@@ -95,8 +98,8 @@ export const LettersSwitch = () => (
     value={useContext(GermanLetters)}
     set={useContext(SetLetters)}
     choices={[
-      [false, 'J Q K A'],
-      [true, 'B D K A'],
+      { is: false, text: 'J Q K A' },
+      { is: true, text: 'B D K A' },
     ]}
   />
 );
@@ -108,8 +111,8 @@ export const WordsSwitch = () => (
     value={useContext(GermanWords)}
     set={useContext(SetGermanWords)}
     choices={[
-      [true, <Label en="Shown" />],
-      [false, <Label en="Hidden" />],
+      { is: true, text: <Label en="Shown" /> },
+      { is: false, text: <Label en="Hidden" /> },
     ]}
   />
 );
@@ -477,14 +480,68 @@ export interface Question {
   why: string;
 }
 
+/** What comes after a round. An exercise in the middle of the page sends its reader on, the quiz at the end to the table. */
+export function afterwards(right: number, asked: number, again: boolean, midway: boolean): string {
+  if (right === asked) {
+    if (again) return 'Now you have all of them.';
+    return midway ? 'All right. Read on.' : 'Nothing to add. Go and play.';
+  }
+  if (right >= asked * 0.7)
+    return midway
+      ? 'Good enough to read on.'
+      : 'Good enough to sit down at a table. The ones you missed will come up there.';
+  return midway
+    ? 'Read the explanations once more, then try again.'
+    : 'Read the beer mat once more, then try again. It is quicker the second time.';
+}
+
+interface ScoreProps {
+  asked: number;
+  missed: readonly number[];
+  all: readonly number[];
+  midway: boolean;
+  start: (which: readonly number[]) => void;
+  head: Ref<HTMLParagraphElement>;
+}
+
+/** How a round has gone, and what can be asked again. */
+function Score({ asked, missed, all, midway, start, head }: ScoreProps) {
+  const right = asked - missed.length;
+  return (
+    <Scope class="quiz">
+      <div aria-live="polite">
+        <p class="q" ref={head} tabIndex={-1}>
+          <Both en={`${right} of ${asked} right.`} de={`${right} von ${asked} richtig.`} side />
+        </p>
+        <p class="fb">{afterwards(right, asked, asked < all.length, midway)}</p>
+      </div>
+      <div class="next">
+        {missed.length > 0 && right > 0 && (
+          <button type="button" class="btn primary" onClick={() => start(missed)}>
+            {missed.length === 1 ? (
+              <Both en="Ask me that one again" de="Diese Frage noch einmal" />
+            ) : (
+              <Both en={`Ask me those ${missed.length} again`} de={`Diese ${missed.length} noch einmal`} />
+            )}
+          </button>
+        )}
+        <button type="button" class="btn" onClick={() => start(all)}>
+          {missed.length > 0 ? <Both en="All again" de="Alle noch einmal" /> : <Label en="Again" />}
+        </button>
+      </div>
+    </Scope>
+  );
+}
+
 /**
  * Multiple choice, one at a time, with the reason after every answer. Exercises in the middle of a page bring a title
  * of their own; without one it is the quiz at the end.
  */
 export function Quiz({ questions, title }: { questions: readonly Question[]; title?: CountedThing }) {
   const orders = useMemo(() => quizOrder(questions), [questions]);
+  const all = useMemo(() => questions.map((_, k) => k), [questions]);
   /** What is asked in this round: everything, or only what was missed before. */
-  const [round, setRound] = useState<readonly number[]>(() => questions.map((_, k) => k));
+  const [round, setRound] = useState<readonly number[]>(all);
   const [i, setI] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
   const [missed, setMissed] = useState<readonly number[]>([]);
@@ -497,54 +554,16 @@ export function Quiz({ questions, title }: { questions: readonly Question[]; tit
     setPicked(null);
     setMissed([]);
   };
-  if (i >= round.length) {
-    const again = round.length < questions.length;
-    const score = round.length - missed.length;
+  const n = round[i];
+  if (n === undefined)
     return (
-      <div class="quiz">
-        <div aria-live="polite">
-          <p class="q" ref={head} tabIndex={-1}>
-            <Both
-              en={`${score} of ${round.length} right.`}
-              de={`${score} von ${round.length} richtig.`}
-              side
-            />
-          </p>
-          <p class="fb">
-            {missed.length === 0
-              ? again
-                ? 'Now you have all of them.'
-                : title
-                  ? 'All right. Read on.'
-                  : 'Nothing to add. Go and play.'
-              : score >= round.length * 0.7
-                ? title
-                  ? 'Good enough to read on.'
-                  : 'Good enough to sit down at a table. The ones you missed will come up there.'
-                : title
-                  ? 'Read the explanations once more, then try again.'
-                  : 'Read the beer mat once more, then try again. It is quicker the second time.'}
-          </p>
-        </div>
-        <div class="next">
-          {missed.length > 0 && missed.length < round.length && (
-            <button type="button" class="btn primary" onClick={() => start(missed)}>
-              {missed.length === 1 ? (
-                <Both en="Ask me that one again" de="Diese Frage noch einmal" />
-              ) : (
-                <Both en={`Ask me those ${missed.length} again`} de={`Diese ${missed.length} noch einmal`} />
-              )}
-            </button>
-          )}
-          <button type="button" class="btn" onClick={() => start(questions.map((_, k) => k))}>
-            {missed.length > 0 ? <Both en="All again" de="Alle noch einmal" /> : <Label en="Again" />}
-          </button>
-        </div>
-      </div>
+      <Score asked={round.length} missed={missed} all={all} midway={!!title} start={start} head={head} />
     );
-  }
-  const n = round[i]!;
   const q = questions[n]!;
+  const pick = (k: number): void => {
+    setPicked(k);
+    if (k !== q.answer) setMissed([...missed, n]);
+  };
   return (
     <Scope class="quiz" page={`${round.join()}/${i}`}>
       <p class="count num">
@@ -567,10 +586,7 @@ export function Quiz({ questions, title }: { questions: readonly Question[]; tit
               key={`${n}-${k}`}
               class={`opt${mark ? ` ${mark}` : ''}`}
               disabled={done}
-              onClick={() => {
-                setPicked(k);
-                if (k !== q.answer) setMissed([...missed, n]);
-              }}
+              onClick={() => pick(k)}
             >
               <span>{rich(q.options[k]!)}</span>
               {mark && <AnswerMark is={mark} />}
@@ -601,61 +617,6 @@ export function Quiz({ questions, title }: { questions: readonly Question[]; tit
           <Label en={i + 1 < round.length ? 'Next question' : 'See the result'} />
         </button>
       )}
-    </Scope>
-  );
-}
-
-export interface PickCardProps {
-  /** What the reader should decide. */
-  prompt: ComponentChildren;
-  hand: string;
-  /** Card code → what a good player says about that choice. `best` marks the answer(s), `fine` a card that also works. */
-  answers: Record<string, { best?: boolean; fine?: boolean; text: string }>;
-  /** Said for any card without an entry. */
-  otherwise: string;
-  size?: number;
-}
-
-/** "What would you play?" – tap a card of the hand and read why (or why not). */
-export function PickCard({ prompt, hand, answers, otherwise, size = 66 }: PickCardProps) {
-  const cards = parseCards(hand);
-  const [c, setC] = useState<Card | null>(null);
-  const byCard = new Map(Object.entries(answers).map(([k, v]) => [parseCards(k)[0]!, v]));
-  const a: PickCardProps['answers'][string] | null =
-    c === null ? null : (byCard.get(c) ?? { text: otherwise });
-  // Ten cards in one row leave a thumb 27 pixels on a phone, so big hands lie in two.
-  const half = Math.ceil(cards.length / 2);
-  const rows = cards.length > 7 ? [cards.slice(0, half), cards.slice(half)] : [cards];
-  return (
-    <Scope class="quiz">
-      <div class="q">{prompt}</div>
-      <div class={`cards${rows.length > 1 ? ' two-rows' : ''}`}>
-        {rows.map((row, k) => (
-          <Hand
-            key={k}
-            cards={row}
-            size={size}
-            onPick={setC}
-            picked={row.filter((x) => x === c)}
-            align="left"
-            {...(rows.length > 1
-              ? { label: k === 0 ? 'your cards, first row' : 'your cards, second row' }
-              : {})}
-          />
-        ))}
-      </div>
-      <div aria-live="polite">
-        {a ? (
-          <p class="fb">
-            <b class={a.best ? '' : a.fine ? 'okay' : 'no'}>
-              <Label en={a.best ? 'Yes.' : a.fine ? 'Playable.' : 'Think again.'} side />
-            </b>{' '}
-            {rich(a.text)}
-          </p>
-        ) : (
-          <p class="fb cap">Tap the card you would play.</p>
-        )}
-      </div>
     </Scope>
   );
 }
