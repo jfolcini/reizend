@@ -11,10 +11,8 @@ import {
   type Game,
   type GameState,
   GRAND,
-  isVoid,
   knowledge,
   kontraFactor,
-  type Lead,
   leadOf,
   legalCards,
   mySideHas,
@@ -23,12 +21,8 @@ import {
   POSITION_DE,
   pointsOf,
   positionOf,
-  R10,
-  RA,
   RAMSCH,
-  RANK_LABEL,
   type Seat,
-  SUIT_NAME,
   SUITS,
   type Suit,
   seatTally,
@@ -43,6 +37,8 @@ import { Both } from '../../ui/both.tsx';
 import { Hand, SuitIcon } from '../../ui/cards.tsx';
 import { Scope } from '../../ui/gloss.tsx';
 import { rich } from '../../ui/rich.tsx';
+import { useRoving } from '../../ui/roving.ts';
+import { Fulls, NoneLeft } from '../seen.tsx';
 import { handRows } from './cards-in-hand.ts';
 import { Face, Portrait, StillCard } from './Face.tsx';
 import { Icon } from './icons.tsx';
@@ -53,25 +49,6 @@ import type { Bubble, TableState } from './state.ts';
 import { gameEn } from './words.ts';
 
 // -- the regulars -------------------------------------------------------------------------------------------
-
-/** Suits a player has shown to be out of, as small struck-out symbols. */
-function Voids({ v, seat }: { v: View; seat: Seat }) {
-  if (!v.contract || (v.open && seat === v.declarer)) return null;
-  const k = knowledge(v);
-  const out = ([4, 3, 2, 1, 0] as Lead[]).filter(
-    (l) =>
-      isVoid(k, seat, l) &&
-      !(k.game < GRAND && l === (k.game as number)) &&
-      !(l === TRUMP && k.game === NULL),
-  );
-  if (!out.length) return null;
-  const names = out.map((l) => (l === TRUMP ? 'trumps' : SUIT_NAME[l]!));
-  return (
-    <span class="pl-voids on-card" role="img" aria-label={`none left: ${names.join(', ')}`}>
-      no{out.map((l) => (l === TRUMP ? <b key={l}>trump</b> : <SuitIcon key={l} suit={l as Suit} />))}
-    </span>
-  );
-}
 
 /** In a Ramsch everybody counts for himself, so the points stand beside the names. */
 function OwnPoints({ g, seat }: { g: GameState; seat: Seat }) {
@@ -134,7 +111,7 @@ export function Plate({
       <span class="pl-who">
         <b>{PEOPLE[seat].name}</b>
         <span lang="de">{doubled ?? seatDe}</span>
-        {aid && <Voids v={viewOf(g, 0)} seat={seat} />}
+        {aid && <NoneLeft v={viewOf(g, 0)} seat={seat} />}
       </span>
     </button>
   );
@@ -174,7 +151,7 @@ export function SpeechBubble({
     return () => clearTimeout(t);
   }, [say, brief]);
   return (
-    <div class={`pl-bubble from${b.seat}${say ? ' says' : ''}`}>
+    <div class={`pl-bubble from${b.seat}${say ? ' says' : ''}${say || brief ? ' beside' : ''}`}>
       {b.call && (
         <p class="pl-call">
           <b lang="de">{b.call.de}</b>
@@ -349,8 +326,6 @@ export function Ladder({ value, mark }: { value: number; mark?: number }) {
 
 // -- the memory aid -----------------------------------------------------------------------------------------
 
-const cardAt = (s: Suit, r: number): Card => s * 8 + r;
-
 export function Strip({
   v,
   goal,
@@ -424,23 +399,7 @@ export function Strip({
           />
         </span>
       </span>
-      <span class="pl-fulls on-card">
-        {([3, 2, 1, 0] as Suit[]).map((s) => (
-          <span key={s}>
-            {[RA, R10].map((r) => {
-              const c = cardAt(s, r);
-              const out = k.unseen.includes(c);
-              const held = v.hand.includes(c) || !!v.skat?.includes(c);
-              return (
-                <i key={r} class={covered ? 'hid' : out ? 'out' : held ? 'held' : 'gone'}>
-                  <em>{covered ? '?' : RANK_LABEL[r]}</em>
-                  <SuitIcon suit={s} plain={covered || (!out && !held)} />
-                </i>
-              );
-            })}
-          </span>
-        ))}
-      </span>
+      <Fulls v={v} covered={covered} />
     </button>
   );
 }
@@ -520,6 +479,7 @@ export function MyHand({
   const rows = handRows(g, game ?? g.contract?.game ?? GRAND, single)
     .map((r) => r.filter((c) => !without.includes(c)))
     .filter((r) => r.length > 0);
+  const roving = useRoving(rows.flat(), (c) => !legal || legal.includes(c));
   return (
     <div class={`pl-hand rows${rows.length}${dealing ? ' dealing' : ''}`} role="group" aria-label={label}>
       {rows.map((row, i) => (
@@ -540,6 +500,7 @@ export function MyHand({
                 aria-disabled={no}
                 data-card={c}
                 onClick={() => onPick(c)}
+                {...roving(c)}
               >
                 <Face c={c} />
               </button>
@@ -577,7 +538,11 @@ export function useRefusal(g: GameState | null): [string | null, (c: Card) => vo
     const t = setTimeout(() => setWhy(null), 5000);
     return () => clearTimeout(t);
   }, [why]);
-  useEffect(() => setWhy(null), [g]);
+  useEffect(() => {
+    // A new position, and nothing is refused in it yet.
+    void g;
+    setWhy(null);
+  }, [g]);
   return [
     why,
     (c) => {

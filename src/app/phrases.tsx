@@ -1,6 +1,6 @@
 /** The phrasebook: what they say at the table, the vocabulary, the numbers of the auction, a few sentences. */
 import './phrases.css';
-import type { ComponentChildren } from 'preact';
+import type { ComponentChildren, ComponentType } from 'preact';
 import { useRef, useState } from 'preact/hooks';
 import {
   BID_MEANS,
@@ -11,24 +11,38 @@ import {
   TERMS,
   type Term,
 } from '../content/glossary.ts';
+import { LABELS, type LabelText } from '../content/labels.ts';
 import { type Cue, SAYINGS, type Saying } from '../content/sayings.ts';
 import { BIDS, germanNumber, spokenBid } from '../engine/index.ts';
+import { Both, Label } from '../ui/both.tsx';
+import { Plain, Scope } from '../ui/gloss.tsx';
 import { SpeakButton } from '../ui/speak.tsx';
 import { DRILLS } from './drills/index.tsx';
+import { lower } from './learn-next.ts';
+import { CardNames } from './phrases-cards.tsx';
 import { OptionsLink } from './shell.tsx';
 import { Icon } from './shell-icons.tsx';
-import type { Part } from './shell-route.ts';
+import { hashOf, PARTS, type Part } from './shell-route.ts';
 import { text } from './shell-text.tsx';
 
 export type SayGroup = 'table' | 'auction' | 'naming' | 'alone' | 'defense' | 'result' | 'pub';
-export const SAY_GROUPS: readonly { id: SayGroup; title: string; short: string }[] = [
-  { id: 'table', title: 'Dealing, waiting, wondering', short: 'Dealing' },
-  { id: 'auction', title: 'Bidding and the skat', short: 'Bidding' },
-  { id: 'naming', title: 'Naming the game', short: 'Naming the game' },
-  { id: 'alone', title: 'Playing alone', short: 'Playing alone' },
-  { id: 'defense', title: 'Defending', short: 'Defending' },
-  { id: 'result', title: 'The result', short: 'The result' },
-  { id: 'pub', title: 'Kontra, Re and Ramsch', short: 'Kontra, Ramsch' },
+type Named = readonly [en: string, de: string];
+export const SAY_GROUPS: readonly { id: SayGroup; title: Named; short?: Named }[] = [
+  {
+    id: 'table',
+    title: ['Dealing, waiting, wondering', 'Geben, warten, staunen'],
+    short: ['Dealing', 'Geben'],
+  },
+  { id: 'auction', title: ['Bidding and the skat', 'Reizen und Skat'], short: ['Bidding', 'Reizen'] },
+  { id: 'naming', title: ['Naming the game', 'Das Spiel ansagen'] },
+  { id: 'alone', title: ['Playing alone', 'Allein spielen'] },
+  { id: 'defense', title: ['Defending', 'Gegenspiel'] },
+  { id: 'result', title: ['The result', 'Das Ergebnis'] },
+  {
+    id: 'pub',
+    title: ['Kontra, Re and Ramsch', 'Kontra, Re und Ramsch'],
+    short: ['Kontra, Ramsch', 'Kontra, Ramsch'],
+  },
 ];
 
 const BY_CUE: Record<Cue, SayGroup> = {
@@ -86,27 +100,29 @@ const UMLAUT: Record<string, string> = { ä: 'ae', ö: 'oe', ü: 'ue' };
 
 /** Every word of the query has to appear somewhere: "hören", "hoeren" and "horen" all find "hören". */
 export function matches(query: string, ...fields: (string | undefined)[]): boolean {
-  const lower = (s: string): string => s.toLowerCase().replace(/ß/g, 'ss').replace(/\*/g, '');
-  const text = lower(fields.filter(Boolean).join(' '));
-  const spelled = text.replace(/[äöü]/g, (c) => UMLAUT[c]!);
-  const bare = text.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-  return lower(query)
+  const simple = (s: string): string => s.toLowerCase().replace(/ß/g, 'ss').replace(/\*/g, '');
+  const written = simple(fields.filter(Boolean).join(' '));
+  const spelled = written.replace(/[äöü]/g, (c) => UMLAUT[c]!);
+  const bare = written.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  return simple(query)
     .split(/\s+/)
-    .every((w) => text.includes(w) || spelled.includes(w) || bare.includes(w));
+    .every((w) => written.includes(w) || spelled.includes(w) || bare.includes(w));
 }
 
 const HEAD: Record<Part, { de: string; en: string }> = {
   sayings: { de: 'Sprüche', en: 'What they say at the table, and what they mean by it' },
   words: { de: 'Wörter', en: 'The words of the game, literally where that helps' },
+  cards: { de: 'Karten', en: 'Suits and ranks, and how a card is called' },
   numbers: { de: 'Zahlen', en: 'The auction as you will hear it' },
   sentences: { de: 'Sätze', en: 'Enough German for one evening' },
 };
-const TABS: readonly [Part, string][] = [
-  ['sayings', 'Sayings'],
-  ['words', 'Words'],
-  ['numbers', 'Numbers'],
-  ['sentences', 'Sentences'],
-];
+const TABS: Record<Part, LabelText> = {
+  sayings: 'Sayings',
+  words: 'Words',
+  cards: 'Cards',
+  numbers: 'Numbers',
+  sentences: 'Sentences',
+};
 
 /** The last search and filter stay while the app is open. */
 let lastQuery = '';
@@ -121,12 +137,13 @@ export function PhrasesScreen({ part }: { part: Part }) {
     setQ(x);
   };
   const h = HEAD[part];
+  const Body = BODY[part];
   return (
     <div class="phr">
       <div class="phr-top">
         <header class="field-head">
           <h1 lang="de">{h.de}</h1>
-          <p>{h.en}</p>
+          <Scope as="p">{h.en}</Scope>
           <OptionsLink />
         </header>
         <div class="phr-search">
@@ -159,48 +176,51 @@ export function PhrasesScreen({ part }: { part: Part }) {
         </div>
       </div>
       <nav class="phr-tabs" aria-label="Parts of the phrasebook">
-        {TABS.map(([id, label]) => (
+        {PARTS.map((id) => (
           <a
             key={id}
-            href={id === 'sayings' ? '#phrases' : `#phrases-${id}`}
+            href={hashOf({ at: 'phrases', part: id })}
             aria-current={id === part && !q.trim() ? 'page' : undefined}
             onClick={() => change('')}
           >
-            {label}
+            <Label en={TABS[id]} />
           </a>
         ))}
       </nav>
-      <div class="a-sheet">
-        {q.trim() ? (
-          <Found q={q.trim()} />
-        ) : part === 'sayings' ? (
-          <Sayings />
-        ) : part === 'words' ? (
-          <Words />
-        ) : part === 'numbers' ? (
-          <Numbers />
-        ) : (
-          <Sentences />
-        )}
-      </div>
+      <div class="a-sheet">{q.trim() ? <Found q={q.trim()} /> : <Body />}</div>
     </div>
   );
 }
+
+/** What an entry means: it stands under its German, so it needs no other. */
+const English = ({ children }: { children: string }) => (
+  <p class="ph-en">
+    <Plain>{text(children)}</Plain>
+  </p>
+);
 
 function SayingItem({ s }: { s: Saying }) {
   return (
     <li class="ph">
       <SpeakButton text={s.de} label={`Hear it in German: ${s.de}`} />
       <q lang="de">{s.de}</q>
-      <p class="ph-en">{text(s.en)}</p>
+      <English>{s.en}</English>
       <p class="ph-note">{text(s.means)}</p>
       <p class="ph-tags">
-        <span class={s.advice ? 'is-advice' : 'is-music'}>{s.advice ? 'Real advice' : 'Table music'}</span>
-        {s.coarse && <span class="is-coarse">Coarse</span>}
+        <span class={s.advice ? 'is-advice' : 'is-music'}>
+          {s.advice ? <Both {...ADVICE} side /> : <Both {...MUSIC} side />}
+        </span>
+        {s.coarse && (
+          <span class="is-coarse">
+            <Both en="Coarse" de="Derb" side />
+          </span>
+        )}
       </p>
     </li>
   );
 }
+const ADVICE = { en: 'Real advice', de: 'Echter Rat' };
+const MUSIC = { en: 'Table music', de: 'Begleitmusik' };
 
 function Sayings() {
   const [kind, setKind] = useState<Kind>(lastKind);
@@ -221,20 +241,20 @@ function Sayings() {
           <legend class="vh">Which sayings</legend>
           {(
             [
-              ['all', `All ${SAYINGS.length}`],
-              ['advice', `Real advice ${advice}`],
-              ['music', `Table music ${SAYINGS.length - advice}`],
-            ] as [Kind, string][]
-          ).map(([k, label]) => (
+              ['all', { en: 'All', de: 'Alle' }, SAYINGS.length],
+              ['advice', ADVICE, advice],
+              ['music', MUSIC, SAYINGS.length - advice],
+            ] as const
+          ).map(([k, { en, de }, n]) => (
             <button key={k} type="button" aria-pressed={kind === k} onClick={() => pick(k)}>
-              {label}
+              <Both en={`${en} ${n}`} de={de} />
             </button>
           ))}
         </fieldset>
         <nav class="phr-jump" aria-label="Situations">
-          {SAY_GROUPS.map((x) => (
-            <button key={x.id} type="button" onClick={() => jump(x.id)}>
-              {x.short}
+          {SAY_GROUPS.map(({ id, title, short: [en, de] = title }) => (
+            <button key={id} type="button" onClick={() => jump(id)}>
+              <Both en={en} de={de} />
             </button>
           ))}
         </nav>
@@ -243,19 +263,25 @@ function Sayings() {
         const list = shown.filter((s) => groupOf(s) === x.id);
         if (!list.length) return null;
         return (
-          <section key={x.id} data-group={x.id}>
-            <h2 class="a-h">{x.title}</h2>
+          <Scope as="section" key={x.id} data-group={x.id}>
+            <Head en={x.title[0]} de={x.title[1]} />
             <ul class="phs">
               {list.map((s) => (
                 <SayingItem key={s.id} s={s} />
               ))}
             </ul>
-          </section>
+          </Scope>
         );
       })}
     </div>
   );
 }
+
+const Head = ({ en, de }: { en: string; de: string }) => (
+  <h2 class="a-h">
+    <Both en={en} de={de} side />
+  </h2>
+);
 
 /** What the voice should say for an entry: "mit, ohne" with a pause, never the brackets around it. */
 function TermItem({ t }: { t: Term }) {
@@ -270,9 +296,13 @@ function TermItem({ t }: { t: Term }) {
           </small>
         )}
       </p>
-      <p class="ph-en">{text(t.en)}</p>
+      <English>{t.en}</English>
       {t.note && <p class="ph-note">{text(t.note)}</p>}
-      {t.lit && <p class="ph-note">Literally: {text(t.lit)}.</p>}
+      {t.lit && (
+        <p class="ph-note">
+          Literally: <Plain>{text(t.lit)}</Plain>.
+        </p>
+      )}
     </li>
   );
 }
@@ -280,14 +310,14 @@ function TermItem({ t }: { t: Term }) {
 const Words = () => (
   <>
     {TERM_GROUPS.map((g) => (
-      <section key={g.id}>
-        <h2 class="a-h">{g.title}</h2>
+      <Scope as="section" key={g.id}>
+        <Head en={g.title} de={g.de} />
         <ul class="phs three">
           {TERMS.filter((t) => t.group === g.id).map((t) => (
             <TermItem key={t.de} t={t} />
           ))}
         </ul>
-      </section>
+      </Scope>
     ))}
   </>
 );
@@ -317,8 +347,8 @@ function Numbers() {
   const chant = 'Mit zwei, Spiel drei, Hand vier, mal Kreuz zwölf: achtundvierzig.';
   return (
     <>
-      <section>
-        <h2 class="a-h">One calls, one answers</h2>
+      <Scope as="section">
+        <Head en="One calls, one answers" de="Einer sagt, einer hört" />
         <p class="a-p">
           The caller says a number, the listener says <i lang="de">ja</i> or <i lang="de">weg</i>. The tens
           are mostly dropped, because everybody knows where the auction stands: after <i lang="de">zwanzig</i>{' '}
@@ -329,13 +359,13 @@ function Numbers() {
         {drill && (
           <p class="phr-go">
             <a class="btn" href={`#drill-${drill.id}`}>
-              Practice: {drill.title.charAt(0).toLowerCase() + drill.title.slice(1)}
+              <Both en={`Practice: ${lower(drill.title)}`} de={`Üben: ${drill.titleDe}`} />
             </a>
           </p>
         )}
-      </section>
-      <section>
-        <h2 class="a-h">The ladder up to 72</h2>
+      </Scope>
+      <Scope as="section">
+        <Head en="The ladder up to 72" de="Die Reizwerte bis 72" />
         <p class="a-p">
           On the right: what usually stands behind a number when somebody stops there, with the matadors. “♦
           with/without 1” is diamonds with one or without one. The respelling is rough: “kh” as in Scottish
@@ -346,21 +376,21 @@ function Numbers() {
             <BidRow key={n} n={n} />
           ))}
         </ol>
-      </section>
-      <section>
-        <h2 class="a-h">The value is a chant</h2>
+      </Scope>
+      <Scope as="section">
+        <Head en="The value is a chant" de="Den Spielwert ausrechnen" />
         <ul class="phs">
           <li class="ph to-say">
             <SpeakButton text={chant} label="Hear the chant" />
             <q lang="de">{chant}</q>
-            <p class="ph-en">With two, game three, hand four, times clubs twelve: forty-eight.</p>
+            <English>With two, game three, hand four, times clubs twelve: forty-eight.</English>
             <p class="ph-note">
               A running count. Everything after the jacks adds one, and the last number is multiplied by the
               suit: 4 × 12.
             </p>
           </li>
         </ul>
-      </section>
+      </Scope>
     </>
   );
 }
@@ -369,7 +399,7 @@ const SentenceItem = ({ s }: { s: Sentence }) => (
   <li class="ph to-say">
     <SpeakButton text={s.de} />
     <q lang="de">{s.de}</q>
-    <p class="ph-en">{s.en}</p>
+    <English>{s.en}</English>
     {s.when && <p class="ph-note">{text(s.when)}</p>}
   </li>
 );
@@ -377,14 +407,14 @@ const SentenceItem = ({ s }: { s: Sentence }) => (
 const Sentences = () => (
   <>
     {SENTENCES.map((g) => (
-      <section key={g.title}>
-        <h2 class="a-h">{g.title}</h2>
+      <Scope as="section" key={g.title}>
+        <Head en={g.title} de={g.de} />
         <ul class="phs">
           {g.list.map((s) => (
             <SentenceItem key={s.de} s={s} />
           ))}
         </ul>
-      </section>
+      </Scope>
     ))}
   </>
 );
@@ -395,12 +425,12 @@ function Found({ q }: { q: string }) {
   const bids = HEARD.filter((n) => matches(q, String(n), spokenBid(n), germanNumber(n)));
   const sentences = SENTENCES.flatMap((g) => g.list).filter((s) => matches(q, s.de, s.en, s.when));
   const total = sayings.length + terms.length + bids.length + sentences.length;
-  const part = (title: string, n: number, body: ComponentChildren): ComponentChildren =>
+  const part = (title: LabelText, n: number, body: ComponentChildren): ComponentChildren =>
     n > 0 && (
-      <section>
-        <h2 class="a-h">{title}</h2>
+      <Scope as="section">
+        <Head en={title} de={LABELS[title]} />
         {body}
-      </section>
+      </Scope>
     );
   return (
     <>
@@ -448,3 +478,11 @@ function Found({ q }: { q: string }) {
     </>
   );
 }
+
+const BODY: Record<Part, ComponentType> = {
+  sayings: Sayings,
+  words: Words,
+  cards: CardNames,
+  numbers: Numbers,
+  sentences: Sentences,
+};

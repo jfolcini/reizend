@@ -1,63 +1,48 @@
 /** Settings in plain words, a clean slate, and where all this comes from. */
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { LABELS } from '../content/labels.ts';
 import { parseCards } from '../engine/cards.ts';
+import { Both } from '../ui/both.tsx';
 import { GermanLetters, Hand } from '../ui/cards.tsx';
+import { glossed, Scope } from '../ui/gloss.tsx';
+import {
+  AUCTIONS,
+  Choose,
+  COACHES,
+  RulesChoice,
+  SPEEDS,
+  STRENGTHS,
+  setTalk,
+  TALK,
+  talkOf,
+} from './choose.tsx';
 import { skipsAuction, strengthOf } from './learn-next.ts';
 import { PEOPLE } from './play/people.ts';
-import { cleanSlate, type Settings, setSettings, useProgress } from './progress.ts';
+import { cleanSlate, setSettings, useProgress } from './progress.ts';
 import { InnerHead, lastPlace } from './shell.tsx';
 import { startOver } from './train-select.ts';
 
 const FOUR = parseCards('CJ HQ SK DA');
 
-function Choice<K extends keyof Settings>({
-  name,
-  legend,
-  hint,
-  options,
-  value,
-}: {
-  name: K;
-  legend: string;
-  hint: Partial<Record<string, string>>;
-  options: readonly [Settings[K], string][];
-  value: Settings[K];
-}) {
-  return (
-    <fieldset class="opt-row">
-      <legend>{legend}</legend>
-      <div class="seg">
-        {options.map(([v, label]) => (
-          <button
-            key={String(v)}
-            type="button"
-            aria-pressed={v === value}
-            onClick={() => setSettings({ [name]: v } as Partial<Settings>)}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-      <p aria-live="polite">{hint[String(value)]}</p>
-    </fieldset>
-  );
-}
+type Named = readonly [en: string, de: string];
 
 function Switch({
   name,
-  label,
+  label: [en, de],
   value,
   children,
 }: {
-  name: 'tracker' | 'chatter' | 'coarse';
-  label: string;
+  name: 'germanWords' | 'tracker';
+  label: Named;
   value: boolean;
   children: ComponentChildren;
 }) {
-  return (
+  return glossed(
     <div class="opt-row is-switch">
-      <label for={`set-${name}`}>{label}</label>
+      <label for={`set-${name}`}>
+        <Both en={en} de={de} side />
+      </label>
       <input
         id={`set-${name}`}
         type="checkbox"
@@ -68,9 +53,15 @@ function Switch({
         onChange={(e) => setSettings({ [name]: e.currentTarget.checked })}
       />
       <p id={`about-${name}`}>{children}</p>
-    </div>
+    </div>,
   );
 }
+
+const Head = ({ en, de }: { en: string; de: string }) => (
+  <h2>
+    <Both en={en} de={de} side />
+  </h2>
+);
 
 export function OptionsScreen() {
   const p = useProgress();
@@ -89,14 +80,14 @@ export function OptionsScreen() {
   ];
   return (
     <div class="ipage options">
-      <InnerHead back={lastPlace()} backLabel="Back" title={<span lang="de">Einstellungen</span>}>
-        Options
-      </InnerHead>
+      <InnerHead back={lastPlace()} backLabel="Back" title="Options" titleDe={LABELS.Options} />
       <div class="opts-body">
-        <section>
-          <h2>Cards</h2>
+        <Scope as="section">
+          <Head en="Cards and words" de="Karten und Wörter" />
           <fieldset class="opt-row">
-            <legend>Letters on the cards</legend>
+            <legend>
+              <Both en="Letters on the cards" de="Buchstaben auf den Karten" side />
+            </legend>
             <div class="opt-letters">
               {[false, true].map((german) => (
                 <button
@@ -119,88 +110,77 @@ export function OptionsScreen() {
                 : 'English letters. Switch over before you sit down with a German deck: there the jack is a B and the queen a D.'}
             </p>
           </fieldset>
-        </section>
+          <Switch
+            name="germanWords"
+            label={['German words in the text', 'Deutsche Wörter im Text']}
+            value={s.germanWords}
+          >
+            Beside the English word where it comes up first. Buttons and headings always have both.
+          </Switch>
+        </Scope>
 
-        <section>
-          <h2>
-            {PEOPLE[1].name} and {PEOPLE[2].name}, the two others at the table
-          </h2>
-          <Choice
-            name="strength"
-            legend="How well they play"
+        <Scope as="section">
+          <Head
+            en={`${PEOPLE[1].name} and ${PEOPLE[2].name}, the two others at the table`}
+            de="Die beiden anderen am Tisch"
+          />
+          <Choose
+            title="How well they play"
+            de="Wie gut sie spielen"
+            look="page"
+            options={STRENGTHS}
             value={strengthOf(p)}
-            options={[
-              ['beginner', 'Beginners'],
-              ['club', 'Club players'],
-              ['master', 'Masters'],
-            ]}
-            hint={{
-              beginner: 'They go by rules of thumb. Good for the first evenings.',
-              club: 'They think through several ways the cards could lie, and still go wrong now and then.',
-              master: 'They calculate as far as they can. Do not expect presents.',
-            }}
+            onChange={(strength) => setSettings({ strength })}
           />
-          <Choice
-            name="speed"
-            legend="How fast they play"
+          <Choose
+            title="How fast they play"
+            de="Wie schnell sie spielen"
+            look="page"
+            options={SPEEDS}
             value={s.speed}
-            options={[
-              ['slow', 'Slow'],
-              ['normal', 'Normal'],
-              ['fast', 'Fast'],
-            ]}
-            hint={{
-              slow: 'Time to count along with every card.',
-              normal: 'About the pace of a friendly round.',
-              fast: 'As at a table where somebody wants to catch the last train.',
-            }}
+            onChange={(speed) => setSettings({ speed })}
           />
-          <Switch name="chatter" label="They talk" value={s.chatter}>
-            Now and then a saying that fits, with the English underneath.
-          </Switch>
-          <Switch name="coarse" label="Coarse sayings too" value={s.coarse}>
-            Real, common and not for every living room.
-          </Switch>
-        </section>
+          <Choose
+            title="Table talk"
+            de="Die Sprüche"
+            look="page"
+            options={TALK}
+            value={talkOf(s)}
+            onChange={setTalk}
+          />
+        </Scope>
 
-        <section>
-          <h2>Help while you play</h2>
-          <Choice
-            name="auction"
-            legend="The auction"
+        <Scope as="section">
+          <Head en="What is played" de="Was gespielt wird" />
+          <RulesChoice title="The rules" look="page" />
+        </Scope>
+
+        <Scope as="section">
+          <Head en="Help while you play" de="Hilfe beim Spielen" />
+          <Choose
+            title="The auction"
+            de="Das Reizen"
+            look="page"
+            options={AUCTIONS}
             value={skipsAuction(p) ? 'skip' : 'bid'}
-            options={[
-              ['skip', 'Skip it'],
-              ['bid', 'I bid myself'],
-            ]}
-            hint={{
-              skip: 'The coach bids for you, puts two cards away and names the game. Good before you have read level 2.',
-              bid: 'You say how far your hand goes, as at a real table.',
-            }}
+            onChange={(auction) => setSettings({ auction })}
           />
-          <Choice
-            name="coach"
-            legend="The coach speaks"
+          <Choose
+            title="The coach speaks"
+            de="Der Trainer meldet sich"
+            look="page"
+            options={COACHES}
             value={s.coach}
-            options={[
-              ['always', 'After every card'],
-              ['mistakes', 'After mistakes'],
-              ['asked', 'When asked'],
-            ]}
-            hint={{
-              always: 'A verdict and a reason for everything you play.',
-              mistakes: 'Quiet as long as you play well.',
-              asked: 'Only when you press the button. The review after the deal is always there.',
-            }}
+            onChange={(coach) => setSettings({ coach })}
           />
-          <Switch name="tracker" label="Memory aid" value={s.tracker}>
+          <Switch name="tracker" label={['Memory aid', 'Merkhilfe']} value={s.tracker}>
             Trumps out, points and aces and tens still to come, above your hand. Switch it off when you can
             keep the numbers yourself.
           </Switch>
-        </section>
+        </Scope>
 
-        <section>
-          <h2>Clean slate</h2>
+        <Scope as="section">
+          <Head en="Clean slate" de="Alles auf Anfang" />
           <div class="opt-row" aria-live="polite">
             {gone ? (
               <p ref={wiped} tabIndex={-1}>
@@ -222,10 +202,10 @@ export function OptionsScreen() {
                       setGone(true);
                     }}
                   >
-                    Delete my progress
+                    <Both en="Delete my progress" de="Fortschritt löschen" />
                   </button>
                   <button type="button" class="btn" onClick={() => setAsk(false)}>
-                    Keep it
+                    <Both en="Keep it" de="Behalten" />
                   </button>
                 </p>
               </>
@@ -236,23 +216,24 @@ export function OptionsScreen() {
                   also in your private storage for this page, so that phone and laptop agree.
                 </p>
                 <button type="button" class="btn" onClick={() => setAsk(true)}>
-                  Reset progress
+                  <Both en="Reset progress" de="Fortschritt zurücksetzen" />
                 </button>
               </>
             )}
           </div>
-        </section>
+        </Scope>
 
-        <section class="a-about">
-          <h2>About Reizend</h2>
+        <Scope as="section" class="a-about">
+          <Head en="About Reizend" de="Über Reizend" />
           <p>
             <i lang="de">Reizend</i> means charming, and <i lang="de">reizen</i> also means to bid, which is
             how every deal of Skat begins.
           </p>
           <p>
             <b>Rules.</b> The International Skat Order (<i lang="de">Internationale Skatordnung</i>, edition
-            of 2018 with the change of 2022), with tournament scoring. Kontra, Ramsch and Bock rounds are
-            explained as house rules, which is what they are.
+            of 2018 with the change of 2022), with tournament scoring. Kontra, Re and Ramsch are no part of
+            it. They are the rules of the pub: level 8 teaches them, and you play them if you switch over
+            above.
           </p>
           <p>
             <b>Sources.</b> The Skat and competition rules of the German Skat federation and ISPA, its
@@ -268,7 +249,7 @@ export function OptionsScreen() {
             <b>Cards and drawings</b> were made for this course. The colors are those of the German tournament
             deck.
           </p>
-        </section>
+        </Scope>
       </div>
     </div>
   );

@@ -67,10 +67,10 @@ export function misfits(options: { root: string; finger: number; print: number }
       stretch(e, Math.floor(b.left - beyond), Math.ceil(b.right + beyond), (i) => [i, y]);
     const down = (x: number) =>
       stretch(e, Math.floor(b.top - beyond), Math.ceil(b.bottom + beyond), (i) => [x, i]);
-    const [, x] = across(b.top + b.height / 4);
-    const [h, y] = down(x);
-    const [w] = across(y);
-    return { w, h, middle: y };
+    const [, column] = across(b.top + b.height / 4);
+    const [h, middle] = down(column);
+    const [w] = across(middle);
+    return { w, h, middle };
   };
 
   for (const e of root.querySelectorAll('*')) {

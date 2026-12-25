@@ -157,7 +157,9 @@ export function Bust({ seat, mood = 'calm', label = true }: { seat: Regular; moo
     <svg
       class="pl-bust"
       viewBox="-34 -48 68 68"
-      {...(label ? { role: 'img', 'aria-label': PEOPLE[seat].name } : { 'aria-hidden': true })}
+      role={label ? 'img' : 'presentation'}
+      aria-label={label ? PEOPLE[seat].name : undefined}
+      aria-hidden={!label}
     >
       {seat === 1 ? <Renate mood={mood} /> : <Jupp mood={mood} />}
     </svg>

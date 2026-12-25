@@ -22,7 +22,7 @@ import { glossed } from '../gloss.tsx';
 import { rich } from '../rich.tsx';
 import { SpeakButton } from '../speak.tsx';
 
-export interface ChantLine {
+interface ChantLine {
   /** "Mit zwei", "Spiel drei", "mal Herz zehn" */
   de: string;
   en: string;
@@ -138,7 +138,7 @@ export function toggleExtra(on: ReadonlySet<Extra>, x: Extra): Set<Extra> {
   return next;
 }
 
-export function ValueCalculator({ game: startGame = 1 as Game }: { game?: Game }) {
+export function ValueCalculator({ game: startGame = 1 }: { game?: Game }) {
   const [held, setHeld] = useState<Card[]>(JACKS.slice(0, 2));
   const [game, setGame] = useState<Game>(startGame);
   const [on, setOn] = useState<ReadonlySet<Extra>>(new Set());

@@ -1,8 +1,10 @@
 /** Level 7: what a bid gives away, which cards must be where, and the last three tricks. */
 import { useState } from 'preact/hooks';
+import { SEAT_NAME } from '../../../content/labels.ts';
 import {
   BIDS,
   type Card,
+  cardNameDe,
   cardText,
   type Game,
   isTrump,
@@ -10,24 +12,22 @@ import {
   sortHand,
   spokenBid,
 } from '../../../engine/index.ts';
+import { Both, Label } from '../../../ui/both.tsx';
 import { Hand } from '../../../ui/cards.tsx';
 import { rich } from '../../../ui/rich.tsx';
+import { Player, roleOf } from '../../../ui/TrickTable.tsx';
 import { Choices, Frame, NumberChoices } from '../frame.tsx';
 import { cap, gameWord, list, word } from '../gen/common.ts';
 import { tricksOf } from '../gen/endgame.ts';
-import { SEAT_NAME } from '../gen/kontra.ts';
+import { factText, type LastQuestion, lastQuestion, whyLast } from '../gen/last.ts';
 import {
   aboutRebuilt,
   type BlackJacks,
-  factText,
   jacksText,
-  type LastQuestion,
-  lastQuestion,
   type RebuildQuestion,
   rebuildQuestion,
   type StopQuestion,
   stopQuestion,
-  whyLast,
   whyRebuild,
   whyStop,
 } from '../gen/ouvert.ts';
@@ -77,10 +77,10 @@ function Stop({ run, q }: Props<StopQuestion>) {
           <Choices
             cols={2}
             items={[
-              { key: 'both', label: <>{rich('♣J and ♠J')}</>, name: 'both black jacks' },
-              { key: 'clubs', label: <>{rich('only ♣J')}</>, name: 'only the jack of clubs' },
-              { key: 'spades', label: <>{rich('only ♠J')}</>, name: 'only the jack of spades' },
-              { key: 'neither', label: 'neither' },
+              { key: 'both', label: <Both en={rich('♣J and ♠J')} de="Kreuz- und Pik-Bube" /> },
+              { key: 'clubs', label: <Both en={rich('only ♣J')} de="nur Kreuz-Bube" /> },
+              { key: 'spades', label: <Both en={rich('only ♠J')} de="nur Pik-Bube" /> },
+              { key: 'neither', label: <Both en="neither" de="keinen von beiden" /> },
             ]}
             onPick={(i) => run.answer(JACKS[i] === q.jacks ? 'right' : 'wrong')}
           />
@@ -99,8 +99,11 @@ function Stop({ run, q }: Props<StopQuestion>) {
     >
       <div class="d-duel">
         <p>
-          <b>{name}</b> {calls ? 'calls the numbers, Left says' : 'answers Right’s numbers with'}{' '}
-          <i lang="de">ja</i>:
+          {rich(
+            calls
+              ? `**${name}** calls the numbers, Left says *ja*:`
+              : `**${name}** answers Right’s numbers with *ja*:`,
+          )}
         </p>
         <ol class="num" aria-label={`Numbers up to ${q.stop}`}>
           {said.map((b) => (
@@ -119,7 +122,9 @@ function Stop({ run, q }: Props<StopQuestion>) {
       </div>
       {q.hand.length > 0 && (
         <div>
-          <p class="cap is-extra">You hold</p>
+          <p class="cap is-extra">
+            <Both en="You hold" de="Du hast" side />
+          </p>
           <CardRows
             cards={q.hand}
             glow={(c) => done && q.kind === 'jacks' && c >= 23 && (c & 7) === 7}
@@ -193,7 +198,7 @@ function Rebuild({ run, q }: Props<RebuildQuestion>) {
     <>
       <TagPicker cards={q.unseen} picked={picked} onToggle={toggle} />
       <button type="button" class="btn primary d-go" disabled={picked.length === 0} onClick={check}>
-        Check
+        <Label en="Check" />
       </button>
     </>
   );
@@ -269,7 +274,9 @@ function Rebuild({ run, q }: Props<RebuildQuestion>) {
           )}
           {count && (
             <div class="d-mine">
-              <p class="cap">You still hold</p>
+              <p class="cap">
+                <Both en="You still hold" de="Du hast noch" side />
+              </p>
               <p class="d-tags">
                 {q.now.map((c) => (
                   <CardTag key={c} c={c} />
@@ -279,7 +286,9 @@ function Rebuild({ run, q }: Props<RebuildQuestion>) {
           )}
           {done && (
             <div class="d-mine">
-              <p class="cap">The declarer really held</p>
+              <p class="cap">
+                <Both en="The declarer really held" de="Der Alleinspieler hatte wirklich" side />
+              </p>
               <p class="d-tags">
                 {q.truth.map((c) => (
                   <CardTag key={c} c={c} class={q.must.includes(c) ? 'strong' : ''} />
@@ -368,8 +377,7 @@ function Last({ run, q }: Props<LastQuestion>) {
           {([1, 2] as Seat[]).map((s) => (
             <div key={s}>
               <p>
-                <b>{SEAT_NAME[s]}</b>{' '}
-                {s === q.declarer ? <small>declarer</small> : !alone && <small>partner</small>}
+                <Player seat={s} tags={[roleOf(s, q.declarer)]} />
               </p>
               <CardRows cards={sortHand(ending.hands[s], q.game)} cols={3} label={`${SEAT_NAME[s]} holds`} />
             </div>
@@ -396,10 +404,10 @@ function Last({ run, q }: Props<LastQuestion>) {
       {wrong && (
         <div class="d-seg" role="group" aria-label="How it goes on">
           <button type="button" aria-pressed={mineShown} onClick={() => setMineShown(true)}>
-            After {rich(cardText(chosen))}
+            <Both en={<>After {rich(cardText(chosen))}</>} de={`Nach ${cardNameDe(chosen)}`} />
           </button>
           <button type="button" aria-pressed={!mineShown} onClick={() => setMineShown(false)}>
-            After {rich(cardText(q.answer))}
+            <Both en={<>After {rich(cardText(q.answer))}</>} de={`Nach ${cardNameDe(q.answer)}`} />
           </button>
         </div>
       )}
@@ -407,7 +415,7 @@ function Last({ run, q }: Props<LastQuestion>) {
         <TrickList
           tricks={sheet}
           declarer={q.declarer}
-          head="you get"
+          head={{ en: 'you get', de: 'du bekommst' }}
           strong={(c) => c === shown}
           lines={sheet.map((t, i) => ({
             change: mine(t.winner) ? `+${t.points}` : undefined,

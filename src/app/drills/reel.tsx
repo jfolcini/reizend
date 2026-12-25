@@ -5,9 +5,10 @@
 import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import { type Card, type Game, type Seat, sortHand, type Trick } from '../../engine/index.ts';
+import { Both, Label } from '../../ui/both.tsx';
 import { Hand } from '../../ui/cards.tsx';
-import { TrickTable } from '../../ui/TrickTable.tsx';
-import { gameWord } from './gen/common.ts';
+import { Player, perSeat, TrickTable } from '../../ui/TrickTable.tsx';
+import { gameWord, gameWordDe } from './gen/common.ts';
 import { bySeat } from './gen/sim.ts';
 
 export interface Reel {
@@ -16,8 +17,8 @@ export interface Reel {
   watching: boolean;
   forward: () => void;
   again: () => void;
-  /** Label of the button that moves on. */
-  label: string;
+  /** Is this the last one, before they are turned over? */
+  last: boolean;
 }
 
 export function useReel(tricks: readonly Trick[]): Reel {
@@ -28,9 +29,13 @@ export function useReel(tricks: readonly Trick[]): Reel {
     watching: at < n,
     forward: () => setAt(Math.min(n, at + 1)),
     again: () => setAt(0),
-    label: at < n - 1 ? 'Next trick' : 'Turn over, ask me',
+    last: at >= n - 1,
   };
 }
+
+/** "spielt Herz", for you "spielst Herz" */
+const gameTag = (seat: Seat, game: Game): string =>
+  `${seat === 0 ? 'spielst' : 'spielt'} ${gameWordDe(game)}`;
 
 /** One trick on the table. The cards fall in the order they were played. */
 export function ReelTable({
@@ -57,35 +62,21 @@ export function ReelTable({
     game,
   );
   const t = reel.at === null ? null : tricks[reel.at]!;
-  type Three = [ComponentChildren, ComponentChildren, ComponentChildren];
-  const notes: Three = [null, null, null];
-  if (t) notes[t.winner] = t.winner === 0 ? 'take it' : 'takes it';
-  const plays = gameWord(game);
-  // The table says "leads" for the others. For yourself the words are different.
-  const mine = [declarer === 0 && `play ${plays}`, t?.leader === 0 && 'lead'].filter(Boolean).join(', ');
-  const other = (s: Seat, name: string): ComponentChildren => (
-    <>
-      {name}
-      {s === declarer && <span class="tt-decl">plays {plays}</span>}
-    </>
-  );
-  const who: Three = [
-    <>
-      You
-      {mine && <span class="tt-decl">{mine}</span>}
-    </>,
-    other(1, 'Left'),
-    other(2, 'Right'),
-  ];
+  const plays = (seat: Seat) =>
+    seat === declarer && (
+      <Both en={`${seat === 0 ? 'play' : 'plays'} ${gameWord(game)}`} de={gameTag(seat, game)} side />
+    );
   return (
     <div class="d-reel">
       {t ? (
         <div key={reel.at} class={`d-fall lead-${t.leader}`}>
           <TrickTable
             cards={bySeat(t.leader, t.cards)}
-            names={who}
-            leader={t.leader === 0 ? null : t.leader}
-            notes={notes}
+            names={perSeat((seat) => <Player seat={seat} tags={[plays(seat)]} />)}
+            leader={t.leader}
+            notes={perSeat(
+              (seat) => t.winner === seat && <Label en={seat === 0 ? 'take it' : 'takes it'} side />,
+            )}
             size="var(--reel)"
           />
         </div>
@@ -99,7 +90,13 @@ export function ReelTable({
         </div>
       )}
       <div class="d-mine">
-        <p class="cap">{reel.at === null ? 'Your hand now' : 'Your hand'}</p>
+        <p class="cap">
+          {reel.at === null ? (
+            <Both en="Your hand now" de="Dein Blatt jetzt" side />
+          ) : (
+            <Label en="Your hand" side />
+          )}
+        </p>
         <Hand cards={left} size="var(--mine)" label="your cards" />
       </div>
       {extra}

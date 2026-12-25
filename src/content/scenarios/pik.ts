@@ -5,6 +5,7 @@ export const PIK_SCENARIOS: Scenario[] = [
     id: 'three-aces',
     level: 'pik',
     title: 'Three aces',
+    titleDe: 'Drei Asse',
     kind: 'bid',
     dealer: 1,
     hands: [
@@ -41,6 +42,7 @@ export const PIK_SCENARIOS: Scenario[] = [
     id: 'loose-ends',
     level: 'pik',
     title: 'Seven hearts and some loose ends',
+    titleDe: 'Sieben Herz und ein paar lose Enden',
     kind: 'discard',
     dealer: 1,
     hands: [
@@ -93,6 +95,7 @@ export const PIK_SCENARIOS: Scenario[] = [
     id: 'four-loose-cards',
     level: 'pik',
     title: 'Two pairs of losers',
+    titleDe: 'Zwei Paar Verlierer',
     kind: 'discard',
     dealer: 1,
     hands: [
@@ -144,6 +147,7 @@ export const PIK_SCENARIOS: Scenario[] = [
     id: 'four-and-four',
     level: 'pik',
     title: 'Four spades, four hearts',
+    titleDe: 'Vier Pik, vier Herz',
     kind: 'discard',
     dealer: 1,
     hands: [
@@ -180,6 +184,7 @@ export const PIK_SCENARIOS: Scenario[] = [
     id: 'another-ten',
     level: 'pik',
     title: 'Another ten',
+    titleDe: 'Noch eine Zehn',
     kind: 'discard',
     dealer: 1,
     hands: [
@@ -231,6 +236,7 @@ export const PIK_SCENARIOS: Scenario[] = [
     id: 'six-hearts',
     level: 'pik',
     title: 'Six hearts and a promise',
+    titleDe: 'Sechs Herz und ein Versprechen',
     kind: 'discard',
     dealer: 2,
     hands: [
@@ -273,6 +279,7 @@ export const PIK_SCENARIOS: Scenario[] = [
     id: 'nothing-fits',
     level: 'pik',
     title: 'Nothing fits',
+    titleDe: 'Nichts passt',
     kind: 'discard',
     dealer: 0,
     hands: [
@@ -333,6 +340,7 @@ export const PIK_SCENARIOS: Scenario[] = [
     id: 'same-cards-new-plan',
     level: 'pik',
     title: 'Same cards, new plan',
+    titleDe: 'Gleiche Karten, neuer Plan',
     kind: 'discard',
     dealer: 2,
     hands: [
@@ -380,6 +388,7 @@ export const PIK_SCENARIOS: Scenario[] = [
     id: 'look-or-leave-it',
     level: 'pik',
     title: 'Two cards, face down',
+    titleDe: 'Zwei verdeckte Karten',
     kind: 'choice',
     dealer: 0,
     hands: [

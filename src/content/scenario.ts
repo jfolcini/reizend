@@ -31,8 +31,9 @@ export interface ScenarioOption {
 export interface Scenario {
   id: string;
   level: LevelId;
-  /** Short name in sentence case that does not give the answer away. */
+  /** Short name in sentence case that does not give the answer away, in both languages. */
   title: string;
+  titleDe: string;
   kind: 'play' | 'discard' | 'bid' | 'kontra' | 'push' | 'choice';
   dealer: Seat;
   /** Complete deal; seat 0 is you, 1 sits to your left, 2 to your right. Hidden until the reveal. */
@@ -63,7 +64,7 @@ export function positionOf(s: Scenario): GameState {
   try {
     for (const a of s.before ? parseActions(s.before) : []) g = apply(g, a);
   } catch (e) {
-    throw new Error(`${s.id}: ${(e as Error).message}`);
+    throw new Error(`${s.id}: ${(e as Error).message}`, { cause: e });
   }
   // Kontra is the one word that may be said out of turn.
   const asked = s.kind === 'kontra' ? yourWord(g) !== null : toAct(g) === 0;

@@ -1,6 +1,5 @@
 import type { ComponentType } from 'preact';
-import type { LevelId } from '../../lessons/levels.ts';
-import { type DrillId, INFO } from './info.ts';
+import { type DrillId, type DrillInfo, INFO } from './info.ts';
 import type { DrillProps } from './run.ts';
 import { IsItWatertight, WhichGame } from './screens/grand.tsx';
 import { HowHigh, NumbersByEar, WhatIsItWorth, WithOrWithout } from './screens/herz.tsx';
@@ -11,13 +10,7 @@ import { LastThree, RebuildTheHand, WhatTheBidGivesAway } from './screens/ouvert
 import { IsItAGame, WhatToPutAway } from './screens/pik.tsx';
 import { KontraOrNot, WhichCardIsTheDanger } from './screens/ramsch.tsx';
 
-export interface Drill {
-  id: string;
-  level: LevelId;
-  /** Sentence case, two to five words. */
-  title: string;
-  /** What it trains, one line. */
-  blurb: string;
+export interface Drill extends DrillInfo {
   Component: ComponentType<DrillProps>;
 }
 

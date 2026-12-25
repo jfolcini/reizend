@@ -7,12 +7,13 @@ import { openValues } from '../src/ai/direct.ts';
 import { load, moveValues } from '../src/ai/solver.ts';
 import { climb, firstStep } from '../src/app/drills/climb.ts';
 import { numberChoices, stream, sumChoices } from '../src/app/drills/gen/common.ts';
-import { best, type Ending, linesOf } from '../src/app/drills/gen/endgame.ts';
+import { best, type Ending, linesOf, type PlayedTrick, tricksOf } from '../src/app/drills/gen/endgame.ts';
 import { attack, isWatertight, nullSuit, waterQuestion } from '../src/app/drills/gen/grand.ts';
 import * as herz from '../src/app/drills/gen/herz.ts';
 import { addQuestion, blocksOf, legalQuestion } from '../src/app/drills/gen/karo.ts';
 import * as kontra from '../src/app/drills/gen/kontra.ts';
 import * as kreuz from '../src/app/drills/gen/kreuz.ts';
+import { type LastQuestion, lastQuestion, storyOf, whyLast } from '../src/app/drills/gen/last.ts';
 import * as ouvert from '../src/app/drills/gen/ouvert.ts';
 import { nextDeal, playTricks, turned } from '../src/app/drills/gen/sim.ts';
 import { trickToRead } from '../src/app/drills/gen/trick.ts';
@@ -603,6 +604,15 @@ describe('level 6', () => {
 });
 
 describe('level 7', () => {
+  const known = new Map<string, LastQuestion>();
+  /** These take a moment to find, so the tests share them. */
+  const ending = (seed: number, step: number): LastQuestion => {
+    const key = `${step}/${seed}`;
+    const q = known.get(key) ?? lastQuestion(seed, step);
+    known.set(key, q);
+    return q;
+  };
+
   it('a stop: the readings are exactly the hands whose value is the number', () => {
     // Every combination of the eleven top trumps, for every game: value it with the engine and compare.
     for (const stop of [18, 20, 22, 24, 27, 30, 33, 36, 40, 44, 45, 48, 50]) {
@@ -732,8 +742,8 @@ describe('level 7', () => {
     const hand = e.hands[seat];
     if (!hand.length) return 0;
     const lead = e.trick.length ? leadOf(e.trick[0]!, e.game) : null;
-    const follow = hand.filter((c) => lead === null || leadOf(c, e.game) === lead);
-    const values = (follow.length ? follow : hand).map((c) => {
+    const same = hand.filter((c) => lead === null || leadOf(c, e.game) === lead);
+    const values = (same.length ? same : hand).map((c) => {
       const hands = e.hands.map((h, i) =>
         i === seat ? h.filter((x) => x !== c) : h,
       ) as unknown as Ending['hands'];
@@ -749,9 +759,8 @@ describe('level 7', () => {
   }
 
   it('last three: exactly one card reaches the target, and closed hands can be placed', () => {
-    let below = 0;
     each(3, 40, (s, step) => {
-      const q = ouvert.lastQuestion(s, step);
+      const q = ending(s, step);
       const all = [...q.ending.hands.flat(), ...q.ending.trick];
       expect(new Set(all).size).toBe(9);
       expect(sumPoints(all)).toBe(q.left);
@@ -789,7 +798,7 @@ describe('level 7', () => {
         expect(q.declarer).toBe(0);
         const { unseen, facts } = q.closed!;
         // Only one way to deal the unseen cards agrees with the facts, and it is the real one.
-        const ways = [];
+        const ways: Card[][] = [];
         for (let m = 0; m < 1 << unseen.length; m++) {
           const left = unseen.filter((_, i) => (m >> i) & 1);
           const right = unseen.filter((_, i) => !((m >> i) & 1));
@@ -801,18 +810,119 @@ describe('level 7', () => {
         expect(ways).toHaveLength(1);
         expect(sorted(ways[0]!)).toEqual(sorted(q.ending.hands[1]));
       }
-      const strongest = [...q.legal].sort(
-        (a, b) => leadOf(b, q.game) - leadOf(a, q.game) || strength(b, q.game) - strength(a, q.game),
-      )[0];
-      if (step >= 2 && strongest !== q.answer) below++;
     });
-    // The obvious card is wrong in well over half of the harder questions.
-    expect(below).toBeGreaterThan(44);
+  });
+
+  it('last three: no habit gets far, neither the smallest card nor the biggest one', () => {
+    const n = 100;
+    for (const step of [1, 2, 3]) {
+      const hits: Record<string, number> = {};
+      for (const s of seeds(n)) {
+        const { legal, game, answer } = ending(s, step);
+        const trump = legal
+          .filter((c) => isTrump(c, game))
+          .sort((a, b) => strength(b, game) - strength(a, game));
+        const side = legal
+          .filter((c) => !isTrump(c, game))
+          .sort((a, b) => strength(b, game) - strength(a, game));
+        const worth = [...legal].sort((a, b) => pointsOf(b) - pointsOf(a));
+        const habits = {
+          'smallest side card': side.at(-1) ?? trump.at(-1),
+          'biggest side card': side[0] ?? trump[0],
+          'highest trump': trump[0] ?? side[0],
+          'lowest trump': trump.at(-1) ?? side.at(-1),
+          'most points': worth[0],
+          'fewest points': worth.at(-1),
+        };
+        for (const [habit, c] of Object.entries(habits))
+          hits[habit] = (hits[habit] ?? 0) + (c === answer ? 1 : 0);
+      }
+      const rates = Object.entries(hits).map(([habit, x]) => `${habit} ${Math.round((100 * x) / n)}%`);
+      console.log(`last three, step ${step}: ${rates.join(', ')}`);
+      // With three cards in hand a blind guess is right one time in three, with two every other time.
+      for (const [habit, x] of Object.entries(hits))
+        expect(x / n, `${habit}, step ${step}`).toBeLessThan(0.48);
+    }
+  }, 180_000);
+
+  it('last three: the reason tells what happens in the tricks on the sheet', () => {
+    const seen = { spends: 0, partner: 0, once: 0, none: 0, cheaper: 0 };
+    each(3, 40, (s, step) => {
+      const q = ending(s, step);
+      const { declarer, game } = q;
+      const ours = (seat: Seat): boolean => (seat === declarer) === (declarer === 0);
+      const taker = (t: PlayedTrick): string => cardText(t.cards[(t.winner - t.leader + 3) % 3]!);
+      for (const c of q.legal) {
+        const text = storyOf(q, c);
+        const tricks = tricksOf(q.ending, q.lines.get(c)!.cards);
+        const [first, ...rest] = tricks as [PlayedTrick, ...PlayedTrick[]];
+        // The points named in the text are the points of your side, trick by trick.
+        const mine = tricks.filter((t) => ours(t.winner));
+        const named = [...text.matchAll(/([♣♠♥♦](?:10|[789QKAJ])) (?:takes )?(\d+|no points)/g)].map(
+          (m) => m[1],
+        );
+        const later = rest.filter((t) => ours(t.winner));
+        for (const t of later)
+          expect(text, `${step}/${s}`).toMatch(new RegExp(`${taker(t)} (takes )?${t.points}\\b`));
+        expect(named).toHaveLength(later.length);
+        if (ours(first.winner))
+          expect(text).toContain(
+            first.points === 0 ? 'no points' : first.points === 1 ? '1 point' : `${first.points} points`,
+          );
+        expect(mine.reduce((n, t) => n + t.points, 0)).toBe(q.lines.get(c)!.points);
+        const held = (seat: Seat, gone: readonly Card[]): number =>
+          q.ending.hands[seat].filter((x) => isTrump(x, game) && !gone.includes(x)).length;
+        const against = ([1, 2] as Seat[]).filter((x) => !ours(x));
+        if (/the last trump against you|nobody has a trump against you/.test(text)) {
+          seen.spends++;
+          expect(against.some((x) => held(x, []) > 0)).toBe(true);
+          expect(against.every((x) => held(x, first.cards) === 0)).toBe(true);
+        }
+        if (/your partner/.test(text)) {
+          seen.partner++;
+          expect(declarer).not.toBe(0);
+        }
+        if (/at once/.test(text)) {
+          seen.once++;
+          expect(first.winner).toBe(0);
+        }
+        if (/ get nothing\.$/.test(text)) {
+          seen.none++;
+          expect(mine).toHaveLength(0);
+        }
+        expect(text).not.toMatch(/undefined|NaN| {2}|\.\./);
+      }
+      expect(whyLast(q, q.answer)).toContain(storyOf(q, q.answer));
+      for (const wrong of q.legal.filter((c) => c !== q.answer)) {
+        const text = whyLast(q, wrong);
+        const either = text.match(
+          /^(\S+) gets .*?\. (Left|Right) takes this trick with (\S+) either way: (\d+|1) points? with \1, only (\d+) with (\S+)\.$/,
+        );
+        if (!either) {
+          expect(text).toContain(storyOf(q, wrong));
+          continue;
+        }
+        seen.cheaper++;
+        for (const [c, points] of [
+          [wrong, either[4]],
+          [q.answer, either[5]],
+        ] as const) {
+          const t = tricksOf(q.ending, q.lines.get(c)!.cards)[0]!;
+          expect([['You', 'Left', 'Right'][t.winner], taker(t), String(t.points)]).toEqual([
+            either[2],
+            either[3],
+            points,
+          ]);
+          expect(ours(t.winner)).toBe(false);
+        }
+      }
+    });
+    for (const [what, n] of Object.entries(seen)) expect(n, what).toBeGreaterThan(10);
   });
 
   it('the small minimax agrees with itself: following its line gives its value', () => {
     for (const s of seeds(40)) {
-      const q = ouvert.lastQuestion(1000 + s, 1);
+      const q = ending(s, 1);
       const line = best(q.ending);
       const lines = linesOf(q.ending);
       const values = [...lines.values()].map((l) => l.points);

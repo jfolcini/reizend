@@ -45,7 +45,7 @@ const PLAYED = 40;
 const TESTED = 100;
 const PER_MAXIM = Number(args.get('per') ?? 1500);
 const RULES: HouseRules = { kontra: 'off', ramsch: 'plain' };
-const settings = (layouts: number): RamschSettings => ({ layouts, budget: 60_000, atLeast: layouts, deals: layouts * 8 });
+const settings = (layouts: number): RamschSettings => ({ layouts, budget: 60_000, atLeast: layouts });
 
 const isDud = (c: Card): boolean => pointsOf(c) === 0;
 const SEATS: readonly Seat[] = [0, 1, 2];
@@ -84,7 +84,8 @@ class Mean {
   }
 }
 const round = (x: number, digits = 1): number => Math.round(x * 10 ** digits) / 10 ** digits;
-const quantile = (sorted: readonly number[], q: number): number => sorted[Math.floor(q * (sorted.length - 1))] ?? 0;
+const quantile = (sorted: readonly number[], q: number): number =>
+  sorted[Math.floor(q * (sorted.length - 1))] ?? 0;
 class Groups<K extends number | string> {
   private readonly all = new Map<K, Share>();
   add(key: K, hit: boolean): void {
@@ -95,7 +96,14 @@ class Groups<K extends number | string> {
   rows<N extends string>(name: N): (Record<N, K> & { n: number; pays: number; se: number })[] {
     return [...this.all]
       .sort(([a], [b]) => (a < b ? -1 : 1))
-      .map(([k, s]) => ({ [name]: k, n: s.n, pays: s.value, se: s.se }) as Record<N, K> & { n: number; pays: number; se: number });
+      .map(
+        ([k, s]) =>
+          ({ [name]: k, n: s.n, pays: s.value, se: s.se }) as Record<N, K> & {
+            n: number;
+            pays: number;
+            se: number;
+          },
+      );
   }
 }
 
@@ -142,17 +150,24 @@ function countHand(hand: readonly Card[], pays: boolean): void {
   tens.add(hand.filter((c) => rankOf(c) === R10).length, pays);
   for (let s = 0; s < 4; s++) {
     const suit = hand.filter((c) => c >> 3 === s && !isJack(c));
-    const small = suit.some(isDud);
-    if (suit.length === 0) shapes.add('no card of a suit', pays);
-    if (suit.length === 1) {
-      const r = rankOf(suit[0]!);
-      shapes.add(r === RA ? 'bare ace' : r === R10 ? 'bare ten' : isDud(suit[0]!) ? 'single dud' : 'single picture', pays);
-    }
-    if (suit.length > 1 && suit.some((c) => rankOf(c) === RA)) shapes.add(small ? 'ace with a dud' : 'ace without a dud', pays);
-    if (suit.length > 1 && suit.some((c) => rankOf(c) === R10) && !suit.some((c) => rankOf(c) === RA))
-      shapes.add(small ? 'ten with a dud' : 'ten without a dud', pays);
-    if (suit.length >= 4) shapes.add(suit.some((c) => rankOf(c) === 0) ? 'four or more with the seven' : 'four or more without the seven', pays);
+    for (const shape of shapesOf(suit)) shapes.add(shape, pays);
   }
+}
+
+/** What the cards of one suit look like, in the words of the lesson. */
+function shapesOf(suit: readonly Card[]): string[] {
+  const holds = (rank: number): boolean => suit.some((c) => rankOf(c) === rank);
+  const [first] = suit;
+  if (first === undefined) return ['no card of a suit'];
+  if (suit.length === 1) {
+    if (holds(RA)) return ['bare ace'];
+    if (holds(R10)) return ['bare ten'];
+    return [isDud(first) ? 'single dud' : 'single picture'];
+  }
+  const company = suit.some(isDud) ? 'with a dud' : 'without a dud';
+  const high = holds(RA) ? [`ace ${company}`] : holds(R10) ? [`ten ${company}`] : [];
+  const long = suit.length < 4 ? [] : [`four or more ${holds(0) ? 'with' : 'without'} the seven`];
+  return [...high, ...long];
 }
 
 // ---------------------------------------------------------------------------------------------------- the maxims
@@ -171,7 +186,8 @@ interface Maxim {
 const top = (v: View): Card => v.trick[winningIndex(v.trick, RAMSCH)]!;
 const follows = (v: View, c: Card): boolean => leadOf(c, RAMSCH) === leadOf(v.trick[0]!, RAMSCH);
 const takes = (v: View, c: Card): boolean => beats(c, top(v), RAMSCH);
-const suitLength = (v: View, c: Card): number => v.hand.filter((x) => leadOf(x, RAMSCH) === leadOf(c, RAMSCH)).length;
+const suitLength = (v: View, c: Card): number =>
+  v.hand.filter((x) => leadOf(x, RAMSCH) === leadOf(c, RAMSCH)).length;
 const by = (cards: readonly Card[], f: (c: Card) => boolean): Card[] => cards.filter(f);
 const onLead = (v: View): boolean => v.trick.length === 0;
 
@@ -246,7 +262,10 @@ export const MAXIMS: readonly Maxim[] = [
     to: 3,
     split: (v, legal) =>
       onLead(v)
-        ? [by(legal, (c) => !isJack(c) && suitLength(v, c) <= 2), by(legal, (c) => !isJack(c) && suitLength(v, c) > 2)]
+        ? [
+            by(legal, (c) => !isJack(c) && suitLength(v, c) <= 2),
+            by(legal, (c) => !isJack(c) && suitLength(v, c) > 2),
+          ]
         : null,
   },
   {
@@ -317,7 +336,12 @@ export const MAXIMS: readonly Maxim[] = [
         : [by(legal, isJack), by(legal, (c) => !isJack(c))],
   },
 ];
-const tested = MAXIMS.map(() => ({ sheet: new Mean(), pays: new Mean(), better: new Share(), same: new Share() }));
+const tested = MAXIMS.map(() => ({
+  sheet: new Mean(),
+  pays: new Mean(),
+  better: new Share(),
+  same: new Share(),
+}));
 
 function testMaxims(v: View): void {
   const legal = legalCards(v.hand, v.trick, RAMSCH);
@@ -360,7 +384,8 @@ function playOne(start: GameState): void {
     if (v.trick.length === 0) leaders.push(v.seat);
     testMaxims(v);
     g = apply(g, { type: 'play', card: adviseRamsch(v, settings(PLAYED)).options[0]!.card });
-    if (g.trick.length === 0 && [3, 5, 7].includes(g.tricks.length)) standings.set(g.tricks.length, seatTally(g.tricks).points);
+    if (g.trick.length === 0 && [3, 5, 7].includes(g.tricks.length))
+      standings.set(g.tricks.length, seatTally(g.tricks).points);
   }
   const r = g.ramsch!.result!;
   const pays = (s: Seat): boolean => r.losers.includes(s);
@@ -385,18 +410,20 @@ function playOne(start: GameState): void {
   }
   for (const [n, points] of standings) {
     const most = Math.max(...points);
-    if (points.filter((x) => x === most).length === 1) course.ahead.add(n, pays(points.indexOf(most) as Seat));
+    if (points.filter((x) => x === most).length === 1)
+      course.ahead.add(n, pays(points.indexOf(most) as Seat));
   }
 }
 const leaders: Seat[] = [];
-const standings = new Map<number, readonly number[]>();
+const standings = new Map<number, readonly [number, number, number]>();
 
 const began = performance.now();
 for (let n = 0, seed = SEED; n < DEALS; n++) {
   const g = passedIn(seed);
   seed = g.seed + 1;
   playOne(g);
-  if ((n + 1) % 500 === 0) console.error(`${n + 1} deals, ${Math.round((performance.now() - began) / 1000)} s`);
+  if ((n + 1) % 500 === 0)
+    console.error(`${n + 1} deals, ${Math.round((performance.now() - began) / 1000)} s`);
 }
 
 const loser = course.loser.sort((a, b) => a - b);

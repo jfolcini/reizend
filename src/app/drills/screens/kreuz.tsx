@@ -2,6 +2,8 @@
 import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import { cardText, isTrump, sumPoints } from '../../../engine/index.ts';
+import { Both, Label, Nth } from '../../../ui/both.tsx';
+import { Glossed } from '../../../ui/gloss.tsx';
 import { rich } from '../../../ui/rich.tsx';
 import { Frame, NumberChoices } from '../frame.tsx';
 import { cap, plural } from '../gen/common.ts';
@@ -30,10 +32,10 @@ interface Props<Q> {
 export const Watching = ({ reel, total, hint }: { reel: Reel; total: number; hint: string }) => (
   <>
     <p class="d-hint num">
-      Trick {(reel.at ?? 0) + 1} of {total}. {hint}
+      <Nth what="Trick" n={(reel.at ?? 0) + 1} of={total} side />. <Glossed>{hint}</Glossed>
     </p>
     <button type="button" class="btn primary d-go" onClick={reel.forward}>
-      {reel.label}
+      {reel.last ? <Both en="Turn over, ask me" de="Umdrehen und fragen" /> : <Label en="Next trick" />}
     </button>
   </>
 );
@@ -42,7 +44,7 @@ export const Watching = ({ reel, total, hint }: { reel: Reel; total: number; hin
 export const Asking = ({ reel, children }: { reel: Reel; children: ComponentChildren }) => (
   <>
     <button type="button" class="d-link is-left" onClick={reel.again}>
-      Show the tricks again
+      <Both en="Show the tricks again" de="Stiche noch einmal zeigen" side />
     </button>
     {children}
   </>
@@ -97,9 +99,9 @@ function Countdown({ run, q }: Props<CountdownQuestion>) {
         <TrickList
           tricks={q.tricks}
           declarer={q.declarer}
-          head="out"
+          head={{ en: 'out', de: 'draußen' }}
           start={{
-            text: '11 minus yours',
+            text: <Both en="11 minus yours" de="11 minus deine" side />,
             value: q.counts[0],
           }}
           strong={(c, seat) => seat !== 0 && isTrump(c, game)}
@@ -188,8 +190,10 @@ function Points({ run, q }: Props<PointsQuestion>) {
         <TrickList
           tricks={q.tricks}
           declarer={q.declarer}
-          head="points"
-          {...(q.skat ? { start: { text: 'In the skat', value: q.sums[0] } } : {})}
+          head={{ en: 'points', de: 'Augen' }}
+          {...(q.skat
+            ? { start: { text: <Both en="In the skat" de="Im Skat" side />, value: q.sums[0] } }
+            : {})}
           strong={(c, _seat, i) => mine(q.tricks[i]!.winner) && sumPoints([c]) > 0}
           lines={q.tricks.map((t, i) => ({
             after: q.sums[i + 1],
@@ -207,7 +211,7 @@ function Points({ run, q }: Props<PointsQuestion>) {
           extra={
             q.skat && reel.at === 0 ? (
               <p class="d-tags">
-                You put away{' '}
+                <Both en="You put away" de="Du hast gedrückt" side />{' '}
                 {q.skat.map((c) => (
                   <CardTag key={c} c={c} />
                 ))}
@@ -240,6 +244,7 @@ interface Line {
   answer: number;
   /** Name on the bill, and what stands behind the number. */
   name: string;
+  de: string;
   proof: string;
 }
 
@@ -253,6 +258,7 @@ function Plan({ run, q }: Props<PlanQuestion>) {
       options: q.outOptions,
       answer: q.out.length,
       name: 'Trumps out',
+      de: 'Trümpfe draußen',
       proof: names(q.out),
     },
     {
@@ -261,6 +267,7 @@ function Plan({ run, q }: Props<PlanQuestion>) {
       options: q.safeOptions,
       answer: q.safe,
       name: 'In the skat',
+      de: 'Im Skat',
       proof: names(q.skat),
     },
     {
@@ -269,6 +276,7 @@ function Plan({ run, q }: Props<PlanQuestion>) {
       options: q.loserOptions,
       answer: q.losers.length,
       name: 'Losers',
+      de: 'Verlierer',
       proof: names(q.losers),
     },
   ];
@@ -279,6 +287,7 @@ function Plan({ run, q }: Props<PlanQuestion>) {
       options: q.costOptions,
       answer: q.cost,
       name: 'At worst',
+      de: 'Schlimmstenfalls',
       proof: names(q.worst),
     });
   const at = said.length;
@@ -307,7 +316,7 @@ function Plan({ run, q }: Props<PlanQuestion>) {
       panel={
         <>
           <p class="d-hint num is-extra">
-            Number {at + 1} of {lines.length}
+            <Nth what="Number" n={at + 1} of={lines.length} side />
           </p>
           <NumberChoices cols={line.options.length > 5 ? 3 : 5} options={line.options} onPick={pick} />
         </>
@@ -336,7 +345,7 @@ function Plan({ run, q }: Props<PlanQuestion>) {
             key: lines[i]!.name,
             text: (
               <>
-                {lines[i]!.name} <small>{rich(lines[i]!.proof)}</small>
+                <Both en={lines[i]!.name} de={lines[i]!.de} side /> <small>{rich(lines[i]!.proof)}</small>
               </>
             ),
             value:

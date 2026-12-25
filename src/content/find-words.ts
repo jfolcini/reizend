@@ -23,7 +23,7 @@ interface Form {
 }
 
 /** `(!before) words (!after)`; both brackets may be missing. */
-const SHAPE = /^(?:\((!?)([^)]+)\) )?([^(]+?)(?: \((!?)([^)]+)\))?$/;
+const SHAPE = /^(?:\((!)?([^)]+)\) )?([^(]+?)(?: \((!)?([^)]+)\))?$/;
 /** Between two words: a space, and the stars of the tiny markup. */
 const GAP = '[ *]+';
 /** What "…" stands for: a few words of the same clause, or none. */
@@ -42,8 +42,8 @@ const once = <T>(make: () => T): (() => T) => {
 function read(key: string, german: string, word: Word): Form {
   const [, notBefore, before, words, notAfter, after] = SHAPE.exec(key)!;
   const pattern = once(() => {
-    const ahead = before ? `(?<${notBefore || '='}${NO_LETTER_BEFORE}(?:${before})${GAP})` : '';
-    const behind = after ? `(?${notAfter || '='}(?:${GAP})?(?:${after})${NO_LETTER_AFTER})` : '';
+    const ahead = before ? `(?<${notBefore ?? '='}${NO_LETTER_BEFORE}(?:${before})${GAP})` : '';
+    const behind = after ? `(?${notAfter ?? '='}(?:${GAP})?(?:${after})${NO_LETTER_AFTER})` : '';
     const inside = words!
       .split(' … ')
       .map((part) => part.replaceAll(' ', GAP))
@@ -101,15 +101,24 @@ const bare = (german: string): string =>
     .replace(/[^\p{L}\p{N}]+/gu, ' ')
     .trim()} `;
 const ARTICLE = /^(der|die|das) /;
+/** Verbs that come apart: "spielt aus" is also said in "spielt ein Ass aus". */
+const APART = /^ (\S+) (ab|an|auf|aus|weiter) $/;
+const isSaid = (form: string): ((text: string) => boolean) => {
+  const [, verb, rest] = APART.exec(form) ?? [];
+  if (!verb) return (text) => text.includes(form);
+  const both = new RegExp(` ${verb} (?:\\S+ ){0,5}?${rest} `);
+  return (text) => both.test(text);
+};
 /** Every German form with the words it stands for. */
-const GERMAN: readonly (readonly [string, Word])[] = WORDS.flatMap((word) =>
-  [word.de.replace(ARTICLE, ''), ...Object.values(word.forms), ...(word.also ?? [])].map(
-    (form) => [bare(form), word] as const,
-  ),
+const GERMAN: readonly { said: (text: string) => boolean; word: Word }[] = WORDS.flatMap((word) =>
+  [word.de.replace(ARTICLE, ''), ...Object.values(word.forms), ...(word.also ?? [])].map((form) => ({
+    said: isSaid(bare(form)),
+    word,
+  })),
 );
 
 /** The words whose German is said in a German text. */
 export function wordsIn(german: string): Set<Word> {
   const text = bare(german);
-  return new Set(GERMAN.filter(([form]) => text.includes(form)).map(([, word]) => word));
+  return new Set(GERMAN.filter(({ said }) => said(text)).map(({ word }) => word));
 }

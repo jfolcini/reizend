@@ -42,7 +42,7 @@ import {
 } from '../src/ui/widgets/GrandOdds.tsx';
 import { HOLE_ROWS, HOLE_SKAT, holeCards } from '../src/ui/widgets/HoleCost.tsx';
 import { count, playLine } from '../src/ui/widgets/LineViewer.tsx';
-import { NULL_HANDS, rankNullDiscards } from '../src/ui/widgets/NullDiscard.tsx';
+import { bestOf, judgeDiscard, NULL_HANDS } from '../src/ui/widgets/NullDiscard.tsx';
 import { FIVE_HANDS } from '../src/ui/widgets/RuleOfFive.tsx';
 import { RACE_DEAL, RACE_LINES } from '../src/ui/widgets/SeatRace.tsx';
 import { checkNullSuit } from '../src/ui/widgets/SuitTester.tsx';
@@ -227,6 +227,10 @@ describe('the Grand page', () => {
   it('reads the lab the way the text does', () => {
     expect(grandWin(2, 3, true)!).toBeGreaterThan(grandWin(4, 0, true)! + 0.05);
     expect(grandWin(1, 4, true)!).toBeGreaterThan(grandWin(1, 4, false)! + 0.03);
+    // Every hand with three jacks and aces or more has been played, and nobody would try the others.
+    for (const lead of [true, false])
+      for (let j = 1; j <= 4; j++)
+        for (let a = 0; a <= 4; a++) expect(grandWin(j, a, lead) !== undefined, `${j} ${a}`).toBe(j + a >= 3);
     for (const [j, a] of [
       [3, 1],
       [3, 2],
@@ -332,11 +336,37 @@ describe('Null', () => {
     }
   });
 
-  it('recommends discards that the evaluator ranks first', () => {
+  it('knows what every sensible discard costs, and says so only for those', () => {
+    const [first, ...others] = NULL_HANDS;
     for (const h of NULL_HANDS) {
-      const best = rankNullDiscards(H(h.cards))[0]!;
-      expect(best.away.map(cardCode).sort()).toEqual([...h.best].sort());
+      const cards = H(h.cards);
+      const pairs = cards.flatMap((a, i) => cards.slice(i + 1).map((b) => [a, b]));
+      const best = bestOf(h);
+      expect(judgeDiscard(h, best.away)).toMatchObject({ good: true, lost: best.lost });
+      const fewest = Math.min(...pairs.map((p) => judgeDiscard(h, p).holes.length));
+      expect(judgeDiscard(h, best.away).holes.length).toBe(fewest);
+      for (const p of pairs) {
+        const { holes, lost, good } = judgeDiscard(h, p);
+        if (good) expect(lost! - best.lost).toBeLessThanOrEqual(3);
+        // The order in which the two were tapped does not matter.
+        expect(judgeDiscard(h, [p[1]!, p[0]!])).toEqual(judgeDiscard(h, p));
+        if (lost !== undefined) expect(holes.length).toBeLessThan(2);
+      }
     }
+    // The first hand can be made watertight, and by one pair only. In the others one hole stays, and there are three ways to choose it.
+    expect(judgeDiscard(first!, bestOf(first!).away).holes).toEqual([]);
+    for (const h of others) {
+      const cards = H(h.cards);
+      const oneHole = cards.flatMap((a, i) =>
+        cards.slice(i + 1).filter((b) => judgeDiscard(h, [a, b]).holes.length === 1),
+      );
+      expect(oneHole).toHaveLength(Object.keys(h.lost).length);
+    }
+  });
+
+  it('charges the same for a hole in the chart and in the exercise', () => {
+    const sevenTen = HOLE_ROWS.find((r) => r.label === '7 10')!.played;
+    expect(Math.abs(bestOf(NULL_HANDS[2]!).lost - sevenTen)).toBeLessThanOrEqual(3);
   });
 
   it('has exactly one lead that breaks the open Null', () => {

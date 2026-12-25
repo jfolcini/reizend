@@ -5,6 +5,7 @@ export const HERZ_SCENARIOS: Scenario[] = [
     id: 'first-word',
     level: 'herz',
     title: 'The first word is yours',
+    titleDe: 'Du hast das erste Wort',
     kind: 'bid',
     dealer: 1,
     hands: [
@@ -46,6 +47,7 @@ export const HERZ_SCENARIOS: Scenario[] = [
     id: 'twenty-against-twenty',
     level: 'herz',
     title: 'Twenty against twenty',
+    titleDe: 'Zwanzig gegen zwanzig',
     kind: 'bid',
     dealer: 2,
     hands: [
@@ -82,6 +84,7 @@ export const HERZ_SCENARIOS: Scenario[] = [
     id: 'three-jacks',
     level: 'herz',
     title: 'Three jacks',
+    titleDe: 'Drei Buben',
     kind: 'choice',
     dealer: 0,
     hands: [
@@ -122,6 +125,7 @@ export const HERZ_SCENARIOS: Scenario[] = [
     id: 'one-step-more',
     level: 'herz',
     title: 'One step more',
+    titleDe: 'Noch eine Zahl',
     kind: 'bid',
     dealer: 0,
     hands: [
@@ -160,6 +164,7 @@ export const HERZ_SCENARIOS: Scenario[] = [
     id: 'a-hand-for-nothing',
     level: 'herz',
     title: 'A good hand for nothing',
+    titleDe: 'Ein gutes Blatt für Null',
     kind: 'bid',
     dealer: 1,
     hands: [
@@ -197,6 +202,7 @@ export const HERZ_SCENARIOS: Scenario[] = [
     id: 'stopped-at-22',
     level: 'herz',
     title: 'The voice on your left',
+    titleDe: 'Die Stimme von links',
     kind: 'choice',
     dealer: 2,
     hands: [
@@ -242,6 +248,7 @@ export const HERZ_SCENARIOS: Scenario[] = [
     id: 'unwanted-jack',
     level: 'herz',
     title: 'A jack you did not order',
+    titleDe: 'Ein Bube, den keiner bestellt hat',
     kind: 'choice',
     dealer: 2,
     hands: [

@@ -3,8 +3,9 @@
  * a claude.ai artifact and its address bar. Lessons on pages of their own link to `#train-<level>`.
  */
 import { LEVELS, type LevelId } from '../content/levels.ts';
+import { WISHES, type Wish } from './play/state.ts';
 
-export const PARTS = ['sayings', 'words', 'numbers', 'sentences'] as const;
+export const PARTS = ['sayings', 'words', 'cards', 'numbers', 'sentences'] as const;
 export type Part = (typeof PARTS)[number];
 
 export type Route =
@@ -17,14 +18,15 @@ export type Route =
   | { at: 'puzzle'; id: string }
   | { at: 'game'; id: string }
   | { at: 'drill'; id: string }
-  /** `from`: id of the puzzle whose position is played out. */
-  | { at: 'play'; from?: string }
+  /** `from`: id of the puzzle whose position is played out. `wish`: the kind of cards to practice with. */
+  | { at: 'play'; from?: string; wish?: Wish }
   | { at: 'phrases'; part: Part }
   | { at: 'options' };
 
 export type Tab = 'path' | 'train' | 'play' | 'phrases';
 
 const isLevel = (x: string): x is LevelId => LEVELS.some((l) => l.id === x);
+const isWish = (x: string): x is Wish => (WISHES as readonly string[]).includes(x);
 
 /** Reads a hash. Anything unknown leads to the path, never to an error. */
 export function parseRoute(hash: string): Route {
@@ -37,11 +39,11 @@ export function parseRoute(hash: string): Route {
     case 'train':
       return isLevel(rest) ? { at: 'level', level: rest } : { at: 'train' };
     case 'lesson': {
-      const [name = '', ...part] = rest.split('-');
-      if (!isLevel(name)) return { at: 'path' };
+      const [id = '', ...part] = rest.split('-');
+      if (!isLevel(id)) return { at: 'path' };
       return part.some(Boolean)
-        ? { at: 'lesson', level: name, part: part.join('-') }
-        : { at: 'lesson', level: name };
+        ? { at: 'lesson', level: id, part: part.join('-') }
+        : { at: 'lesson', level: id };
     }
     case 'mixed':
       return { at: 'mixed' };
@@ -50,7 +52,7 @@ export function parseRoute(hash: string): Route {
     case 'drill':
       return rest ? { at: head, id: rest } : { at: 'train' };
     case 'play':
-      return rest ? { at: 'play', from: rest } : { at: 'play' };
+      return rest ? { at: 'play', ...(isWish(rest) ? { wish: rest } : { from: rest }) } : { at: 'play' };
     case 'phrases':
       return { at: 'phrases', part: PARTS.find((p) => p === rest) ?? 'sayings' };
     case 'options':
@@ -71,7 +73,7 @@ export function hashOf(r: Route): string {
     case 'drill':
       return `#${r.at}-${r.id}`;
     case 'play':
-      return r.from ? `#play-${r.from}` : '#play';
+      return `#play${r.from ? `-${r.from}` : r.wish ? `-${r.wish}` : ''}`;
     case 'phrases':
       return r.part === 'sayings' ? '#phrases' : `#phrases-${r.part}`;
     default:

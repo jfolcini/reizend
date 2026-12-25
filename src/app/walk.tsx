@@ -2,7 +2,9 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { GAMES } from '../content/games/index.ts';
 import { level } from '../content/levels.ts';
+import { Both } from '../ui/both.tsx';
 import { GameStepper } from '../ui/GameStepper.tsx';
+import { Scope } from '../ui/gloss.tsx';
 import { levelSteps, lower, type Step } from './learn-next.ts';
 import { markDone, progress, useProgress } from './progress.ts';
 import { CONTENT, InnerHead, Missing, reveal } from './shell.tsx';
@@ -40,8 +42,13 @@ export function GameScreen({ id }: { id: string }) {
   );
   return (
     <div class={`ipage lv-${w.level}`}>
-      <InnerHead back={`#train-${w.level}`} backLabel={`Back to level ${l.n}`} title={w.title} />
-      <div class="walk">
+      <InnerHead
+        back={`#train-${w.level}`}
+        backLabel={`Back to level ${l.n}`}
+        title={w.title}
+        titleDe={w.titleDe}
+      />
+      <Scope class="walk">
         <p class="walk-intro">{text(w.intro)}</p>
         <div class="walk-game" ref={game}>
           <GameStepper
@@ -56,7 +63,9 @@ export function GameScreen({ id }: { id: string }) {
         <div aria-live="polite">
           {seen && (
             <div class="keep walk-keep">
-              <h2>What this game teaches</h2>
+              <h2>
+                <Both en="What this game teaches" de="Was dieses Spiel lehrt" side />
+              </h2>
               <ul>
                 {w.takeaways.map((t) => (
                   <li key={t}>{text(t)}</li>
@@ -69,16 +78,16 @@ export function GameScreen({ id }: { id: string }) {
           <p class="lvl-end">
             {next ? (
               <a class="btn primary" href={`${HREF[next.kind]}${next.id}`}>
-                Next: {lower(next.title)}
+                <Both en={`Next: ${lower(next.title)}`} de={`Weiter: ${next.titleDe}`} />
               </a>
             ) : (
               <a class="btn primary" href={`#train-${w.level}`}>
-                Back to level {l.n}
+                <Both en={`Back to level ${l.n}`} de={`Zurück zu Stufe ${l.n}`} />
               </a>
             )}
           </p>
         )}
-      </div>
+      </Scope>
     </div>
   );
 }

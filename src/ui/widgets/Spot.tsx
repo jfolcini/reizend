@@ -18,16 +18,16 @@ import {
   trickPoints,
   winningIndex,
 } from '../../engine/index.ts';
-import { PickCard, type PickCardProps } from '../../lessons/kit.tsx';
 import { Both, Count, Label, TrumpIs } from '../both.tsx';
 import { Hand, PlayingCard } from '../cards.tsx';
 import { glossed } from '../gloss.tsx';
+import { PickCard, type PickCardProps } from '../PickCard.tsx';
 import { rich } from '../rich.tsx';
 import { Player, perSeat, roleOf, TrickTable } from '../TrickTable.tsx';
 
 export const spotGame = (s: Pick<Spot, 'game'>): Game => 'DHSCG'.indexOf(s.game) as Game;
 
-export interface LineTrick {
+interface LineTrick {
   leader: Seat;
   cards: Card[];
   winner: Seat;
@@ -45,7 +45,7 @@ export function playLine(s: Spot, line: string): LineResult {
   const game = spotGame(s);
   const hands = s.hands.map(parseCards) as [Card[], Card[], Card[]];
   let table = parseCards(s.trick);
-  let leader = s.leader as Seat;
+  let leader = s.leader;
   const inPlay = trickPoints([...hands.flat(), ...table]);
   let declarer = s.declarerHas;
   let defenders = 120 - declarer - inPlay;
@@ -108,8 +108,8 @@ export function SpotPick({ spot, children, facts = [], answers, otherwise }: Spo
               {trick.length > 0 && (
                 <TrickTable
                   cards={cards}
-                  names={perSeat((s) => <Player seat={s} tags={[roleOf(s, spot.declarer as Seat)]} />)}
-                  leader={spot.leader as Seat}
+                  names={perSeat((s) => <Player seat={s} tags={[roleOf(s, spot.declarer)]} />)}
+                  leader={spot.leader}
                   size="clamp(58px, 16vw, 72px)"
                 />
               )}
@@ -153,13 +153,13 @@ export function BothWays({ spot, title, lines }: BothWaysProps) {
               <Player
                 seat={s}
                 tags={[
-                  roleOf(s, spot.declarer as Seat),
+                  roleOf(s, spot.declarer),
                   spot.leader === s && table.length === 0 && (s === 0 ? 'lead' : 'leads'),
                 ]}
               />
             </p>
             <Hand
-              cards={sortHand(parseCards(spot.hands[s]!), game)}
+              cards={sortHand(parseCards(spot.hands[s]), game)}
               size={s === 0 ? 58 : 46}
               align="left"
               label={`${SEAT_NAME[s]}: cards`}

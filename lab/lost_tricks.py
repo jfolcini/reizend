@@ -1,54 +1,80 @@
-"""Turns the games of bin/lost-tricks into data/lab/lost-tricks.json: how many tricks can a declarer afford to lose?"""
+"""Turns the games of bin/lost-tricks into data/lab/lost-tricks.json: how many tricks can a declarer afford to lose?
+
+python3 lab/lost_tricks.py lab/out/lost_tricks.csv
+"""
+
 import json
 import re
 import sys
 from collections import defaultdict
-from datetime import date
+from collections.abc import Iterable
 from pathlib import Path
+from typing import NamedTuple
 
-ROOT = Path(__file__).resolve().parent.parent
-games = []
-for line in open(sys.argv[1]):
-    parts = line.rstrip("\n").split("|")
-    if len(parts) != 6:
-        continue  # the last line of an interrupted run
-    head = parts[0].split(",")
-    tricks = [re.fullmatch(r"([WL])([TS])(\d):(\d+)", t).groups() for t in head[10:] if t]
-    games.append({"points": int(head[8]), "lost": int(head[9]), "tricks": [(t[0], int(t[3])) for t in tricks]})
+from output import DATA, TODAY, Row
 
 
-def share(xs):
-    p = sum(g["points"] >= 61 for g in xs) / len(xs)
-    return {"n": len(xs), "won": sum(g["points"] >= 61 for g in xs), "win": round(p, 3), "se": round((p * (1 - p) / len(xs)) ** 0.5, 3)}
+class Game(NamedTuple):
+    points: int  # of the declarer
+    lost: int  # tricks of the defenders
+    tricks: list[tuple[str, int]]  # who won it, W = declarer or L = defenders, and what it was worth
 
 
-def mean(xs):
-    return round(sum(xs) / len(xs), 1)
+def read(path: Path) -> list[Game]:
+    games = []
+    for line in path.read_text().splitlines():
+        parts = line.split("|")
+        if len(parts) != 6:
+            continue  # the last line of an interrupted run
+        head = parts[0].split(",")
+        tricks = [(who, int(worth)) for who, worth in re.findall(r"([WL])[TS]\d:(\d+)", ",".join(head[10:]))]
+        games.append(Game(int(head[8]), int(head[9]), tricks))
+    return games
 
 
-by = defaultdict(list)
-for g in games:
-    by[g["lost"]].append(g)
-lost = [p for g in games for w, p in g["tricks"] if w == "L"]
-won = [p for g in games for w, p in g["tricks"] if w == "W"]
-out = {
-    "about": {
-        "method": "Suit games on hands with a club count of 8.5 or more on the ten dealt cards. The player with the highest count of the three takes the skat, "
-        "declares the suit and puts away the two cards that the evaluator likes best. Played to the last card by three simulated players who do not see each "
-        "other's cards; once a game is decided, everybody plays for points.",
+def share(games: list[Game]) -> Row:
+    n = len(games)
+    won = sum(g.points >= 61 for g in games)
+    p = won / n
+    return {"n": n, "won": won, "win": round(p, 3), "se": round((p * (1 - p) / n) ** 0.5, 3)}
+
+
+def mean(numbers: Iterable[int]) -> float:
+    found = list(numbers)
+    return round(sum(found) / len(found), 1)
+
+
+def main(path: Path) -> None:
+    games = read(path)
+    by_lost = defaultdict(list)
+    for g in games:
+        by_lost[g.lost].append(g)
+    rows = [{"lost": k, **share(by_lost[k])} for k in sorted(by_lost)]
+    everything = share(games)
+    lost, won = (mean(p for g in games for who, p in g.tricks if who == side) for side in "LW")
+    about = {
+        "method": "Suit games on hands with a club count of 8.5 or more on the ten dealt cards. The player with the "
+        "highest count of the three takes the skat, declares the suit and puts away the two cards that the evaluator "
+        "likes best. Played to the last card by three simulated players who do not see each other's cards; once a game "
+        "is decided, everybody plays for points.",
         "n": len(games),
-        "date": str(date.today()),
-        "caveat": "Simulated players, not people. The number of lost tricks is a result, not a decision: weak hands lose more tricks and are thinner in points as well.",
-    },
-    "all": share(games),
-    "byLostTricks": [{"lost": k, **share(by[k])} for k in sorted(by)],
-    "pointsInALostTrick": mean(lost),
-    "pointsInAWonTrick": mean(won),
-}
-lines = [f' "{k}": {json.dumps(v, ensure_ascii=False)}' for k, v in out.items() if k != "byLostTricks"]
-rows = ",\n".join("  " + json.dumps(r) for r in out["byLostTricks"])
-lines.insert(2, f' "byLostTricks": [\n{rows}\n ]')
-(ROOT / "data" / "lab" / "lost-tricks.json").write_text("{\n" + ",\n".join(lines) + "\n}\n")
-for r in out["byLostTricks"]:
-    print(r)
-print(out["all"], out["pointsInALostTrick"], out["pointsInAWonTrick"])
+        "date": TODAY,
+        "caveat": "Simulated players, not people. The number of lost tricks is a result, not a decision: weak hands "
+        "lose more tricks and are thinner in points as well.",
+    }
+    table = ",\n".join(f"  {json.dumps(r)}" for r in rows)
+    lines = [
+        f' "about": {json.dumps(about, ensure_ascii=False)}',
+        f' "all": {json.dumps(everything)}',
+        f' "byLostTricks": [\n{table}\n ]',
+        f' "pointsInALostTrick": {lost}',
+        f' "pointsInAWonTrick": {won}',
+    ]
+    (DATA / "lost-tricks.json").write_text("{\n" + ",\n".join(lines) + "\n}\n")
+    for r in rows:
+        print(r)
+    print(everything, lost, won)
+
+
+if __name__ == "__main__":
+    main(Path(sys.argv[1]))

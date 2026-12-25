@@ -17,7 +17,15 @@ import {
   type View,
 } from '../engine/index.ts';
 import { convention } from './conventions.ts';
-import { dealLayouts, drawLayouts, type Layouts, maskPoints, plausibility, runLength } from './layouts.ts';
+import {
+  dealLayouts,
+  drawLayouts,
+  type Layouts,
+  maskPoints,
+  plausibility,
+  playedCards,
+  runLength,
+} from './layouts.ts';
 import { load, movesReaching, moveValues, type OpenPosition } from './solver.ts';
 import type { PlayAdvice, PlayOption } from './types.ts';
 
@@ -121,14 +129,7 @@ export class PlayThinker {
     this.layouts = dealLayouts(v, this.k, settings.deals, random);
     plausibility(v, this.k, this.layouts);
     this.queue = drawLayouts(this.layouts, settings.layouts, random);
-    let played = 0;
-    const see = (leader: Seat, cards: readonly Card[]): void =>
-      cards.forEach((c, i) => {
-        if ((leader + i) % 3 === v.declarer) played |= 1 << c;
-      });
-    for (const t of v.tricks) see(t.leader, t.cards);
-    see(v.leader, v.trick);
-    this.declarerPlayed = played;
+    this.declarerPlayed = playedCards(v)[v.declarer];
     this.defendersHaveTrick = v.tricks.some((t) => t.winner !== v.declarer);
     this.basePoints = this.k.declarerPoints;
     this.cardsInPlay = this.k.cardsLeft[0] + this.k.cardsLeft[1] + this.k.cardsLeft[2] + v.trick.length;
@@ -266,8 +267,15 @@ export function playSteps(
 ): Generator<void, PlayAdvice> {
   if (!v.contract) throw new Error('No game is being played.');
   const forced = legalCards(v.hand, v.trick, v.contract.game).length === 1;
+  // A share of the budget and not a number of milliseconds, so that somebody with all the time in the world always gets the same answer.
   const s = forced
-    ? { ...settings, layouts: Math.min(settings.layouts, 12), budget: 40, atLeast: 2, exact: 1 }
+    ? {
+        ...settings,
+        layouts: Math.min(settings.layouts, 12),
+        budget: settings.budget / 20,
+        atLeast: 2,
+        exact: 1,
+      }
     : settings;
   return new PlayThinker(v, s, random).run(patience);
 }

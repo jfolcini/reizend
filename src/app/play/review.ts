@@ -39,11 +39,11 @@ export function reviewBid(v: View, a: BidAction, advice: BidAdvice): MoveReview 
   const game = best ? gameText(best.game) : '';
   const covers = plan ? Math.min(limit, plan.covers) : 0;
   const beyond = plan?.more ? `on ${gameText(plan.more.game)}` : 'on two cards you have not seen';
-  const review = (verdict: Verdict, text: string): MoveReview => ({
+  const review = (verdict: Verdict, words: string): MoveReview => ({
     verdict,
     lost: 0,
     lostPoints: 0,
-    text,
+    text: words,
     reasons: [],
   });
   if (a.type === 'pass') {

@@ -5,6 +5,7 @@ export const LISTENING: Walkthrough = {
   id: 'listening',
   level: 'herz',
   title: 'What eighteen gave away',
+  titleDe: 'Was achtzehn verraten hat',
   intro:
     'You sit in middlehand and speak first. Work out your number, listen to the answer, and use it when you put two cards away.',
   dealer: 1,

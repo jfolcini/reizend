@@ -19,17 +19,28 @@ const HOUR = 3600_000;
 
 /** Every level with a lesson, one game, two drills and four puzzles. */
 const content: Content = {
-  games: LEVELS.map((l) => ({ id: `${l.id}-game`, level: l.id, title: `Game ${l.n}` })),
+  games: LEVELS.map((l) => ({
+    id: `${l.id}-game`,
+    level: l.id,
+    title: `Game ${l.n}`,
+    titleDe: `Spiel ${l.n}`,
+  })),
   drills: LEVELS.flatMap((l) =>
     ['a', 'b'].map((x) => ({
       id: `${l.id}-drill-${x}`,
       level: l.id,
       title: `Drill ${x}`,
+      titleDe: `Übung ${x}`,
       blurb: 'Trains something.',
     })),
   ) satisfies Omit<Drill, 'Component'>[],
   scenarios: LEVELS.flatMap((l) =>
-    [1, 2, 3, 4].map((k) => ({ id: `${l.id}-${k}`, level: l.id, title: `Puzzle ${l.n}.${k}` })),
+    [1, 2, 3, 4].map((k) => ({
+      id: `${l.id}-${k}`,
+      level: l.id,
+      title: `Puzzle ${l.n}.${k}`,
+      titleDe: `Aufgabe ${l.n}.${k}`,
+    })),
   ),
 };
 

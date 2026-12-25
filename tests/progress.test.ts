@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   clean,
   cleanSlate,
@@ -156,75 +156,77 @@ const saved = async (): Promise<void> => {
   await vi.advanceTimersByTimeAsync(2000);
 };
 
-/** The clock of the current test. It runs on from test to test, because the module keeps its state. */
-let now = 0;
-beforeEach(() => {
-  now += 10_000_000;
-  vi.useFakeTimers({ now });
-});
-afterEach(() => {
-  vi.useRealTimers();
-  vi.unstubAllGlobals();
-});
-
-it('joins the stored history on arrival and saves changes after a moment', async () => {
-  const box = host({ ...DEFAULTS, at: 500, done: { 'from-the-phone': 400 } });
-  await connectStore();
-  expect(box.path).toBe('data/users/u1/progress');
-  expect(progress().done['from-the-phone']).toBe(400);
-  markDone('here');
-  await saved();
-  expect(box.stored).toMatchObject({ done: { 'from-the-phone': 400, here: now } });
-});
-
-it('reads again before it writes, so that another device is never overwritten', async () => {
-  const box = host({ ...DEFAULTS, at: 500 });
-  await connectStore();
-  await saved();
-  // Meanwhile the phone saves something.
-  box.stored = { ...(box.stored as Progress), at: now, done: { meanwhile: now } };
-  markDone('later');
-  await saved();
-  expect((box.stored as Progress).done).toMatchObject({ meanwhile: now });
-  expect(progress().done['meanwhile']).toBe(now);
-});
-
-it('does not write on the strength of a cached or failed read, nor without news', async () => {
-  const box = host({ ...DEFAULTS, at: 500 });
-  await connectStore();
-  await saved();
-  const before = box.writes;
-  await connectStore();
-  await saved();
-  expect(box.writes).toBe(before);
-  box.cached = true;
-  markDone('a');
-  await saved();
-  box.cached = false;
-  box.fail = true;
-  markDone('b');
-  await saved();
-  expect(box.writes).toBe(before);
-  box.fail = false;
-  markDone('c');
-  await saved();
-  expect(box.writes).toBe(before + 1);
-  expect((box.stored as Progress).done).toMatchObject({
-    a: now + 4000,
-    b: now + 6000,
-    c: now + 8000,
+describe('with the storage of an artifact', () => {
+  /** The clock of the current test. It runs on from the tests before and from test to test, because the module keeps its state. */
+  let now = Date.now();
+  beforeEach(() => {
+    now += 10_000_000;
+    vi.useFakeTimers({ now });
   });
-});
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
 
-it('wipes the slate everywhere and keeps the settings', async () => {
-  const box = host({ ...DEFAULTS, at: 500, done: { old: 400 } });
-  await connectStore();
-  setSettings({ germanLetters: true });
-  cleanSlate();
-  await saved();
-  expect(progress().done).toEqual({});
-  expect(box.stored).toMatchObject({ done: {}, settings: { germanLetters: true } });
-  markDone('new');
-  await saved();
-  expect((box.stored as Progress).done).toEqual({ new: now + 2000 });
+  it('joins the stored history on arrival and saves changes after a moment', async () => {
+    const box = host({ ...DEFAULTS, at: 500, done: { 'from-the-phone': 400 } });
+    await connectStore();
+    expect(box.path).toBe('data/users/u1/progress');
+    expect(progress().done['from-the-phone']).toBe(400);
+    markDone('here');
+    await saved();
+    expect(box.stored).toMatchObject({ done: { 'from-the-phone': 400, here: now } });
+  });
+
+  it('reads again before it writes, so that another device is never overwritten', async () => {
+    const box = host({ ...DEFAULTS, at: 500 });
+    await connectStore();
+    await saved();
+    // Meanwhile the phone saves something.
+    box.stored = { ...(box.stored as Progress), at: now, done: { meanwhile: now } };
+    markDone('later');
+    await saved();
+    expect((box.stored as Progress).done).toMatchObject({ meanwhile: now });
+    expect(progress().done['meanwhile']).toBe(now);
+  });
+
+  it('does not write on the strength of a cached or failed read, nor without news', async () => {
+    const box = host({ ...DEFAULTS, at: 500 });
+    await connectStore();
+    await saved();
+    const before = box.writes;
+    await connectStore();
+    await saved();
+    expect(box.writes).toBe(before);
+    box.cached = true;
+    markDone('a');
+    await saved();
+    box.cached = false;
+    box.fail = true;
+    markDone('b');
+    await saved();
+    expect(box.writes).toBe(before);
+    box.fail = false;
+    markDone('c');
+    await saved();
+    expect(box.writes).toBe(before + 1);
+    expect((box.stored as Progress).done).toMatchObject({
+      a: now + 4000,
+      b: now + 6000,
+      c: now + 8000,
+    });
+  });
+
+  it('wipes the slate everywhere and keeps the settings', async () => {
+    const box = host({ ...DEFAULTS, at: 500, done: { old: 400 } });
+    await connectStore();
+    setSettings({ germanLetters: true });
+    cleanSlate();
+    await saved();
+    expect(progress().done).toEqual({});
+    expect(box.stored).toMatchObject({ done: {}, settings: { germanLetters: true } });
+    markDone('new');
+    await saved();
+    expect((box.stored as Progress).done).toEqual({ new: now + 2000 });
+  });
 });

@@ -14,7 +14,8 @@
  * Each layout is solved with open cards. The best choice has to be best within noise on average, the bad ones have
  * to be clearly worse. The value in the actual deal is printed as well, but it decides nothing: a card that is only
  * right when you see all hands is no lesson. "bid" puzzles are judged by the lab's estimate of the best game over
- * many possible skats; passing counts as zero. "choice" puzzles are only checked for form.
+ * many possible skats; passing counts as zero. Cards in a Ramsch and pairs handed on before one are judged by playing
+ * the deal to its end, see check-house.ts. "choice" puzzles are only checked for form.
  */
 import { pathToFileURL } from 'node:url';
 import { countGrand, countSuitGame } from '../src/ai/handcount.ts';
@@ -65,6 +66,7 @@ import {
   viewOf,
   winningIndex,
 } from '../src/engine/index.ts';
+import { checkPush, checkRamschCard, weakCard } from './check-house.ts';
 
 const logistic = (x: number): number => 1 / (1 + Math.exp(-x));
 const codes = (cards: readonly Card[]): string => cards.map((c) => cardText(c)).join(' ');
@@ -135,7 +137,7 @@ export function layoutSource(v: View, random: () => number): () => Layout {
     groups.forEach(([, cards], i) => {
       const options = splits(i, a, b, s);
       let r = random() * options.reduce((sum, x) => sum + x[3], 0);
-      let pick = options[options.length - 1]!;
+      let pick = options.at(-1)!;
       for (const o of options) {
         r -= o[3];
         if (r < 0) {
@@ -499,32 +501,78 @@ const sameKind = (a: Row, b: Row): boolean =>
 const sameEverywhere = (a: Row, b: Row): boolean =>
   Math.abs(a.points - b.points) < 0.01 && a.wins.every((w, i) => w === b.wins[i]);
 
-function judge(rows: Row[], problems: string[], notes: string[], byScore: boolean): void {
+/** How one option stands against the one that is called best. */
+interface Standing {
+  /** Better than the best one, beyond doubt. */
+  beats: boolean;
+  /** A little better, which proves nothing yet. */
+  ahead: boolean;
+  /** As much worse as something that is called bad has to be. */
+  clearlyWorse: boolean;
+  /** So close that it deserves an option of its own. */
+  close: boolean;
+  /** Is a small loss certain, or may it be noise? */
+  certain: boolean;
+  /** Costs more than something that is called fine may cost. */
+  dear: boolean;
+  text: string;
+}
+
+/** Two cards of the same game: what counts is how often they win on the same layouts. */
+function byWins(r: Row, best: Row): Standing {
+  const d = compare(r, best);
+  const back = compare(best, r);
+  const clearlyWorse = clearlyBetter(back);
+  return {
+    beats: d.win > Math.max(0.02, 2 * d.se),
+    ahead: d.win > 0.005 || (d.win > -0.005 && d.points > 1),
+    clearlyWorse,
+    close: !clearlyWorse,
+    // With few layouts a close call proves nothing, so it becomes a problem only beyond the noise.
+    certain: back.win + 1.5 * back.se < 0.05,
+    dear: back.win - 1.5 * back.se > 0.08,
+    text: `${r.label} wins ${pct(d.win)} more often (±${pct(d.se)}), ${d.points.toFixed(1)} points, than the best choice ${best.label}`,
+  };
+}
+
+/** Two declarations: a dear game that wins less often may still be the better one, so the score decides. */
+function byScore(r: Row, best: Row): Standing {
+  const gain = r.score! - best.score!;
+  const otherGame = r.label.split(' ')[2] !== best.label.split(' ')[2];
+  return {
+    beats: gain > 1.5 && (otherGame || byWins(r, best).beats),
+    ahead: gain > 0.3,
+    clearlyWorse: gain < -2,
+    close: gain > -1.5,
+    certain: true,
+    dear: false,
+    text: `${r.label} scores ${gain.toFixed(1)} more than the best choice ${best.label}`,
+  };
+}
+
+/** Compares every option with the best one, and what it is called with how it does. */
+function judge(
+  rows: Row[],
+  problems: string[],
+  notes: string[],
+  measure: (r: Row, best: Row) => Standing,
+): void {
   const best = rows.find((r) => r.verdict === 'best');
   if (!best) return;
   for (const r of rows) {
     if (r === best) continue;
-    const d = compare(r, best);
-    const gain = byScore ? r.score! - best.score! : 0;
-    const beyondNoise = d.win > Math.max(0.02, 2 * d.se);
-    const otherGame = r.label.split(' ')[2] !== best.label.split(' ')[2];
-    const beatsBest = byScore ? gain > 1.5 && (beyondNoise || otherGame) : beyondNoise;
-    const text = byScore
-      ? `${r.label} scores ${gain.toFixed(1)} more than the best choice ${best.label}`
-      : `${r.label} wins ${pct(d.win)} more often (±${pct(d.se)}), ${d.points.toFixed(1)} points, than the best choice ${best.label}`;
-    if (beatsBest) problems.push(text);
-    else if (byScore ? gain > 0.3 : d.win > 0.005 || (d.win > -0.005 && d.points > 1)) notes.push(text);
-    const back = compare(best, r);
-    if (r.verdict === 'bad' && !(byScore ? gain < -2 : clearlyBetter(back))) {
-      const cost = `${r.label} is called bad and costs only ${pct(back.win)} and ${back.points.toFixed(1)} points`;
-      // With few layouts a close call proves nothing, so it becomes a problem only beyond the noise.
-      (byScore || back.win + 1.5 * back.se < 0.05 ? problems : notes).push(cost);
-    }
-    if (r.verdict === 'fine' && !byScore && back.win - 1.5 * back.se > 0.08)
-      problems.push(`${r.label} is called fine but costs ${pct(back.win)}`);
+    const is = measure(r, best);
+    const lost = compare(best, r);
+    if (is.beats) problems.push(is.text);
+    else if (is.ahead) notes.push(is.text);
+    if (r.verdict === 'bad' && !is.clearlyWorse)
+      (is.certain ? problems : notes).push(
+        `${r.label} is called bad and costs only ${pct(lost.win)} and ${lost.points.toFixed(1)} points`,
+      );
+    if (r.verdict === 'fine' && is.dear)
+      problems.push(`${r.label} is called fine but costs ${pct(lost.win)}`);
     const twin = rows.some((x) => x.verdict && sameKind(x, r) && sameEverywhere(x, r));
-    const close = byScore ? gain > -1.5 : !clearlyBetter(back);
-    if (!r.verdict && close && !beatsBest && !twin)
+    if (!r.verdict && is.close && !is.beats && !twin)
       notes.push(`${r.label} is about as good as the best choice and has no option of its own`);
   }
 }
@@ -570,7 +618,8 @@ export function checkScenario(s: Scenario, o: CheckOptions = {}): Report {
   try {
     checkTexts(s, r.problems);
     const g = positionOf(s);
-    if (s.kind === 'play') checkPlay(s, g, samples, r);
+    if (s.kind === 'play') (g.ramsch ? checkRamschCard : checkPlay)(s, g, samples, r);
+    if (s.kind === 'push') checkPush(s, g, sampleLayouts(viewOf(g, 0), o.quick ? 12 : samples), r);
     if (s.kind === 'discard') checkDiscard(s, g, samples, !o.quick, r);
     if (s.kind === 'bid') checkBid(s, g, r);
     checkAfter(s, g, r);
@@ -593,7 +642,7 @@ function checkPlay(s: Scenario, g: GameState, samples: number, r: Report): void 
     else r.rows.find((x) => x.label === label)!.verdict = o.verdict;
   }
   if (!s.otherwise && legal.length > s.options.length) r.problems.push('"otherwise" is missing');
-  judge(r.rows, r.problems, r.notes, false);
+  judge(r.rows, r.problems, r.notes, byWins);
 }
 
 function checkDiscard(s: Scenario, g: GameState, samples: number, search: boolean, r: Report): void {
@@ -633,7 +682,7 @@ function checkDiscard(s: Scenario, g: GameState, samples: number, search: boolea
     }
   }
   r.rows.sort((a, b) => b.score! - a.score!);
-  judge(r.rows, r.problems, r.notes, true);
+  judge(r.rows, r.problems, r.notes, byScore);
 }
 
 /**
@@ -710,9 +759,20 @@ function checkAfter(s: Scenario, g: GameState, r: Report): void {
     )
       r.problems.push('"after" does not start with the best discard');
   }
+  if (
+    s.kind === 'push' &&
+    (first.type !== 'push' || !pickCards(best.pick).every((c) => first.cards.includes(c)))
+  )
+    r.problems.push('"after" does not start with the best pair');
   let end = g;
   for (const a of actions) end = apply(end, a);
-  if (end.phase === 'done' && end.result)
+  const ramsch = end.ramsch?.result;
+  if (ramsch) {
+    r.notes.push(
+      `played out: ${ramsch.points.join(', ')}, seat ${ramsch.losers.join(' and ') || 'nobody'} pays`,
+    );
+    if (ramsch.losers.includes(0)) r.problems.push('the best choice ends with a Ramsch that you pay for');
+  } else if (end.phase === 'done' && end.result)
     r.notes.push(
       `played out: declarer ${end.result.declarerPoints}, defenders ${end.result.defenderPoints}, score ${end.result.score}`,
     );
@@ -724,7 +784,10 @@ function checkEveryCard(s: Scenario, samples: number, r: Report): void {
   let g = startOf(s);
   const actions = [...parseActions(s.before ?? ''), ...parseActions(s.after ?? '')];
   for (const a of actions) {
-    if (a.type === 'play') {
+    if (a.type === 'play' && g.ramsch) {
+      const weak = weakCard(g, a.card, 200);
+      if (weak) r.notes.push(weak);
+    } else if (a.type === 'play') {
       const seat = toAct(g)!;
       const rows = judgePlay(g, Math.min(samples, 40), 7);
       const mine = rows.find((x) => x.label === cardText(a.card))!;

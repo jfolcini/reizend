@@ -10,7 +10,10 @@ for (const { n, id } of LEVELS) {
       [...document.querySelectorAll('a[href]')].map((a) => a.getAttribute('href')!),
     );
     const inside = list.filter((href) => href.startsWith('#')).map((href) => href.slice(1));
-    const missing = await page.evaluate((ids) => ids.filter((x) => !document.getElementById(x)), inside);
+    const missing = await page.evaluate(
+      (ids) => ids.filter((x) => !document.querySelector(`#${CSS.escape(x)}`)),
+      inside,
+    );
     expect(missing).toEqual([]);
     for (const file of new Set(
       list.filter((href) => href.startsWith('./')).map((href) => href.split('#')[0]!),
@@ -28,7 +31,9 @@ test('a lesson remembers where the reader was, and when he has reached the end',
   const third = page.getByRole('navigation', { name: 'Contents' }).getByRole('button').nth(2);
   await third.click();
   await expect(contents).toContainText(/^Contents, section 3/);
-  await page.getByRole('link', { name: /^Back to level 1/ }).click();
+  // A click of Playwright scrolls to the head of the lesson first, although it is in sight. A finger does not.
+  const back = await page.getByRole('link', { name: /^Back to level 1/ }).boundingBox();
+  await page.touchscreen.tap(back!.x + 12, back!.y + 12);
   await expect(page).toHaveURL(/#train-karo$/);
   await app.open('#path');
   await page

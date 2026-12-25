@@ -24,6 +24,7 @@ const scenario = (kind: Scenario['kind'], rules: HouseRules | undefined, before:
   id: 'test',
   level: 'ramsch',
   title: 'Test',
+  titleDe: 'Probe',
   situation: '',
   question: '',
   options: [],
@@ -63,6 +64,7 @@ describe('the words of house rules in annotated games', () => {
       id: 'test',
       level: 'ramsch',
       title: '',
+      titleDe: '',
       intro: '',
       takeaways: [],
       steps: [

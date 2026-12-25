@@ -154,13 +154,13 @@ Grand by dealt jacks and aces:
 <!-- lab:hands_grand -->
 | seat | jacks | no ace | 1 ace | 2 aces | 3 aces | 4 aces |
 |---|---|---|---|---|---|---|
-| forehand | 1 |  |  |  | 69 ± 3.9 | 89 ± 2.6 |
-| forehand | 2 |  |  | 71 ± 3.9 | 88 ± 2.7 | 98 ± 1.2 |
-| forehand | 3 |  | 87 ± 2.9 | 97 ± 1.3 | 100 ± 0.8 | 100 ± 0.8 |
+| forehand | 1 |  |  | 32 ± 2.1 | 69 ± 3.9 | 89 ± 2.6 |
+| forehand | 2 |  | 49 ± 2.2 | 71 ± 3.9 | 88 ± 2.7 | 98 ± 1.2 |
+| forehand | 3 | 56 ± 2.2 | 87 ± 2.9 | 97 ± 1.3 | 100 ± 0.8 | 100 ± 0.8 |
 | forehand | 4 | 73 ± 3.5 | 94 ± 1.9 | 100 ± 0.8 | 100 ± 0.8 | 100 ± 0.8 |
-| not on lead | 1 |  |  |  | 62 ± 3.9 | 80 ± 3.3 |
-| not on lead | 2 |  |  | 66 ± 3.8 | 89 ± 2.5 | 98 ± 1.1 |
-| not on lead | 3 |  | 90 ± 2.6 | 97 ± 1.3 | 99 ± 0.8 | 100 ± 0.8 |
+| not on lead | 1 |  |  | 34 ± 2.1 | 62 ± 3.9 | 80 ± 3.3 |
+| not on lead | 2 |  | 47 ± 2.2 | 66 ± 3.8 | 89 ± 2.5 | 98 ± 1.1 |
+| not on lead | 3 | 53 ± 2.2 | 90 ± 2.6 | 97 ± 1.3 | 99 ± 0.8 | 100 ± 0.8 |
 | not on lead | 4 | 81 ± 3.1 | 98 ± 1.4 | 100 ± 0.8 | 100 ± 0.8 | 100 ± 0.8 |
 <!-- /lab -->
 
@@ -498,6 +498,7 @@ these runs (Grand, Null, a part of the suit hands) were made.
 | `exp.c`, `sim.c` | the experiments; whole deals with an auction |
 | `hand.c`, `pick.c`, `handgame.c`, `equal-suits.c`, `lesson-hands.sh` | the example hands of lesson 3: every discard, every suit, picking up against a hand game |
 | `hand-score.c`, `last-jack.c`, `lesson-grand.sh` | the example hands of lesson 6: one hand as suit game, Grand and Null with its average score, Nulls with one hole, keeping the last jack of a Grand |
+| `ramsch-lesson.ts`, `ramsch-hands.ts` | the numbers of lesson 8: how a Ramsch goes, what each maxim is worth, two hands, the price of passing. They run the players of `src/ai/ramschPlay.ts` with Node, without the C programs |
 | `lost-tricks.c`, `lost_tricks.py` | games on normal hands, counted by the number of tricks the declarer lost |
 | `bootstrap.py`, `fit.py`, `refine.py`, `export_ts.py` | starting weights, fit on open cards, correction by played games, `weights.ts` |
 | `tables.py`, `sayings.py`, `worth.py`, `report.py` | JSON files and the tables in this document |

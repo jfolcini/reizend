@@ -1,0 +1,104 @@
+{
+  "about": {
+    "method": "Random deals round the given hands; the other players hold hands that would pass. Played by three sampling players who see only their own cards (src/ai/ramschPlay.ts). All choices of one kind are tried on the same deals.",
+    "seed": 4000000,
+    "date": "2026-12-25",
+    "caveat": "Computer players, not people. Trust differences more than levels.",
+    "n": 360
+  },
+  "passing": [
+    {
+      "cards": "HJ CK CQ S10 SK SQ HK HQ D10 DK",
+      "deals": 360,
+      "pays": 0.561,
+      "points": 51
+    },
+    {
+      "cards": "CA C9 C8 SA S9 S7 HA H9 H8 D9",
+      "deals": 360,
+      "pays": 0.072,
+      "points": 12.1
+    }
+  ],
+  "price": {
+    "deals": 600,
+    "gameIsBetter": 0.247,
+    "gain": 23.2,
+    "byDuds": [
+      {
+        "duds": 1,
+        "n": 4,
+        "gameIsBetter": 1
+      },
+      {
+        "duds": 2,
+        "n": 53,
+        "gameIsBetter": 0.642
+      },
+      {
+        "duds": 3,
+        "n": 154,
+        "gameIsBetter": 0.422
+      },
+      {
+        "duds": 4,
+        "n": 215,
+        "gameIsBetter": 0.172
+      },
+      {
+        "duds": 5,
+        "n": 138,
+        "gameIsBetter": 0.058
+      },
+      {
+        "duds": 6,
+        "n": 36,
+        "gameIsBetter": 0
+      }
+    ],
+    "byRamsch": [
+      {
+        "about": -40,
+        "n": 50,
+        "ramsch": -51.1,
+        "game": -8.7
+      },
+      {
+        "about": -30,
+        "n": 29,
+        "ramsch": -30,
+        "game": -8.8
+      },
+      {
+        "about": -20,
+        "n": 48,
+        "ramsch": -20.4,
+        "game": -9.2
+      },
+      {
+        "about": -10,
+        "n": 51,
+        "ramsch": -9.8,
+        "game": -12.3
+      },
+      {
+        "about": 0,
+        "n": 82,
+        "ramsch": 0.2,
+        "game": -13.7
+      },
+      {
+        "about": 10,
+        "n": 72,
+        "ramsch": 9.9,
+        "game": -16.3
+      },
+      {
+        "about": 20,
+        "n": 268,
+        "ramsch": 30.7,
+        "game": -18
+      }
+    ]
+  }
+}

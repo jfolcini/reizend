@@ -5,6 +5,7 @@ export const LAST_JACK: Walkthrough = {
   id: 'last-jack',
   level: 'grand',
   title: 'The last jack stays at home',
+  titleDe: 'Der letzte Bube bleibt zu Hause',
   intro:
     'You sit in forehand with two jacks and two aces, and the player on your left wants the game badly. One card in the second trick decides whether you finish with 67 points or with 14.',
   dealer: 2,
@@ -90,7 +91,7 @@ export const LAST_JACK: Walkthrough = {
     },
     {
       do: 'D8 DQ',
-      text: 'Left leads ♦8. Right threw a heart earlier, which asks for the other red suit, and Left has understood. Right plays ♦Q.',
+      text: 'Left leads ♦8. Right threw a heart earlier. At many tables that is a signal for the other red suit, you learn it in the next section, and Left has understood. Right plays ♦Q.',
     },
     {
       ask: {
@@ -172,6 +173,7 @@ export const SEVEN_OF_SPADES: Walkthrough = {
   id: 'seven-of-spades',
   level: 'grand',
   title: 'One round too early',
+  titleDe: 'Eine Runde zu früh',
   intro:
     'You defend a Null with your partner on your left. Points do not count. Six tricks are enough to know every card in the declarer’s hand, and one of yours is worth waiting for.',
   dealer: 2,
@@ -253,7 +255,7 @@ export const SEVEN_OF_SPADES: Walkthrough = {
           },
           {
             text: 'Nobody can know that',
-            why: 'You can. Go suit by suit: diamonds and clubs are closed, and seven of the eight hearts have been played. You hold the eighth.',
+            why: 'You can. Go suit by suit: the declarer has no diamonds and no clubs left, and seven of the eight hearts have been played. You hold the eighth.',
           },
         ],
       },
@@ -292,7 +294,7 @@ export const SEVEN_OF_SPADES: Walkthrough = {
   ],
   takeaways: [
     'A declarer in Null plays the highest card that still loses. What lies between that card and the winning one is somewhere else.',
-    'Name the suits that are closed. What remains is the hand.',
+    'Name the suits in which the declarer has nothing left. What remains is the hand.',
     'The low card works only when your partner has nothing left to put on top. Give your partner a chance to throw it away first.',
   ],
 };

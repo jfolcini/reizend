@@ -5,6 +5,7 @@ export const GRAND_SCENARIOS: Scenario[] = [
     id: 'first-lead-against-a-grand',
     level: 'grand',
     title: 'The first lead against a Grand',
+    titleDe: 'Das erste Ausspiel gegen einen Grand',
     kind: 'play',
     dealer: 2,
     hands: [
@@ -31,7 +32,7 @@ export const GRAND_SCENARIOS: Scenario[] = [
       {
         pick: 'SA',
         verdict: 'fine',
-        why: 'Also an ace, but from four cards. The longer your suit, the sooner somebody has none of it. Here it is the declarer: ♠A falls to a jack, and the Grand is made.',
+        why: 'Also an ace, and over many deals nearly as good. But it comes from four cards, and the longer your suit, the sooner somebody has none of it. In this deal it is the declarer: ♠A falls to a jack, and the Grand is made.',
       },
       {
         pick: 'S7',
@@ -60,6 +61,7 @@ export const GRAND_SCENARIOS: Scenario[] = [
     id: 'an-eight-on-its-own',
     level: 'grand',
     title: 'An eight on its own',
+    titleDe: 'Eine blanke Acht',
     kind: 'play',
     dealer: 2,
     hands: [
@@ -70,7 +72,7 @@ export const GRAND_SCENARIOS: Scenario[] = [
     skat: 'HK DA',
     before: 'pass; pass; bid 18; declare N hand',
     situation:
-      'You play Null Hand, so the skat stays where it is. You lead to the first trick. ♣7 ♣9 ♣J and ♠7 ♠9 ♠J are closed, and so are ♥7 ♥8 ♥9: whatever is led, you can stay under it. That leaves ♦8, all by itself.',
+      'You play Null Hand, so the skat stays where it is. You lead to the first trick. ♣7 ♣9 ♣J and ♠7 ♠9 ♠J are watertight, and so are ♥7 ♥8 ♥9: whatever is led, you can stay under it. That leaves ♦8, all by itself.',
     question: 'What do you lead?',
     options: [
       {
@@ -89,9 +91,9 @@ export const GRAND_SCENARIOS: Scenario[] = [
         why: 'You take the lowest stone out of the wall. ♣9 and ♣J are easy to catch now, and ♦8 is still there.',
       },
     ],
-    otherwise: 'That opens a suit that was closed, and the hole in diamonds is still there.',
+    otherwise: 'That opens a suit that was watertight, and the hole in diamonds is still there.',
     think: [
-      'I go through my suits. Clubs 7, 9, jack: closed. Spades the same. Hearts 7, 8, 9: closed.',
+      'I go through my suits. Clubs 7, 9, jack: watertight. Spades the same. Hearts 7, 8, 9: watertight.',
       'Diamonds: only the eight. It loses if ♦7 is led and the third player has no diamond.',
       'At the moment both of them will have diamonds. In a few tricks they will have thrown them away.',
       'I have the first lead. That is the chance to get rid of it.',
@@ -105,6 +107,7 @@ export const GRAND_SCENARIOS: Scenario[] = [
     id: 'five-points-to-go',
     level: 'grand',
     title: 'Five points to go',
+    titleDe: 'Noch fünf Augen',
     kind: 'play',
     dealer: 0,
     hands: [
@@ -163,6 +166,7 @@ export const GRAND_SCENARIOS: Scenario[] = [
     id: 'null-with-twelve-cards',
     level: 'grand',
     title: 'A Null with two cards too many',
+    titleDe: 'Ein Null mit zwei Karten zu viel',
     kind: 'discard',
     dealer: 0,
     hands: [
@@ -179,7 +183,7 @@ export const GRAND_SCENARIOS: Scenario[] = [
       {
         pick: 'HQ H9 N',
         verdict: 'best',
-        why: 'Hearts are the only suit without a seven, so they go completely. The other three are closed: ♣7 ♣8 ♣10 ♣K, ♠7 ♠9 ♠J and ♦7 ♦9 ♦10. Nobody can beat this Null any more.',
+        why: 'Hearts are the only suit without a seven, so they go completely. The other three are watertight: ♣7 ♣8 ♣10 ♣K, ♠7 ♠9 ♠J and ♦7 ♦9 ♦10. Nobody can beat this Null any more.',
       },
       {
         pick: 'HQ CK N',
@@ -197,20 +201,21 @@ export const GRAND_SCENARIOS: Scenario[] = [
         why: 'You put back what you found, and nothing is better than before. ♥Q and ♥9 are both open to the first small heart.',
       },
     ],
-    otherwise: 'Go through the suits one by one. Three of them are closed already. Hearts are not.',
+    otherwise: 'Go through the suits one by one. Three of them are watertight already. Hearts are not.',
     think: [
       'I check every suit with one question: can I always stay under what is led?',
-      'Clubs 7, 8, 10, king: seven at the bottom, then at most nine, jack, king. Closed.',
-      'Spades 7, 9, jack and diamonds 7, 9, 10: closed as well.',
+      'Clubs 7, 8, 10, king: seven at the bottom, then at most nine, jack, king. Watertight.',
+      'Spades 7, 9, jack and diamonds 7, 9, 10: watertight as well.',
       'Hearts: nine and queen, no seven. One of them alone would still be a hole. So both go.',
     ],
     say: 'mauer',
-    takeaway: 'In Null the open suit goes into the skat, even if there are higher cards in the others.',
+    takeaway: 'In Null the leaking suit goes into the skat, even if there are higher cards in the others.',
   },
   {
     id: 'one-jack-is-out',
     level: 'grand',
     title: 'One jack is still out',
+    titleDe: 'Ein Bube ist noch draußen',
     kind: 'play',
     dealer: 2,
     hands: [
@@ -266,6 +271,7 @@ export const GRAND_SCENARIOS: Scenario[] = [
     id: 'twelve-cards-two-jacks',
     level: 'grand',
     title: 'Twelve cards, two jacks',
+    titleDe: 'Zwölf Karten, zwei Buben',
     kind: 'discard',
     dealer: 2,
     hands: [
@@ -316,6 +322,7 @@ export const GRAND_SCENARIOS: Scenario[] = [
     id: 'jack-or-nine',
     level: 'grand',
     title: 'Jack or nine',
+    titleDe: 'Bube oder Neun',
     kind: 'play',
     dealer: 1,
     hands: [
@@ -354,6 +361,7 @@ export const GRAND_SCENARIOS: Scenario[] = [
     id: 'your-partners-eight-wins',
     level: 'grand',
     title: 'Your partner’s eight wins',
+    titleDe: 'Die Acht deines Partners macht den Stich',
     kind: 'play',
     dealer: 1,
     hands: [
@@ -413,6 +421,7 @@ export const GRAND_SCENARIOS: Scenario[] = [
     id: 'three-spades-and-a-king',
     level: 'grand',
     title: 'Three spades and a king',
+    titleDe: 'Drei Pik und ein König',
     kind: 'play',
     dealer: 0,
     hands: [
@@ -453,6 +462,7 @@ export const GRAND_SCENARIOS: Scenario[] = [
     id: 'your-partner-throws-a-heart',
     level: 'grand',
     title: 'Your partner throws a heart',
+    titleDe: 'Dein Partner wirft Herz ab',
     kind: 'play',
     dealer: 1,
     hands: [
@@ -498,7 +508,7 @@ export const GRAND_SCENARIOS: Scenario[] = [
       },
     ],
     otherwise:
-      'Your partner asked for diamonds. Keep the clubs closed, that is where the declarer is strong.',
+      'Your partner asked for diamonds. Leave the clubs alone, that is where the declarer is strong.',
     think: [
       'What did my partner throw first? A heart. At this table that is a request, and not for hearts.',
       'The other red suit is diamonds.',

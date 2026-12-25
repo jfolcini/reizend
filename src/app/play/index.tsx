@@ -1,9 +1,9 @@
 /** Full games against Renate and Jupp, with a coach. The logic is in table.ts, the picture in TableView.tsx. */
-import './play.css';
-import './house.css';
+import './styles.css';
 import { Component, type ComponentChildren, Fragment, type JSX } from 'preact';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import type { GameState } from '../../engine/index.ts';
+import type { Wish } from './state.ts';
 import { puzzleTable, theTable } from './store.ts';
 import { TableView } from './TableView.tsx';
 import type { Table } from './table.ts';
@@ -11,6 +11,8 @@ import type { Table } from './table.ts';
 export interface PlayScreenProps {
   /** Start from this position (a puzzle played out) instead of a fresh deal. Seat 0 is the learner. */
   from?: GameState;
+  /** What the next deal should be good for. A deal that is still running is not put away for it. */
+  wish?: Wish | undefined;
   /** Called when the learner leaves the table. */
   onLeave?: () => void;
 }
@@ -37,6 +39,7 @@ class Guard extends Component<{ table: Table; children: ComponentChildren }, { f
   override state = { failed: 0 };
   override componentDidCatch(error: Error): void {
     if (this.state.failed > 0 || !this.props.table.state.deal) throw error;
+    // biome-ignore lint/suspicious/noConsole: the only trace of what was wrong with them
     console.warn('The cards on the table could not be shown and were put away.', error);
     this.props.table.leave();
     this.setState({ failed: 1 });
@@ -46,8 +49,13 @@ class Guard extends Component<{ table: Table; children: ComponentChildren }, { f
   }
 }
 
-export function PlayScreen({ from, onLeave }: PlayScreenProps) {
+export function PlayScreen({ from, wish, onLeave }: PlayScreenProps) {
   const table = useTable(from);
+  useEffect(() => {
+    if (!wish) return;
+    table.setPrefs({ wish });
+    if (table.over) table.leave();
+  }, [table, wish]);
   return (
     <Guard table={table}>
       <TableView table={table} onLeave={onLeave} />

@@ -1,4 +1,6 @@
 /** Level 7: what a bid gives away, which cards must be where, and the last three tricks. */
+
+import { SEAT_NAME } from '../../../content/labels.ts';
 import {
   apply,
   BASE_VALUE,
@@ -14,7 +16,6 @@ import {
   knowledge,
   type Lead,
   leadOf,
-  legalCards,
   NULL,
   newGame,
   nextBid,
@@ -24,18 +25,15 @@ import {
   type Seat,
   SUIT_NAME,
   sortHand,
-  strength,
   suitOf,
-  sumPoints,
   TRUMP,
   type Trick,
   trumpOrder,
   viewOf,
 } from '../../../engine/index.ts';
 import { cap, chance, gameWord, int, list, mixed, pick, type Random, stream, word } from './common.ts';
-import { after, best, type Ending, linesOf } from './endgame.ts';
 import { gamesWorth } from './herz.ts';
-import { leadName, leadsOf, SEAT_NAME } from './kontra.ts';
+import { leadName, leadsOf } from './kontra.ts';
 import { nextDeal, playTricks } from './sim.ts';
 
 // ----------------------------------------------------------------------------------- what the bid gives away
@@ -382,169 +380,4 @@ export function aboutRebuilt(q: RebuildQuestion, marked: readonly Card[]): strin
   ]
     .filter(Boolean)
     .join(' ');
-}
-
-// -------------------------------------------------------------------------------------- the last three tricks
-
-/** "Left has no hearts." */
-export interface Fact {
-  seat: 1 | 2;
-  lead: Lead;
-}
-
-export interface LastQuestion {
-  game: Game;
-  declarer: Seat;
-  ending: Ending;
-  hand: Card[];
-  legal: Card[];
-  /** Points your side still needs, and points that are left to win, the cards on the table included. */
-  need: number;
-  left: number;
-  /** The one card that gets there. */
-  answer: Card;
-  /** Points for your side after each legal card with best play by everybody, and how it goes. */
-  lines: Map<Card, { points: number; cards: Card[] }>;
-  /** Closed hands: the cards you cannot see and just enough facts to place every one. Null if all are open. */
-  closed: { unseen: Card[]; facts: Fact[] } | null;
-}
-
-/** Every way to split `unseen` between Left and Right that agrees with the facts. Returns Left's cards. */
-export function layouts(
-  unseen: readonly Card[],
-  sizeLeft: number,
-  facts: readonly Fact[],
-  game: Game,
-): Card[][] {
-  const found: Card[][] = [];
-  const barred = (seat: 1 | 2, c: Card): boolean =>
-    facts.some((f) => f.seat === seat && f.lead === leadOf(c, game));
-  const add = (i: number, left: Card[]): void => {
-    if (left.length > sizeLeft || i - left.length > unseen.length - sizeLeft) return;
-    if (i === unseen.length) {
-      found.push(left);
-      return;
-    }
-    const c = unseen[i]!;
-    if (!barred(1, c)) add(i + 1, [...left, c]);
-    if (!barred(2, c)) add(i + 1, left);
-  };
-  add(0, []);
-  return found;
-}
-
-/**
- * The smallest set of true "has none left" facts that leaves one layout, or null if even all of them together do
- * not settle it.
- */
-export function factsFor(e: Ending, r: Random): Fact[] | null {
-  const unseen = [...e.hands[1], ...e.hands[2]];
-  const classes = [...new Set(unseen.map((c) => leadOf(c, e.game)))];
-  let facts = ([1, 2] as const).flatMap((seat): Fact[] =>
-    classes
-      .filter((lead) => !e.hands[seat].some((c) => leadOf(c, e.game) === lead))
-      .map((lead) => ({ seat, lead })),
-  );
-  const single = (fs: readonly Fact[]): boolean =>
-    layouts(unseen, e.hands[1].length, fs, e.game).length === 1;
-  if (!single(facts)) return null;
-  for (const f of mixed(r, facts)) {
-    const fewer = facts.filter((x) => x !== f);
-    if (single(fewer)) facts = fewer;
-  }
-  return facts;
-}
-
-/** Step 1: all cards open, you lead. Step 2: closed, but every card can be placed. Step 3: also inside a trick. */
-export function lastQuestion(seed: number, step: number): LastQuestion {
-  const r = stream('last-three', seed);
-  for (;;) {
-    // Closed hands belong to the declarer: only he knows the skat.
-    const start = nextDeal(r, { declarer: step >= 2 || chance(r, 0.5) ? [0] : [1, 2] });
-    const { game } = start.contract!;
-    if (game === NULL) continue;
-    const states = playTricks(start, 7);
-    const end = states.at(-1)!;
-    if (states.length < 8 || end.phase !== 'play') continue;
-    const inside = step >= 3 && chance(r, 0.5);
-    if (inside ? end.leader === 0 : end.leader !== 0) continue;
-    // The real ending, then the other ways these six cards could lie.
-    const unseen = [...end.hands[1], ...end.hands[2]];
-    const ways = [end.hands[1], ...mixed(r, layouts(unseen, 3, [], game))];
-    for (const left of ways.slice(0, 12)) {
-      const right = unseen.filter((c) => !left.includes(c));
-      let e: Ending = {
-        game,
-        declarer: end.declarer!,
-        hands: [end.hands[0], left, right],
-        leader: end.leader,
-        trick: [],
-      };
-      // Inside a trick the others lead and follow with their best cards.
-      while ((e.leader + e.trick.length) % 3 !== 0) e = after(e, best(e).cards[0]!).next;
-      const q = askEnding(e, step, r);
-      if (q) return q;
-    }
-  }
-}
-
-function askEnding(e: Ending, step: number, r: Random): LastQuestion | null {
-  const { game, declarer } = e;
-  const legal = legalCards(e.hands[0], e.trick, game);
-  if (legal.length < 2) return null;
-  let closed: LastQuestion['closed'] = null;
-  if (step >= 2) {
-    const facts = factsFor(e, r);
-    if (!facts?.length) return null;
-    closed = { unseen: sortHand([...e.hands[1], ...e.hands[2]], game), facts };
-  }
-  const left = sumPoints([...e.hands.flat(), ...e.trick]);
-  const lines = new Map(
-    [...linesOf(e)].map(([c, line]) => [
-      c,
-      { points: declarer === 0 ? line.points : left - line.points, cards: line.cards },
-    ]),
-  );
-  const [top, second] = [...lines].sort((a, b) => b[1].points - a[1].points);
-  if (!top || !second || top[1].points <= second[1].points) return null;
-  // One card reaches the target, every other one falls short.
-  const need = int(r, Math.max(second[1].points + 1, top[1].points - 6), top[1].points);
-  if (need < 5) return null;
-  // The strongest card is the obvious try. Later it is wrong more often than not.
-  const strongest = [...legal].sort(
-    (a, b) => leadOf(b, game) - leadOf(a, game) || strength(b, game) - strength(a, game),
-  )[0];
-  if (step >= 2 && top[0] === strongest && chance(r, 0.6)) return null;
-  return {
-    game,
-    declarer,
-    ending: e,
-    hand: sortHand(e.hands[0], game),
-    legal,
-    need,
-    left,
-    answer: top[0],
-    lines,
-    closed,
-  };
-}
-
-const need = (n: number): string => (n === 1 ? 'one point' : `${n} points`);
-
-/** Why the answer works, or what the chosen card would have brought. */
-export function whyLast(q: LastQuestion, chosen: Card): string {
-  const good = q.lines.get(q.answer)!;
-  const base = `${cardText(q.answer)} brings ${need(good.points)} against the best play.`;
-  if (chosen === q.answer) return `${base} Every other card stops short of ${q.need}.`;
-  const mine = q.lines.get(chosen)!;
-  return `${cardText(chosen)} gets you only ${mine.points} of the ${q.need} you need. ${base}`;
-}
-
-/** The facts as sentences, one per player. */
-export function factText(q: LastQuestion): string[] {
-  if (!q.closed) return [];
-  return ([1, 2] as const).flatMap((seat): string[] => {
-    const leads = q.closed!.facts.filter((f) => f.seat === seat).map((f) => leadName(f.lead, q.game));
-    return leads.length ? [`${SEAT_NAME[seat]} has no ${list(leads, 'or')} left.`] : [];
-  });
 }

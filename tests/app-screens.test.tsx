@@ -14,7 +14,7 @@ import { CONTENT } from '../src/app/shell.tsx';
 import { PARTS } from '../src/app/shell-route.ts';
 import { LevelScreen, roleLine, TrainScreen } from '../src/app/train.tsx';
 import { MixedScreen, resultText } from '../src/app/train-mixed.tsx';
-import { saveRun } from '../src/app/train-select.ts';
+import { saveRun, type Verdict } from '../src/app/train-select.ts';
 import { GameScreen } from '../src/app/walk.tsx';
 import { GAMES } from '../src/content/games/index.ts';
 import { BID_MEANS, SENTENCES, TERM_GROUPS, TERMS } from '../src/content/glossary.ts';
@@ -46,7 +46,7 @@ beforeEach(() => {
 
 describe('first paint', () => {
   it('needs no window and starts with level 1', () => {
-    expect(typeof window).toBe('undefined');
+    expect(globalThis).not.toHaveProperty('window');
     const html = renderToString(<App />);
     const t = text(html);
     expect(t).toContain('Start with the basics');
@@ -117,7 +117,7 @@ describe('helpers', () => {
       ['c', 'karo'],
       ['x', 'herz'],
     ] as const
-  ).map(([id, level]) => ({ id, level, title: id }));
+  ).map(([id, level]) => ({ id, level, title: id, titleDe: id }));
 
   it('goes to the next open puzzle of the level, then to the ones left behind', () => {
     expect(nextPuzzle('a', p({}), all)).toBe('b');
@@ -128,18 +128,16 @@ describe('helpers', () => {
   });
   it('counts what a level has, and what is done once something is', () => {
     const c = { ...CONTENT, scenarios: all, games: [], drills: [] };
-    expect(progressText(levelSteps('karo', p({}), c))).toBe('3 puzzles');
-    expect(progressText(levelSteps('karo', p({ done: { a: 1 } }), c))).toBe('1 of 3 puzzles');
-    expect(progressText(levelSteps('herz', p({}), c))).toBe('1 puzzle');
-    expect(progressText(levelSteps('pik', p({}), c))).toBe('');
+    const count = (x: Progress, level: 'karo' | 'herz' | 'pik') => progressText(levelSteps(level, x, c));
+    expect(count(p({}), 'karo')).toEqual({ en: '3 puzzles', de: '3 Aufgaben' });
+    expect(count(p({ done: { a: 1 } }), 'karo')).toEqual({ en: '1 of 3 puzzles', de: '1 von 3 Aufgaben' });
+    expect(count(p({}), 'herz')).toEqual({ en: '1 puzzle', de: '1 Aufgabe' });
+    expect(count(p({}), 'pik')).toEqual({ en: '', de: '' });
   });
   it('has an honest word for every result', () => {
+    const times = (n: number, v: Verdict): Verdict[] => Array.from({ length: n }, () => v);
     const r = (best: number, fine: number, bad: number) =>
-      resultText([
-        ...Array<'best'>(best).fill('best'),
-        ...Array<'fine'>(fine).fill('fine'),
-        ...Array<'bad'>(bad).fill('bad'),
-      ]);
+      resultText([...times(best, 'best'), ...times(fine, 'fine'), ...times(bad, 'bad')]);
     expect(r(10, 0, 0)).toContain('Every single one');
     expect(r(9, 1, 0)).toContain('One was playable');
     expect(r(9, 0, 1)).toContain('The one you missed comes back');

@@ -33,8 +33,11 @@ import {
   sumPoints,
   TRUMP,
   type View,
+  whyNotKontra,
+  whyNotRe,
   winningIndex,
 } from '../engine/index.ts';
+import { EVEN } from './defense.ts';
 import { countGrand, countSuitGame } from './handcount.ts';
 import { isRamsch, simplePush, simpleRamsch } from './ramsch.ts';
 import type {
@@ -216,15 +219,24 @@ function trumpScore(v: View, k: Knowledge, c: Card): number {
   return -pts * 1.6 - (trump ? 4 : 0);
 }
 
-/** Where a doubled game breaks even: a win counts once, a loss twice. */
-export const EVEN = 2 / 3;
+/** So many cards look like tricks to a beginner that a Kontra seems right. */
+const HIGH_CARDS = 4;
+/** How good the own hand has to look for a Re. */
+const CERTAIN = 0.95;
 
-/** Kontra on four trumps with a top one among them, never Re. */
+/**
+ * Counts the jacks, the ace and ten of trumps and the other aces, and says Kontra on four. How many trumps there are would tell more
+ * (docs/ai.md), so this is said rarely and often in vain: in suit games the declarer still wins two in three. A Null is left alone,
+ * though doubling it would pay. The answer Re needs a hand that looks certain, and comes before the own first card or not at all.
+ */
 export function simpleKontra(v: View): KontraAdvice {
   const game = v.contract?.game ?? NULL;
-  const trumps = v.hand.filter((c) => isTrump(c, game));
-  const top = trumps.some((c) => isJack(c) && suitOf(c) >= 2);
-  const say = v.seat !== v.declarer && top && trumps.length >= (game === GRAND ? 2 : 4);
+  if (v.seat === v.declarer) {
+    const win = v.hand.length === 10 ? roughWin(v.hand, game, isForehand(v)) : EVEN;
+    return { say: whyNotRe(v) === null && win >= CERTAIN, declarerWins: win, even: EVEN, samples: 0 };
+  }
+  const high = v.hand.filter((c) => isJack(c) || rankOf(c) === RA || (rankOf(c) === R10 && isTrump(c, game)));
+  const say = whyNotKontra(v) === null && game !== NULL && high.length >= HIGH_CARDS;
   return { say, declarerWins: say ? 0.5 : 0.75, even: EVEN, samples: 0 };
 }
 

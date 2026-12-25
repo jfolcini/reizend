@@ -64,7 +64,7 @@ describe('which card is the danger', () => {
     let decided = 0;
     for (const seed of SEEDS.slice(0, 6)) {
       const { view, legal } = throwQuestion(seed, 1);
-      const advice = adviseRamsch(view, { layouts: 60, budget: 10_000, atLeast: 60, deals: 600 });
+      const advice = adviseRamsch(view, { layouts: 60, budget: 10_000, atLeast: 60 });
       if (stakes(advice) >= 0.06) decided++;
       for (const c of legal) {
         const o = opinionOn(view, c, advice);
