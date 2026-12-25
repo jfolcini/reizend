@@ -53,9 +53,9 @@ export const KontraOdds = () =>
         ))}
       </ul>
       <figcaption>
-        How many suit games out of 100 the declarer wins, by the trumps that one defender holds. The dashed
-        line is two in three. Green: a Kontra pays. {data.about.n.toLocaleString('en-US')} deals, bid and
-        played by three computer players. The error is about one, in the first and the last row up to four.
+        How many suit games out of 100 the declarer wins, by the trumps of one defender. Dashed: two in three.
+        Green: a Kontra pays. {data.about.n.toLocaleString('en-US')} deals between computer players, error
+        about one, in the first and the last row up to four.
       </figcaption>
     </figure>,
   );

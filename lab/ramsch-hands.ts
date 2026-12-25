@@ -2,7 +2,7 @@
  * Single hands and decisions around a Ramsch that lesson 8 shows, written to data/lab/ramsch-hands.json.
  *
  *   node lab/ramsch-hands.ts                    everything, about half an hour on one core
- *   node lab/ramsch-hands.ts --part=price,rules  some parts only, the rest of the file stays (passing, price, pairs, rules, fulls)
+ *   node lab/ramsch-hands.ts --part=price,rules  some parts only, the rest of the file stays (passing, price, pairs, rules, fulls, jacks)
  *   node lab/ramsch-hands.ts --scale=0.1        a tenth of the deals
  *
  * Every finished deal is a line in lab/out. An interrupted run goes on where it stopped, and a larger scale only adds deals. The files
@@ -14,6 +14,7 @@
  * rules    Simple rules for handing on, and handing on unseen, against the computer's choice. By seat, by the duds in the hand and
  *          by what takes tricks in it, counted as the coach does.
  * fulls    One more rule on the same deals: aces and tens with no dud beside them first.
+ * jacks    A cheap trick in a suit you do not have: is it right to spend a jack on it? By whether a higher one is still out.
  */
 import { createHash } from 'node:crypto';
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -30,6 +31,7 @@ import {
   type HouseRules,
   isDud,
   isJack,
+  knowledge,
   newGame,
   type Pair,
   parseCards,
@@ -40,7 +42,9 @@ import {
   type Seat,
   shuffled,
   suitOf,
+  sumPoints,
   toAct,
+  type View,
   viewOf,
 } from '../src/engine/index.ts';
 
@@ -373,7 +377,63 @@ function pairs() {
   });
 }
 
-const PARTS = { passing, price, pairs, rules, fulls };
+/** You cannot follow suit, and there is hardly anything in the trick: take it with a jack to be rid of it, or keep the jack? */
+function jacks() {
+  const deals = Math.round(1200 * SCALE);
+  interface Seen {
+    top: boolean;
+    gain: number;
+  }
+  const seen = collect('jacks', deals, (i) => {
+    let seed = seedAt(20, i);
+    let g = newGame(seed, 2, undefined, PLAIN);
+    while (!SEATS.every((s) => wouldPass(g, s))) g = newGame(++seed, 2, undefined, PLAIN);
+    g = allPass(g);
+    const found: string[] = [];
+    while (g.phase === 'play') {
+      const v = viewOf(g, toAct(g)!);
+      const { options } = adviseRamsch(v, settings(isFreeForJack(v) ? 100 : PLAYED));
+      if (isFreeForJack(v)) {
+        const best = (jack: boolean): number =>
+          Math.max(...options.filter((o) => isJack(o.card) === jack).map((o) => o.score));
+        const higher = knowledge(v).unseen.some((c) => isJack(c) && c > Math.max(...v.hand.filter(isJack)));
+        found.push(`${Number(!higher)},${round(best(true) - best(false), 1)}`);
+      }
+      g = apply(g, { type: 'play', card: options[0]!.card });
+    }
+    return found.join(' ') || '-';
+  }).flatMap((line) =>
+    line === '-'
+      ? []
+      : line.split(' ').map((x): Seen => {
+          const [top, gain] = x.split(',').map(Number);
+          return { top: top === 1, gain: gain! };
+        }),
+  );
+  return [true, false].map((top) => {
+    const some = seen.filter((x) => x.top === top).map((x) => x.gain);
+    const { lookIsAhead: gain, se } = ahead(some);
+    return {
+      /** Is it the highest jack that is still out? */
+      top,
+      n: some.length,
+      /** What spending the jack is worth on the sheet, against the best other card. */
+      gain,
+      se,
+      better: round(mean(some.map((x) => Number(x > 0)))),
+    };
+  });
+}
+/** Off suit, four points or less on the table and no jack among them, and both a jack and something else in the hand. */
+const isFreeForJack = (v: View): boolean =>
+  v.trick.length > 0 &&
+  !v.trick.some(isJack) &&
+  !v.hand.some((c) => !isJack(c) && suitOf(c) === suitOf(v.trick[0]!)) &&
+  sumPoints(v.trick) <= 4 &&
+  v.hand.some(isJack) &&
+  v.hand.some((c) => !isJack(c));
+
+const PARTS = { passing, price, pairs, rules, fulls, jacks };
 type Part = keyof typeof PARTS;
 const FILE = 'data/lab/ramsch-hands.json';
 const about = {

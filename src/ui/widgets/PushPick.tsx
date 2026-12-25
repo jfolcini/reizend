@@ -61,6 +61,7 @@ export function PushPick({ why }: { why: readonly string[] }) {
         </div>
       ) : (
         <>
+          <p class="cap pushpick-cap">How often you pay in the end, out of 100:</p>
           <ul class="bars num" style={{ '--label': '4.6rem' }} aria-label="How often you pay, out of 100">
             {h.choices.map((c) => (
               <li key={c.pair} class={c.pays - best > CLOSE ? 'low' : undefined}>
@@ -76,7 +77,7 @@ export function PushPick({ why }: { why: readonly string[] }) {
             <b class={good ? '' : 'no'}>
               <Label en={good ? 'Yes.' : 'Not the best.'} side />
             </b>{' '}
-            Afterwards you pay <span class="num">{mine.pays}</span> times in 100. {rich(why[k] ?? '')}
+            {rich(why[k] ?? '')}
           </p>
           <button
             type="button"

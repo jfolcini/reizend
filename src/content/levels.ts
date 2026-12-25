@@ -98,7 +98,7 @@ export const LEVELS: readonly Level[] = [
     titleDe: 'die Kneipenregeln',
     promise:
       'You say Kontra at the right moment, survive a Ramsch, and know what to ask before the first deal.',
-    minutes: 20,
+    minutes: 35,
   },
 ];
 
