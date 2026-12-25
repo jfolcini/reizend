@@ -8,49 +8,68 @@ import {
   type CoachNote,
   explainBid,
   explainDeclare,
+  explainKontra,
   explainPlay,
+  explainPush,
   explainSkat,
   type MoveReview,
   reviewDeclare,
+  reviewKontra,
   reviewPlay,
+  reviewPush,
   situation,
   summarize,
 } from '../../src/coach/index.ts';
+import { readRamsch, sameCard as sameInRamsch } from '../../src/coach/ramschRead.ts';
 import { after, mustHold, type Pos, read, sameCard, worlds } from '../../src/coach/read.ts';
 import {
+  announcements,
   type Card,
-  type Contract,
   cardText,
   contract,
   type GameState,
   type Lead,
   leadOf,
+  legalActions,
   legalBidActions,
   legalCards,
   popcount,
+  RAMSCH,
   type Seat,
   toAct,
   type View,
   viewOf,
   winningIndex,
 } from '../../src/engine/index.ts';
-import { DECLARED, frozen, lookalikes, type Played, pairsOf, played, SEATS } from './arbitraries.ts';
+import { DECLARED, frozen, lookalikes, type Played, pairsOf, played, SEATS, seats } from './arbitraries.ts';
 import { forAll } from './property.ts';
 
-/** Games with a declarer, half of them played sensibly, half at random. */
-const alone = (stop: 'anywhere' | 'play' | 'end'): fc.Arbitrary<Played> =>
-  fc.boolean().chain((sense) => played({ auction: 'alone', stop, sense, jumps: false }));
-/** One moment of such a game at which `phase` is on. */
-const moment = (phase: GameState['phase']): fc.Arbitrary<GameState> =>
+/** Half of the deals are played sensibly, half at random. */
+const deals = (stop: 'anywhere' | 'play' | 'end', auction: 'any' | 'alone' = 'any'): fc.Arbitrary<Played> =>
+  fc.boolean().chain((sense) => played({ auction, stop, sense, jumps: false }));
+/** One moment of a deal for which `fits` is true. */
+const moment = (
+  fits: (g: GameState) => boolean,
+  auction: 'any' | 'alone' | 'passed' = 'any',
+): fc.Arbitrary<GameState> =>
   fc
-    .tuple(alone('end'), fc.nat())
+    .tuple(
+      fc.boolean().chain((sense) => played({ auction, stop: 'end', sense, jumps: false })),
+      fc.nat(),
+    )
     .map(([{ states }, n]) => {
-      const all = states.filter((g) => g.phase === phase);
-      return all[n % Math.max(1, all.length)]!;
+      const all = states.filter(fits);
+      return all[n % Math.max(1, all.length)];
     })
-    .filter(Boolean);
+    .filter((g): g is GameState => g !== undefined);
 const mine = (g: GameState): View => frozen(viewOf(g, toAct(g)!));
 const names = fc.constantFrom(undefined, ['you', 'Renate', 'Jupp'] as const);
+/** Two cards that do the same job, in the eyes of the coach. */
+const twins = (v: View): ((a: Card, b: Card) => boolean) => {
+  if (v.contract?.game !== RAMSCH) return (a, b) => sameCard(read(v), a, b);
+  const p = readRamsch(v);
+  return (a, b) => sameInRamsch(p, a, b);
+};
 
 /** A simulation that has come to any result at all: chances, points and the number of layouts are made up. */
 const numbers = fc.record(
@@ -100,10 +119,15 @@ function cleanNote(note: CoachNote): void {
   expect(note.thinking.length).toBeLessThanOrEqual(5);
 }
 
+function cleanReview(r: MoveReview): void {
+  clean([r.text, ...r.reasons.map((x) => x.text)]);
+  expect(r.lost >= 0 && r.lost <= 1 && r.lostPoints >= 0).toBe(true);
+}
+
 describe('the coach', () => {
   forAll(
     'names two to six facts about any position, in whole sentences',
-    [alone('anywhere'), fc.constantFrom<Seat>(...SEATS), names],
+    [deals('anywhere'), seats(), names],
     ({ game }, seat, called) => {
       fc.pre(game.phase !== 'done');
       const facts = situation(frozen(viewOf(game, seat)), called);
@@ -115,29 +139,29 @@ describe('the coach', () => {
 
   forAll(
     'explains any card that comes out on top, and names it first',
-    [alone('play'), numbers, names],
+    [deals('play'), numbers, names],
     ({ game }, made, called) => {
       const v = mine(game);
       const advice = adviceFor(v, made);
       const note = explainPlay(v, advice, called);
       cleanNote(note);
-      const p = read(v);
       const best = advice.options[0]!.card;
-      expect(p.legal.some((c) => sameCard(p, c, best) && note.headline.includes(cardText(c)))).toBe(true);
+      const same = twins(v);
+      const named = v.hand.filter((c) => note.headline.includes(cardText(c)));
+      expect(named.some((c) => same(c, best))).toBe(true);
     },
     { runs: 80 },
   );
 
   forAll(
     'has a verdict on every card, praises the best one, and says first what was better',
-    [alone('play'), numbers, names],
+    [deals('play'), numbers, names],
     ({ game }, made, called) => {
       const v = mine(game);
       const advice = adviceFor(v, made);
       for (const { card } of advice.options) {
         const r = reviewPlay(v, card, advice, called);
-        clean([r.text, ...r.reasons.map((x) => x.text)]);
-        expect(r.lost >= 0 && r.lost <= 1 && r.lostPoints >= 0).toBe(true);
+        cleanReview(r);
         if (card === advice.options[0]!.card) expect(r.verdict).toBe('best');
         if (!['best', 'good'].includes(r.verdict)) expect(r.text.slice(0, 60)).toContain(cardText(r.better!));
         if (advice.samples === 0) expect(r.verdict).not.toBe('blunder');
@@ -148,12 +172,12 @@ describe('the coach', () => {
 
   forAll(
     'has something to say about every bid, and a verdict on every answer',
-    [moment('bidding'), names],
+    [moment((g) => g.phase === 'bidding'), names],
     (g, called) => {
       const v = mine(g);
       for (const advice of [simpleBid(v), adviseBid(v)]) {
         cleanNote(explainBid(v, advice, called));
-        for (const a of legalBidActions(v.bidding)) clean([reviewBid(v, a, advice).text]);
+        for (const a of legalBidActions(v.bidding)) cleanReview(reviewBid(v, a, advice));
       }
     },
     { runs: 60 },
@@ -161,25 +185,61 @@ describe('the coach', () => {
 
   forAll(
     'explains the skat and any declaration that is possible, and judges the one that was made',
-    [moment('declare'), fc.nat(), fc.nat(), names],
+    [moment((g) => g.phase === 'declare', 'alone'), fc.nat(), fc.nat(), names],
     (g, n, k, called) => {
       const v = mine(g);
       const advice = { options: simpleDeclare(v) };
       cleanNote(explainDeclare(v, advice, called));
       const pairs = pairsOf(v.hand);
-      const c: Contract = contract(DECLARED[k % DECLARED.length]!);
-      const r = reviewDeclare(v, { contract: c, discard: pairs[n % pairs.length]! }, advice);
-      clean([r.text, ...r.reasons.map((x) => x.text)]);
+      const named = contract(DECLARED[k % DECLARED.length]!);
+      cleanReview(reviewDeclare(v, { contract: named, discard: pairs[n % pairs.length]! }, advice));
       const best = advice.options[0]!;
-      expect(reviewDeclare(v, { contract: best.contract, discard: best.discard }, advice).verdict).toBe(
-        'best',
+      const same = reviewDeclare(v, { contract: best.contract, discard: best.discard }, advice);
+      expect(same.verdict).toBe('best');
+      const before: View = { ...v, phase: 'skat', hand: v.hand.slice(0, 10) };
+      cleanNote(explainSkat(before, { pickup: true, hand: null, pickupExpected: 20 }));
+    },
+  );
+
+  const chances = fc.record(
+    {
+      say: fc.boolean(),
+      declarerWins: fc.double({ min: 0, max: 1, noNaN: true }),
+      even: fc.constant(2 / 3),
+      samples: fc.constantFrom(0, 40),
+    },
+    { noNullPrototype: true },
+  );
+  forAll(
+    'explains a Kontra or a Re whenever it may be said, and judges both the word and the silence',
+    [moment((g) => announcements(g).length > 0, 'alone'), fc.nat(), chances, names],
+    (g, n, advice, called) => {
+      const all = announcements(g);
+      const word = all[n % all.length]!;
+      const v = frozen(viewOf(g, word.type === 'kontra' ? word.seat : g.declarer!));
+      const note = explainKontra(v, advice, called);
+      cleanNote(note);
+      expect(note.headline).toMatch(word.type === 'kontra' ? /\*Kontra\*/ : /\*Re\*/);
+      for (const said of [true, false]) cleanReview(reviewKontra(v, said, advice, called));
+    },
+  );
+
+  forAll(
+    'explains what to do with the skat before a Ramsch, and judges what was done with it',
+    [moment((g) => g.phase === 'push', 'passed'), fc.nat(), fc.boolean(), names],
+    (g, n, look, called) => {
+      const v = mine(g);
+      const allowed = legalActions(g);
+      const results = allowed.flatMap((a, i) =>
+        a.type === 'push' ? [{ cards: a.cards, win: ((i * 7) % 10) / 10, expected: -((i * n) % 90) }] : [],
       );
-      cleanNote(
-        explainSkat(
-          { ...v, phase: 'skat', hand: v.hand.slice(0, 10) },
-          { pickup: true, hand: null, pickupExpected: 20 },
-        ),
-      );
+      const advice = { look, options: results.sort((a, b) => b.expected - a.expected) };
+      cleanNote(explainPush(v, advice, called));
+      const done = allowed[n % allowed.length]!;
+      const r = reviewPush(v, done, advice, called);
+      cleanReview(r);
+      const best = advice.options[0];
+      if (best) expect(reviewPush(v, { type: 'push', cards: best.cards }, advice).verdict).toBe('best');
     },
   );
 });
@@ -204,7 +264,7 @@ describe('what the coach calls certain', () => {
 
   forAll(
     'holds in every deal that looks the same to this player',
-    [lookalikes(alone('play'))],
+    [lookalikes(deals('play', 'alone'))],
     ({ real, other }) => {
       const seat = toAct(real.game)!;
       const p = read(viewOf(real.game, seat));
@@ -216,7 +276,7 @@ describe('what the coach calls certain', () => {
 
   forAll(
     'includes a suit that somebody must hold only if they do hold it',
-    [alone('play')],
+    [deals('play', 'alone')],
     ({ game }) => {
       const p = read(viewOf(game, toAct(game)!));
       for (const s of SEATS)
@@ -229,7 +289,7 @@ describe('what the coach calls certain', () => {
 
   forAll(
     'is worked out from layouts in which everybody holds as many cards as they do',
-    [alone('play')],
+    [deals('play', 'alone')],
     ({ game }) => {
       const p = read(viewOf(game, toAct(game)!));
       for (const w of worlds(p, 40)) for (const s of SEATS) expect(popcount(w[s])).toBe(game.hands[s].length);

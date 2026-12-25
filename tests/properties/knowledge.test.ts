@@ -1,15 +1,19 @@
 import * as fc from 'fast-check';
 import { describe, expect } from 'vitest';
 import { advisePlay } from '../../src/ai/play.ts';
+import { simplePush } from '../../src/ai/ramsch.ts';
+import { adviseRamsch } from '../../src/ai/ramschPlay.ts';
 import { simpleBid, simpleKontra, simplePlay } from '../../src/ai/simple.ts';
 import { describePosition } from '../../src/app/describe.ts';
 import { handRows } from '../../src/app/play/cards-in-hand.ts';
+import { eventOf } from '../../src/app/play/events.ts';
 import { memoryQuestion } from '../../src/app/play/memory.ts';
-import { openingText } from '../../src/app/play/opening.ts';
-import { goalOf } from '../../src/app/play/state.ts';
+import { openingText, pushText } from '../../src/app/play/opening.ts';
+import { goalOf, mayKontra } from '../../src/app/play/state.ts';
 import { occasions } from '../../src/app/play/talk.ts';
-import { explainPlay, situation } from '../../src/coach/index.ts';
+import { explainBid, explainPlay, explainPush, situation } from '../../src/coach/index.ts';
 import {
+  announcements,
   type Card,
   DECK,
   forehand,
@@ -26,10 +30,11 @@ import {
   type Seat,
   sumPoints,
   toAct,
+  type View,
   viewOf,
   winningIndex,
 } from '../../src/engine/index.ts';
-import { frozen, lookalikes, played, SEATS, seats } from './arbitraries.ts';
+import { frozen, type Lookalikes, lookalikes, type Played, played, SEATS, seats } from './arbitraries.ts';
 import { forAll } from './property.ts';
 
 const LEADS: readonly Lead[] = [0, 1, 2, 3, 4];
@@ -183,41 +188,51 @@ describe('what a player knows', () => {
 
 describe('nobody peeks:', () => {
   /** Half of the deals are played sensibly, half at random; both have positions that the other one never gets to. */
-  const alone = (seat = seats()) =>
+  const alike = (seat = seats(), stop: 'anywhere' | 'play' = 'play') =>
     lookalikes(
-      fc.boolean().chain((sense) => played({ auction: 'alone', stop: 'play', sense, jumps: !sense })),
+      fc.boolean().chain((sense) => played({ stop, sense, jumps: !sense })),
       seat,
     );
-  const fromMyChair = () => alone(fc.constant<Seat>(0));
-  const QUICK = { layouts: 4, budget: 1e9, atLeast: 1, deals: 60, exact: 1 };
+  const fromMyChair = () => alike(fc.constant<Seat>(0), 'anywhere');
+  /** The game as this player sees it. Whoever tries to write on it is found out as well. */
+  const both = ({ seat, real, other }: Lookalikes): [View, View] => [
+    viewOf(frozen(real.game), seat),
+    viewOf(frozen(other.game), seat),
+  ];
 
-  forAll('what the coach says', [alone()], ({ seat, real, other }) => {
-    const [v, w] = [viewOf(frozen(real.game), seat), viewOf(frozen(other.game), seat)];
+  forAll('what the coach says', [alike(seats(), 'anywhere')], (pair) => {
+    fc.pre(pair.real.game.phase !== 'done');
+    const [v, w] = both(pair);
     expect(situation(w)).toEqual(situation(v));
-    if (toAct(real.game) === seat)
-      expect(explainPlay(w, simplePlay(w))).toEqual(explainPlay(v, simplePlay(v)));
+    if (toAct(pair.real.game) !== pair.seat) return;
+    if (v.phase === 'play') expect(explainPlay(w, simplePlay(w))).toEqual(explainPlay(v, simplePlay(v)));
+    if (v.phase === 'push') expect(explainPush(w, simplePush(w))).toEqual(explainPush(v, simplePush(v)));
+    if (v.phase === 'bidding') expect(explainBid(w, simpleBid(w))).toEqual(explainBid(v, simpleBid(v)));
   });
 
+  const FEW = { layouts: 4, budget: 1e9, atLeast: 1, deals: 60 };
   forAll(
     'how the computer players bid, double and play',
-    [alone()],
-    ({ seat, real, other }) => {
-      const [v, w] = [viewOf(frozen(real.game), seat), viewOf(frozen(other.game), seat)];
+    [alike()],
+    (pair) => {
+      const [v, w] = both(pair);
       expect(simpleBid(w)).toEqual(simpleBid(v));
       expect(simpleKontra(w)).toEqual(simpleKontra(v));
-      if (toAct(real.game) !== seat) return;
+      if (toAct(pair.real.game) !== pair.seat) return;
       expect(simplePlay(w)).toEqual(simplePlay(v));
-      expect(advisePlay(w, QUICK)).toEqual(advisePlay(v, QUICK));
+      if (v.declarer !== null)
+        expect(advisePlay(w, { ...FEW, exact: 1 })).toEqual(advisePlay(v, { ...FEW, exact: 1 }));
+      else expect(adviseRamsch(w, FEW)).toEqual(adviseRamsch(v, FEW));
     },
     { runs: 40 },
   );
 
   forAll(
     'what the memory test asks, and the answer it takes for right',
-    [alone(), fc.nat()],
-    ({ seat, real, other }, seed) => {
-      const ask = (g: GameState) => memoryQuestion(viewOf(g, seat), rng(seed));
-      expect(ask(other.game)).toEqual(ask(real.game));
+    [alike(), fc.nat()],
+    (pair, seed) => {
+      const [v, w] = both(pair);
+      expect(memoryQuestion(w, rng(seed))).toEqual(memoryQuestion(v, rng(seed)));
     },
   );
 
@@ -226,10 +241,11 @@ describe('nobody peeks:', () => {
     [fromMyChair()],
     ({ real, other }) => {
       const page = (g: GameState): unknown => [
-        openingText(g),
+        g.phase === 'push' ? pushText(g) : openingText(g),
         goalOf(g),
         handRows(g),
         describePosition(viewOf(g, 0)),
+        [mayKontra(g), ...announcements(g).filter((a) => a.type === 'kontra' && a.seat === 0)],
       ];
       real.states.forEach((g, i) => {
         if (g.phase !== 'done') expect(page(other.states[i]!)).toEqual(page(g));
@@ -237,11 +253,17 @@ describe('nobody peeks:', () => {
     },
   );
 
+  forAll('what is read aloud about the actions of others', [fromMyChair()], ({ real, other }) => {
+    const aloud = ({ states, log }: Played): unknown =>
+      log.map((a, i) => eventOf(a.type === 'kontra' ? a.seat : (toAct(states[i]!) ?? 0), a, states[i + 1]!));
+    expect(aloud(other)).toEqual(aloud(real));
+  });
+
   forAll(
     'what the regulars talk about, apart from a declarer who has 61',
-    [fromMyChair()],
+    [alike(fc.constant<Seat>(0))],
     ({ real, other }) => {
-      const talk = ({ states, log }: typeof real): unknown =>
+      const talk = ({ states, log }: Played): unknown =>
         log.map((a, i) => {
           const seat = a.type === 'kontra' ? a.seat : (toAct(states[i]!) ?? 0);
           // This one gives something away on purpose: whoever plays alone knows the skat and says when it is enough.
@@ -249,5 +271,6 @@ describe('nobody peeks:', () => {
         });
       expect(talk(other)).toEqual(talk(real));
     },
+    { runs: 150 },
   );
 });

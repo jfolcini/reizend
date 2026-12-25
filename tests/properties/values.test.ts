@@ -257,15 +257,15 @@ describe('a finished game', () => {
   });
 
   forAll(
-    'goes on a tournament sheet with 50 for the declarer or a share for each of the others',
-    [finished(), seats(), fc.constantFrom<3 | 4>(3, 4)],
-    ({ held, c, bid, tally }, declarer, players) => {
-      const r = settle(held, c, bid, tally);
-      const sheet = tournamentScores(declarer, players, r);
+    'goes on a tournament sheet with 50 for the declarer or a share for the others, and never doubled',
+    [finished(), seats(), fc.constantFrom<3 | 4>(3, 4), factors],
+    ({ held, c, bid, tally }, declarer, players, factor) => {
+      const plain = settle(held, c, bid, tally);
+      const sheet = tournamentScores(declarer, players, settle(held, c, bid, tally, factor));
       expect(sheet).toHaveLength(players);
       sheet.forEach((n, seat) => {
-        if (seat === declarer) expect(n).toBe(r.score + (r.won ? 50 : -50));
-        else expect(n).toBe(r.won ? 0 : players === 3 ? 40 : 30);
+        if (seat === declarer) expect(n).toBe(plain.score + (plain.won ? 50 : -50));
+        else expect(n).toBe(plain.won ? 0 : players === 3 ? 40 : 30);
       });
     },
   );

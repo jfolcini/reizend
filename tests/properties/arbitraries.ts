@@ -263,7 +263,7 @@ export const pairsOf = (hand: readonly Card[]): Pair[] =>
 
 // -- in words -----------------------------------------------------------------------------------------------
 
-/** The log in the format of the annotated games (src/content/walkthrough.ts), as far as it goes. */
+/** The log in the format of the annotated games (src/content/walkthrough.ts), so that a failure can be pasted there. */
 export function written(log: readonly Action[]): string {
   const parts: string[] = [];
   let line: string[] = [];
@@ -280,7 +280,7 @@ export function written(log: readonly Action[]): string {
     if (a.type === 'bid') parts.push(`bid ${a.value}`);
     else if (a.type === 'declare') parts.push(declared(a.contract, a.discard));
     else if (a.type === 'push') parts.push(`push ${cardsCode(a.cards)}`);
-    else if (a.type === 'kontra') parts.push(`kontra ${a.seat}`);
+    else if (a.type === 'kontra') parts.push(`kontra ${['you', 'left', 'right'][a.seat]}`);
     else parts.push(a.type);
   }
   flush();

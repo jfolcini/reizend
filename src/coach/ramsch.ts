@@ -98,7 +98,7 @@ function numbers(a: PlayAdvice, best: PlayOption, other: PlayOption | undefined)
   if (!a.samples || !other) return null;
   const [x, y] = [Math.round(best.points), Math.round(other.points)];
   if (y - x >= 2)
-    return `In the simulation you end up with ${x} points on average after ${t(best.card)}, and with ${y} after ${t(other.card)}.`;
+    return `In the simulation you end up with ${pts(x)} on average after ${t(best.card)}, and with ${y} after ${t(other.card)}.`;
   return `In the simulation ${t(best.card)} and ${t(other.card)} come out about the same.`;
 }
 
