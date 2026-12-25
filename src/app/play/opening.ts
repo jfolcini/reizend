@@ -1,4 +1,7 @@
-/** One or two sentences before the first card: who plays what, and what that means for you. Tiny markup of ui/rich.tsx. */
+/**
+ * One or two sentences before the first card: who plays what, and what that means for you. Whoever has skipped the
+ * auction learns it here, and has perhaps never seen a Grand or a Null. Tiny markup of ui/rich.tsx, two lines on a phone.
+ */
 import {
   cardText,
   GAME_NAME,
@@ -15,23 +18,22 @@ export function openingText(g: GameState): string {
   if (!c || g.declarer === null) return '';
   const { game } = c;
   const what = game < 4 ? `${SUIT_SYMBOL[game]} ${GAME_NAME[game]}` : game === GRAND ? 'Grand' : 'Null';
-  const how = c.hand ? ' from the hand' : c.ouvert ? ' with open cards' : '';
+  const how = c.ouvert ? ' with open cards' : c.hand ? ' from the hand' : '';
+  const order = 'No trumps, and the ten ranks under the jack.';
+  const jacks = game === GRAND ? ' Only the jacks are trumps.' : '';
   if (g.declarer === 0) {
-    if (game === NULL) return `You play **${what}** alone${how}. You win if you take no trick at all.`;
+    if (game === NULL) return `You play **${what}**${how} and win if you take no trick. ${order}`;
     const goal = c.schwarzAnnounced
-      ? 'and have to take every trick'
-      : `and need ${c.schneiderAnnounced ? 90 : 61} points`;
-    const jacks = game === GRAND ? ' Only the jacks are trumps.' : '';
+      ? 'have to take every trick'
+      : `need ${c.schneiderAnnounced ? 90 : 61} points`;
     const put = g.pickedUp
       ? ` ${sortHand(g.skat, game)
           .map((x) => cardText(x))
-          .join(' and ')} are put away and count for you.`
+          .join(' ')} ${jacks ? 'are put away.' : 'are put away and count for you.'}`
       : '';
-    return `You play **${what}** alone${how} ${goal}.${jacks}${put}`;
+    return `You play **${what}** alone${how} and ${goal}.${jacks}${put}`;
   }
   const d = PEOPLE[g.declarer as Regular];
-  const partner = PEOPLE[g.declarer === 1 ? 2 : 1].name;
-  if (game === NULL)
-    return `${d.name} plays **${what}** alone${how} and must not take a single trick. There are no trumps. You and ${partner} try to give ${d.object} one.`;
-  return `${d.name} plays **${what}** alone${how}.${game === GRAND ? ' Only the jacks are trumps.' : ''} You and ${partner} try to stop ${d.object}.`;
+  if (game === NULL) return `${d.name} plays **${what}**${how} and must not take a single trick. ${order}`;
+  return `${d.name} plays **${what}** alone${how}.${jacks} You and ${PEOPLE[g.declarer === 1 ? 2 : 1].name} try to stop ${d.object}.`;
 }

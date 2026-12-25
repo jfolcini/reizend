@@ -1,0 +1,116 @@
+import { describe, expect, it } from 'vitest';
+import type { BidAdvice } from '../src/ai/types.ts';
+import { reached, skipsAuction, strengthOf } from '../src/app/learn-next.ts';
+import { openingText } from '../src/app/play/opening.ts';
+import { reviewBid } from '../src/app/play/review.ts';
+import { DEFAULTS, type Progress } from '../src/app/progress.ts';
+import {
+  type Action,
+  apply,
+  type Card,
+  contract,
+  type GameState,
+  GRAND,
+  HEARTS,
+  NULL,
+  newGame,
+  parseCards,
+  type Seat,
+  SPADES,
+  viewOf,
+} from '../src/engine/index.ts';
+
+/** You sit in middlehand and call. ♣J ♠J ♦J with four hearts: a safe suit game worth 30, a Grand worth 72. */
+const HANDS: [Card[], Card[], Card[]] = [
+  parseCards('CJ SJ DJ H10 HK HQ H9 C10 CK D9'),
+  parseCards('HJ HA H8 DA DK DQ D8 SA SK S7'),
+  parseCards('CA CQ C9 C8 C7 S10 SQ S9 S8 D10'),
+];
+const deal = (): GameState =>
+  newGame(1, 1 as Seat, { hands: HANDS, skat: parseCards('H7 D7') as [Card, Card] });
+const advice = (limit: number, ...games: [number, number, number, number][]): BidAdvice =>
+  ({
+    limit,
+    games: games.map(([game, win, value, to]) => ({ game, win, value, limit: to })),
+  }) as unknown as BidAdvice;
+const both = advice(72, [HEARTS, 0.99, 30, 30], [GRAND, 0.82, 72, 72]);
+
+describe('a word about a bid', () => {
+  const v = viewOf(deal(), 0);
+  it('rests on the safest game, not on the dearest', () => {
+    const r = reviewBid(v, { type: 'pass' }, both);
+    expect(r.verdict).toBe('mistake');
+    expect(r.text).toContain('up to 30');
+    expect(r.text).toContain('hearts would win about 99%');
+    expect(r.text).not.toContain('72');
+  });
+
+  it('never says that a hand covers nothing', () => {
+    const r = reviewBid(v, { type: 'pass' }, advice(20, [HEARTS, 0.65, 20, 0], [SPADES, 0.5, 22, 0]));
+    expect(r.text).not.toMatch(/covers 0|up to 0|worth 0/);
+  });
+
+  it('leaves both ways open where only a bet on the skat goes on', () => {
+    let g = deal();
+    // Renate sits in rearhand here and Jupp in forehand; the numbers go up between you and him.
+    const say = (a: Action): void => {
+      g = apply(g, a);
+    };
+    for (let n = 0; g.bidding.value < 30 && n < 40; n++)
+      say(g.bidding.turn === g.bidding.listener ? { type: 'hold' } : { type: 'bid', value: next(g) });
+    if (g.bidding.turn !== 0) say({ type: 'hold' });
+    const w = viewOf(g, 0);
+    expect(w.bidding.turn).toBe(0);
+    // Hearts end at 30, the computer would go on to 33 and hope for the skat.
+    const bet = advice(33, [HEARTS, 0.99, 30, 30]);
+    expect(reviewBid(w, { type: 'pass' }, bet).verdict).toBe('good');
+    expect(reviewBid(w, { type: 'bid', value: 33 }, bet).verdict).toBe('good');
+    // With the Grand in hand there is no bet: it carries the number.
+    expect(reviewBid(w, { type: 'pass' }, both).verdict).toBe('mistake');
+    expect(reviewBid(w, { type: 'bid', value: 33 }, advice(30, [HEARTS, 0.99, 30, 30])).verdict).toBe('slip');
+  });
+});
+
+const STEPS = [18, 20, 22, 23, 24, 27, 30, 33, 35];
+const next = (g: GameState): number => STEPS.find((x) => x > g.bidding.value)!;
+
+describe('what a beginner finds at the table', () => {
+  const at = (...done: string[]): Progress => ({
+    ...DEFAULTS,
+    done: Object.fromEntries(done.map((id) => [id, 1])),
+  });
+  it('is no auction before level 2, and beginners before level 3', () => {
+    expect([skipsAuction(at()), strengthOf(at())]).toEqual([true, 'beginner']);
+    expect([skipsAuction(at('lesson-karo')), strengthOf(at('lesson-karo'))]).toEqual([true, 'beginner']);
+    expect([skipsAuction(at('lesson-herz')), strengthOf(at('lesson-herz'))]).toEqual([false, 'beginner']);
+    expect([skipsAuction(at('lesson-pik')), strengthOf(at('lesson-pik'))]).toEqual([false, 'club']);
+    expect(reached('karo', at('lesson-ouvert'))).toBe(true);
+  });
+
+  it('is what the learner has chosen, once there was a choice', () => {
+    const p = at('lesson-kreuz');
+    p.settings = { ...DEFAULTS.settings, strength: 'beginner', auction: 'skip' };
+    expect([skipsAuction(p), strengthOf(p)]).toEqual([true, 'beginner']);
+  });
+});
+
+describe('the sentence before the first card', () => {
+  const played = (declarer: Seat, c = contract(HEARTS), pickedUp = true): GameState => ({
+    ...deal(),
+    phase: 'play',
+    declarer,
+    contract: c,
+    pickedUp,
+    skat: parseCards('D10 S7') as [Card, Card],
+  });
+  it('says who plays what, and with whom you play', () => {
+    expect(openingText(played(1))).toBe('Renate plays **♥ hearts** alone. You and Jupp try to stop her.');
+    expect(openingText(played(2, contract(NULL)))).toMatch(/^Jupp plays \*\*Null\*\* and must not take/);
+    expect(openingText(played(0))).toBe(
+      'You play **♥ hearts** alone and need 61 points. ♠7 ♦10 are put away and count for you.',
+    );
+    expect(openingText(played(0, contract(GRAND, { hand: true }), false))).toBe(
+      'You play **Grand** alone from the hand and need 61 points. Only the jacks are trumps.',
+    );
+  });
+});

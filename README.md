@@ -36,8 +36,9 @@ mat with everything that matters, and a quiz.
 - **Puzzles**: positions with a question. Every answer is explained, not only the right one. Any puzzle can be played on from there.
 - **Drills**: endless and quick, one skill each. Who takes the trick, how high may I bid, how many trumps are out, who is void in what, which
   cards are left.
-- **Play**: Renate bids only what is there, Jupp bids what might still come. A coach explains bids, discards and cards while you play, a memory
-  aid shows or tests what you should be keeping in mind, and after the deal you see the two or three moments that decided it.
+- **Play**: Renate bids only what is there, Jupp bids what might still come. New to bidding? Skip the auction, and the coach does it for you.
+  It also explains bids, discards and cards while you play. A memory aid shows or tests what you should be keeping in mind, and after the deal
+  you see the moments that decided it.
 - **Phrases**: sayings, words, spoken numbers and the sentences for one evening, with sound.
 
 Everything runs in the browser. No account, no server, no tracking.
