@@ -172,7 +172,7 @@ const KONTRA: readonly Choice<HouseRules['kontra']>[] = [
   { value: 'anyone', label: 'Every defender', de: 'beide Gegenspieler', about: 'Also after passing at 18.' },
 ];
 const ALL_PASS: readonly Choice<HouseRules['ramsch']>[] = [
-  { value: 'off', label: 'Throw in', de: 'neu geben', about: 'New cards, the next dealer deals.' },
+  { value: 'off', label: 'Throw in', de: 'einpassen', about: 'New cards, the next dealer deals.' },
   { value: 'plain', label: 'Ramsch', about: 'With the ten cards you have. The skat goes to the last trick.' },
   {
     value: 'push',

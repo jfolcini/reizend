@@ -10,7 +10,7 @@ import {
   nextStep,
 } from '../src/app/learn-next.ts';
 import { DEFAULTS, type Progress } from '../src/app/progress.ts';
-import { hashOf, isInner, PARTS, parseRoute, type Route, tabOf } from '../src/app/shell-route.ts';
+import { hashOf, isInner, PARTS, parseRoute, plain, type Route, tabOf } from '../src/app/shell-route.ts';
 import { MIXED_SIZE, mixedTen } from '../src/app/train-select.ts';
 import { LEVELS } from '../src/content/levels.ts';
 
@@ -92,6 +92,16 @@ describe('addresses', () => {
   });
   it('sends a lesson link to the level', () => {
     for (const l of LEVELS) expect(parseRoute(`#train-${l.id}`)).toEqual({ at: 'level', level: l.id });
+  });
+  it('keeps what an address asks for in passing apart from the screen', () => {
+    expect(parseRoute('#read-pik')).toEqual({ at: 'level', level: 'pik', read: true });
+    const screen = (hash: string): string => hashOf(plain(parseRoute(hash)));
+    expect(screen('#read-pik')).toBe('#train-pik');
+    expect(screen('#lesson-grand-null')).toBe('#lesson-grand');
+    expect(screen('#play-null')).toBe('#play');
+    // The table of a puzzle is a place of its own.
+    expect(screen('#play-the-missing-jack')).toBe('#play-the-missing-jack');
+    for (const l of LEVELS) expect(screen(`#train-${l.id}`)).toBe(`#train-${l.id}`);
   });
   it('falls back instead of failing', () => {
     expect(parseRoute('')).toEqual({ at: 'path' });

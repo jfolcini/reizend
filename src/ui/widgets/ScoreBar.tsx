@@ -20,7 +20,7 @@ function verdict(p: number): { head: string; de: string; text: string } {
   if (p === 60)
     return {
       head: 'Lost by one point.',
-      de: 'Mit einem Auge verloren.',
+      de: 'Um ein Auge verloren.',
       text: 'Sixty each. A tie goes to the defenders.',
     };
   if (p === 61)

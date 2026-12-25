@@ -58,7 +58,7 @@ export function Answers({
     case 're':
       return (
         <div class="pl-bigs">
-          <BigButton de="Weiter" en="play on" onClick={onPlayOn} />
+          <BigButton de="Weiterspielen" en="play on" onClick={onPlayOn} />
           <BigButton de="Re" en="double again" yes onClick={() => onAct({ type: 're' })} />
         </div>
       );

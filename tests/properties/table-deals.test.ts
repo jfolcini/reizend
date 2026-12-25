@@ -4,7 +4,7 @@
  */
 import * as fc from 'fast-check';
 import { describe, expect } from 'vitest';
-import { owesAnswer, rowScores, type Saved } from '../../src/app/play/state.ts';
+import { owesAnswer, rowScores } from '../../src/app/play/state.ts';
 import type { Table } from '../../src/app/play/table.ts';
 import type { GameState } from '../../src/engine/index.ts';
 import { type Rig, ready, rig, until } from '../helpers/table-rig.ts';
@@ -80,7 +80,7 @@ describe('a deal at the table', () => {
     while (!table.over) await goOn(table, plan.story);
     expect(kept.length).toBeGreaterThanOrEqual(table.state.deal!.log.length);
     for (const { saved, game } of kept) {
-      const again = rig(1, {}, JSON.parse(saved) as Saved).table;
+      const again = rig(1, {}, JSON.parse(saved)).table;
       expect(again.state.game).toEqual(game);
       expect(JSON.stringify(again.snapshot())).toBe(saved);
     }

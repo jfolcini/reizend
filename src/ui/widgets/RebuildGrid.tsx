@@ -208,7 +208,7 @@ export const PUZZLES: readonly RebuildPuzzle[] = [
   {
     id: 'the-small-trump',
     title: 'One loser left',
-    titleDe: 'Noch ein Verlierer',
+    titleDe: 'Einen gibt er noch ab',
     intro: 'Spades are trumps. Right plays alone. Six tricks are over, and you two have 49 points.',
     game: 2,
     declarer: 2,

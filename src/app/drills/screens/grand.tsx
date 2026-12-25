@@ -186,7 +186,7 @@ function Attack({ suit }: { suit: readonly Card[] }) {
       <tbody>
         <tr>
           <th scope="row">
-            <Both en="They lead" de="Sie spielen aus" />
+            <Both en="They lead" de="Die anderen spielen aus" />
           </th>
           {line.map((d) => (
             <td key={d.led}>
