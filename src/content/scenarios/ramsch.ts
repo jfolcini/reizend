@@ -70,7 +70,7 @@ export const RAMSCH_SCENARIOS: Scenario[] = [
       {
         pick: 'kontra',
         verdict: 'bad',
-        why: '♣J is one trick, and each ace is one if everybody follows. Even if all three come home, 60 points are far away. And now Right knows where ♣J is.',
+        why: '♣J is one trick, and each ace is one if everybody follows. Even if all three come home, 60 points are far away. And when Right wins, the sheet says 40 instead of 20.',
       },
     ],
     think: [

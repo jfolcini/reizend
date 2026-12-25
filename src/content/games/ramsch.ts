@@ -88,7 +88,7 @@ export const OUT_IN_TIME: Walkthrough = {
     },
     {
       do: 'HJ DJ CJ',
-      text: 'Left leads ♥J to get rid of it. That is a gamble, and this time it works: Right follows with ♦J, and your ♣J has to go over both. Six points. A high jack on its own takes a trick sooner or later, and this one was cheap.',
+      text: 'Left leads ♥J to get rid of it. That is a gamble, and this time it works: Right follows with ♦J, and your ♣J has to go over both. The highest jack takes a trick in any case, and six points are cheap. ♥7 is still there to get out with.',
     },
     {
       do: 'SK S10 S8',
