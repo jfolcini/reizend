@@ -21,7 +21,9 @@ import {
   type Game,
   type GameState,
   GRAND,
+  isJack,
   legalBidActions,
+  NULL,
   RAMSCH,
   SUIT_SYMBOL,
   sortHand,
@@ -95,8 +97,7 @@ const declareRows = (d: DeclareAdvice): BarRow[] =>
     mark: i === 0 ? 'best' : undefined,
   }));
 
-/** `ramsch`: nobody has a side there. */
-export function rowsFor(advice: Advice, ramsch = false): { rows: BarRow[]; title: string; small: string } {
+export function rowsFor(g: GameState, advice: Advice): { rows: BarRow[]; title: string; small: string } {
   switch (advice.kind) {
     case 'bid':
       return {
@@ -147,12 +148,13 @@ export function rowsFor(advice: Advice, ramsch = false): { rows: BarRow[]; title
           { key: 'even', label: 'Even point', win: advice.data.even, note: 'a lost game counts double' },
         ],
         title: 'Does doubling pay?',
-        small: advice.data.samples ? counted(advice.data.samples) : MEASURED,
+        small: advice.data.samples ? counted(advice.data.samples) : measuredOn(g),
       };
     case 'play':
       return {
         rows: playRows(advice),
-        title: ramsch
+        // Nobody has a side in a Ramsch.
+        title: g.ramsch
           ? 'Chance that somebody else pays, card by card'
           : 'Chance that your side wins, card by card',
         small: counted(advice.data.samples),
@@ -160,8 +162,15 @@ export function rowsFor(advice: Advice, ramsch = false): { rows: BarRow[]; title
   }
 }
 
-/** Before the first card the numbers for Kontra come from a table: data/lab/kontra.json. */
-const MEASURED = 'Read from more than 15,000 deals that were played out before.';
+/**
+ * Where a defender's number for Kontra comes from. Before his first card nothing is counted: it is read from deals that were
+ * played out before (data/lab/kontra.json). Hand games and Grands against all four jacks were not among them.
+ */
+function measuredOn(g: GameState): string {
+  const c = g.contract;
+  if (!c || c.hand || (c.game === GRAND && g.hands[0].filter(isJack).length === 4)) return '';
+  return `Read from ${c.game === NULL ? 'a few hundred Nulls' : 'about 15,000 deals'} that were played out before.`;
+}
 
 const counted = (samples: number): string =>
   samples
@@ -414,7 +423,7 @@ export function CoachBody({
     () => (doubling && advice?.kind !== 'kontra' ? noteFor(g, { kind: 'kontra', data: doubling }) : null),
     [g, doubling, advice],
   );
-  const bars = advice && rowsFor(advice, g.ramsch !== null);
+  const bars = advice && rowsFor(g, advice);
   const kind = advice?.kind ?? KIND_OF[g.phase];
   return (
     <div class="pl-coach">
