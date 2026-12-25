@@ -736,10 +736,15 @@ export function PuzzleScreen({ id }: { id: string }) {
   const list = CONTENT.scenarios.filter((x) => x.level === s.level);
   const to = nextPuzzle(id, p);
   // After the last new puzzle the way leads back to those that went wrong. Say so, or it looks like a mistake.
-  const back = to && p.missed[to] ? scenarioById(to)?.title : null;
+  const back = to && p.missed[to] ? scenarioById(to) : null;
   return (
     <div class={`ipage lv-${s.level}`}>
-      <InnerHead back={`#train-${s.level}`} backLabel={`Back to level ${l.n}`} title={s.title}>
+      <InnerHead
+        back={`#train-${s.level}`}
+        backLabel={`Back to level ${l.n}`}
+        title={s.title}
+        titleDe={s.titleDe}
+      >
         {list.findIndex((x) => x.id === id) + 1} of {list.length}
       </InnerHead>
       <PuzzlePlayer
@@ -749,7 +754,7 @@ export function PuzzleScreen({ id }: { id: string }) {
           to
             ? {
                 label: back ? (
-                  <Both en={`Win back: ${back}`} de="Noch einmal versuchen" />
+                  <Both en={`Win back: ${back.title}`} de={`Noch einmal: ${back.titleDe}`} />
                 ) : (
                   <Label en="Next puzzle" />
                 ),

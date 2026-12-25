@@ -5,6 +5,7 @@ export const FORTY_FIVE: Walkthrough = {
   id: 'forty-five',
   level: 'pik',
   title: 'The plan says forty-five',
+  titleDe: 'Der Plan sagt fünfundvierzig',
   intro:
     'You deal and hear both others before you speak. Judge the hand, decide what goes into the skat, and work out what your losers will cost before the first card is played.',
   dealer: 0,

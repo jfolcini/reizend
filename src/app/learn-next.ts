@@ -1,6 +1,7 @@
 /** What there is to do in each level, what is done, and the one thing to do next. No DOM, no storage. */
 
 import type { Strength } from '../ai/types.ts';
+import { LABELS } from '../content/labels.ts';
 import { inlineTitle, LEVELS, type Level, type LevelId } from '../content/levels.ts';
 import type { Scenario } from '../content/scenario.ts';
 import type { Walkthrough } from '../content/walkthrough.ts';
@@ -11,8 +12,8 @@ import { hashOf } from './shell-route.ts';
 
 /** What there is besides the lessons: every level has exactly one of those. */
 export interface Content {
-  scenarios: readonly Pick<Scenario, 'id' | 'level' | 'title'>[];
-  games: readonly Pick<Walkthrough, 'id' | 'level' | 'title'>[];
+  scenarios: readonly Pick<Scenario, 'id' | 'level' | 'title' | 'titleDe'>[];
+  games: readonly Pick<Walkthrough, 'id' | 'level' | 'title' | 'titleDe'>[];
   drills: readonly Pick<Drill, 'id' | 'level' | 'title' | 'titleDe' | 'blurb'>[];
 }
 
@@ -29,8 +30,7 @@ export interface Step {
   id: string;
   level: LevelId;
   title: string;
-  /** Lessons and drills have a German name, games and puzzles only their title. */
-  titleDe?: string;
+  titleDe: string;
   /** `begun` is for lessons only: there is a bookmark in it. */
   state: 'new' | 'begun' | 'missed' | 'done';
 }
@@ -51,7 +51,15 @@ export function levelSteps(id: LevelId, p: Progress, c: Content): Step[] {
     { kind: 'lesson', id, level: id, title: l.title, titleDe: l.titleDe, state: lessonState(id, p) },
   ];
   for (const g of c.games)
-    if (g.level === id) steps.push({ kind: 'game', id: g.id, level: id, title: g.title, state: done(g.id) });
+    if (g.level === id)
+      steps.push({
+        kind: 'game',
+        id: g.id,
+        level: id,
+        title: g.title,
+        titleDe: g.titleDe,
+        state: done(g.id),
+      });
   for (const d of c.drills)
     if (d.level === id)
       steps.push({
@@ -69,6 +77,7 @@ export function levelSteps(id: LevelId, p: Progress, c: Content): Step[] {
         id: s.id,
         level: id,
         title: s.title,
+        titleDe: s.titleDe,
         state: p.missed[s.id] ? 'missed' : done(s.id),
       });
   return steps;
@@ -111,8 +120,7 @@ export interface Suggestion {
   id?: string;
   href: string;
   title: string;
-  /** Missing for a puzzle: those have English titles only. */
-  titleDe?: string;
+  titleDe: string;
   text: string;
   /** Label of the button. */
   action: string;
@@ -192,6 +200,7 @@ function suggest(s: Step, p: Progress, c: Content): Suggestion {
         kind: 'puzzle',
         href: `#puzzle-${s.id}`,
         title: s.title,
+        titleDe: s.titleDe,
         text: `A puzzle from level ${l.n}, ${inlineTitle(l)}. You hold the cards, one decision matters.`,
         action: 'Solve it',
         actionDe: 'Lösen',
@@ -286,15 +295,15 @@ export interface TableOffer {
   en: string;
   de: string;
 }
-const ANY_DEAL: TableOffer = { href: '#play', en: 'Play a deal', de: 'eine Runde spielen' };
+const ANY_DEAL: TableOffer = { href: '#play', en: 'Play a deal', de: LABELS['Play a deal'] };
 /** What to practice at the table after a level. Without an entry any cards will do. */
 const PLAY_AFTER: Partial<Record<LevelId, readonly TableOffer[]>> = {
-  kreuz: [{ href: '#play-alone', en: 'Play alone', de: 'allein spielen' }],
+  kreuz: [{ href: '#play-alone', en: 'Play alone', de: 'Allein spielen' }],
   kontra: [{ href: '#play-defend', en: 'Play as a defender', de: 'Gegenspiel üben' }],
   grand: [
-    { href: '#play-grand', en: 'Play a Grand', de: 'einen Grand spielen' },
-    { href: '#play-null', en: 'Play a Null', de: 'einen Null spielen' },
+    { href: '#play-grand', en: 'Play a Grand', de: 'Einen Grand spielen' },
+    { href: '#play-null', en: 'Play a Null', de: 'Einen Null spielen' },
   ],
-  ramsch: [{ href: '#play-ramsch', en: 'Play a Ramsch', de: 'einen Ramsch spielen' }],
+  ramsch: [{ href: '#play-ramsch', en: 'Play a Ramsch', de: 'Einen Ramsch spielen' }],
 };
 export const tableOffers = (id: LevelId): readonly TableOffer[] => PLAY_AFTER[id] ?? [ANY_DEAL];

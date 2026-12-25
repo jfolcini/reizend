@@ -4,6 +4,7 @@ export const FIRST_GAME: Walkthrough = {
   id: 'first-game',
   level: 'karo',
   title: 'Your first game',
+  titleDe: 'Dein erstes Spiel',
   intro: 'You sit in forehand with six trumps. Watch how the points add up, trick by trick.',
   dealer: 2,
   hands: [

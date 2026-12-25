@@ -49,7 +49,9 @@ export function PathScreen({ content = CONTENT, now = Date.now() }: { content?: 
             ))}
           </div>
           <Coaster class="path-nextmat">
-            <h2>{next.titleDe ? <Both en={next.title} de={next.titleDe} /> : next.title}</h2>
+            <h2>
+              <Both en={next.title} de={next.titleDe} />
+            </h2>
             <p>{german(next.text)}</p>
             <a
               class="btn primary"
