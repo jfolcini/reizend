@@ -193,11 +193,11 @@ export function GameStepper({ game: w, onDone }: { game: Walkthrough; onDone?: (
           {...(g.phase === 'play' || g.phase === 'done' ? {} : { notes: bidNotes(g) })}
           leader={trick.leader}
           winner={trick.winner}
-          size="clamp(60px, 17vw, 78px)"
+          size="var(--gs-trick, clamp(60px, 17vw, 78px))"
         />
         <div class="gs-hand">
           {g.hands[0].length > 0 ? (
-            <Hand cards={sortHand(g.hands[0], contractGame)} size="clamp(58px, 17vw, 74px)" />
+            <Hand cards={sortHand(g.hands[0], contractGame)} size="var(--gs-hand, clamp(58px, 17vw, 74px))" />
           ) : (
             <p class="cap">All cards are played.</p>
           )}

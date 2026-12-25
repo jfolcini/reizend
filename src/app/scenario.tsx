@@ -22,6 +22,7 @@ import {
 import { Say } from '../lessons/kit.tsx';
 import { level } from '../lessons/levels.ts';
 import { CardRef, Hand, SuitIcon } from '../ui/cards.tsx';
+import { AnswerMark } from '../ui/mark.tsx';
 import { Ask } from './ask.tsx';
 import { describePosition } from './describe.ts';
 import { levelSteps } from './learn-next.ts';
@@ -375,17 +376,19 @@ function Round({ s, next, onJudged, afresh, again }: PuzzlePlayerProps & { again
           <div class="opts" ref={choices}>
             {options.map((o) => {
               const mark = !judged
-                ? ''
+                ? null
                 : o.verdict === 'best'
-                  ? ' right'
+                  ? 'right'
                   : o.pick === said
-                    ? ` ${o.verdict === 'fine' ? 'okay' : 'wrong'}`
-                    : ' off';
+                    ? o.verdict === 'fine'
+                      ? 'okay'
+                      : 'wrong'
+                    : 'off';
               return (
                 <button
                   key={o.pick}
                   type="button"
-                  class={`opt${mark}`}
+                  class={`opt${mark ? ` ${mark}` : ''}`}
                   aria-disabled={judged ? 'true' : undefined}
                   onClick={() => {
                     if (judged) return;
@@ -394,6 +397,7 @@ function Round({ s, next, onJudged, afresh, again }: PuzzlePlayerProps & { again
                   }}
                 >
                   {s.kind === 'bid' ? <BidText pick={o.pick} g={g} /> : <span>{text(o.pick)}</span>}
+                  {mark && mark !== 'off' && <AnswerMark is={mark} />}
                 </button>
               );
             })}

@@ -584,6 +584,7 @@ export default function Grand() {
 
       <Mat
         title="Grand und Null"
+        en="Grand and Null"
         lines={[
           'Grand: four trumps, base value **24**, never worth less than **48**',
           'Jacks, aces, the lead, and ♣J twice. **Five**: think. **Six**: play',

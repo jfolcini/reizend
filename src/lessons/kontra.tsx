@@ -627,6 +627,7 @@ export default function Kontra() {
 
       <Mat
         title="Kontra, zu zweit"
+        en="Kontra, the two of you"
         lines={[
           'Declarer next: **long** suit. Partner next: **short** suit',
           'Good first cards: a single card, an ace. Bad ones: a ten without its ace, a trump',

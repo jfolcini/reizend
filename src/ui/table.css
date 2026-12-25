@@ -97,7 +97,7 @@
   font-weight: 600;
 }
 .gs-hand {
-  min-height: calc(clamp(58px, 17vw, 74px) * 1.44);
+  min-height: calc(var(--gs-hand, clamp(58px, 17vw, 74px)) * 1.44);
 }
 .gs-open {
   display: grid;

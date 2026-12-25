@@ -232,6 +232,9 @@
   margin-left: auto;
   font-weight: 600;
 }
+.opt .opt-de + .amark {
+  margin-left: 0;
+}
 .pz .pz-games {
   margin-top: 16px;
 }
