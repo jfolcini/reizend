@@ -1,6 +1,6 @@
 /** Whatever has been opened over the table. */
 import type { ComponentChildren } from 'preact';
-import { type Action, type GameState, GRAND, type Seat } from '../../engine/index.ts';
+import { type Action, type Game, type GameState, GRAND, type Seat } from '../../engine/index.ts';
 import { Both } from '../../ui/both.tsx';
 import type { Settings } from '../progress.ts';
 import { CoachBody, TakeOver } from './Coach.tsx';
@@ -36,6 +36,8 @@ interface OpenPanelProps {
   onOpen: (open: Open) => void;
   table: Table;
   g: GameState;
+  /** The game the learner has picked while naming it. */
+  game: Game | null;
   settings: Settings;
   aid: Aid;
   /** Names the position. */
@@ -69,6 +71,7 @@ export function OpenPanel(p: OpenPanelProps) {
         'der Trainer',
         <CoachBody
           g={g}
+          game={p.game}
           position={p.position}
           advice={p.advice}
           doubling={s.doubling}

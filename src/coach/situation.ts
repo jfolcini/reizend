@@ -1,11 +1,13 @@
 /** "What should I know right now?" Three to six short facts, in the order a good player keeps them. */
 import {
   type Card,
+  type Game,
   gameValue,
   highestBidOf,
   isVoid,
   leadOf,
   NULL,
+  nullHoles,
   nullRank,
   positionOf,
   type Seat,
@@ -27,11 +29,12 @@ import { cap, cards, count, gameName, leadName, list, pts, seated, suitName, t, 
 const bold = (x: string | number): string => `**${x}**`;
 const others = (p: Pos): Seat[] => ([0, 1, 2] as Seat[]).filter((s) => s !== p.me);
 
-export function situation(v: View, names?: Names): string[] {
+/** `game`: the one the learner has picked while naming it. In a Null other things count than in the rest. */
+export function situation(v: View, names?: Names, game: Game | null = null): string[] {
   if (v.phase === 'bidding') return auction(v, names);
   if (v.phase === 'push') return pushFacts(v, names);
   if (isRamsch(v)) return ramschFacts(v, names);
-  if (v.phase === 'skat' || v.phase === 'declare') return beforeNaming(v);
+  if (v.phase === 'skat' || v.phase === 'declare') return game === NULL ? beforeNull(v) : beforeNaming(v);
   const p = read(v, names);
   const facts = isNull(p) ? nullFacts(p) : trumpFacts(p);
   return facts.slice(0, 6);
@@ -162,6 +165,24 @@ function auction(v: View, names?: Names): string[] {
   const aces = v.hand.filter((c) => c % 8 === 6);
   out.push(`${cap(count(jacks.length, 'jack'))} and ${count(aces.length, 'ace')} in your hand.`);
   return out;
+}
+
+/** Twelve cards and a Null in mind: no points, no long suit, only what can be caught. */
+function beforeNull(v: View): string[] {
+  const holes = nullHoles(v.hand).sort((a, b) => a - b);
+  const puts = v.hand.length > 10;
+  return [
+    `You play alone at ${bold(v.bid)}. A Null is worth ${v.bid > 23 ? '23, too little for that. Only with open cards it covers your bid: 46' : '23, with open cards 46'}.`,
+    holes.length ? `Can be caught: ${cards(holes)}.` : 'Nothing can be caught: this hand is watertight.',
+    ...(puts && holes.length
+      ? [
+          holes.length > 2
+            ? 'Two of them can go away. The others stay, and the defenders may find them.'
+            : 'Two cards go away, so nothing of that has to stay.',
+        ]
+      : []),
+    'Points mean nothing in a Null. Aces and tens hurt only where a small card beside them is missing.',
+  ];
 }
 
 function beforeNaming(v: View): string[] {
