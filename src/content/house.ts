@@ -203,7 +203,7 @@ export const SAID: readonly SpokenHand[] = [
     game: HEARTS,
     cards: 'SJ HJ HA HK H9 H8 SA SK D10 D7',
     word: 'Re',
-    won: 52,
+    won: 49,
     why: 'Without the Kontra it wins 76 of 100. With four trumps or more on one side it is a coin toss. One doubling is enough, so play on.',
   },
 ];

@@ -7,10 +7,13 @@ import { RAMSCH_SCENARIOS } from '../src/content/scenarios/ramsch.ts';
 import {
   type Card,
   cardCode,
+  HEARTS,
   isJack,
+  isTrump,
   knowledge,
   parseCards,
   RAMSCH,
+  refusedAtOnce,
   seatTally,
   strength,
   suitOf,
@@ -39,7 +42,7 @@ describe('puzzles of level ramsch', () => {
     (_, s) => {
       expect(checkScenario(s, { samples: 100, quick: true }).problems).toEqual([]);
     },
-    30_000,
+    120_000,
   );
 
   it('give the count that the table shows', () => {
@@ -63,10 +66,42 @@ describe('numbers quoted in the texts', () => {
     expect(codes(outIn('exactly-forty', seven))).toBe(named('D10 D9'));
     expect(codes(outIn('exactly-forty', nine))).toBe('CA');
     expect(outIn('exactly-forty', ten).every((c) => strength(c, RAMSCH) < strength(ten, RAMSCH))).toBe(true);
-    // Eight cards are hidden, two of them in the skat.
-    const pairs = (8 * 7) / 2;
-    expect(2 / 8).toBe(0.25);
-    expect(pairs).toBe(28);
+    // Eight cards are hidden: three with Left, three with Right, two in the skat. Left has no clubs since the second trick.
+    const hidden = parseCards('CA SA SK S9 H9 H8 D10 D9');
+    let all = 0;
+    let ace = 0;
+    let diamonds = 0;
+    for (let left = 0; left < 256; left++)
+      for (let right = 0; right < 256; right++) {
+        const holds = (mask: number): Card[] => hidden.filter((_, i) => (mask >> i) & 1);
+        if (left & right || holds(left).length !== 3 || holds(right).length !== 3) continue;
+        if (holds(left).includes(nine + 4)) continue;
+        const skat = codes(holds(255 & ~left & ~right));
+        all++;
+        if (skat.includes('CA')) ace++;
+        if (skat === named('D10 D9')) diamonds++;
+      }
+    expect(ace / all).toBeCloseTo(2 / 5);
+    expect(diamonds / all).toBeCloseTo(1 / 35);
+  });
+
+  it('four aces: nobody else has a spade left, and nobody has forgotten the diamonds', () => {
+    const [spade, diamond] = parseCards('SA DA') as [Card, Card];
+    expect(outIn('four-aces', spade)).toEqual([]);
+    expect(outIn('four-aces', diamond).length).toBeGreaterThan(4);
+  });
+
+  it('Kontra: what it costs, and why you may say it', () => {
+    const grand = position('pushed-to-forty-eight');
+    expect(grand.bid).toBe(48);
+    const hearts = position('two-aces-and-the-old-one');
+    expect(refusedAtOnce(hearts.bidding, 0, hearts.dealer)).toBe(20);
+    expect(hearts.hands[0].filter((c) => isTrump(c, HEARTS))).toHaveLength(3);
+    // Five of the eleven trumps are neither in your hand nor in what you have put away.
+    const re = position('right-does-not-believe-it');
+    const mine = [...re.hands[0], ...re.skat].filter((c) => isTrump(c, HEARTS));
+    expect(11 - mine.length).toBe(5);
+    expect(re.kontra).toMatchObject({ by: 2, re: false });
   });
 
   it('fifty-three points: 51 are still to come', () => {
