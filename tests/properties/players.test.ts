@@ -119,7 +119,15 @@ describe('a computer player', () => {
     async (g, strength) => {
       const { options } = await atOnce((ai) => ai.declare(mine(g), strength));
       expect(options.length).toBeGreaterThan(0);
-      expect(falling(options.map((o) => o.expected))).toBe(true);
+      const [first, second] = options;
+      expect(falling(options.slice(1).map((o) => o.expected))).toBe(true);
+      // The best first, except for a hidden Null before an open one that is hardly better.
+      if (second && second.expected > first!.expected)
+        expect([first!.contract.game, first!.contract.ouvert, second.contract.ouvert]).toEqual([
+          NULL,
+          false,
+          true,
+        ]);
       for (const o of options) {
         expect(whyNotDeclare(g, o.contract, o.discard ?? undefined)).toBeNull();
         expect(isShare(o.win)).toBe(true);

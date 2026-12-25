@@ -96,7 +96,7 @@
   width: 100%;
   min-height: 44px;
 }
-.which-bar > span {
+.which-bar > span:first-child {
   height: 14px;
   border-radius: 4px;
   background: #00000038;
@@ -213,6 +213,9 @@
   gap: 10px;
   margin-top: 16px;
 }
+.pushpick-cap {
+  margin-block: 18px 8px;
+}
 .say-it-bar {
   position: relative;
   height: 16px;
@@ -272,36 +275,6 @@
 .gold-track .bad {
   border-radius: 0 4px 4px 0;
   background: var(--bad);
-}
-
-/* who is on lead */
-.potato,
-.col .potato {
-  display: grid;
-  grid-template-columns: repeat(10, minmax(0, 1fr));
-  gap: 4px;
-  margin: 0 0 12px;
-  padding: 0;
-  list-style: none;
-  text-align: center;
-}
-.col .potato li {
-  display: grid;
-  gap: 4px;
-  margin: 0;
-  font-size: 15px;
-  line-height: 1.2;
-}
-.potato-col {
-  display: grid;
-  align-content: end;
-  gap: 4px;
-  height: 160px;
-  border-bottom: 2px solid var(--ink);
-}
-.potato-col i {
-  border-radius: 4px 4px 0 0;
-  background: var(--bar);
 }
 
 /* what they say, and what was measured */

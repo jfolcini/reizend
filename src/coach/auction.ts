@@ -243,7 +243,7 @@ function beyond({ plan }: Case): string {
     return `${end} Beyond that you would bet on two cards you have not seen: one more jack, or a game that is worth more.`;
   return more.win < best.win - 0.01
     ? `${end} ${cap(aGame(more.game))} would be worth ${more.value}, but it wins less often, about ${pct(more.win)}.`
-    : `${end} ${cap(aGame(more.game))} would be worth ${more.value} and wins about ${pct(more.win)}: think of it if they push you.`;
+    : `${end} ${cap(aGame(more.game))} would be worth ${more.value} and wins about ${pct(more.win)}: think of it if the others push you.`;
 }
 
 /** The value of the game, and what follows from it for this number. */

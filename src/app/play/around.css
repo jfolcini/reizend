@@ -125,6 +125,12 @@
   font: 700 42px / 0.95 var(--gothic);
   outline: none;
 }
+/* what the big German word means */
+.pl-headline small {
+  display: block;
+  margin-top: 5px;
+  font: 600 16px / 1.2 var(--sans);
+}
 .pl-faces {
   float: right;
   display: flex;

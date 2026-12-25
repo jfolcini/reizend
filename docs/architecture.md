@@ -46,7 +46,9 @@ page.
 pages were shared with. Everybody else uses `npm run build`.
 
 Inside the trainer the address after the `#` decides what is on the screen (`shell-route.ts`): `#path`, `#train-pik`, `#puzzle-…`, `#drill-…`,
-`#lesson-grand-null`, `#play-ramsch`. The back button of the phone works everywhere, and every screen can be linked to.
+`#lesson-grand-null`, `#play-ramsch`. The back button of the phone works everywhere, and every screen can be linked to. Some addresses ask for something in
+passing: `#play-null` for certain cards, `#lesson-grand-null` for a section, `#read-grand` to note that a lesson has been read. That is done once, and
+then the plain address takes its place, so that a reload or a bookmark does not ask again.
 
 ## A lesson in two places
 
@@ -64,6 +66,8 @@ No English word of the game stands on a page without its German. There is one to
 - `<Scope>` for what is read in one go, such as a section, a puzzle or one step of a game. Inside it every word of the dictionary (`content/words.ts`)
   carries its German where it comes up first. Which text gets it is settled while drawing from top to bottom, so the server and the browser agree. A label or
   a phrase that the author has written in German counts as said. With `page` set to a new value a scope starts afresh.
+- `<LongText>` around a whole lesson, so that it can still be read. A word from an earlier level has its German once on the page, a word of this level once in
+  every section, whatever scopes there are inside. What is folded away in a `<details>` counts only for itself: nobody has to open it to learn a word.
 - `return glossed(<div>…</div>)` at the end of a component, because a scope does not look into components. Strings from data go through `rich()`.
 - `<Plain>` for text that is better off without: a word in another sense, or a list that brings its own translation.
 
@@ -94,6 +98,8 @@ card, a take-back, a new deal) raises a counter, and everybody who comes back fr
 | `dealing.ts`, `deal-number.ts` | cards for a wish ("I want to play a Null"), and the number that brings a deal back |
 | `regulars.ts`, `talk.ts`, `people.ts` | Renate and Jupp: when they act, and what they say about it |
 | `judge.ts`, `review.ts` | the coach's opinion in the background, and the verdict on what was played |
+| `saved.ts`, `store.ts` | the table on this device: read strictly, since a broken entry must not stop the next deal, and handed over between windows |
+| `balance.ts` | what the history of all deals says about the learner |
 | `moment.ts` | what is asked of the learner right now, as plain data: the task, the prompt, the bubbles |
 | `TableView.tsx`, `Running.tsx` | which screen is shown, and the picture of a running deal |
 | `Setup.tsx`, `Panels.tsx`, `Coach.tsx`, `Result.tsx` … | the sheets and screens around it |

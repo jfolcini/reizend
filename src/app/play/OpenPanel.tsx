@@ -4,7 +4,7 @@ import { type Action, type Game, type GameState, GRAND, type Seat } from '../../
 import { Both } from '../../ui/both.tsx';
 import type { Settings } from '../progress.ts';
 import { CoachBody, TakeOver } from './Coach.tsx';
-import { MoveDetail } from './MoveDetail.tsx';
+import { MissedChance, MoveDetail } from './MoveDetail.tsx';
 import { Panel } from './Panel.tsx';
 import {
   LastTrickBody,
@@ -78,7 +78,7 @@ export function OpenPanel(p: OpenPanelProps) {
           open={p.revealed}
           onOpen={p.onReveal}
         />,
-        p.revealed && p.advice && <TakeOver g={g} advice={p.advice} onAct={p.onAct} />,
+        p.revealed && p.advice && <TakeOver g={g} advice={p.advice} doubling={s.doubling} onAct={p.onAct} />,
       );
     case 'why': {
       const move = s.deal?.moves.find((m) => m.id === open.move);
@@ -86,7 +86,10 @@ export function OpenPanel(p: OpenPanelProps) {
       return panel(
         'Your last decision',
         'deine letzte Entscheidung',
-        <MoveDetail d={s.deal} m={move} />,
+        <>
+          {s.deal.moves.find((m) => m.action.type === 'play') === move && <MissedChance d={s.deal} g={g} />}
+          <MoveDetail d={s.deal} m={move} />
+        </>,
         <button
           type="button"
           class="btn primary"

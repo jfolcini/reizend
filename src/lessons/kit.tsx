@@ -1,16 +1,17 @@
 /** Building blocks shared by all lessons. Text inside is plain JSX; strings from data go through <T>. */
 import '../ui/styles.css';
 import { type ComponentChildren, createContext, type Ref } from 'preact';
-import { useContext, useEffect, useMemo, useState } from 'preact/hooks';
+import { useCallback, useContext, useEffect, useMemo, useState } from 'preact/hooks';
 import type { CountedThing } from '../content/labels.ts';
 import { inlineTitle, LEVELS, type LevelId, level } from '../content/levels.ts';
 import { saying } from '../content/sayings.ts';
+import type { Word } from '../content/words.ts';
 import { parseCards, type Suit } from '../engine/cards.ts';
 import { Both, Label, Nth } from '../ui/both.tsx';
 import { GermanLetters, Hand, SUIT_PATH } from '../ui/cards.tsx';
 import { useFocusOn } from '../ui/focus.ts';
 import { ControlsOnTop } from '../ui/GameStepper.tsx';
-import { GermanWords, Glossed, Plain, Scope } from '../ui/gloss.tsx';
+import { GermanWords, Glossed, glossed, LongText, Plain, Scope } from '../ui/gloss.tsx';
 import { AnswerMark } from '../ui/mark.tsx';
 import { quizOrder } from '../ui/mixed.ts';
 import { rich, T } from '../ui/rich.tsx';
@@ -215,37 +216,40 @@ export function LevelLink({ to, children }: { to: LevelId; children: string }) {
 function Frame({ id, lead, hero, toc, children }: LessonProps) {
   const l = level(id);
   const { Head } = useContext(Where);
+  const knows = useCallback((word: Word) => level(word.level).n < l.n, [l]);
   return (
-    <div class={`lesson lv-${id}`} id="top">
-      {Head ? <Head contents={toc} /> : <Bar id={id} />}
-      <Scope class="hero">
-        <div class="wrap">
-          <div>
-            <h1 lang="de">{l.de}</h1>
-            <p class="title">
-              <Both
-                en={`Level ${l.n} of ${LEVELS.length}: ${inlineTitle(l)}`}
-                de={`Stufe ${l.n} von ${LEVELS.length}: ${l.titleDe}`}
-              />
-            </p>
-            <p class="lead">{lead}</p>
+    <LongText knows={knows}>
+      <div class={`lesson lv-${id}`} id="top">
+        {Head ? <Head contents={toc} /> : <Bar id={id} />}
+        <Scope class="hero">
+          <div class="wrap">
+            <div>
+              <h1 lang="de">{l.de}</h1>
+              <p class="title">
+                <Both
+                  en={`Level ${l.n} of ${LEVELS.length}: ${inlineTitle(l)}`}
+                  de={`Stufe ${l.n} von ${LEVELS.length}: ${l.titleDe}`}
+                />
+              </p>
+              <p class="lead">{lead}</p>
+            </div>
+            <div>{hero}</div>
           </div>
-          <div>{hero}</div>
-        </div>
-      </Scope>
-      <nav class="toc" aria-label="Sections">
-        <div class="wrap">
-          {toc.map(([a, label, de = label]) => (
-            <SectionLink key={a} to={a}>
-              <Both en={label} de={de} />
-            </SectionLink>
-          ))}
-        </div>
-      </nav>
-      {/* inside the trainer the screen around it is the main part already */}
-      {Head ? children : <main>{children}</main>}
-      <Onward id={id} />
-    </div>
+        </Scope>
+        <nav class="toc" aria-label="Sections">
+          <div class="wrap">
+            {toc.map(([a, label, de = label]) => (
+              <SectionLink key={a} to={a}>
+                <Both en={label} de={de} />
+              </SectionLink>
+            ))}
+          </div>
+        </nav>
+        {/* inside the trainer the screen around it is the main part already */}
+        {Head ? children : <main>{children}</main>}
+        <Onward id={id} />
+      </div>
+    </LongText>
   );
 }
 
@@ -417,14 +421,13 @@ export const Sentences = ({
 );
 
 /** Extra material that most readers may skip: closed until somebody wants it. */
-export const Fold = ({ title, children }: { title: ComponentChildren; children: ComponentChildren }) => (
-  <details class="fold">
-    <summary>{title}</summary>
-    <div>
-      <Glossed>{children}</Glossed>
-    </div>
-  </details>
-);
+export const Fold = ({ title, children }: { title: ComponentChildren; children: ComponentChildren }) =>
+  glossed(
+    <details class="fold">
+      <summary>{title}</summary>
+      <div>{children}</div>
+    </details>,
+  );
 
 /** A place to stop: what comes next is useful, but not needed yet. */
 export const Pause = ({

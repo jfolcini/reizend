@@ -36,6 +36,13 @@ type LeadGroup = keyof typeof data.firstCards.openCards;
 
 export const firstCards = (group: LeadGroup): readonly FirstCard[] => data.firstCards.openCards[group].leads;
 
+/** One kind of them. */
+export function firstCard(group: LeadGroup, lead: string): FirstCard {
+  const found = firstCards(group).find((x) => x.lead === lead);
+  if (!found) throw new Error(`The lab has no first card "${lead}"`);
+  return found;
+}
+
 /** 0.226 -> 23: a win rate in games of a hundred. */
 export const per100 = (x: number): number => Math.round(100 * x);
 

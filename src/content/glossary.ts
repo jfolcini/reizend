@@ -279,7 +279,7 @@ export const TERMS: readonly Term[] = [
   },
   {
     de: 'der Ramsch',
-    en: 'everybody for himself when all have passed',
+    en: 'everybody plays alone when all have passed',
     note: 'Only jacks are trumps, and whoever takes the most points loses.',
     lit: 'junk',
     group: 'house',

@@ -51,6 +51,7 @@ describe('puzzles of level ramsch', () => {
       ['three-points-on-the-table', [0, 13, 25]],
       ['three-diamonds', [0, 0, 7]],
       ['exactly-forty', [40, 17, 17]],
+      ['nothing-in-it', [18, 18, 14]],
       ['fifty-three-points', [53, 9, 7]],
     ];
     for (const [id, points] of counts) expect(seatTally(position(id).tricks).points, id).toEqual(points);
@@ -102,6 +103,21 @@ describe('numbers quoted in the texts', () => {
     const mine = [...re.hands[0], ...re.skat].filter((c) => isTrump(c, HEARTS));
     expect(11 - mine.length).toBe(5);
     expect(re.kontra).toMatchObject({ by: 2, re: false });
+  });
+
+  it('nothing in it: no points, one jack gone, and both sevens are ways out', () => {
+    const g = position('nothing-in-it');
+    expect(sumPoints(g.trick)).toBe(0);
+    expect(g.trick).toHaveLength(2);
+    expect(
+      g.tricks
+        .flatMap((t) => t.cards)
+        .filter(isJack)
+        .map(cardCode),
+    ).toEqual(['DJ']);
+    const [heart, spade] = parseCards('H7 S7') as [Card, Card];
+    expect(codes(outIn('nothing-in-it', heart))).toBe(named('H8 HA'));
+    expect(outIn('nothing-in-it', spade).every((c) => c > spade)).toBe(true);
   });
 
   it('fifty-three points: 51 are still to come', () => {

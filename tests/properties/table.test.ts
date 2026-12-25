@@ -250,6 +250,8 @@ describe('the table', () => {
         [{ ...PLAIN, wish: 'ramsch' }, script('deal(0),wake(0),reply(0)')],
         // The answer to the last deal was laid into the next one.
         [PLAIN, script('deal(0),puzzle(241),settle(0)')],
+        // A puzzle begins in the middle, and after a reload it began with the first word.
+        [PLAIN, script('puzzle(1),reload(0)')],
         // Asked twice, a regular gave two answers, and the later one counted from then on.
         [PLAIN, script('deal(187),again(0),reply(55),playOut(0),again(0),wait(0)')],
       ],
