@@ -15,11 +15,15 @@ import {
 import { DECLARER } from './declarer.ts';
 import { DEFENSE } from './defense.ts';
 import { keyCard, keyText, keyThoughts, LAYOUT_DEPTH } from './layouts.ts';
-import type { Hit, Maxim } from './maxim.ts';
+import type { Maxim } from './maxim.ts';
 import { NULL_MAXIMS } from './null.ts';
 import { outlook } from './outlook.ts';
 import { decided, POINTS, stake } from './points.ts';
+import { explainRamsch, reviewRamsch } from './ramsch.ts';
+import { isRamsch } from './ramschRead.ts';
+import { RAMSCH_MAXIMS } from './ramschRules.ts';
 import { after, isNull, type Pos, read, sameCard } from './read.ts';
+import { type Found, firstSaying, gather, sayingOf, toReason } from './reasons.ts';
 import type { CoachNote, MoveReview, Names, Reason, Verdict } from './types.ts';
 import { cap, cards, count, howOften, nameOf, num, odds, onlyOdds, t, vary, whoI } from './words.ts';
 
@@ -35,44 +39,13 @@ const BOTH = [
   underTheAce,
 ];
 export const MAXIMS: readonly Maxim[] = [...POINTS, ...BOTH, ...DEFENSE, ...DECLARER, ...NULL_MAXIMS];
-const BY_ID = new Map(MAXIMS.map((m) => [m.id, m]));
-export const maxim = (id: string): Maxim | undefined => BY_ID.get(id);
-
-export interface Found {
-  maxim: Maxim;
-  hit: Hit & { pro: Card[]; con: Card[] };
-  /** Weight after asking how much the rule narrows the choice. */
-  weight: number;
-  /** The cards the rule names itself, before adding those that do the same job. */
-  named: readonly Card[];
-}
+/** What a summary needs of a rule, whatever kind of position it is about. */
+export type Lesson = Pick<Maxim, 'id' | 'rule' | 'level' | 'saying'>;
+const BY_ID = new Map<string, Lesson>([...MAXIMS, ...RAMSCH_MAXIMS].map((m) => [m.id, m]));
+export const maxim = (id: string): Lesson | undefined => BY_ID.get(id);
 
 /** Every maxim that has something to say about this position, strongest first. */
-export function consult(p: Pos): Found[] {
-  const found: Found[] = [];
-  const same = (a: readonly Card[], c: Card): boolean => a.some((x) => sameCard(p, x, c));
-  for (const maxim of MAXIMS) {
-    const hit = maxim.look(p);
-    if (!hit) continue;
-    // Cards that do the same job are favored or disfavored together.
-    const pro = p.legal.filter((c) => same(hit.pro, c));
-    const con = p.legal.filter((c) => !pro.includes(c) && same(hit.con ?? [], c));
-    if (!pro.length && !con.length) continue;
-    const share = pro.length ? (pro.length - 1) / Math.max(1, p.legal.length - 1) : 0;
-    found.push({ maxim, hit: { ...hit, pro, con }, weight: hit.weight * (1 - 0.3 * share), named: hit.pro });
-  }
-  return found.sort((a, b) => b.weight - a.weight);
-}
-
-const sayingOf = (f: Found): string | undefined => ('saying' in f.hit ? f.hit.saying : f.maxim.saying);
-const toReason = (f: Found, text: string): Reason => {
-  const saying = sayingOf(f);
-  return { id: f.maxim.id, text, weight: Math.round(f.weight * 100) / 100, ...(saying ? { saying } : {}) };
-};
-const firstSaying = (rs: readonly Reason[]): { saying?: string } => {
-  const saying = rs.find((r) => r.saying)?.saying;
-  return saying ? { saying } : {};
-};
+export const consult = (p: Pos): Found<Pos>[] => gather(p, MAXIMS, p.legal, (a, b) => sameCard(p, a, b));
 
 /** How far two win rates may differ by chance alone, given the number of layouts looked at. */
 const noise = (samples: number): number => (samples > 0 ? Math.min(0.06, 0.3 / Math.sqrt(samples)) : 0.03);
@@ -124,7 +97,7 @@ const level = (a: PlayAdvice): boolean =>
 function fallback(
   p: Pos,
   a: PlayAdvice,
-  found: readonly Found[],
+  found: readonly Found<Pos>[],
   played?: Card,
 ): Reason & { think: string[] } {
   const [best, next] = rivals(p, a, played) as [PlayOption, PlayOption | undefined];
@@ -277,6 +250,7 @@ function stand(p: Pos): string {
 }
 
 export function explainPlay(v: View, advice: PlayAdvice, names?: Names): CoachNote {
+  if (isRamsch(v)) return explainRamsch(v, advice, names);
   const p = read(v, names);
   let best = advice.options[0]?.card;
   if (best === undefined) return { headline: 'Nothing to decide', reasons: [], thinking: [] };
@@ -302,7 +276,7 @@ export function explainPlay(v: View, advice: PlayAdvice, names?: Names): CoachNo
   return note(p, best, advice, found);
 }
 
-function note(p: Pos, best: Card, advice: PlayAdvice, found: readonly Found[]): CoachNote {
+function note(p: Pos, best: Card, advice: PlayAdvice, found: readonly Found<Pos>[]): CoachNote {
   const support = found.filter((f) => f.hit.pro.includes(best) && f.hit.why(best));
   const against = found.find((f) => f.hit.con.includes(best) && f.weight >= 0.4);
   const main = support[0];
@@ -345,7 +319,7 @@ interface Judged {
   wasteful: boolean;
 }
 
-function verdictOf(p: Pos, chosen: Card, advice: PlayAdvice, found: readonly Found[]): Judged {
+function verdictOf(p: Pos, chosen: Card, advice: PlayAdvice, found: readonly Found<Pos>[]): Judged {
   const best = advice.options[0]!;
   const mine = advice.options.find((o) => o.card === chosen) ?? best;
   if (chosen === best.card || sameCard(p, chosen, best.card))
@@ -371,7 +345,7 @@ function verdictOf(p: Pos, chosen: Card, advice: PlayAdvice, found: readonly Fou
  * The better card to talk about. If no rule speaks for the best one but one speaks for a card that is just as good,
  * the player learns more from that one.
  */
-function teachable(p: Pos, chosen: Card, a: PlayAdvice, found: readonly Found[]): PlayOption {
+function teachable(p: Pos, chosen: Card, a: PlayAdvice, found: readonly Found<Pos>[]): PlayOption {
   const best = a.options[0]!;
   const taught = (o: PlayOption): boolean =>
     found.some(
@@ -387,6 +361,7 @@ function teachable(p: Pos, chosen: Card, a: PlayAdvice, found: readonly Found[])
 }
 
 export function reviewPlay(v: View, chosen: Card, full: PlayAdvice, names?: Names): MoveReview {
+  if (isRamsch(v)) return reviewRamsch(v, chosen, full, names);
   const p = read(v, names);
   const found = consult(p);
   const { verdict, lost, points, wasteful } = verdictOf(p, chosen, full, found);
