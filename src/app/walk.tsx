@@ -24,14 +24,11 @@ export function GameScreen({ id }: { id: string }) {
   // Somebody who has seen the game before may read the summary at once.
   const [seen, setSeen] = useState(() => !!progress().done[id]);
   const game = useRef<HTMLDivElement>(null);
-  // Every step starts with a look at the table, and every answer with its reason, however long the text is.
+  // Every step starts with a look at the table, however long the text is.
   useEffect(() => {
     const el = game.current;
     const on = (e: Event): void => {
-      const at = e.target as Element;
-      if (at.closest('.gs-nav .btn')) reveal(el);
-      else if (at.closest('.gs-ask .opt'))
-        setTimeout(() => reveal(el?.querySelector('.gs-ask .fb'), 'nearest'), 40);
+      if ((e.target as Element).closest('.gs-nav .btn')) reveal(el);
     };
     el?.addEventListener('click', on);
     return () => el?.removeEventListener('click', on);
