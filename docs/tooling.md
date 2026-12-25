@@ -131,7 +131,5 @@ The copies for claude.ai (`npm run build:artifacts`) have no policy of their own
 
 - **Types for the phases of a deal.** `GameState` has fields that are empty until the auction is over, so the code says `g.contract!` and
   `g.declarer!` at about fifty places where it knows better. A type for each phase would remove them, at the price of a change through all layers.
-- **Minified pages.** They are readable today, which helps everybody who opens the source. Minified, the trainer would weigh 593 KB after gzip
-  instead of 694 (25 December 2026).
 - **Node.js 22** gets security updates until April 2027. Moving to 24 is a small step; the types and the three settings above have to go with it.
 - **Coverage** is measured once a week, because it doubles the time of the tests.

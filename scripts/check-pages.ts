@@ -17,15 +17,15 @@ import { contentSecurityPolicy } from './csp.ts';
  */
 const BUDGET: Readonly<Record<string, number>> = {
   // All lessons are part of the trainer.
-  index: 700,
-  karo: 215,
-  herz: 225,
-  pik: 245,
-  kreuz: 240,
-  kontra: 235,
-  grand: 255,
-  ouvert: 240,
-  ramsch: 230,
+  index: 645,
+  karo: 205,
+  herz: 215,
+  pik: 230,
+  kreuz: 225,
+  kontra: 225,
+  grand: 240,
+  ouvert: 230,
+  ramsch: 225,
 };
 
 /** A page of scripts/build.ts, taken apart again. */
