@@ -29,7 +29,7 @@ export interface Line {
   cards: Card[];
 }
 
-const toPlay = (e: Ending): Seat => ((e.leader + e.trick.length) % 3) as Seat;
+export const toPlay = (e: Ending): Seat => ((e.leader + e.trick.length) % 3) as Seat;
 
 export function after(e: Ending, c: Card): { next: Ending; won: number } {
   const seat = toPlay(e);
@@ -46,7 +46,7 @@ export function after(e: Ending, c: Card): { next: Ending; won: number } {
 }
 
 /** Among equally good cards people play the cheap one, so the lines shown should do that too. */
-const modest =
+export const modest =
   (game: Game) =>
   (a: Card, b: Card): number =>
     pointsOf(a) - pointsOf(b) || strength(a, game) - strength(b, game);
