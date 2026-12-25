@@ -193,6 +193,11 @@ describe('Ramsch', () => {
     expect(() => apply(g, { type: 'concede' })).toThrow();
   });
 
+  it('is not a game that a declarer can name', () => {
+    const g = run(table(PUB_RULES), [bid(18), PASS, PASS]);
+    expect(() => apply(g, { type: 'declare', contract: contract(RAMSCH, { hand: true }) })).toThrow(/passed/);
+  });
+
   it('shares out all 120 points and charges whoever has the most', () => {
     for (let seed = 1; seed <= 150; seed++) {
       const g = finish(passedIn({ kontra: 'off', ramsch: seed % 2 ? 'plain' : 'push' }, seed), rng(seed));

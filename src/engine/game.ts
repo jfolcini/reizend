@@ -33,7 +33,7 @@ import {
   whyIllegal,
   winningIndex,
 } from './rules.ts';
-import { type Contract, contract, nullValue, type Settlement, settle } from './value.ts';
+import { BASE_VALUE, type Contract, contract, nullValue, type Settlement, settle } from './value.ts';
 
 /** Small seeded generator (mulberry32), so that every deal has a number and can be replayed or shared. */
 export function rng(seed: number): () => number {
@@ -205,6 +205,8 @@ export function pointsBySide(g: GameState): { declarer: number; defenders: numbe
 
 /** Is this contract allowed for this declarer right now? Returns the reason if not. */
 export function whyNotDeclare(g: GameState, c: Contract, discard?: readonly Card[]): string | null {
+  if (c.game !== NULL && BASE_VALUE[c.game] === undefined)
+    return 'Whoever plays alone names a suit, Grand or Null. A Ramsch begins when everybody has passed.';
   if (g.pickedUp) {
     if (c.hand || c.schneiderAnnounced || c.schwarzAnnounced)
       return 'After picking up the skat you can no longer announce hand, Schneider or Schwarz.';
