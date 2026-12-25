@@ -208,7 +208,7 @@ export default function Grand() {
         <p>Three situations cover most of what you do with jacks:</p>
         <ul>
           <li>
-            <b>You hold {rich('♣J and ♠J')}.</b> Pull. One round takes both missing jacks in 52.6 % of all
+            <b>You hold {rich('♣J and ♠J')}.</b> Pull. One round takes both missing jacks in 52.6% of all
             deals, and if it catches only one, the second round takes the other.
           </li>
           <li>
@@ -231,19 +231,19 @@ export default function Grand() {
               <span>{rich('Keep ♦J, run spades')}</span>
               <span class="track">
                 <span class="fill" style={{ width: `${pct(KEEP_JACK.keep) * 0.8}%` }} />
-                <span class="val num">{pct(KEEP_JACK.keep)} % won</span>
+                <span class="val num">{pct(KEEP_JACK.keep)}% won</span>
               </span>
             </li>
             <li class="low">
               <span>{rich('Lead ♦J to drive ♠J out')}</span>
               <span class="track">
                 <span class="fill" style={{ width: `${pct(KEEP_JACK.force) * 0.8}%` }} />
-                <span class="val num">{pct(KEEP_JACK.force)} % won</span>
+                <span class="val num">{pct(KEEP_JACK.force)}% won</span>
               </span>
             </li>
           </ul>
           <figcaption style={{ marginTop: '12px' }}>
-            Open cards, best play by everybody after that decision. Exact splits would give 47.4 % of all
+            Open cards, best play by everybody after that decision. Exact splits would give 47.4% of all
             deals.
           </figcaption>
         </figure>
