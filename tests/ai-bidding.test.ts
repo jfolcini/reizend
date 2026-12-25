@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { adviseBid, adviseDeclare, adviseSkat, expected } from '../src/ai/bidding.ts';
+import type { GameEstimate } from '../src/ai/types.ts';
 import {
   apply,
   BIDS,
@@ -170,12 +171,30 @@ describe('skat and discard', () => {
       options.forEach((o, i) => {
         expect(() => apply(g, { type: 'declare', contract: o.contract, discard: o.discard! })).not.toThrow();
         if (o.contract.game !== NULL) expect(o.value).toBe(gameValue(g.hands[2], o.contract).value);
-        const kept = g.hands[2].filter((c) => !o.discard!.includes(c));
-        const doubt = o.contract.ouvert && nullHoles(kept, o.discard!).length ? 8 : 0;
-        if (o.value >= 27) expect(o.expected).toBeCloseTo(expected(o.value, o.win) - doubt, 6);
-        if (i > 0) expect(options[i - 1]!.expected).toBeGreaterThanOrEqual(o.expected);
+        if (o.value >= 27) expect(o.expected).toBeCloseTo(expected(o.value, o.win), 6);
+        if (i > 1) expect(options[i - 1]!.expected).toBeGreaterThanOrEqual(o.expected);
       });
     }
+  });
+
+  it('plays a Null with a hole hidden, unless open cards are clearly better', () => {
+    // Two high cards go away, and a hole stays behind. Open cards are a little better on average here, but not by eight points.
+    for (const [hand, skat] of [
+      ['DA H9 C8 HJ D7 CQ SK CA C9 H7', 'D10 C7'],
+      ['CQ D9 H7 CA C8 D8 C7 DQ DK D7', 'SQ HQ'],
+    ] as const) {
+      const g = apply(won(hand, 1, 18, skat), { type: 'pickup' });
+      const [first, second] = declare(g) as [GameEstimate, GameEstimate];
+      expect(first.contract).toMatchObject({ game: NULL, ouvert: false });
+      expect(second.contract).toMatchObject({ game: NULL, ouvert: true });
+      expect(second.expected).toBeGreaterThan(first.expected);
+      expect(second.expected - first.expected).toBeLessThan(8);
+      const kept = g.hands[1].filter((c) => !second.discard!.includes(c));
+      expect(nullHoles(kept, second.discard!).length).toBeGreaterThan(0);
+    }
+    // Nothing can be caught here, so it lies open.
+    const safe = apply(won('C7 C8 C9 S7 S8 H7 H9 HJ D7 D8', 2, 18, 'SA DA'), { type: 'pickup' });
+    expect(declare(safe)[0]!.contract).toMatchObject({ game: NULL, ouvert: true });
   });
 
   it('leaves the suit it has bid on for a Grand only if that is really worth more', () => {

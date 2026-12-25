@@ -254,6 +254,18 @@ export const MAXIMS: readonly Maxim[] = [
     to: 3,
     split: (v, legal) => (onLead(v) ? [by(legal, (c) => c === 7), by(legal, (c) => !isJack(c))] : null),
   },
+  // The only jack of a hand. Which one it is decides how many others have to go over it.
+  ...(['diamonds', 'hearts', 'spades', 'clubs'] as const).map((suit, s) => ({
+    id: `only-jack-${suit}`,
+    a: `lead the jack of ${suit}, the only one`,
+    b: 'lead something else',
+    from: 1,
+    to: 3,
+    split: (v: View, legal: readonly Card[]): [Card[], Card[]] | null =>
+      onLead(v) && legal.filter(isJack).length === 1
+        ? [by(legal, (c) => c === s * 8 + 7), by(legal, (c) => !isJack(c))]
+        : null,
+  })),
   {
     id: 'lead-short',
     a: 'from one or two cards',

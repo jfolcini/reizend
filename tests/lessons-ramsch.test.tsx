@@ -12,6 +12,7 @@ import {
   apply,
   type Card,
   cardCode,
+  cardText,
   contract,
   DECK,
   type GameState,
@@ -36,16 +37,15 @@ import {
   whyNotKontra,
   winningIndex,
 } from '../src/engine/index.ts';
-import Ramsch, { BILL, MAXIMS, PUSH_HANDS, QUESTIONS, SURE, WAY_OUT } from '../src/lessons/ramsch.tsx';
+import Ramsch, { BILL, MAXIMS, PUSH_WHY, QUESTIONS, SURE, WAY_OUT } from '../src/lessons/ramsch.tsx';
 import { perDeal, verdict, WORDS } from '../src/ui/widgets/EvenPoint.tsx';
 import { BY_TRUMPS, EVEN, holding } from '../src/ui/widgets/KontraOdds.tsx';
-import { CLOSE, pushWorth, rankPushes } from '../src/ui/widgets/PushPick.tsx';
+import { bestPush, CLOSE, PUSHES } from '../src/ui/widgets/PushPick.tsx';
 import { AVERAGE, CARDS, DUDS, FORTY } from '../src/ui/widgets/RamschOdds.tsx';
 import { rightAnswer } from '../src/ui/widgets/SayIt.tsx';
 
 const H = parseCards;
 const SEATS: readonly Seat[] = [0, 1, 2];
-const codes = (cards: readonly Card[]): string[] => cards.map(cardCode).sort();
 const html = renderToString(<Ramsch />);
 const text = html
   .replace(/<span class="gl" lang="de">[^<]*<\/span>/g, '')
@@ -226,14 +226,21 @@ describe('Ramsch', () => {
     expect(FORTY.map((r) => r.pays)).toEqual([...FORTY.map((r) => r.pays)].sort((x, y) => x - y));
   });
 
-  it('is easier with sevens and with many duds, and hardest with tens', () => {
+  it('is easier with sevens and with many duds, and hardest with jacks', () => {
     expect(CARDS).toHaveLength(8);
     const off = CARDS.map((c) => c.pays - AVERAGE);
     const [seven, eight, nine, queen, , ten, , jack] = off;
     expect(seven!).toBeLessThan(-4);
     expect(Math.min(...off)).toBe(seven);
-    expect(Math.max(...off)).toBe(ten);
-    expect(jack!).toBeGreaterThan(2);
+    // The two longest bars to the right. By the number of cards a jack costs about twice as much as a ten.
+    for (const x of [ten!, jack!]) expect(x).toBeGreaterThan(2);
+    const from0to2 = (kind: 'jacks' | 'tens'): number => {
+      const pays = (count: number) => lab.hands[kind].find((r) => r.count === count)!.pays;
+      expect(pays(0) < pays(1) && pays(1) < pays(2), kind).toBe(true);
+      return pays(2) - pays(0);
+    };
+    expect(from0to2('jacks') / from0to2('tens')).toBeGreaterThan(1.5);
+    expect(from0to2('jacks') / from0to2('tens')).toBeLessThan(2.7);
     // "An eight or a nine alone is hardly better than a queen."
     for (const x of [eight!, nine!]) {
       expect(x).toBeLessThan(0);
@@ -242,7 +249,7 @@ describe('Ramsch', () => {
     for (let i = 1; i < DUDS.length; i++) expect(DUDS[i]!.pays).toBeLessThan(DUDS[i - 1]!.pays);
   });
 
-  it('gets dearer on lead: hardly at first, very much at the end', () => {
+  it('costs more and more to be on lead: hardly anything at first, very much at the end', () => {
     const lead = lab.course.leaderPays;
     expect(lead).toHaveLength(10);
     expect(Math.max(...lead.slice(0, 5)) - Math.min(...lead.slice(0, 5))).toBeLessThan(0.1);
@@ -342,47 +349,55 @@ describe('the price of passing', () => {
 });
 
 describe('Schieberamsch', () => {
-  const { handedOn, leftBehind } = hands.worth;
-  it('hands on what is high and keeps the sevens', () => {
-    const ranks = ['7', '8', '9', 'Q', 'K', '10', 'A'] as const;
-    expect(ranks.map((r) => handedOn[r])).toEqual(ranks.map((r) => handedOn[r]).sort((a, b) => a - b));
-    expect(text).toContain(`an ace that is gone is worth ${Math.round(handedOn.A)}`);
-    expect(text).toContain(`A seven that is gone costs you ${-Math.round(handedOn['7'])}`);
+  const rule = (name: string): number => {
+    const rows = hands.rules.bySeat.filter((r) => r.rule === name);
+    return rows.reduce((sum, r) => sum + r.pays, 0) / rows.length;
+  };
+  it('pays off when somebody looks and hands on what is expensive', () => {
+    expect(rule('computer')).toBeLessThan(rule('expensive'));
+    expect(rule('expensive')).toBeLessThan(rule('unseen') - 0.03);
+    // The simple rule is the best of those that were tried.
+    for (const other of ['uncovered', 'short'])
+      expect(rule('expensive'), other).toBeLessThan(rule(other) + 0.01);
+    // The later the turn, the better.
+    const pays = SEATS.map(
+      (seat) => hands.rules.bySeat.find((r) => r.seat === seat && r.rule === 'computer')!.pays,
+    );
+    expect(pays[0]! > pays[1]! && pays[1]! > pays[2]!).toBe(true);
   });
-  it('likes nothing better than an empty suit', () => {
-    const { nothing, ...others } = leftBehind;
-    expect(nothing).toBe(Math.max(...Object.values(leftBehind)));
-    for (const single of ['7', '8', '9', 'Q', 'K', '10', 'A'] as const)
-      expect(nothing - others[single]).toBeGreaterThan(13);
-    // Ace and ten with nothing small are the worst suit to keep.
-    expect(leftBehind['10 A']).toBe(Math.min(...Object.values(leftBehind)));
+  it('is worth a look as soon as one card takes tricks, and the more the more of them there are', () => {
+    const row = (danger: number) => hands.rules.byDanger.find((r) => r.danger === danger)!;
+    expect(Math.abs(row(0).lookIsAhead)).toBeLessThan(2 * row(0).se);
+    for (const n of [1, 2, 3]) {
+      expect(row(n).lookIsAhead, String(n)).toBeGreaterThan(2 * row(n).se);
+      expect(row(n).lookIsAhead, String(n)).toBeGreaterThan(row(n - 1).lookIsAhead);
+    }
   });
-  it('asks about hands of twelve that can come up, and gives the reasons that decide', () => {
-    const best = PUSH_HANDS.map((h) => rankPushes(H(h.cards))[0]!);
-    expect(best.map((b) => codes(b.away))).toEqual([
-      ['H10', 'HA'],
-      ['D10', 'DK'],
-      ['CA', 'CK'],
-    ]);
-    PUSH_HANDS.forEach((h, i) => {
+  it('asks about hands of twelve that can come up, with one reason for each', () => {
+    expect(PUSH_WHY).toHaveLength(PUSHES.length);
+    PUSHES.forEach((h, i) => {
       const twelve = H(h.cards);
       expect(new Set(twelve).size).toBe(12);
-      const plain = twelve.filter((c) => !isJack(c));
-      expect(rankPushes(twelve)).toHaveLength((plain.length * (plain.length - 1)) / 2);
-      // The best pair empties a suit, and nothing is left of it.
-      const suit = suitOf(best[i]!.away[0]!);
-      expect(plain.filter((c) => suitOf(c) === suit && !best[i]!.away.includes(c))).toEqual([]);
-      // Such a hand can come up: ten of these cards would have passed, and the other two were in the skat.
       expect(
         pairsOf(twelve).some((skat) => passesWithout(twelve, skat)),
         h.cards,
       ).toBe(true);
+      expect(h.choices).toHaveLength(4);
+      for (const c of h.choices)
+        expect(
+          H(c.pair).every((x) => twelve.includes(x) && !isJack(x)),
+          c.pair,
+        ).toBe(true);
+      // Something has to be clearly right and something clearly wrong.
+      const best = bestPush(h.choices);
+      expect(
+        h.choices.some((c) => c.pays > best + 2 * CLOSE),
+        h.cards,
+      ).toBe(true);
+      // The reason speaks of a card that the best pair hands on.
+      const right = h.choices.find((c) => c.pays === best)!;
+      expect(H(right.pair).some((c) => PUSH_WHY[i]!.includes(cardText(c)))).toBe(true);
     });
-    // "♠10 with ♥A does nearly the same", and ♦A is no candidate.
-    const first = H(PUSH_HANDS[0]!.cards);
-    const behind = (pair: string) => best[0]!.worth - pushWorth(first, H(pair));
-    expect(behind('S10 HA')).toBeLessThanOrEqual(CLOSE);
-    expect(behind('HA DA')).toBeGreaterThan(3 * CLOSE);
   });
 });
 

@@ -30,6 +30,7 @@ import {
   viewOf,
 } from '../../engine/index.ts';
 import { Both } from '../../ui/both.tsx';
+import { useFocusOn } from '../../ui/focus.ts';
 import { rich } from '../../ui/rich.tsx';
 import { SpeakButton } from '../../ui/speak.tsx';
 import { Ask } from '../ask.tsx';
@@ -105,7 +106,15 @@ const handRow = ({ game, win, value }: NonNullable<BidAdvice['hand']>): BarRow =
   note: `worth ${value}`,
 });
 
-export function rowsFor(g: GameState, advice: Advice): { rows: BarRow[]; title: string; small: string } {
+interface Chances {
+  rows: BarRow[];
+  title: string;
+  /** The title in German, as short as a label. */
+  de: string;
+  small: string;
+}
+
+export function rowsFor(g: GameState, advice: Advice): Chances {
   switch (advice.kind) {
     case 'bid':
       return {
@@ -122,6 +131,7 @@ export function rowsFor(g: GameState, advice: Advice): { rows: BarRow[]; title: 
           ...(advice.data.hand ? [handRow(advice.data.hand)] : []),
         ],
         title: 'Chance to win each game',
+        de: 'Gewinnchancen',
         small: 'Averaged over the two cards that could lie in the skat.',
       };
     case 'skat':
@@ -137,10 +147,16 @@ export function rowsFor(g: GameState, advice: Advice): { rows: BarRow[]; title: 
             ]
           : [],
         title: 'Chance to win without the skat',
+        de: 'Gewinnchance aus der Hand',
         small: '',
       };
     case 'declare':
-      return { rows: declareRows(advice.data), title: 'Chance to win with each choice', small: '' };
+      return {
+        rows: declareRows(advice.data),
+        title: 'Chance to win with each choice',
+        de: 'Gewinnchancen',
+        small: '',
+      };
     case 'push':
       return {
         rows: advice.data.options.slice(0, 5).map((o, i) => ({
@@ -150,6 +166,7 @@ export function rowsFor(g: GameState, advice: Advice): { rows: BarRow[]; title: 
           mark: i === 0 ? 'best' : undefined,
         })),
         title: 'Chance that somebody else pays, by what you hand on',
+        de: 'Wie oft ein anderer zahlt',
         small: '',
       };
     case 'kontra':
@@ -159,6 +176,7 @@ export function rowsFor(g: GameState, advice: Advice): { rows: BarRow[]; title: 
           { key: 'even', label: 'Even point', win: advice.data.even, note: 'a lost game counts double' },
         ],
         title: 'Does doubling pay?',
+        de: 'Lohnt es sich?',
         small: advice.data.samples ? counted(advice.data.samples) : measuredOn(g),
       };
     case 'play':
@@ -168,6 +186,7 @@ export function rowsFor(g: GameState, advice: Advice): { rows: BarRow[]; title: 
         title: g.ramsch
           ? 'Chance that somebody else pays, card by card'
           : 'Chance that your side wins, card by card',
+        de: g.ramsch ? 'Wie oft ein anderer zahlt' : 'Gewinnchancen',
         small: counted(advice.data.samples),
       };
   }
@@ -240,9 +259,9 @@ export function suggestion(
     case 'shove':
       return { action: a, label: 'Hand the skat on unseen', de: 'schieben' };
     case 'kontra':
-      return { action: a, label: 'Double', de: 'Kontra' };
+      return { action: a, label: 'Say Kontra', de: 'Kontra sagen' };
     case 're':
-      return { action: a, label: 'Double again', de: 'Re' };
+      return { action: a, label: 'Answer Re', de: 'Re sagen' };
     case 'play':
       return { action: a, label: `Play ${cardText(a.card)}`, de: cardNameDe(a.card) };
     default:
@@ -341,6 +360,15 @@ function Fold({
   );
 }
 
+/** The numbers behind an answer. */
+const Odds = ({ of, id }: { of: Chances | null; id: string }) =>
+  of && of.rows.length > 0 ? (
+    <Fold id={id} title={of.title} de={of.de}>
+      <Bars rows={of.rows} label={of.title} />
+      {of.small && <p class="pl-small">{of.small}</p>}
+    </Fold>
+  ) : null;
+
 /** The answer on one screen: what to do and the main reason. The thoughts behind it unfold. */
 function Answer({ note }: { note: CoachNote }) {
   const said = note.saying ?? note.reasons.find((r) => r.saying)?.saying;
@@ -405,8 +433,16 @@ const KIND_OF: Record<GameState['phase'], Advice['kind']> = {
   done: 'play',
 };
 
+/**
+ * As long as the learner may say Kontra, that is the first question: with the card the chance is gone. Null while there is
+ * nothing to decide before the card.
+ */
+const kontraFirst = (advice: Advice | null, doubling: KontraAdvice | null): Advice | null =>
+  doubling && advice?.kind === 'play' ? { kind: 'kontra', data: doubling } : null;
+
 export function CoachBody({
   g,
+  game = null,
   position,
   advice,
   doubling = null,
@@ -414,6 +450,8 @@ export function CoachBody({
   onOpen,
 }: {
   g: GameState;
+  /** The game the learner has picked while naming it: in a Null other things count. */
+  game?: Game | null;
   /** Changes with every decision; a conversation about one position does not carry over to the next. */
   position: string;
   advice: Advice | null;
@@ -424,18 +462,16 @@ export function CoachBody({
 }) {
   const facts = useMemo(() => {
     try {
-      return situation(viewOf(g, 0), NAMES);
+      return situation(viewOf(g, 0), NAMES, game);
     } catch {
       return [];
     }
-  }, [g]);
+  }, [g, game]);
   const note = useMemo(() => advice && noteFor(g, advice), [g, advice]);
-  const onKontra = useMemo(
-    () => (doubling && advice?.kind !== 'kontra' ? noteFor(g, { kind: 'kontra', data: doubling }) : null),
-    [g, doubling, advice],
-  );
-  const bars = advice && rowsFor(g, advice);
+  const kontra = useMemo(() => kontraFirst(advice, doubling), [advice, doubling]);
+  const onKontra = useMemo(() => kontra && noteFor(g, kontra), [g, kontra]);
   const kind = advice?.kind ?? KIND_OF[g.phase];
+  const answer = useFocusOn<HTMLDivElement>(open, open);
   return (
     <div class="pl-coach">
       {facts.length > 0 && (
@@ -452,29 +488,36 @@ export function CoachBody({
       )}
       {!open ? (
         <button type="button" class="btn primary pl-reveal" onClick={onOpen}>
-          {kind === 'play' ? (
+          {kind === 'play' && !kontra ? (
             <Both side en="Show me the card" de="zeig mir die Karte" />
           ) : (
             <Both side en="Show me the answer" de="zeig mir die Antwort" />
           )}
         </button>
-      ) : !advice || !note ? (
-        <p class="pl-wait" aria-live="polite">
-          The coach is still counting.
-        </p>
       ) : (
-        <div class="pl-answer" aria-live="polite">
-          <Answer note={note} />
-          {onKontra && (
-            <Fold id="kontra" title="Kontra?">
-              <Note note={onKontra} />
-            </Fold>
-          )}
-          {bars && bars.rows.length > 0 && (
-            <Fold id="odds" title={bars.title} de="die Gewinnchancen">
-              <Bars rows={bars.rows} label={bars.title} />
-              {bars.small && <p class="pl-small">{bars.small}</p>}
-            </Fold>
+        // One element from the moment the button goes until the answer is there, or nobody would hear the change.
+        <div class="pl-answer" aria-live="polite" ref={answer} tabIndex={-1}>
+          {advice && note ? (
+            <>
+              {kontra && onKontra && (
+                <>
+                  <section class="pl-first">
+                    <h3>
+                      <Both side en="First: Kontra or not?" de="erst einmal: Kontra?" />
+                    </h3>
+                    <Answer note={onKontra} />
+                    <Odds id="doubling" of={rowsFor(g, kontra)} />
+                  </section>
+                  <h3>
+                    <Both side en="Then the card" de="danach die Karte" />
+                  </h3>
+                </>
+              )}
+              <Answer note={note} />
+              <Odds id="odds" of={rowsFor(g, advice)} />
+            </>
+          ) : (
+            <p class="pl-wait">The coach is still counting.</p>
           )}
         </div>
       )}
@@ -490,8 +533,19 @@ export function useReveal(key: string): [boolean, () => void] {
 }
 
 /** Does what the coach would do. */
-export function TakeOver({ g, advice, onAct }: { g: GameState; advice: Advice; onAct: (a: Action) => void }) {
-  const x = suggestion(g, advice);
+export function TakeOver({
+  g,
+  advice,
+  doubling,
+  onAct,
+}: {
+  g: GameState;
+  advice: Advice;
+  doubling: KontraAdvice | null;
+  onAct: (a: Action) => void;
+}) {
+  const kontra = kontraFirst(advice, doubling);
+  const x = (kontra && suggestion(g, kontra)) ?? suggestion(g, advice);
   return x ? (
     <button type="button" class="btn primary" onClick={() => onAct(x.action)}>
       <Both side en={rich(x.label)} de={x.de} />

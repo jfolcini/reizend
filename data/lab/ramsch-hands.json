@@ -4,7 +4,7 @@
     "seed": 4000000,
     "date": "2026-12-25",
     "caveat": "Computer players, not people. Trust differences more than levels.",
-    "n": 900
+    "n": 450
   },
   "passing": [
     {
@@ -101,145 +101,330 @@
       }
     ]
   },
-  "worth": {
-    "handedOn": {
-      "7": -20.2,
-      "8": -5.3,
-      "9": -2.5,
-      "10": 10.4,
-      "Q": 1.3,
-      "K": 4.5,
-      "A": 11.7
+  "rules": {
+    "deals": 360,
+    "marches": {
+      "deals": 1080,
+      "n": 10
     },
-    "leftBehind": {
-      "7": 3.7,
-      "8": 10.8,
-      "9": 10.4,
-      "10": 5.6,
-      "nothing": 24.4,
-      "7 8": 5.1,
-      "7 9": 5.4,
-      "8 9": 6.2,
-      "7 8 9": -4.7,
-      "Q": 9.9,
-      "7 Q": 4.7,
-      "8 Q": 3.1,
-      "7 8 Q": -1.1,
-      "9 Q": 2.8,
-      "7 9 Q": 1.5,
-      "8 9 Q": 0.2,
-      "7 8 9 Q": -9.3,
-      "K": 7,
-      "7 K": 1.8,
-      "8 K": -0.6,
-      "7 8 K": 1.7,
-      "9 K": -3.9,
-      "7 9 K": 3.7,
-      "8 9 K": 2.8,
-      "7 8 9 K": -9.5,
-      "Q K": -3.2,
-      "7 Q K": 0.6,
-      "8 Q K": 0.9,
-      "7 8 Q K": -3.1,
-      "9 Q K": -1.6,
-      "7 9 Q K": 0,
-      "8 9 Q K": -4.6,
-      "7 8 9 Q K": -11.2,
-      "7 10": -6.4,
-      "8 10": -3.8,
-      "7 8 10": 0.7,
-      "9 10": -6.3,
-      "7 9 10": 2,
-      "8 9 10": 2.5,
-      "7 8 9 10": -1.8,
-      "Q 10": -7.7,
-      "7 Q 10": 2.3,
-      "8 Q 10": 3.4,
-      "7 8 Q 10": 1.9,
-      "9 Q 10": 1,
-      "7 9 Q 10": 2.3,
-      "8 9 Q 10": -2.6,
-      "7 8 9 Q 10": -15.6,
-      "K 10": -8.2,
-      "7 K 10": -3.2,
-      "8 K 10": -2.8,
-      "7 8 K 10": 5.8,
-      "9 K 10": -3.9,
-      "7 9 K 10": 6.8,
-      "8 9 K 10": 2.6,
-      "7 8 9 K 10": -6.9,
-      "Q K 10": -5.4,
-      "7 Q K 10": 0.6,
-      "8 Q K 10": 2.2,
-      "7 8 Q K 10": 0.8,
-      "9 Q K 10": -1.7,
-      "7 9 Q K 10": 3.2,
-      "8 9 Q K 10": -1.8,
-      "7 8 9 Q K 10": 0,
-      "A": -1.4,
-      "7 A": -7.6,
-      "8 A": -6.6,
-      "7 8 A": -1.5,
-      "9 A": -9.9,
-      "7 9 A": -0.6,
-      "8 9 A": 0.8,
-      "7 8 9 A": 1,
-      "Q A": -12.4,
-      "7 Q A": -1.1,
-      "8 Q A": 1.6,
-      "7 8 Q A": 4.6,
-      "9 Q A": -1.5,
-      "7 9 Q A": 7.9,
-      "8 9 Q A": 5.6,
-      "7 8 9 Q A": -8.9,
-      "K A": -14.8,
-      "7 K A": -4.6,
-      "8 K A": -3.3,
-      "7 8 K A": 9.4,
-      "9 K A": -4.8,
-      "7 9 K A": 10.8,
-      "8 9 K A": 7,
-      "7 8 9 K A": -9.3,
-      "Q K A": -6.9,
-      "7 Q K A": 4.6,
-      "8 Q K A": 5.2,
-      "7 8 Q K A": 0.2,
-      "9 Q K A": 2.3,
-      "7 9 Q K A": 6.5,
-      "8 9 Q K A": -4.2,
-      "7 8 9 Q K A": -4.3,
-      "10 A": -18.6,
-      "7 10 A": -11.6,
-      "8 10 A": -4.3,
-      "7 8 10 A": 5.6,
-      "9 10 A": -8.6,
-      "7 9 10 A": 6.7,
-      "8 9 10 A": 5.3,
-      "7 8 9 10 A": -2.9,
-      "Q 10 A": -10.1,
-      "7 Q 10 A": 3.7,
-      "8 Q 10 A": 5.2,
-      "7 8 Q 10 A": 1.6,
-      "9 Q 10 A": 4.6,
-      "7 9 Q 10 A": 4.8,
-      "8 9 Q 10 A": 2.6,
-      "7 8 9 Q 10 A": 1.9,
-      "K 10 A": -13.3,
-      "7 K 10 A": -0.2,
-      "8 K 10 A": 3.9,
-      "7 8 K 10 A": 6.1,
-      "9 K 10 A": -0.5,
-      "7 9 K 10 A": 13.9,
-      "8 9 K 10 A": 7.8,
-      "7 8 9 K 10 A": 0,
-      "Q K 10 A": -5.2,
-      "7 Q K 10 A": 3.9,
-      "8 Q K 10 A": 8.7,
-      "7 8 Q K 10 A": 2.1,
-      "9 Q K 10 A": 1.2,
-      "7 9 Q K 10 A": 6.1,
-      "8 9 Q K 10 A": -3.7,
-      "7 8 9 Q K 10 A": 0
+    "bySeat": [
+      {
+        "seat": 0,
+        "rule": "computer",
+        "pays": 0.375,
+        "sheet": -9,
+        "march": 0.011
+      },
+      {
+        "seat": 0,
+        "rule": "expensive",
+        "pays": 0.428,
+        "sheet": -17.4,
+        "march": 0
+      },
+      {
+        "seat": 0,
+        "rule": "uncovered",
+        "pays": 0.489,
+        "sheet": -32.1,
+        "march": 0.006
+      },
+      {
+        "seat": 0,
+        "rule": "short",
+        "pays": 0.45,
+        "sheet": -26.3,
+        "march": 0.017
+      },
+      {
+        "seat": 0,
+        "rule": "unseen",
+        "pays": 0.492,
+        "sheet": -49.1,
+        "march": 0
+      },
+      {
+        "seat": 1,
+        "rule": "computer",
+        "pays": 0.333,
+        "sheet": -0.4,
+        "march": 0
+      },
+      {
+        "seat": 1,
+        "rule": "expensive",
+        "pays": 0.403,
+        "sheet": -9.2,
+        "march": 0
+      },
+      {
+        "seat": 1,
+        "rule": "uncovered",
+        "pays": 0.419,
+        "sheet": -17.6,
+        "march": 0
+      },
+      {
+        "seat": 1,
+        "rule": "short",
+        "pays": 0.378,
+        "sheet": -9.3,
+        "march": 0.003
+      },
+      {
+        "seat": 1,
+        "rule": "unseen",
+        "pays": 0.456,
+        "sheet": -39.6,
+        "march": 0
+      },
+      {
+        "seat": 2,
+        "rule": "computer",
+        "pays": 0.242,
+        "sheet": 17.3,
+        "march": 0
+      },
+      {
+        "seat": 2,
+        "rule": "expensive",
+        "pays": 0.283,
+        "sheet": 6.4,
+        "march": 0
+      },
+      {
+        "seat": 2,
+        "rule": "uncovered",
+        "pays": 0.336,
+        "sheet": 2.7,
+        "march": 0
+      },
+      {
+        "seat": 2,
+        "rule": "short",
+        "pays": 0.294,
+        "sheet": 9.8,
+        "march": 0.003
+      },
+      {
+        "seat": 2,
+        "rule": "unseen",
+        "pays": 0.492,
+        "sheet": -42.4,
+        "march": 0
+      }
+    ],
+    "byDuds": [
+      {
+        "duds": 1,
+        "n": 25,
+        "computer": {
+          "pays": 0.72,
+          "sheet": -75.6
+        },
+        "unseen": {
+          "pays": 0.76,
+          "sheet": -131
+        },
+        "lookIsAhead": 55.4,
+        "se": 30.8
+      },
+      {
+        "duds": 2,
+        "n": 127,
+        "computer": {
+          "pays": 0.504,
+          "sheet": -34.5
+        },
+        "unseen": {
+          "pays": 0.709,
+          "sheet": -137.5
+        },
+        "lookIsAhead": 102.9,
+        "se": 15.4
+      },
+      {
+        "duds": 3,
+        "n": 274,
+        "computer": {
+          "pays": 0.387,
+          "sheet": -10.1
+        },
+        "unseen": {
+          "pays": 0.584,
+          "sheet": -80.5
+        },
+        "lookIsAhead": 70.4,
+        "se": 10.3
+      },
+      {
+        "duds": 4,
+        "n": 369,
+        "computer": {
+          "pays": 0.285,
+          "sheet": 9.6
+        },
+        "unseen": {
+          "pays": 0.458,
+          "sheet": -30.5
+        },
+        "lookIsAhead": 40.1,
+        "se": 8.2
+      },
+      {
+        "duds": 5,
+        "n": 219,
+        "computer": {
+          "pays": 0.196,
+          "sheet": 24.4
+        },
+        "unseen": {
+          "pays": 0.292,
+          "sheet": 20.3
+        },
+        "lookIsAhead": 4.1,
+        "se": 9.3
+      },
+      {
+        "duds": 6,
+        "n": 66,
+        "computer": {
+          "pays": 0.091,
+          "sheet": 46
+        },
+        "unseen": {
+          "pays": 0.242,
+          "sheet": 36.8
+        },
+        "lookIsAhead": 9.2,
+        "se": 15.9
+      }
+    ],
+    "byDanger": [
+      {
+        "danger": 0,
+        "n": 48,
+        "computer": {
+          "pays": 0.146,
+          "sheet": 39.1
+        },
+        "unseen": {
+          "pays": 0.208,
+          "sheet": 48.8
+        },
+        "lookIsAhead": -9.7,
+        "se": 18.2
+      },
+      {
+        "danger": 1,
+        "n": 341,
+        "computer": {
+          "pays": 0.214,
+          "sheet": 21.3
+        },
+        "unseen": {
+          "pays": 0.352,
+          "sheet": -0.4
+        },
+        "lookIsAhead": 21.8,
+        "se": 7.6
+      },
+      {
+        "danger": 2,
+        "n": 452,
+        "computer": {
+          "pays": 0.338,
+          "sheet": 0
+        },
+        "unseen": {
+          "pays": 0.482,
+          "sheet": -44
+        },
+        "lookIsAhead": 44.1,
+        "se": 7.9
+      },
+      {
+        "danger": 3,
+        "n": 204,
+        "computer": {
+          "pays": 0.426,
+          "sheet": -20.6
+        },
+        "unseen": {
+          "pays": 0.701,
+          "sheet": -118.6
+        },
+        "lookIsAhead": 98.1,
+        "se": 11.3
+      },
+      {
+        "danger": 4,
+        "n": 35,
+        "computer": {
+          "pays": 0.629,
+          "sheet": -60.7
+        },
+        "unseen": {
+          "pays": 0.771,
+          "sheet": -150.5
+        },
+        "lookIsAhead": 89.8,
+        "se": 30.3
+      }
+    ]
+  },
+  "pairs": [
+    {
+      "cards": "CJ HJ C9 C7 S10 S8 HA H10 DA DQ D9 D7",
+      "deals": 150,
+      "choices": [
+        {
+          "pair": "HA H10",
+          "pays": 0.26,
+          "sheet": 11.5
+        },
+        {
+          "pair": "HA S10",
+          "pays": 0.093,
+          "sheet": 42.8
+        },
+        {
+          "pair": "HA DA",
+          "pays": 0.573,
+          "sheet": -31.3
+        },
+        {
+          "pair": "D9 D7",
+          "pays": 0.907,
+          "sheet": -114.4
+        }
+      ]
+    },
+    {
+      "cards": "CJ CA CK SA SK S9 S7 H10 HK HQ D8 D7",
+      "deals": 150,
+      "choices": [
+        {
+          "pair": "CA H10",
+          "pays": 0.187,
+          "sheet": 25.5
+        },
+        {
+          "pair": "CA CK",
+          "pays": 0.147,
+          "sheet": 26
+        },
+        {
+          "pair": "CA SA",
+          "pays": 0.34,
+          "sheet": 5.4
+        },
+        {
+          "pair": "D8 D7",
+          "pays": 0.647,
+          "sheet": -78.8
+        }
+      ]
     }
-  }
+  ]
 }

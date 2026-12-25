@@ -202,7 +202,8 @@ async function main(): Promise<void> {
       links: { type: 'string', default: 'files' },
       out: { type: 'string', default: 'dist' },
       only: { type: 'string' },
-      minify: { type: 'boolean', default: false },
+      /** With names and line breaks, to find a mistake in the finished page. The server for development always does it. */
+      readable: { type: 'boolean', default: false },
       serve: { type: 'boolean', default: false },
       host: { type: 'string', default: 'localhost' },
       port: { type: 'string', default: '5173' },
@@ -212,7 +213,7 @@ async function main(): Promise<void> {
   const options: PageOptions = {
     links: artifacts ? await artifactLinks() : localLinks(),
     policy: !artifacts,
-    minify: args.minify,
+    minify: !args.serve && !args.readable,
   };
   if (args.serve) {
     serve(args.host, Number(args.port), options);

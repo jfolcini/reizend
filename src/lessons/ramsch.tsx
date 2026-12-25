@@ -14,7 +14,7 @@ import { rich, T } from '../ui/rich.tsx';
 import { SpeakButton } from '../ui/speak.tsx';
 import { EvenPoint } from '../ui/widgets/EvenPoint.tsx';
 import { holding, KontraOdds } from '../ui/widgets/KontraOdds.tsx';
-import { type PushHand, PushPick } from '../ui/widgets/PushPick.tsx';
+import { PushPick } from '../ui/widgets/PushPick.tsx';
 import {
   CardOdds,
   DudOdds,
@@ -36,13 +36,25 @@ export const page = {
 };
 
 const course = lab.course;
-/** What it is worth to the first player to have handed on a card of this rank, in points on the sheet. */
-const gone = (rank: keyof typeof hands.worth.handedOn): number => Math.round(hands.worth.handedOn[rank]);
 /** Suit games in which our players would have said Kontra. */
 const ours = kontra.ours.suit[0]!;
 const shape = (name: string): number =>
   per100(lab.hands.shapes.find((s) => s.shape === name)?.pays ?? Number.NaN);
+/** How often a hand with so many jacks or tens pays, out of 100. */
+const having = (kind: 'jacks' | 'tens', count: number): number =>
+  per100(lab.hands[kind].find((r) => r.count === count)?.pays ?? Number.NaN);
 const passing = (i: number): number => per100(hands.passing[i]?.pays ?? Number.NaN);
+/** How often somebody pays who hands cards on by this rule, over all three seats. */
+const handedOn = (rule: string): number => {
+  const rows = hands.rules.bySeat.filter((r) => r.rule === rule);
+  return per100(rows.reduce((sum, r) => sum + r.pays, 0) / rows.length);
+};
+/** How often a seat pays when everybody looks and hands on what the computer would. Forehand exchanges first, the dealer last. */
+const seatPays = (seat: number): number =>
+  per100(hands.rules.bySeat.find((r) => r.seat === seat && r.rule === 'computer')?.pays ?? Number.NaN);
+/** What it is worth to look at the skat with so many things in the hand that take tricks. */
+const looking = (danger: number): number =>
+  Math.round(hands.rules.byDanger.find((r) => r.danger === danger)?.lookIsAhead ?? Number.NaN);
 
 /** German words with what they mean and how they sound. */
 const Words = ({ rows }: { rows: readonly (readonly [de: string, en: string])[] }) => (
@@ -86,7 +98,7 @@ export const MAXIMS: readonly MaximLine[] = [
     id: 'throw-full',
     verdict: 'true',
     says: 'Aces and tens go on other people’s tricks.',
-    text: 'As soon as you cannot follow suit, your most expensive card goes on the table. Do not save it for the player who is ahead: on the other pile it is worth nearly as much.',
+    text: 'As soon as you cannot follow suit, an ace or a ten goes on the table, first the one that has no small card beside it. Do not save it for the player who is ahead: on the other pile it is worth nearly as much.',
   },
   {
     id: 'lead-dud-late',
@@ -104,7 +116,7 @@ export const MAXIMS: readonly MaximLine[] = [
     id: 'jack-early',
     verdict: 'wrong',
     says: 'Get rid of the jacks early.',
-    text: 'If nobody has to go over it, the trick is yours, and whoever has no jack throws what hurts. ♦J is no exception, leading it is even worse. Wait until a higher jack is on the table.',
+    text: '♣J always wins the trick, ♠J every other time, and whoever has no jack throws what hurts. Over ♥J and ♦J somebody else nearly always has to go, but that way off lead you need at the end. ♦J is the worst of them all to lead early. Wait until a higher jack is on the table.',
   },
   {
     id: 'duck-thin-early',
@@ -139,20 +151,10 @@ export const WAY_OUT = {
   out: 'HA H10 HK HQ D8 D7 SQ S9',
 };
 
-/** Ten cards that nobody would bid on, and the two of the skat. */
-export const PUSH_HANDS: readonly PushHand[] = [
-  {
-    cards: 'CJ HJ C9 C7 S10 S8 HA H10 DA DQ D9 D7',
-    why: '♥A and ♥10 have nothing small beside them, and without the two there is no heart left. ♠10 with ♥A does nearly the same. ♦A may stay: ♦9 and ♦7 get you under for a while.',
-  },
-  {
-    cards: 'HJ CA CQ C9 SK SQ S8 HA H9 H7 D10 DK',
-    why: 'Two aces, and neither of them has to go. ♥A has ♥9 and ♥7 beside it, ♣A has ♣9. ♦10 and ♦K have nothing, and without them you are rid of diamonds.',
-  },
-  {
-    cards: 'CJ CA CK SA SK S9 S7 H10 HK HQ D8 D7',
-    why: 'Clubs are your shortest dangerous suit, and two cards empty it. In hearts three cards have nothing small beside them, more than you can hand on. Those you will have to throw away later, whenever somebody leads a club.',
-  },
+/** One reason per hand of the exercise. The numbers beside it come from the measurement. */
+export const PUSH_WHY: readonly string[] = [
+  '♥A has nothing small beside it and ♠10 only ♠8, so one of each goes. With both hearts away you still sit on ♠10. The two aces look like the most expensive pair, but ♦A has ♦9 and ♦7 under it and could have waited.',
+  '♣A and ♥10 both have nothing small beside them. Ace and king together empty the clubs, and that is just as good. ♠A has ♠9 and ♠7 and can wait.',
 ];
 
 export const QUESTIONS: readonly Question[] = [
@@ -185,7 +187,7 @@ export const QUESTIONS: readonly Question[] = [
     cards: 'HJ CK CQ C10 S9 S8 S7 HQ D8 D7',
     options: ['♥J, to get rid of it', '♦7, the smallest', '♥Q, the single card'],
     answer: 2,
-    why: 'Hearts are gone after this trick, and next time somebody leads a heart ♣10 goes on it. The seven is your way out at the end. And whoever led a jack this early paid for it in our deals, about five points each time.',
+    why: 'Hearts are gone after this trick, and next time somebody leads a heart ♣10 goes on it. The seven is your way out at the end. And whoever led a jack this early paid for it in our deals, about five points on the sheet each time.',
   },
   {
     q: 'Ramsch. Clubs are led, and you have none. The trick belongs to somebody else for certain. What do you throw?',
@@ -210,7 +212,7 @@ export const QUESTIONS: readonly Question[] = [
     q: '*Schieberamsch*. You have looked at the skat and hold two jacks. May you hand one of them on?',
     options: ['No, jacks stay', 'Yes, one of them'],
     answer: 0,
-    why: 'That is the usual rule. Hand on what is most expensive among the rest.',
+    why: 'That is the usual rule. From the rest an ace or a ten goes, first the one that has no small card beside it.',
   },
 ];
 
@@ -328,14 +330,13 @@ export default function Ramsch() {
           So whoever plays alone and leads waits for a breath before the first card. When it is you: name the
           game, look up, then lead.
         </p>
-        <Fold title={<Both en="What else you may meet" de="Was euch sonst noch begegnet" side />}>
+        <Fold title={<Both en="What else you may meet" de="Was dir sonst noch begegnet" side />}>
           <p>
             Some tables go on after Re, with words like <i lang="de">Supra</i> or <i lang="de">Hirsch</i>, and
             each of them doubles once more. Ask what the word costs before you nod.
           </p>
           <p>
-            A <i lang="de">Null</i> is treated differently from table to table. Some allow no Kontra against
-            it, others double every Null without being asked.
+            Many tables treat a <i lang="de">Null</i> like any other game, some allow no Kontra against it.
           </p>
           <p>
             In a <i lang="de">Ramsch</i> nobody says Kontra. There is no declarer to doubt.
@@ -365,7 +366,7 @@ export default function Ramsch() {
           than on average, because then the missing ones are split the way one hopes for. If you have none at
           all, somebody else has them, and often it is your partner.
         </p>
-        <Think title="Why the number, and not the strength">
+        <Think title="Why the number counts more than the strength">
           <p>
             <T>
               The declarer can see that ♣J and ♠J are missing, and has bid all the same. That is priced in.
@@ -378,13 +379,19 @@ export default function Ramsch() {
           At most tables you will hear something else: count your sure tricks. We counted them too. With four
           trumps, one of them a sure trick, the declarer won{' '}
           <b class="num">{holding('4 trumps, 1 sure trick')}</b> of 100, with two sure tricks{' '}
-          <b class="num">{holding('4 trumps, 2 sure tricks')}</b>. It makes no difference. And aces outside?
-          With none the declarer wins <b class="num">{holding('0 aces outside')}</b>, with one{' '}
-          <b class="num">{holding('1 ace outside')}</b>, with two{' '}
+          <b class="num">{holding('4 trumps, 2 sure tricks')}</b>. It makes no difference. High cards among
+          the four do help a little: with at most one jack, ace or ten the declarer won{' '}
+          <b class="num">{holding('4 trumps, at most 1 top one')}</b>, with three or more{' '}
+          <b class="num">{holding('4 trumps, 3 or more top ones')}</b>.{' '}
+        </p>{' '}
+        <p>
+          {' '}
+          And aces outside? With none the declarer wins <b class="num">{holding('0 aces outside')}</b>, with
+          one <b class="num">{holding('1 ace outside')}</b>, with two{' '}
           <b class="num">{holding('2 aces outside')}</b>. The declarer knew about those as well.
         </p>
         <p>
-          What does help beside four trumps is a suit you do not have:{' '}
+          What does help beside four trumps, and turns them into a Kontra, is a suit you do not have:{' '}
           <b class="num">{holding('4 trumps and an empty side suit')}</b> instead of{' '}
           <b class="num">{holding('4 trumps, no empty side suit')}</b>. You trump early, and your partner
           leads it again.
@@ -428,18 +435,27 @@ export default function Ramsch() {
         </Fold>
         <h3>Why you want a margin</h3>
         <p>
-          The word is not free. It tells the declarer where the trumps are, before the first card. A declarer
-          who is stronger than you thought says <i lang="de">Re</i>, and then the bill is yours. So keep quiet
-          when it is close. Silence gives nothing away.
+          Between 60 and 67 a Kontra earns next to nothing, and a declarer who is stronger than you thought
+          says <i lang="de">Re</i>. Then the bill is yours. So keep quiet when it is close.
         </p>
         <p>
           Our computer players speak only if they give the declarer less than{' '}
           <b class="num">{per100(kontra.ours.line)}</b> of 100. In suit games that is a rare hand,{' '}
           <b class="num">{per100(ours.share)}</b> in 100, and it was right: those games were won{' '}
-          <b class="num">{per100(ours.declarerWins)}</b> times in 100. How much the warning helps a declarer,
-          we have not measured.
+          <b class="num">{per100(ours.declarerWins)}</b> times in 100.{' '}
+        </p>{' '}
+        <p>
+          {' '}
+          People will tell you that the word also gives something away, because now the declarer knows where
+          the trumps are. We had 159 such games played twice. In silence the declarer won 43 of 100, after the
+          Kontra 45. Nobody could measure a difference there.
         </p>
-        <h3>Would you say it?</h3>
+        <h3>Would you say it?</h3>{' '}
+        <p>
+          {' '}
+          Take it that you are allowed to speak: the bidding was past 18 before you were asked, or your table
+          lets everybody.{' '}
+        </p>{' '}
         <SayIt
           hands={SAID}
           source="Each hand was dealt again and again, with other cards around it, bid and played by three computer players."
@@ -452,7 +468,14 @@ export default function Ramsch() {
           you play for that hand.
         </p>
         <ul>
+          {' '}
           <li>
+            {' '}
+            <b>Make the declarer trump.</b> Lead the suit the declarer has run out of. Every trump that goes
+            there is missing later against the long trumps of your partner.{' '}
+          </li>{' '}
+          <li>
+            {' '}
             <b>Smear.</b> What your partner wins, wins for you. Your fulls go on those tricks, and with a
             Kontra there will be some.
           </li>
@@ -520,7 +543,7 @@ export default function Ramsch() {
         <p>
           <b lang="de">Durchmarsch</b>, a march through: a player who wins all ten tricks. That is plus 120,
           and nobody pays. In {lab.about.n.toLocaleString('en-US')} deals it did not happen once. Whoever
-          could do it had bid.
+          could do it would have bid.
         </p>
         <Say id="rette-sich" />
         <h3>Forty is safe</h3>
@@ -533,7 +556,7 @@ export default function Ramsch() {
         <p>So you do not need an empty pile. Three cheap tricks are allowed, as long as you stop in time.</p>
       </Section>
 
-      <Section id="gold" title="The seven is gold, the ten is trouble">
+      <Section id="gold" title="The seven is gold, the jack is trouble">
         <p>
           What makes a hand good is upside down. High cards win tricks, and tricks cost. A small card does two
           things for you: it stays under what others play, and at the end it hands the lead to somebody else.
@@ -541,9 +564,13 @@ export default function Ramsch() {
         <p>People say that sevens, eights and nines are gold. We asked every card:</p>
         <CardOdds />
         <p>
-          The seven is worth more than all others. An eight or a nine alone is hardly better than a queen. And
-          the worst card in the deck is not the ace and not the jack, it is the ten. Ask three players why,
-          and you will get four explanations.
+          The seven is worth more than any other card, and an eight or a nine as such is hardly better than a
+          queen. The worst card is the jack, although its bar does not show it, because people pass with a
+          jack only if the rest is weak. Without a jack a hand pays in <b class="num">{having('jacks', 0)}</b>{' '}
+          of 100, with one in <b class="num">{having('jacks', 1)}</b>, with two in{' '}
+          <b class="num">{having('jacks', 2)}</b>. Tens cost about half as much:{' '}
+          <b class="num">{having('tens', 0)}</b>, <b class="num">{having('tens', 1)}</b> and{' '}
+          <b class="num">{having('tens', 2)}</b>.
         </p>
         <p>
           Eights and nines help when there are many of them. So count your duds, your <i lang="de">Luschen</i>
@@ -687,10 +714,12 @@ export default function Ramsch() {
         </p>
         <Say id="einer-muss" />
         <p>
-          Should you try it yourself? After a plain deal, never: a hand that can win ten tricks had bid. In a{' '}
-          <i lang="de">Schieberamsch</i> the cards move and such hands come up now and then. People talk about
-          them for years. What they do not talk about are the times when it was nine tricks, and those are the
-          most expensive ones a Ramsch has.
+          Should you try it yourself? After a plain deal, never: a hand that can win ten tricks would have
+          bid. In a <i lang="de">Schieberamsch</i> the cards move, and now and then it happens:{' '}
+          <b class="num">{hands.rules.marches.n}</b> times in{' '}
+          {hands.rules.marches.deals.toLocaleString('en-US')} deals. People talk about them for years. What
+          they do not talk about are the times when it was nine tricks, and those are the most expensive ones
+          a Ramsch has.
         </p>
       </Section>
 
@@ -727,40 +756,45 @@ export default function Ramsch() {
           hands the skat on unseen. That doubles the deal, and the next one who does it doubles it again.
         </p>
         <h3>What to hand on</h3>
-        <p>Three questions, in this order:</p>
         <ol>
           <li>
-            <b>What takes tricks?</b> An ace or a ten with no small card of its suit beside it. You cannot get
-            under anything with it, and it is expensive. It goes first.
+            <T>
+              **Aces and tens, and first of all those with nothing small beside them.** With ♠A ♠9 ♠7 you can
+              stay under twice before it hurts. With ♥A ♥K you cannot do it once.
+            </T>
           </li>
           <li>
-            <b>Can two cards empty a suit?</b> Then you have none of it from the start, and whenever somebody
-            leads it you throw away what hurts.
-          </li>
-          <li>
-            <b>What do I need at the end?</b> The sevens stay, even if they look like nothing.
+            <T>
+              **Never the small ones.** A seven looks like nothing, and at the end it is the card that gets
+              you off lead.
+            </T>
           </li>
         </ol>
         <p>
-          The computer has played out thousands of such hands with every pair that could be handed on. In
-          points on your own sheet, an ace that is gone is worth <b class="num">{gone('A')}</b>, a ten{' '}
-          <b class="num">{gone('10')}</b>, a king <b class="num">{gone('K')}</b>. A seven that is gone costs
-          you <b class="num">{-gone('7')}</b>. And an empty suit is the best thing you can have,{' '}
-          <b class="num">{Math.round(hands.worth.leftBehind.nothing - hands.worth.leftBehind['8'])}</b> points
-          better than a suit with a single eight left in it.
+          If you do not want to think at all, hand on the two most expensive cards. Whoever did that paid{' '}
+          <b class="num">{handedOn('expensive')}</b> times in 100. The computer with all its calculations paid{' '}
+          <b class="num">{handedOn('computer')}</b> times, and whoever did not look at all{' '}
+          <b class="num">{handedOn('unseen')}</b>.
         </p>
-        <PushPick hands={PUSH_HANDS} />
+        <PushPick why={PUSH_WHY} />
         <h3>When not to look</h3>
         <p>
           A deal that counts double is good for whoever pays less often than the others. But whoever does not
-          look keeps their two worst cards as well. So the hand has to be harmless as it is: no jack, and a
-          small card beside every ace and ten. That is the hand for <i lang="de">Ich schiebe</i>. With two or
-          more cards that take tricks you look.
+          look keeps their two worst cards as well. So count what takes tricks in your hand: every jack, and
+          every suit with an ace or a ten and nothing small.
+        </p>
+        <p>
+          With none of these it made no difference in our deals, so say <i lang="de">Ich schiebe</i> if you
+          like. With one of them looking was worth <b class="num">{looking(1)}</b> points on the sheet, with
+          two <b class="num">{looking(2)}</b>, with three <b class="num">{looking(3)}</b>.
         </p>
         <h3>What you know afterwards</h3>
         <p>
-          You know where two cards are: the ones you handed on. The dealer knows more, because those two are
-          the skat. If you are the dealer, you know what the last trick is worth, and nobody else does.
+          You know two cards that you no longer have. Where they are now is another question, because the next
+          player may have handed them on again. The two cards the dealer puts down are the skat. If you are
+          the dealer, you know what the last trick is worth, and nobody else does. Whoever exchanges last is
+          better off anyway: the dealer paid in <b class="num">{seatPays(2)}</b> of 100 deals, forehand in{' '}
+          <b class="num">{seatPays(0)}</b>.
         </p>
       </Section>
 
@@ -768,8 +802,9 @@ export default function Ramsch() {
         <p>
           In a <i lang="de">Bockrunde</i> every game counts double. It lasts one round, until everybody has
           dealt once. It starts after something rare, for example a game that ends 60 to 60 or a lost Kontra,
-          and every table has its own list. Often a round of Ramsch follows. You play as always, two in three
-          is still the line, and only the bill is bigger.
+          and every table has its own list. Often a round of Ramsch follows, and in it anybody may announce a{' '}
+          <i lang="de">Grand Hand</i> instead. You play as always, two in three is still the line, and only
+          the bill is bigger.
         </p>
       </Section>
 
@@ -778,11 +813,11 @@ export default function Ramsch() {
       </Section>
 
       <Mat
-        title="Die Regeln der Kneipe"
+        title="Kneipenregeln"
         en="The rules of the pub"
         lines={[
           'Ask first: Kontra, Ramsch, *Schieben*, who gets the skat',
-          'Kontra: **four** trumps are the line, five are a reason. Before your first card',
+          'Kontra with **five** trumps, or with four and an empty suit. Before your first card',
           'Re: only if it stands with all missing trumps in one hand',
           'Ramsch: up to **40** you are safe, from **60** you pay',
           'Fulls go on other people’s tricks, duds stay for the end',

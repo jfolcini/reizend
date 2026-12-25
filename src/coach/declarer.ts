@@ -11,6 +11,7 @@ import {
   RK,
   rankOf,
   type Seat,
+  type Suit,
   suitOf,
   TRUMP,
 } from '../engine/index.ts';
@@ -74,8 +75,10 @@ const drawTop: Maxim = {
     // Drawing makes sense if my trumps outlast theirs, or if the pull itself clears the way.
     const enough = p.trumps.length >= out || p.trumps.length >= 5;
     if (!enough && run.length < 2) return null;
-    const weight = isGrand(p) ? 0.5 : run.length >= 2 ? 0.8 : 0.5;
     const two = !foes(p).some((f) => isVoid(p.k, f, TRUMP));
+    // ♣J and one lower jack in a Grand, the two others somewhere: they lie one and one in 10 of 19 deals.
+    const once = isGrand(p) && two && out === 2 && p.trumps.length === 2 && p.k.skatPoints !== null;
+    const weight = once ? 0.6 : isGrand(p) ? 0.5 : run.length >= 2 ? 0.8 : 0.5;
     return {
       pro: run,
       also: (c) => isTrumpCard(p, c),
@@ -85,7 +88,13 @@ const drawTop: Maxim = {
         out === 1
           ? `One trump is still out and ${t(c)} beats it. Pull it, and your side cards are safe.`
           : out === 2
-            ? `${t(c)} beats both trumps that are out. ${two ? 'With luck it pulls them in one go.' : 'Draw them one by one, and your side cards are safe.'}`
+            ? `${t(c)} beats both trumps that are out. ${
+                once
+                  ? 'In about half of all deals both fall at once. If only one does, stop and keep your last jack.'
+                  : two
+                    ? 'With luck it pulls them in one go.'
+                    : 'Draw them one by one, and your side cards are safe.'
+              }`
             : vary(p, 'dt', [
                 `${areOut(out)} and ${t(c)} beats them all. Draw them: each of yours pulls ${two ? 'up to two' : 'one'} of theirs.`,
                 `Draw trumps while you hold the highest. ${cap(num(out))} are out, and every one you pull can no longer hit your side cards.`,
@@ -199,7 +208,7 @@ const forceJack: Maxim = {
 
 const stopDrawing: Maxim = {
   id: 'stop-drawing',
-  rule: 'Stop drawing when they are out of trumps, or when only the boss is left.',
+  rule: 'Stop drawing when the defenders are out of trumps, or when only the boss is left.',
   level: 'kreuz',
   look(p) {
     if (!leads(p) || !p.trumps.length || !sidesOf(p).length) return null;
@@ -270,8 +279,10 @@ const sideAce = (weak: boolean): Maxim['look'] =>
           return `${top}Take ${it} now. Somebody can ${howOften(foeTakes(p, c), 'trump', 'it', onlyOdds(foeTakes(p, c), 0.3))}.`;
         const both = r === null || r >= 0.995 ? '' : ` Both have to follow in ${pct(r)} of the cases.`;
         if (!short) return `${top}Take ${it} now, while ${name} still go round.${both}`;
+        if (!p.trumps.length)
+          return `${top}The defenders still have ${count(out, 'trump')} and you have none. Take ${it} now, while ${name} still go round.${both}`;
         return vary(p, 'vi', [
-          `${top}Your ${count(p.trumps.length, 'trump')} cannot pull all ${num(out)} and still be there afterwards, so cash ${it} before anybody throws ${name} away.${both}`,
+          `${top}Your ${count(p.trumps.length, 'trump')} cannot pull ${out === 2 ? 'both of theirs' : `all ${num(out)}`} and still be there afterwards, so cash ${it} before anybody throws ${name} away.${both}`,
           `${top}${cap(count(out, 'trump'))} are against your ${num(p.trumps.length)}: take ${it} early, while ${name} still go round.${both}`,
         ]);
       },
@@ -361,6 +372,41 @@ const develop: Maxim = {
           `So I give up a round cheaply while I have ${count(p.trumps.length, 'trump')} to come back.`,
         ];
       },
+    };
+  },
+};
+
+/** In a Grand the last high card against a long suit costs one trick, and then the rest of the suit is good. */
+const driveOut: Maxim = {
+  id: 'drive-out-the-last',
+  rule: 'In a Grand, drive out the last high card against your long suit, as cheaply as you can.',
+  level: 'grand',
+  look(p) {
+    if (!leads(p) || !isGrand(p)) return null;
+    const comesBack = (s: Suit): boolean =>
+      p.trumps.length > 0 || held(p).some((x) => x.suit !== s && isBoss(p, x.mine[0]!));
+    const pro = held(p).flatMap((s) => {
+      const [top] = s.mine;
+      // Once it has fallen everything else has to win, so I need at least as many cards as they have.
+      if (s.mine.length < 3 || s.mine.length < s.out.length || higherOut(p, top!).length !== 1) return [];
+      // Ten and king: there the king does the job, see force-out-the-ace.
+      if (rankOf(top!) === R10 && s.mine.some((c) => rankOf(c) === RK)) return [];
+      const bait = s.mine.filter((c) => higherOut(p, c).length === 1);
+      const least = Math.min(...bait.map(pointsOf));
+      return least <= 4 && comesBack(s.suit) ? bait.filter((c) => pointsOf(c) === least) : [];
+    });
+    if (!pro.length || pro.length === p.legal.length) return null;
+    const last = (c: Card): string => t(higherOut(p, c)[0]!);
+    return {
+      pro,
+      also: (c) => !isTrumpCard(p, c) && higherOut(p, c).length === 1 && lineOf(p, c).mine.length >= 3,
+      weight: 0.55,
+      why: (c) => `${t(c)} drives out ${last(c)}, and then your ${suitName(suitOf(c))} run.`,
+      head: (c) => `drive out ${last(c)}`,
+      think: (c) => [
+        `What still beats my ${suitName(suitOf(c))}? Only ${last(c)}.`,
+        `It has to come out once. ${t(c)} is the cheapest way, and I can get back in.`,
+      ],
     };
   },
 };
@@ -483,7 +529,7 @@ const ruffFat: Maxim = {
 /** Trumping with a defender still behind me: high enough, but not dearer than necessary. */
 const trumpIn: Maxim = {
   id: 'trump-high-enough',
-  rule: 'With a defender still behind you, trump with a card you can afford and they can hardly beat.',
+  rule: 'With a defender still behind you, trump with a card that is hard to beat and that you can spare.',
   level: 'kreuz',
   look(p) {
     if (!follows(p) || p.turn !== 1 || p.mustFollow || p.lead === TRUMP) return null;
@@ -663,6 +709,7 @@ export const DECLARER: readonly Maxim[] = [
   aceOnTheWay,
   longSuit,
   develop,
+  driveOut,
   giveUpLoser,
   oldMan,
   fullIntoJack,

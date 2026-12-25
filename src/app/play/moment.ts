@@ -1,11 +1,12 @@
 /** What the table looks like at one moment: what is being asked, what the coach has to say, who has just said something. */
 import type { MoveReview } from '../../coach/index.ts';
+import { saying } from '../../content/sayings.ts';
 import type { GameState } from '../../engine/index.ts';
 import type { Settings } from '../progress.ts';
 import { auctionText } from './Auction.tsx';
-import { isBad } from './Board.tsx';
 import { kontraText, openingText, pushText } from './opening.ts';
 import { nameOf } from './people.ts';
+import { isBad, lateWord } from './review.ts';
 import { type Advice, type Bubble, type Move, owesAnswer, type TableState } from './state.ts';
 
 /** `look`: before a Schieberamsch, pick up the skat or hand it on unseen. `push`: choose the two cards to hand on. */
@@ -49,8 +50,11 @@ const STILL_FRESH = new Set(['play', 'declare', 'push', 'shove', 'kontra', 're']
 export function spokenOf(s: TableState, coach: Settings['coach']): (Move & { review: MoveReview }) | null {
   const g = s.game;
   const last = s.deal?.moves.at(-1);
-  const review = last?.review;
-  if (!g || !last || !review) return null;
+  if (!s.deal || !g || !last) return null;
+  // A Re is an answer to the learner, and news: it counts more than praise for his Kontra.
+  if (last.action.type === 'kontra' && g.kontra?.re) return null;
+  const review = lateWord(s.deal, g, last) ?? last.review;
+  if (!review) return null;
   // A word about a bid has to be readable, so criticism stays until the first card or the end of the first trick.
   const criticism = review.verdict !== 'best' && review.verdict !== 'good';
   const fresh =
@@ -69,6 +73,22 @@ export function bubblesOf(s: TableState): Bubble[] {
     (b): b is Bubble =>
       b !== null && (!wide || b === wide || b.seat === 0) && (b.seat !== 0 || s.game?.phase === 'bidding'),
   );
+}
+
+/** What Renate and Jupp have said since, in the order in which they said it. A saying can join a call that is known already. */
+export function newWords(before: TableState['bubbles'], now: TableState['bubbles']): string {
+  return now
+    .filter((b): b is Bubble => b !== null && b.seat !== 0 && b.n > (before[b.seat]?.n ?? 0))
+    .sort((a, b) => a.n - b.n)
+    .flatMap((b) => {
+      const old = before[b.seat];
+      return [
+        b.call && b.call !== old?.call ? b.call.de : '',
+        b.say && b.say !== old?.say ? saying(b.say).de : '',
+      ];
+    })
+    .filter(Boolean)
+    .join('. ');
 }
 
 /** What happens next, in one or two sentences. */

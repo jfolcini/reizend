@@ -153,26 +153,38 @@ the lab): five losers are the most a plan can carry.
 You defend about two deals out of three, so this is where most of your skill shows. Two hands with one purpose: 60 points, or
 31 if the game is gone.
 
-- **Lead by seat** (suit games). *Declarer next to play* ("kurzer Weg", short way): lead your **long** suit. He is probably short in it and must
-  decide in the middle; your partner, playing last, can overtake, overtrump or smear. *Partner next, declarer last* ("langer Weg"): lead your **short** suit.
-  Partner is likely to have length and high cards there, and you become void quickly. A long suit would let the declarer trump at leisure with a full.
+- **First card** (suit games). First look for a **single card**, an ace included: the best lead from either seat. If there is none, the seat of the declarer decides.
+  *He plays next* ("kurzer Weg", short way): a small card from your **long** suit. He is probably short in it and must decide before your partner, who can then
+  overtake, overtrump or smear. *He plays last* ("langer Weg"): your **short** suit. Partner is likely to have length and high cards in
+  it, and you become void quickly. In our deals the first half of this rule was worth something and the second half nothing (`docs/lab.md`). In texts for readers the seats have
+  one name each: "he plays next", "he plays last".
+- **King from king and ten**: it drives out the ace, and the ten becomes the best card. Better than the small one beside it. Without the ten a king or queen only gives points away.
+- **An ace early or not at all.** Declarers get rid of the suits in which they miss the ace. In our deals he had none of it in about every second first trick, and in four
+  of five from the third trick on. As a first card an ace with others beside it was worse than a small card from a long suit, so an ace that is held back is for a safe trick of your
+  partner.
 - **What not to lead**: a small card from a suit whose ace you hold (the declarer wins the round cheaply and trumps your ace later; the costliest
-  habit in our deals, see `docs/coach.md`; the exception is a suit of five or more, in which he often has nothing and trumps the ace at once); a small card from ten-small into the declarer (it bares your ten); a queen when the declarer sits in
-  the middle; a nine for no reason; trump without a reason.
-- **Trump leads by defenders** do the declarer's work. Exceptions: the declarer is short of trumps and living off ruffs and side aces, or you
-  hold so many trumps that he will run out.
-- **Return your partner's suit** if you have no better idea. Every new suit you open is a gift to somebody; ask who. If the declarer trumped or discarded
-  on it, think again: switching is often better.
-- **Leave a suit once ace and ten are gone.** What is left is seven points at most, so the declarer throws a loser on it for next to nothing.
+  habit in our deals, see `docs/coach.md`; the exception is a suit of five or more, in which he often has nothing and trumps the ace at once); a small card from ten-small into the declarer (it bares your ten); a queen when the declarer plays
+  next; a nine for no reason; trump without a reason.
+- **Trump leads by defenders** do the declarer's work. People name two exceptions: the declarer is short of trumps and living off ruffs and side aces, or you
+  hold so many trumps that he will run out. In our deals a trump was worse in both cases too.
+- **Later leads.** The suit your partner can trump while the declarer has to follow: go back to it at once. Otherwise **return your partner's suit** if you have no better
+  idea. Every new suit you open is a gift to somebody; ask who. If the declarer trumped or discarded on it, think again: switching is often better. A **quiet** suit is one in which you
+  hold only sevens, eights and nines, so nothing of yours can be caught.
+- **A suit the declarer is out of: go on or leave it?** "Leave it once ace and ten are gone" and "make him trump" are two halves of one rule, and the question is where he
+  sits. *He plays last*: leave it. He sees both cards first and trumps, or throws a loser on it, whichever suits him. *He plays next*: a close call. Go on if a trump
+  hurts him more than a loser helps him, above all when your partner is out of the suit as well and can trump higher.
 - **If the declarer throws suit B on suit A, he is strong in suit C.** Do not open C for him.
-- **Second hand high** when the declarer leads something beatable: take it so that your partner can smear, or make the last player pay.
+- **Second hand high** when the declarer leads something beatable: take it so that your partner can smear, or make the last player pay. High in the suit, and only as high as
+  needed. If you have none of the suit: no jack on an empty trick. Your partner still plays, and if the declarer led a small card, he will probably win it, so put points on it in advance.
 - **Smear** (schmieren, buttern, wimmeln): put fulls on a trick your partner is sure to win. Sure means: the declarer has already played, or cannot beat it.
   Holding ace *and* ten of a suit, smear the ace: one point more, and the ten is now the boss. A bare ten whose ace is still out is the
-  first to go. Keep aces that will win a trick themselves.
+  first to go. Then the ace of a suit the declarer is out of: he would trump it later. A ten whose ace is gone is the best card of its suit, so ask whether it can still win a
+  trick itself; it can if the declarer has led the suit himself and has more of it. Keep aces that will win a trick themselves.
 - **Do not trump or overtake a trick your partner already owns**, unless you need the lead or can lift it over the declarer.
-- **Force the declarer to trump** with your long suit: each ruff shortens him until one of you has the longer trumps.
 - **Clear your short suits** when you cannot follow, so that you can trump or smear later. Order of duds: when partner leads, high to low (nine, then eight); when the declarer
-  leads, low to high. That is a club convention, not a rule.
+  leads, low to high. That is a club convention, not a rule, and no page teaches it.
+- **Keep the small card beside a ten or an ace** as long as the ace or the ten of that suit is out. A bare one has to fall on the next small card. If the seven is the last card
+  beside it, three points on his trick are cheaper.
 - **Count to 60 together.** "Sharp ten" (scharfe Zehn): when only two fulls in one trick can still win, lead the ten and hope partner has the ace.
 - **Play for what beats him.** If the game can only be beaten when a certain card lies well, play as if it does.
 - **Allowed talk**: none. No signals except the cards themselves.
@@ -208,7 +220,7 @@ Teach these in this order. Each is a small habit, not a feat of memory.
 3. **Eight cards: the fulls.** Which of the four aces and four tens are gone? If you know nothing else, know this.
 4. **Side suits by sevens**: each side suit has seven cards. One round where all follow leaves four. Two rounds leave one. So a third round is always trumped or
    discarded on by somebody.
-5. **Who is out of what.** One bit per player and suit; it is the most valuable information in the game and it is free.
+5. **Who is out of what.** One tick per player and suit; it is the most valuable information in the game and it is free.
 6. **Rebuild the hand.** Ten cards: trumps + suits. When you know trumps and one void, two or three questions finish the picture.
 
 - Sort your hand the same way every time. Look at the first trick a second longer than needed. After the deal, name the declarer's ten cards; that is the best training there is.
@@ -217,25 +229,92 @@ Teach these in this order. Each is a small habit, not a feat of memory.
 ## 10. "How you are supposed to play": what the table expects
 
 - Declarer in forehand: trump. With weak trumps and two or three side aces, or with 61 in sight: aces.
-- Defender, declarer next: long suit. Partner next: short suit. Against a Grand: ace.
+- Defender: a single card. Without one, long suit if the declarer plays next, short suit if he plays last. Against a Grand: ace.
 - Partner takes the trick for sure: fulls. Partner leads a suit and wins it: you bring it back later.
 - You throw away: the short suit, so you get void.
-- Declarer shows a void: do not feed it with cheap cards; feed it when he must spend good trumps.
+- Declarer shows a void: leave it if he plays last. If he plays next, feed it when he must spend good trumps.
 - Last to play and the trick is ours: put points on it. Last to play and it is his: give the smallest card, zero points.
 - A card that surprises the table should have a reason you can say in one sentence.
 
-Some of this is taught at every table and showed no effect in our simulated deals (`docs/coach.md`, `docs/lab.md`): no nine without a plan, no queen into
-the declarer, "B on A, so not C", keeping ♣J for the end, short to the friend and long to the foe. The simulated players judge layouts with open cards and send no
+Some of this is taught at every table and showed little or no effect in our simulated deals (`docs/coach.md`, `docs/lab.md`). Nothing measurable: no nine without a plan, keeping ♣J for the end,
+short to the friend. One or two wins of a hundred: no queen into the declarer, "B on A, so not C", long to the foe. The simulated players judge layouts with open cards and send no
 signals, so this does not refute a convention. Teach these as "this is what your partner expects", never as proven.
 
 ## 11. House rules you will meet
 
-- **Kontra / Re**: a defender who does not believe the declarer doubles; the declarer may double back. Not in the official rules.
-- **Ramsch**: if everybody passes, everybody plays for himself, only jacks are trump, and whoever takes most points loses. Variants for the skat; "Jungfrau" (virgin) = no trick
-  taken, "Durchmarsch" = all tricks taken.
-- **Schieberamsch**: before a Ramsch the skat is pushed round.
-- **Bock rounds**: double-value rounds after certain events (for example 60:60, a won or lost Kontra).
-- Always ask first: "Spielt ihr mit Kontra, Ramsch und Bock?" Official tournaments play none of them.
+None of this is in the International Skat Order, and tournaments play none of it. Every table has its own version and agrees on it before the
+first deal: "Spielt ihr mit Kontra, Ramsch und Bock?" Lesson 8 teaches the most common version, which is also what the table of the
+trainer plays as "Pub". Checked against pagat.com, German Wikipedia, skat.eu, skatexperte.de and spielanleitung.org in December 2026.
+
+### Kontra and Re
+
+- A defender who thinks that the game will be lost says **Kontra**, and it counts double, won or lost. The declarer may answer **Re**: double
+  again. Points needed, trumps and partners stay the same. A lost game costs twice its value anyway, so it costs four times the value with
+  Kontra and eight times with Re.
+- When: before the defender's own first card (some tables: before the first card of the deal). Re: at once. A declarer in forehand waits a
+  moment before leading.
+- Who: at many tables only somebody who has bid. Whoever refused 18 with the first word may not double; rearhand may if the auction was past 18
+  before the question came round. Other tables let every defender. In code: `kontra: 'bidders' | 'anyone'`.
+- Even point: two in three (section 2). Below it Kontra pays, above it Re pays.
+- What decides (simulation, `data/lab/kontra.json`, 14,987 deals): the **number of trumps in one hand**. The declarer wins 84 or 85 of 100
+  suit games when a defender holds two or three trumps, 61 with four, 31 with five or more; 73 with one and 59 with none (then the partner has
+  them). With four trumps an empty side suit makes 52 of 62.
+- What does not decide: sure trump tricks (with four trumps 59 with one of them, 63 with two) and aces outside (80, 78, 77 with none, one,
+  two). The declarer knows which cards are missing and has bid all the same. How they are split is the news. High cards among four trumps help a
+  little: 70 with at most one jack, ace or ten, 56 with three or more.
+- The advice in levels 5 and 8: Kontra with five trumps, or with four and an empty suit.
+- Against a Grand: two jacks and two aces (43). Two jacks and one ace are even (65), two jacks alone are not enough (76), and with one jack or
+  none it is hopeless, even with three aces.
+- The word also tells the declarer where the trumps are, but that gives nothing measurable away: 43 of 100 won in silence, 45 after the Kontra
+  (159 games, difference 1.9 ± 2.9). A Kontra said by our club player earned 11 ± 7 points, Re included. The margin is there because of the
+  Re, and because between 60 and 67 nothing is earned: our players say Kontra below 55 and Re above 75 of 100.
+- The partner of whoever said Kontra makes the declarer trump, puts points on that hand's tricks, and gives it the lead.
+- Many tables treat a Null like any other game, some allow no Kontra against it. After Re some go on: *Supra* or *Bock*, then *Hirsch*.
+
+### Ramsch
+
+- Everybody has passed, and instead of dealing again the cards are played. Everybody plays alone, only the jacks are trumps, suit is followed as
+  always, forehand leads. Whoever has the most card points writes them down as minus, the others write nothing. Two level at the top: both pay.
+  Three times 40: nobody.
+- The skat stays face down and goes to whoever wins the last trick (other tables: to the loser, or to nobody).
+- **Jungfrau** (maiden), a player without a trick: the loser pays double. **Durchmarsch** (march), all ten tricks: plus 120, and nobody pays.
+- Certain by arithmetic: up to 40 points you never pay, from 60 on you always do.
+- Measured with players who see only their own cards (`data/lab/ramsch-lesson.json`, 3,000 deals): the loser has 67 points on average. 16 of
+  100 deals have a maiden, none had a march. Whoever takes the last trick pays in 70 of 100, because it is the fattest one and brings the skat.
+  With 41 to 45 points you pay 21 times in 100, with 46 to 50 48, with 51 to 55 74.
+- What helps: sevens. What hurts: jacks (none 20 of 100, one 33, two 43), then tens (26, 32, 38). Eights and nines help when there are many:
+  with one dud a hand pays 64 times in 100, with three 41, with six 16.
+- Maxims, each tried against its opposite in the same positions, in points on the own sheet:
+
+| Maxim | Worth | |
+|---|---|---|
+| Throw the ace or ten when you cannot follow | +7 | true |
+| Keep a dud for the last tricks | +19 | true |
+| Lead from a short suit | +3 | true |
+| Stay under the trick | +1 early and cheap, +5 later, +17 with a full in it | half true |
+| If you must take it, take it with the highest card | +2 as last player, −1 as second | half true: only if nothing that is still out beats it |
+| Lead your smallest card first | −4 | wrong |
+| Get rid of the jacks early | −5, ♦J −8 | wrong: wait for a higher jack |
+| Take a cheap trick with a jack | −5 | wrong |
+
+- If one player has every trick, somebody has to take one. Even a fat one is cheap against 120.
+
+### Schieberamsch
+
+- Before the first card the skat goes round. Forehand picks it up, looks, and hands two cards on; middlehand does the same with those; the two
+  cards the dealer puts down are the skat. Jacks may not be handed on. Whoever hands the skat on without looking ("Ich schiebe") doubles the
+  deal, and the next one who does it doubles it again.
+- What to hand on: aces and tens, first of all those with no small card beside them, and never the small ones. Measured in 1,080 deals
+  (`data/lab/ramsch-hands.json`): whoever simply hands on the two most expensive cards pays in 37 of 100, the computer in 32, whoever does not
+  look in 48. Emptying the shortest suit is no better than the two most expensive cards (37).
+- When to look: count jacks, and suits with an ace or a ten and no small card. With none of these looking makes no measurable difference
+  (−10 ± 18 points on the sheet), with one it is worth 22 ± 8, with two 44 ± 8, with three 98 ± 11.
+- The later the turn the better: forehand pays in 38 of 100, middlehand in 33, the dealer in 24. A march came up 10 times in 1,080 deals.
+
+### Bock rounds
+
+After certain events (60:60, a lost Kontra, a Grand Hand) every game of the next round counts double, often followed by a round of Ramsch.
+Every table has its own list. Explained in lesson 8, not played by the trainer.
 
 ## 12. Words
 

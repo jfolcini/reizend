@@ -21,6 +21,7 @@ import {
   type GameState,
   GRAND,
   legalCards,
+  NULL,
   parseCard,
   type Seat,
   toAct,
@@ -253,6 +254,21 @@ describe('before the first card', () => {
       }),
     );
   };
+
+  it('counts no points and no long suit once a Null is chosen', () => {
+    // Twelve cards: ♦8 and ♠K can be caught, everything else goes under.
+    const hands: [string, string, string] = [
+      'C7 C8 C9 CJ H7 H9 HJ S7 SK D8',
+      'CA CK CQ S8 S9 SQ HA HK D7 D9',
+      'C10 S10 SA SJ H8 HQ H10 DQ DK DJ',
+    ];
+    const v = seen(position(hands, 'D10 DA', 2, 'pass; pass; bid 18; pickup'));
+    const facts = situation(v, undefined, NULL).join(' ');
+    expect(facts).toContain('Can be caught: ');
+    expect(facts).toContain('♦8');
+    expect(facts).not.toMatch(/longest suit|Tens to think about|\(\d+ points\)/);
+    expect(situation(v).join(' ')).toMatch(/longest suit/);
+  });
 
   it('passes without inventing a Null', () => {
     const v = start('C9 C8 C7 SQ S9 HK HQ H10 H9 DJ');

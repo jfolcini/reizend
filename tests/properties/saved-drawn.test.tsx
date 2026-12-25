@@ -58,7 +58,7 @@ const nonsense = fc.oneof(
 /** The table comes up, can be looked at, and can be played at. */
 async function works(stored: unknown, drawn = true): Promise<Saved | null> {
   const kept = readSaved(stored);
-  const { table } = rig(3, {}, stored);
+  const { table } = rig(3, {}, kept);
   const look = (): void => {
     if (drawn) expect(renderToString(<TableView table={table} />)).toContain('class="pl');
   };

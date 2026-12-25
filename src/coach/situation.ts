@@ -1,11 +1,13 @@
 /** "What should I know right now?" Three to six short facts, in the order a good player keeps them. */
 import {
   type Card,
+  type Game,
   gameValue,
   highestBidOf,
   isVoid,
   leadOf,
   NULL,
+  nullHoles,
   nullRank,
   positionOf,
   type Seat,
@@ -15,6 +17,7 @@ import {
   TRUMP,
   type View,
 } from '../engine/index.ts';
+import { kontraFact } from './kontra.ts';
 import { decided } from './points.ts';
 import { pushFacts } from './push.ts';
 import { ramschFacts } from './ramsch.ts';
@@ -26,18 +29,26 @@ import { cap, cards, count, gameName, leadName, list, pts, seated, suitName, t, 
 const bold = (x: string | number): string => `**${x}**`;
 const others = (p: Pos): Seat[] => ([0, 1, 2] as Seat[]).filter((s) => s !== p.me);
 
-export function situation(v: View, names?: Names): string[] {
+/** `game`: the one the learner has picked while naming it. In a Null other things count than in the rest. */
+export function situation(v: View, names?: Names, game: Game | null = null): string[] {
   if (v.phase === 'bidding') return auction(v, names);
   if (v.phase === 'push') return pushFacts(v, names);
   if (isRamsch(v)) return ramschFacts(v, names);
-  if (v.phase === 'skat' || v.phase === 'declare') return beforeNaming(v);
+  if (v.phase === 'skat' || v.phase === 'declare') return game === NULL ? beforeNull(v) : beforeNaming(v);
   const p = read(v, names);
   const facts = isNull(p) ? nullFacts(p) : trumpFacts(p);
   return facts.slice(0, 6);
 }
 
 const trumpFacts = (p: Pos): string[] =>
-  [trumpsOutFact(p), pointsFact(p), trickFact(p), fullsFact(p), ...voidFacts(p)].filter((x) => x !== null);
+  [
+    trumpsOutFact(p),
+    pointsFact(p),
+    trickFact(p),
+    kontraFact(p.v, p.names),
+    fullsFact(p),
+    ...voidFacts(p),
+  ].filter((x) => x !== null);
 
 function trumpsOutFact(p: Pos): string {
   const n = p.trumpsOut.length;
@@ -85,19 +96,27 @@ const voidFacts = (p: Pos): string[] =>
     return suits.length ? [`${cap(whoAt(p, s))} has no ${list(suits, 'and no')}.`] : [];
   });
 
-function trickFact(p: Pos): string | null {
-  const next = p.k.playersAfter;
-  if (p.turn === 0) {
-    const [a, b] = next as [Seat, Seat];
+/** Who leads, who is winning, who still plays. Before a *Re* it may be somebody else's turn, so the seats count and not the cards. */
+function trickFact(p: Pos): string {
+  const { leader, trick } = p.v;
+  const mine = (p.me - leader + 3) % 3;
+  const behind = Array.from({ length: 2 - mine }, (_, i) => ((p.me + 1 + i) % 3) as Seat);
+  if (!trick.length) {
+    if (mine > 0) return `${cap(whoAt(p, leader))} leads, you play ${mine === 1 ? 'second' : 'last'}.`;
+    const [a, b] = behind as [Seat, Seat];
     return p.solo
       ? 'You lead, both defenders answer.'
       : `You lead. ${cap(whoAt(p, a))} plays next, ${whoAt(p, b)} last.`;
   }
   const owner = p.topSeat === null ? '' : cap(whoAt(p, p.topSeat));
-  const pot = `${pts(p.pot)} on the table`;
-  return `${owner} ${owner === 'You' ? 'are' : 'is'} winning with ${t(p.top!)}, ${pot}. ${
-    next.length ? `${cap(whoAt(p, next[0]!))} still plays after you.` : 'You play last.'
-  }`;
+  const [next] = behind;
+  const rest =
+    trick.length < mine
+      ? `${cap(whoAt(p, ((p.me + 2) % 3) as Seat))} plays before you.`
+      : next === undefined
+        ? 'You play last.'
+        : `${cap(whoAt(p, next))} still plays after you.`;
+  return `${owner} ${owner === 'You' ? 'are' : 'is'} winning with ${t(p.top!)}, ${pts(p.pot)} on the table. ${rest}`;
 }
 
 function nullFacts(p: Pos): string[] {
@@ -107,8 +126,9 @@ function nullFacts(p: Pos): string[] {
       ? `Null: one trick and you have lost. ${cap(count(p.left, 'trick'))} to go.`
       : `Null: one trick for the declarer and you have won. ${cap(count(p.left, 'trick'))} left.`,
   );
-  const trick = trickFact(p);
-  if (trick) out.push(trick.replace(/, (?:no|\d+) points? on the table/, ''));
+  out.push(trickFact(p).replace(/, (?:no|\d+) points? on the table/, ''));
+  const word = kontraFact(p.v, p.names);
+  if (word) out.push(word);
   if (p.solo) {
     for (const s of sideSuits(p)) {
       if (!s.mine.length || out.length >= 5) continue;
@@ -152,6 +172,24 @@ function auction(v: View, names?: Names): string[] {
   const aces = v.hand.filter((c) => c % 8 === 6);
   out.push(`${cap(count(jacks.length, 'jack'))} and ${count(aces.length, 'ace')} in your hand.`);
   return out;
+}
+
+/** Twelve cards and a Null in mind: no points, no long suit, only what can be caught. */
+function beforeNull(v: View): string[] {
+  const holes = nullHoles(v.hand).sort((a, b) => a - b);
+  const puts = v.hand.length > 10;
+  return [
+    `You play alone at ${bold(v.bid)}. A Null is worth ${v.bid > 23 ? '23, too little for that. Only with open cards it covers your bid: 46' : '23, with open cards 46'}.`,
+    holes.length ? `Can be caught: ${cards(holes)}.` : 'Nothing can be caught: this hand is watertight.',
+    ...(puts && holes.length
+      ? [
+          holes.length > 2
+            ? 'Two of them can go away. The others stay, and the defenders may find them.'
+            : 'Two cards go away, so nothing of that has to stay.',
+        ]
+      : []),
+    'Points mean nothing in a Null. Aces and tens hurt only where a small card beside them is missing.',
+  ];
 }
 
 function beforeNaming(v: View): string[] {

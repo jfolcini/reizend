@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Ai } from '../src/ai/types.ts';
 import { openingText } from '../src/app/play/opening.ts';
 import { limitFor } from '../src/app/play/people.ts';
+import { readSaved } from '../src/app/play/saved.ts';
 import {
   actionCode,
   goalOf,
@@ -569,7 +570,7 @@ describe('reload', () => {
 
   it('starts empty when the store holds nonsense', () => {
     const bad = { v: 1, deal: { base: { dealt: null }, log: [{ type: 'pass' }], moves: [] } };
-    expect(rig(1, {}, bad).table.state.deal).toBeNull();
+    expect(readSaved(bad)).toMatchObject({ deal: null, sheet: [] });
   });
 });
 

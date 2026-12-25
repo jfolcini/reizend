@@ -145,6 +145,11 @@ export const DOES: Does<Pos> = {
   'run-the-long-suit': (p, c) =>
     side(p, c) && isBoss(p, c) && suitLength(p, c) === Math.max(...sideSuits(p).map((s) => s.mine.length)),
   'develop-a-suit': (p, c) => side(p, c) && isDud(c) && [RK, R10].includes(rankOf(lineOf(p, c).mine[0]!)),
+  'drive-out-the-last': (p, c) =>
+    side(p, c) &&
+    suitLength(p, c) >= 3 &&
+    !isBoss(p, c) &&
+    lineOf(p, c).out.filter((x) => x > c).length === 1,
   'give-up-a-loser': (p, c) => side(p, c) && !isBoss(p, c) && pointsOf(c) <= 4,
   'keep-the-old-man': (_, c) => c !== 31,
   'no-full-into-a-jack': (p, c) => side(p, c) || !isFull(c),
@@ -197,6 +202,7 @@ export const DOES_IN_RAMSCH: Does<RamschPos> = {
     !isJack(c) && length(p, c) <= 2 && higherOut(p, c).length > 0 && lowerOut(p, c).length > 0,
   'ramsch-bare-ace': (p, c) => rankOf(c) === RA && length(p, c) === 1,
   'ramsch-way-out': (p, c) => higherOut(p, c).length > 0 && keepsLead(p, c) <= 0.35,
+  'ramsch-cash-while-cheap': (p, c) => !isJack(c) && !higherOut(p, c).length && kin(p, c).length >= 2,
   'ramsch-small-card-too-early': (p, c) => !(isDud(c) && isWayOut(p, c)),
   'ramsch-dead-suit': (p, c) => isJack(c) || kin(p, c).length > 0,
   'ramsch-high-lead': (p, c) => isJack(c) || higherOut(p, c).length > 0,
