@@ -413,7 +413,8 @@ describe('a Ramsch', () => {
  * A position in which seat 0 is to move: my cards, what lies on the table, and what has been played before, trick by trick
  * and all of it taken by whoever led to this trick. The cards nobody has seen are spread over the others and the skat.
  */
-function position(mineNow: string, table = '', gone = ''): RamschPos {
+/** `taker` has won all the tricks that are gone. Without one it was whoever leads now. */
+function position(mineNow: string, table = '', gone = '', taker?: Seat): RamschPos {
   const [hand, trick, played] = [parseCards(mineNow), parseCards(table), parseCards(gone)];
   const leader = ((3 - trick.length) % 3) as Seat;
   const seen = new Set([...hand, ...trick, ...played]);
@@ -423,7 +424,7 @@ function position(mineNow: string, table = '', gone = ''): RamschPos {
   const right = rest.splice(0, need(2));
   const tricks = Array.from({ length: played.length / 3 }, (_, i) => {
     const cards = played.slice(3 * i, 3 * i + 3) as [Card, Card, Card];
-    return { leader, cards, winner: leader, points: sumPoints(cards) };
+    return { leader, cards, winner: taker ?? leader, points: sumPoints(cards) };
   });
   const g: GameState = {
     ...ramsch(1),
@@ -438,6 +439,37 @@ function position(mineNow: string, table = '', gone = ''): RamschPos {
 const card = (c: string): Card => parseCard(c);
 const rule = (p: RamschPos, id: string) => consultRamsch(p).find((f) => f.maxim.id === id)?.hit;
 
+describe('the review of a card in a Ramsch', () => {
+  /** Made-up numbers: scores in points on the sheet, the first card is the best. */
+  const advised = (p: RamschPos, order: string, gap: number): PlayAdvice => {
+    const named = parseCards(order);
+    const ranked = [...named, ...p.legal.filter((c) => !named.includes(c))];
+    return {
+      samples: 400,
+      options: ranked.map((c, i) => ({ card: c, win: 0.7 - 0.02 * i, points: 20 + 5 * i, score: -gap * i })),
+    };
+  };
+
+  it('is never red for the usual card, and says why another one is better this time', () => {
+    // ♣7 gets off lead, as the rule says. The simulation would rather cash a heart first.
+    const gone = 'D9 DQ DK D10 DA H10 S9 SQ SK S10 SA C9 CQ CK CA DJ SJ CJ';
+    const p = position('HA HK C8 C7', '', gone, 1);
+    expect(rule(p, 'ramsch-way-out')?.pro).toContain(card('C7'));
+    const r = reviewPlay(p.v, card('C7'), advised(p, 'HK C7', 25), NAMES);
+    expect(['good', 'slip']).toContain(r.verdict);
+    expect(r.text).toMatch(/^The usual card\. This time ♥K /);
+    expect(r.better).toBe(card('HK'));
+    expect(r.broke ?? []).toEqual([]);
+  });
+
+  it('names the card that costs, not the one that was praised', () => {
+    const p = position('SJ C10 CK DA D8', 'S9');
+    const r = reviewPlay(p.v, card('CK'), advised(p, 'C10 CK', 20), NAMES);
+    expect(r.text).toMatch(/^Better was ♣10\./);
+    expect(r.text).toContain('Your ♣K costs you about 5 points on average.');
+  });
+});
+
 describe('the rules of a Ramsch', () => {
   it('have different ids and belong to the level of the pub', () => {
     expect(new Set(RAMSCH_MAXIMS.map((x) => x.id)).size).toBe(RAMSCH_MAXIMS.length);
@@ -445,6 +477,17 @@ describe('the rules of a Ramsch', () => {
       expect(x.level).toBe('ramsch');
       expect(untidy(x.rule)).toBeNull();
     }
+  });
+
+  it('cash what wins anyway while it is cheap, the cheapest card first', () => {
+    // ♥A ♥K ♥Q win, ♣7 gets off lead, and both others still have small hearts.
+    const gone = 'D9 DQ DK D10 DA DJ S9 SQ SK S10 SA SJ CQ CK CA CJ HJ H10';
+    const p = position('HA HK HQ C7', '', gone, 1);
+    const hit = rule(p, 'ramsch-cash-while-cheap');
+    expect(hit?.pro).toEqual([card('HQ')]);
+    expect(hit?.why(card('HQ'))).toBe(
+      '♥A, ♥K and ♥Q win their tricks anyway. Take one with ♥Q now, while both others still have to follow with small hearts, and keep ♣7 to get out afterwards.',
+    );
   });
 
   it('keep the jacks out of the lead', () => {
