@@ -8,6 +8,14 @@ Three strengths behind one interface (`src/ai/types.ts`), created with `createAi
 | **club** | the evaluator, in a changing mood (±12 %) | up to 10 sampled layouts, and in 15 % of the cases a second-best card | a few hundredths of a second |
 | **master** | the evaluator, best options checked with the solver | up to 90 sampled layouts | up to 0.9 s |
 
+At a table with the rules of the pub (docs/knowledge.md) they also say Kontra and Re and play a Ramsch:
+
+| | says Kontra | says Re | plays a Ramsch by | hands on in a Schieberamsch |
+|---|---|---|---|---|
+| **beginner** | on four high cards: jacks, trump ace and ten, other aces | on a hand that looks certain | rules of thumb | the two highest cards |
+| **club** | if the own cards leave the declarer less than 55 % | above 75 %, 10 layouts counted | 12 layouts, and in 15 % of the cases a card that is a little worse | the best of all pairs in 12 layouts |
+| **master** | the same | the same with 80 layouts | up to 1,500 layouts | the best of all pairs in up to 1,500 layouts |
+
 ## What a player may know
 
 Only the `View` of their own seat: own cards, the auction, the cards played, the skat if they put it away, open cards in an open
@@ -78,6 +86,47 @@ Scores are pub scores (a lost game counts double), so a game pays from 2 in 3 up
 In the browser the player runs in a worker started from a blob. If that cannot start, does not answer within eight seconds or dies, the same code continues in the page in slices of 14 ms, beginning with the requests
 still open. A player's move goes before waiting hints and cuts a running hint short. `hurry()` does the same on request.
 
+### 6. Kontra and Re (`defense.ts`, `kontra.ts`)
+
+**A defender** looks at the own ten cards and nothing else: number of trumps, top trumps, aces, tens, empty suits, and whether there was a bid. The weights
+are fitted on 14,987 simulated games (`lab/fit_defense.py`, docs/lab.md). Counting imagined deals with open cards on top of that added nothing (log loss in suit games 0.446 from
+the holding, 0.464 from counting, 0.448 from both; 1,338 games between our players), so the answer comes at once, with `samples: 0`. In games with trumps our players
+win a little more often than those of the lab, and a shift accounts for it.
+
+**The declarer** does better with both: the evaluator's opinion of the hand and the share of plausible layouts that win with open cards. Then a Kontra takes 1.36 off
+the log-odds (0.3 in a Null, where nearly everybody should say it), as in 13,000 simulated games in which defenders spoke below 55 %.
+
+**Where the lines are.** A doubled game breaks even at two in three. In the simulation a Kontra below 50, 55, 60 and 65 % earned 30 ± 2.8, 25 ± 2.4, 19 ± 1.8 and 14 ± 1.6
+points; between 55 and 60 % that leaves about 9, and between 60 and 65 % nothing, before the declarer has answered or used what he has learned. Hence 55 %. Re from 75 %: in 336 games
+in which a Kontra came into question the declarer said it 76 times and won 89 ± 4 %. Where he saw 65 to 75 % and kept silent, he won 64 ± 8 %.
+
+**Everybody listens** (`doubling` in `layouts.ts`). Whoever has said Kontra holds the cards for it, whoever could have said it and has played on does not. The line is soft,
+because people are not of one mind: at 45 % seven in ten speak, at 65 % still one in five.
+
+Two numbers are assumptions. A Grand against four jacks never came up in the simulation; its weight says "clearly double". Hand games were not simulated either and are
+judged like the others. At our table that fits for Grands (79 games: said 91 %, won 94 ± 3 %); for suit games from the hand there are only nine cases.
+
+### 7. Ramsch (`ramschPlay.ts`, `ramschPolicy.ts`, `ramschTable.ts`)
+
+Three players, each for themselves, so the solver is no help. The player deals the hidden cards in many ways, tries every card in each of them, and lets a **fast player** finish the
+deal for all three. That one looks at its own hand, at what is still out and at the points, never at the other hands. Its taste is a sum of table entries, fitted on 56,000 choices of
+the sampling player in two rounds; they made the whole player better by 4.0 ± 1.3 and 3.0 ± 1.2 points per deal.
+
+- **What counts** is the own score minus the average of the two others, because that is how a pub evening is settled. Compared with playing for the own score alone this made
+  no measurable difference in that measure (+1.4 ± 1.1 points per deal) and helped even on the own sheet (+3.4 ± 1.5, 300 deals).
+- **Reading the play.** Each layout is weighed by how likely the fast player would have made the choices seen so far. That did not make the player measurably stronger (+0.8 ± 1.3),
+  but much more honest: it used to say 75 % where 66 % came true. A shift in log-odds removes the rest.
+- **The last three cards** are searched to the end in every possible layout. 100 % and 0 % are only said if no play can change it, and a certain card goes first unless another is worth three points more.
+
+What was tried and dropped: last tricks in which everybody sees everything and plays for themselves (3.5 ± 1.8 points worse), simulated players who see all hands (30 layouts with them lost
+3.7 ± 1.7 points against 100 without), a search tree instead of equal numbers per card (−0.7 ± 2.2 at equal effort).
+
+### 8. The push (`ramschPush.ts`)
+
+Every pair without a jack is tried in the same imagined deals. The players behind exchange cards by a table: what a suit is worth that is left like this, and what a card does to the next player. An empty suit is worth
+most by far, 24 points where no other holding gets more than 14. Measured by playing out, a random pair loses 44 points against the best one, the table alone 9. "Look or not" compares both ways in the same deals, with
+the doubling. Forehand hands the skat on unseen in about one deal out of four.
+
 ## Measured
 
 All on the development machine (a shared cloud server, two cores at 2.3 GHz, other jobs running). ± is one standard error.
@@ -126,6 +175,36 @@ Duplicate matches: every deal is played six times, so that each strength holds e
 So searching at all is a big step. Searching nine times as many layouts, checking the discard with the solver and never slipping is a small one: the master is probably better than the club player, but 60 deals do not
 prove it. With 20 layouts there is no visible difference.
 
+### In a Ramsch
+
+Deals on which three club players pass, about one in eleven. Points per deal and seat against the average of the two others:
+
+| match | plain | Schieberamsch |
+|---|---|---|
+| club against beginner | +13.4 ± 1.9 (150 deals) | +40.5 ± 3.7 (100 deals) |
+| master against club | +7.8 ± 1.8 (120 deals) | not measured |
+
+More layouts keep helping for a while: 600 against 60 brought 7.6 ± 1.7 points (200 deals). Judged card by card, 12 layouts give away 1.9 points
+each time, 60 layouts 0.8, 600 0.1 and 1,500 0.05 (400 positions).
+
+| decision (CPU time, 16 deals) | club, mean / slowest | master, mean / slowest |
+|---|---|---|
+| a card in tricks 1 to 3 | 2 / 46 ms | 40 / 115 ms |
+| a card later | 1 / 8 ms | 20 / 110 ms |
+| look or hand on | 0.4 / 3 ms | 23 / 44 ms |
+| two cards to hand on | 4 / 8 ms | 130 / 150 ms |
+
+### Does Kontra pay?
+
+159 games in which a club player would say it, each played twice by the same three: once in silence, once with everybody knowing.
+
+- The declarer won 43 % in silence and 45 % after the word (+1.9 ± 2.9). What he learns from it is worth little at this level.
+- A Kontra earned the defenders 18.3 ± 3.6 points if nobody drew any conclusions, 16.5 ± 5.5 if everybody did, and **11.4 ± 6.6** once the declarer had said Re in one game out of six.
+
+So it pays, but the last number is less than two standard errors from nothing. With the line at 65 % instead of 55 % only 4 ± 6 points would be left (236 games).
+
+A defender answers within a millisecond. Before a Re the club player takes 40 ms on average (slowest 140) and the master at most 350.
+
 ## Why so many Grands?
 
 Club players declare a Grand in perhaps a quarter to a third of their games. Our players do it in 43 %. Part of that was a mistake, and it is corrected: hands without an ace were overrated. With three jacks, two tens and
@@ -153,6 +232,8 @@ The caveat is "against these defenders": ours do not signal to each other, and g
 - **Defenders still misplace some cards.** Compared with the real hands in recorded deals, they underrate how often the declarer is void when a suit is led for the first time in a Grand (they say 63 %, true is 81 %, but only 43
   cases), and overrate how often he can overtrump a defender's trump on a side suit (37 % against 19 %, 98 cases). The fitted weights halved the first error and hardly touched the second.
 - **Its idea of a sensible opponent is itself.** The weights come from self-play. Against somebody who bids or discards very differently its picture of the hidden cards is worse than it thinks.
+- **In a Ramsch it plans nothing.** It takes the card with the best average, so a march comes out of good cards and not out of a decision, except in the last three tricks. It takes the
+  others for people of average taste, and it does not know that they may gang up on whoever is about to march.
 - **Rare announcements are missing.** It understands announced Schneider and Schwarz and open suit games as a goal, but never announces them itself.
 
 ## Reproducing the numbers
@@ -162,6 +243,10 @@ node scripts/bench-solver.ts 100               speed of the solver
 node scripts/bench-ai.ts time 14               time per decision (add 5 for "five times slower")
 node scripts/bench-ai.ts self 300 master 30    self-play: win rates, calibration
 node scripts/bench-ai.ts duel club beginner 130 20   duplicate match, at most 20 layouts per card
+node scripts/bench-ai.ts ramsch master club 120 push   the same in deals that nobody wants to play (plain or push)
+node scripts/bench-ai.ts kontra 200 club       what Kontra and Re bring, each game played with and without
+lab/run.sh tables                              the deals behind the weights of a defender (docs/lab.md)
 ```
 
-The habit, Grand and inference experiments were run with throw-away scripts on the same code; their sample sizes are given above.
+The habit, Grand, inference and Ramsch experiments and the fit of `ramschTaste.ts` were run with throw-away scripts on the same code; their sample sizes are
+given above.
