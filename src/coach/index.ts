@@ -2,8 +2,8 @@
  * The coach. The simulation knows which card is best; the coach knows why, in the words a club player would use.
  * It only ever looks at a `View`. See docs/coach.md.
  */
-export { explainBid, explainDeclare, explainSkat, reviewDeclare } from './bids.ts';
+export { type BidPlan, bidPlan, explainBid, explainDeclare, explainSkat, reviewDeclare } from './bids.ts';
 export { explainPlay, reviewPlay } from './play.ts';
 export { situation } from './situation.ts';
-export { type Habit, type Summary, summarize } from './summary.ts';
+export { type Counts, type Habit, type Summary, summarize } from './summary.ts';
 export * from './types.ts';

@@ -221,8 +221,19 @@ it(`talks sense in ${DEALS} deals`, { timeout: 3_600_000 }, async () => {
           if (names && seat === 0) expect(r.text).not.toMatch(/the player on/i);
           for (const x of r.reasons) lint(x.text, where, v);
           if (sameCard(p, c, best.card)) expect(r.verdict).toBe('best');
-          // Who is told that a card was wrong is told which one was better.
-          if (!['best', 'good'].includes(r.verdict)) expect(r.text).toContain(cardText(r.better!));
+          // Who is told that a card was wrong is told first which one was better. Praise carries no criticism.
+          if (['best', 'good'].includes(r.verdict)) {
+            expect(r.wasteful).toBeUndefined();
+            expect(r.text).not.toMatch(/Better was|gave away|costs about|chances drop/);
+          } else {
+            expect(r.text.slice(0, 60)).toContain(cardText(r.better!));
+            expect(r.text).not.toMatch(/^Usually/);
+          }
+          if (r.wasteful) {
+            expect(r.verdict).toBe('slip');
+            expect(r.lostPoints).toBeGreaterThanOrEqual(2.5);
+            expect(r.text).toMatch(/points/);
+          }
           if (a.samples === 0) expect(r.verdict).not.toBe('blunder');
         }
         if (p.legal.length > 1) {

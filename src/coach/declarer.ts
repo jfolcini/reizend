@@ -31,7 +31,21 @@ import {
   outOf,
   type Pos,
 } from './read.ts';
-import { cap, cards, count, num, odds, pts, suitName, suitOne, t, vary, who } from './words.ts';
+import {
+  cap,
+  cards,
+  count,
+  howOften,
+  num,
+  odds,
+  onlyOdds,
+  pts,
+  suitName,
+  suitOne,
+  t,
+  vary,
+  who,
+} from './words.ts';
 
 const alone = (p: Pos): boolean => p.solo && !isNull(p) && p.legal.length > 1;
 const leads = (p: Pos): boolean => alone(p) && p.turn === 0;
@@ -86,11 +100,13 @@ const drawTop: Maxim = {
 
 const drawLow: Maxim = {
   id: 'draw-from-below',
-  rule: 'With a higher jack missing, draw trumps with a cheap one.',
+  rule: 'With one jack or none, draw trumps with a cheap one.',
   level: 'kreuz',
   saying: 'trumpf-seele',
   look(p) {
     if (!leads(p) || !isSuitGame(p) || p.trumps.length < 4 || p.trumpsOut.length < 2) return null;
+    // With two jacks or more a jack goes first: it pulls two trumps or forces out a higher one.
+    if (p.trumps.filter(isJack).length >= 2) return null;
     const run = topRun(p);
     if (run.length >= 2) return null;
     const above = p.trumpsOut.filter(isJack);
@@ -134,6 +150,8 @@ const forceJack: Maxim = {
     if (!above.length || above.length > 2 || p.trumps.length < 5) return null;
     const pro = jacks.filter((c) => higherOut(p, c).length === above.length);
     const fulls = p.trumps.filter(isFull);
+    // Only one of them falls at a time. My fulls are safe afterwards if nothing else that is out beats them.
+    const safe = above.length === 1 && fulls.every((f) => higherOut(p, f).every((x) => x === above[0]));
     return {
       pro,
       weight: 0.45,
@@ -142,14 +160,14 @@ const forceJack: Maxim = {
           jacks.length > above.length
             ? 'After that the highest trumps are yours.'
             : fulls.length
-              ? `It costs you 2 points, and ${cards(fulls)} ${fulls.length === 1 ? 'stays' : 'stay'} out of danger.`
+              ? `It costs you 2 points, ${safe ? `and ${cards(fulls)} ${fulls.length === 1 ? 'stays' : 'stay'} out of danger` : `not the ${pointsOf(fulls[0]!)} of ${t(fulls[0]!)}`}.`
               : 'It costs you 2 points and moves your other trumps up.'
         }`,
       head: () => `force out ${cards(above, 'or')}`,
       think: (c) => [
         `Only ${cards(above)} ${above.length === 1 ? 'beats' : 'beat'} my ${t(c)}.`,
         fulls.length
-          ? `Better ${above.length === 1 ? 'it falls' : 'they fall'} on a jack worth 2 points than on ${cards(fulls, 'or')} later.`
+          ? `Better ${above.length === 1 ? 'it falls' : 'one of them falls'} on a jack worth 2 points than on ${cards(fulls, 'or')} later.`
           : `${above.length === 1 ? 'It has' : 'They have'} to come out some time. Better now, while I still have trumps behind it.`,
       ],
     };
@@ -192,7 +210,7 @@ const stopDrawing: Maxim = {
 
 const villages: Maxim = {
   id: 'villages',
-  rule: 'With short trumps, cash your side aces first.',
+  rule: 'With four trumps or fewer, cash your side aces first.',
   level: 'kreuz',
   saying: 'doerfer',
   look(p) {
@@ -203,14 +221,18 @@ const villages: Maxim = {
         (c) =>
           isFull(c) &&
           isBoss(p, c) &&
-          foes(p).every((f) => !isVoid(p.k, f, suitOf(c)) || !mayHold(p, f, TRUMP)),
+          foes(p).every((f) => !isVoid(p.k, f, suitOf(c)) || !mayHold(p, f, TRUMP)) &&
+          // An ace that is trumped more often than not is no reason to cash it.
+          foeTakes(p, c) < 0.45,
       );
     if (!pro.length) return null;
     const out = p.trumpsOut.length;
-    const weak = isSuitGame(p) && (p.trumps.length <= 5 || topRun(p).length === 0);
+    // From five trumps on, trumps come first, as a rule. The ace may still be the better card, so it keeps its reason.
+    const weak = isSuitGame(p) && p.trumps.length <= 4;
+    const short = weak && out > p.trumps.length;
     return {
       pro,
-      weight: !weak ? 0.3 : p.trumps.length <= 4 ? 0.62 : topRun(p).length ? 0.42 : 0.52,
+      weight: weak ? 0.62 : 0.3,
       saying: weak ? 'doerfer' : undefined,
       why(c) {
         const name = suitName(suitOf(c));
@@ -218,19 +240,22 @@ const villages: Maxim = {
         const dry = foes(p).find((f) => isVoid(p.k, f, suitOf(c)));
         if (dry !== undefined)
           return `${top}Cash ${top ? 'it' : t(c)}: ${who(p, dry)} is out of ${name}, but out of trumps as well.`;
-        const r = goesRound(p, suitOf(c));
-        const both = r === null || r >= 0.995 ? '' : ` Both have to follow in ${pct(r)} of the cases.`;
         const it = top ? 'it' : t(c);
-        if (!weak || out <= 2) return `${top}Take ${it} now, while ${name} still go round.${both}`;
+        const r = goesRound(p, suitOf(c));
+        // Few hearts are left outside. Then it is not the suit that goes round, but the trumps that are few.
+        if (r !== null && r < 0.5)
+          return `${top}Take ${it} now. Somebody can ${howOften(foeTakes(p, c), 'trump', 'it', onlyOdds(foeTakes(p, c), 0.3))}.`;
+        const both = r === null || r >= 0.995 ? '' : ` Both have to follow in ${pct(r)} of the cases.`;
+        if (!short) return `${top}Take ${it} now, while ${name} still go round.${both}`;
         return vary(p, 'vi', [
-          `${top}Your trumps are too short to pull all ${num(out)}, so cash ${it} before anybody throws ${name} away.${both}`,
-          `${top}${cap(count(out, 'trump'))} are against you: take ${it} early, while ${name} still go round.${both}`,
+          `${top}Your ${count(p.trumps.length, 'trump')} cannot pull all ${num(out)} and still be there afterwards, so cash ${it} before anybody throws ${name} away.${both}`,
+          `${top}${cap(count(out, 'trump'))} are against your ${num(p.trumps.length)}: take ${it} early, while ${name} still go round.${both}`,
         ]);
       },
       head: (c) => (rankOf(c) === RA ? 'the side ace first' : 'while it goes round'),
       think: (c) => [
-        weak && out > 2
-          ? `${cap(count(p.trumps.length, 'trump'))} in my hand, ${num(out)} against me${topRun(p).length ? '' : ', and I do not hold the highest'}. I cannot draw them all.`
+        short
+          ? `${cap(count(p.trumps.length, 'trump'))} in my hand, ${num(out)} against me. If I draw them all, I have none left.`
           : `${cap(count(out, 'trump'))} out. Do I need to draw before I cash?`,
         `${t(c)} is safest early. ${cap(count(lineOf(p, c).out.length, suitOne(suitOf(c))))} ${lineOf(p, c).out.length === 1 ? 'is' : 'are'} still out.`,
       ],
@@ -332,13 +357,13 @@ const giveUpLoser: Maxim = {
 
 const oldMan: Maxim = {
   id: 'keep-the-old-man',
-  rule: 'Keep ♣J for the end unless you hold several top jacks.',
+  rule: 'Keep ♣J for the end if it is your only jack.',
   level: 'kreuz',
   saying: 'der-alte',
   look(p) {
     if (!leads(p) || !foesMayTrump(p) || !p.trumps.includes(CJ)) return null;
     const above = p.trumpsOut.filter(isJack);
-    if (topRun(p).length > 1 || p.trumps.length < 2 || !above.length) return null;
+    if (p.trumps.filter(isJack).length > 1 || p.trumps.length < 2 || !above.length) return null;
     return {
       pro: [],
       con: [CJ],
@@ -442,6 +467,8 @@ const trumpIn: Maxim = {
     if (pro.length === p.legal.length) return null;
     const suit = ledName(p);
     const of = (c: Card): number => risk.get(c) ?? foeTakes(p, c);
+    /** The player behind me has already failed to follow in this suit. */
+    const out = isVoid(p.k, p.foesAfter[0]!, p.lead!);
     return {
       pro,
       con,
@@ -449,18 +476,24 @@ const trumpIn: Maxim = {
       why: (c) => {
         const h = higherOut(p, c);
         const pot = p.pot ? `${cap(pts(p.pot))} on the table. ` : '';
+        const beats =
+          h.length <= 4
+            ? `Only ${cards(h, 'or')} could beat ${t(c)}.`
+            : `${cap(num(h.length))} trumps could beat ${t(c)}.`;
         return !h.length
           ? `${pot}${t(c)} takes the trick, and nothing out there beats it.`
-          : of(c) <= 0.12
-            ? `${pot}${behind(p)} probably still has ${suit}, so ${t(c)} will do.`
-            : `${pot}${behind(p)} may be out of ${suit} too. Only ${cards(h.slice(0, 4), 'or')} could beat ${t(c)}.`;
+          : out
+            ? `${pot}${behind(p)} is out of ${suit} too. ${beats}`
+            : of(c) <= 0.12
+              ? `${pot}${behind(p)} probably still has ${suit}, so ${t(c)} will do.`
+              : `${pot}${behind(p)} may be out of ${suit} too. ${beats}`;
       },
       but: (c) =>
-        `${behind(p)} still had to play and could go over ${t(c)}. That happens ${odds(of(c))}${isFull(c) ? `, and then ${pointsOf(c)} points of your own are gone` : ''}.`,
+        `${behind(p)} still had to play and could go over ${t(c)}. That ${howOften(of(c), 'happens')}${isFull(c) ? `, and then ${pointsOf(c)} points of your own are gone` : ''}.`,
       head: (c) => (higherOut(p, c).length && of(c) > 0.12 ? 'trump high enough' : 'trump it'),
       think: (c) => [
         higherOut(p, c).length
-          ? `One defender still plays behind me. Are they out of ${suit} as well? ${t(c)} gets beaten ${odds(of(c))}.`
+          ? `One defender still plays behind me${out ? `, and they are out of ${suit} as well` : `. Are they out of ${suit} as well`}${out ? '.' : '?'} ${t(c)} ${howOften(of(c), 'gets', 'beaten')}.`
           : `One defender still plays behind me, but nothing they can hold beats ${t(c)}.`,
       ],
     };
@@ -510,6 +543,7 @@ const takeInSuit: Maxim = {
     const winners = winnersOf(p);
     if (!winners.length) return null;
     const risk = new Map(p.legal.map((c) => [c, after(p, c).mine ? foeTakes(p, c) : 1]));
+    const danger = (c: Card): number => risk.get(c) ?? foeTakes(p, c);
     const least = Math.min(...risk.values());
     if (least > 0.45) return null;
     const pro = winners.filter((c) => risk.get(c)! <= least + 0.05);
@@ -521,13 +555,13 @@ const takeInSuit: Maxim = {
       why: (c) =>
         p.last
           ? `You play last and ${t(c)} takes it: ${p.pot + pointsOf(c)} points.`
-          : `${t(c)} takes it now. ${behind(p)} can stop it only ${odds(risk.get(c) ?? foeTakes(p, c))}.`,
+          : `${t(c)} takes it now. ${behind(p)} can ${howOften(danger(c), 'stop', 'it', onlyOdds(danger(c)))}.`,
       but: () => `${cards(pro, 'or')} would ${p.last ? 'have taken' : 'probably have taken'} this trick.`,
       head: () => 'take it',
       think: (c) => [
         p.last
           ? `I play last and can win. ${cap(pts(p.pot))} on the table plus ${pointsOf(c)} of mine.`
-          : `I am in the middle. Does ${t(c)} hold? Somebody beats or trumps it ${odds(risk.get(c) ?? foeTakes(p, c))}.`,
+          : `I am in the middle. Does ${t(c)} hold? ${danger(c) <= 0.02 ? 'Nearly always.' : `Somebody beats or trumps it ${odds(danger(c))}.`}`,
       ],
     };
   },

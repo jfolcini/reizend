@@ -18,6 +18,7 @@ import {
   handBeats,
   higherOut,
   isBoss,
+  isSuitGame,
   isTrumpCard,
   mayHold,
   type Pos,
@@ -90,6 +91,13 @@ export function underBoss(p: Pos, c: Card): boolean {
   const top = lineOf(p, c).mine[0]!;
   return isFull(top) && isBoss(p, top);
 }
+
+/**
+ * The same for a defender on lead. A fresh suit of five or more in a suit game is the exception: the declarer often has
+ * none of it and would trump the ace at once.
+ */
+export const underAceLead = (p: Pos, c: Card): boolean =>
+  underBoss(p, c) && !(isSuitGame(p) && !lineOf(p, c).rounds && lineOf(p, c).mine.length >= 5);
 
 /** The fulls among these cards, most endangered first. */
 export const byDanger = (p: Pos, cs: readonly Card[]): Card[] =>

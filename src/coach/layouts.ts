@@ -49,9 +49,9 @@ export function keyText(p: Pos, k: Key, best: Card, other: Card): string {
         : '';
   const condition =
     k.card !== undefined ? `${whom} has ${t(k.card)}` : `${whom} has no ${leadName(k.void!)} left`;
-  // "Whenever" is only claimed if the layouts bear it out; otherwise it is the only case in which the choice counts.
+  // "If … it wins" is only claimed if the layouts bear it out. Otherwise it is the case in which the choice counts most.
   if (!k.firm)
-    return `The choice matters only if ${condition}. Play as if that were so, and ${t(best)} is the card.`;
+    return `The choice matters above all if ${condition}. Play as if that were so, and ${t(best)} is the card.`;
   return k.card !== undefined
     ? `It all depends on ${t(k.card)}. If ${whom} has it, ${t(best)} ${win} and ${t(other)} does not.${rest}`
     : `It all depends on whether ${condition}. If so, ${t(best)} ${win} and ${t(other)} does not.${rest}`;
@@ -60,14 +60,15 @@ export function keyText(p: Pos, k: Key, best: Card, other: Card): string {
 /** The same as two thoughts, first person. */
 export function keyThoughts(p: Pos, k: Key, best: Card): string[] {
   const whom = whoI(p, k.seat);
+  const else_ = k.otherwise === 'mixed' ? 'it matters less' : 'it hardly matters';
   return k.card !== undefined
     ? [
         `What do I not know? Where ${t(k.card)} is.`,
-        `If ${whom} has it, ${t(best)} is the card. If not, it hardly matters. So I play for that.`,
+        `If ${whom} has it, ${t(best)} is the card. If not, ${else_}. So I play for that.`,
       ]
     : [
         `What do I not know? Whether ${whom} still has ${leadName(k.void!)}.`,
-        `If not, ${t(best)} is the card. Otherwise it hardly matters. So I play for that.`,
+        `If not, ${t(best)} is the card. Otherwise ${else_}. So I play for that.`,
       ];
 }
 
@@ -103,6 +104,7 @@ export function keyCard(p: Pos, best: Card, other: Card, n = 90): Key | null {
   const rest: World[] = [];
   let restWon = 0;
   let restLost = 0;
+  let restOther = 0;
   for (const w of all) {
     const r = winning(p, w);
     const a = (r >>> best) & 1;
@@ -112,8 +114,11 @@ export function keyCard(p: Pos, best: Card, other: Card, n = 90): Key | null {
       rest.push(w);
       if (a && b) restWon++;
       else if (!a && !b) restLost++;
+      else restOther++;
     }
   }
+  // In these layouts the other card is the better one: that is a choice between two hopes, not one card that decides.
+  if (restOther > good.length * 0.2) return null;
   if (good.length < Math.max(4, all.length * 0.05) || rest.length < 5) return null;
   const seats = ([0, 1, 2] as Seat[]).filter((s) => s !== p.me && !(p.v.open && s === p.decl));
   let top: { seat: Seat; card?: Card; void?: Lead; firm: boolean; score: number } | null = null;

@@ -2,7 +2,7 @@
 import { type Card, pointsOf } from '../engine/index.ts';
 import type { Maxim } from './maxim.ts';
 import { after, isNull, type Pos } from './read.ts';
-import { cards, pts, t, vary } from './words.ts';
+import { cap, cards, pts, t, vary } from './words.ts';
 
 /** Is the game decided, as far as this player can count? */
 export const decided = (p: Pos): 'won' | 'lost' | null =>
@@ -66,23 +66,30 @@ const mustStop: Maxim = {
     const con = p.legal.filter(lose);
     const pro = p.legal.filter((c) => !lose(c));
     if (!con.length || !pro.length) return null;
-    // Is there no way to let it go cheaply? Then it has to be won.
-    const winners = pro.every((c) => !after(p, c).lost) ? pro : [];
+    // Is there no way to let it go cheaply? Then it has to be won, whatever the card.
+    const must = pro.every((c) => !after(p, c).lost);
     const them = p.solo ? 'the defenders' : 'the declarer';
+    const have = p.solo ? 'have' : 'has';
     const skat = p.solo ? '' : ', without counting the skat';
+    // What they reach at least if they get it: the points on the table and the cheapest card I could give.
+    const least = Math.min(...con.map((x) => p.theirs + after(p, x).pot));
     return {
       pro,
       con,
       weight: 0.97,
       why: (c) =>
-        winners.includes(c)
-          ? `If this trick goes to ${them}, they have at least ${p.theirs + p.pot}${skat}, and the game is over. You have to take it.`
-          : `A few more points on this trick and ${them} ${p.solo ? 'have' : 'has'} the game. ${t(c)} keeps it open.`,
+        must
+          ? `If this trick goes to ${them}, they have at least ${least}${skat}, and the game is over. You have to take it.`
+          : `A few more points on this trick and ${them} ${have} the game. ${t(c)} ${after(p, c).lost ? 'keeps it open' : 'does not give them any'}.`,
       but: (c) => `${t(c)} took ${them} to ${p.theirs + after(p, c).pot}${skat}. That was the game.`,
-      head: (c) => (winners.includes(c) ? 'you have to take this one' : 'not one point more'),
-      think: () => [
-        `${p.solo ? 'The defenders have' : 'The declarer has'} ${p.theirs}, with ${pts(p.pot)} on the table.`,
-        'If this one goes, it is over.',
+      head: () => (must ? 'you have to take this one' : 'not one point more'),
+      think: (c) => [
+        `${cap(them)} ${have} ${p.theirs}, with ${pts(p.pot)} on the table.`,
+        must
+          ? 'If this one goes, it is over.'
+          : after(p, c).lost
+            ? 'This one goes. But a few points more on it, and it is over.'
+            : 'With a fat card on it this trick would be the last one that counts.',
       ],
     };
   },
@@ -133,11 +140,17 @@ const keepSchneider: Maxim = {
       pro,
       con,
       weight: 0.85,
-      why: (c) => `The game is won. ${t(c)} keeps ${them} below 31, and Schneider is worth a step more.`,
+      // A defender does not know what the skat adds for the declarer.
+      why: (c) =>
+        p.solo
+          ? `The game is won. ${t(c)} keeps the defenders below 31, and Schneider is worth a step more.`
+          : `The game is won. ${t(c)} keeps the declarer below 31 in tricks. If the skat is thin too, they are Schneider, and that is worth a step more.`,
       but: (c) => `${t(c)} let ${them} out of Schneider: ${p.theirs + after(p, c).pot} points.`,
       head: () => `keep ${them} below 31`,
       think: () => [
-        `The game is won. ${p.solo ? 'They have' : 'The declarer has'} ${p.theirs}: can I keep them below 31?`,
+        p.solo
+          ? `The game is won. They have ${p.theirs}: can I keep them below 31?`
+          : `The game is won. The declarer has ${p.theirs} and the skat: can we keep them below 31?`,
       ],
     };
   },

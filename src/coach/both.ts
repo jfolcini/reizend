@@ -23,6 +23,7 @@ import {
   lineOf,
   sidesOf,
   tenOf,
+  underAceLead,
   underBoss,
   winnersOf,
 } from './judge.ts';
@@ -49,26 +50,36 @@ export const cashWinners: Maxim = {
     if (!leads(p)) return null;
     const pro = sidesOf(p).filter((c) => pointsOf(c) >= 3 && after(p, c).sure);
     if (!pro.length) return null;
-    const foe = p.solo ? 'the defenders' : 'the declarer';
     const dry = !foesMayTrump(p);
     return {
       pro,
       weight: 0.85,
-      why: (c) =>
-        dry
-          ? vary(p, 'cw', [
-              `${cap(foe)} ${p.solo ? 'have' : 'has'} no trumps left and nothing out there beats ${t(c)}: take the ${pointsOf(c)} points.`,
-              `No trump can stop ${t(c)} any more, and no ${suitOne(suitOf(c))} that is out beats it.`,
-              `${t(c)} is the highest ${suitOne(suitOf(c))} left and nobody can trump it. Cash it.`,
-            ])
-          : `${p.solo ? 'Both defenders' : cap(foe)} must still hold ${suitName(suitOf(c))} and cannot beat ${t(c)}: a sure trick.`,
-      but: () => `${cards(pro)} could not be beaten any more.`,
+      why(c) {
+        // For a defender only the declarer counts: a higher card may still be with the partner.
+        if (!p.solo)
+          return dry
+            ? `The declarer has no trumps left and cannot beat ${t(c)}: take the ${pointsOf(c)} points.`
+            : `The declarer can neither beat ${t(c)} nor trump it: a sure trick.`;
+        if (!dry) return `Neither defender can beat ${t(c)} or trump it: a sure trick.`;
+        if (!isBoss(p, c)) return `The defenders have no trumps left and cannot beat ${t(c)}. Cash it.`;
+        return vary(p, 'cw', [
+          `The defenders have no trumps left and nothing out there beats ${t(c)}: take the ${pointsOf(c)} points.`,
+          `No trump can stop ${t(c)} any more, and no ${suitOne(suitOf(c))} that is out beats it.`,
+          `${t(c)} is the highest ${suitOne(suitOf(c))} left and nobody can trump it. Cash it.`,
+        ]);
+      },
+      but: () =>
+        p.solo
+          ? `${cards(pro)} could not be beaten any more.`
+          : `The declarer could not stop ${cards(pro, 'or')}.`,
       head: () => 'nothing can stop it',
       think: (c) => [
         dry
           ? `Who can still trump? ${p.solo ? 'Nobody.' : 'Not the declarer.'}`
-          : `Can anybody trump ${suitName(suitOf(c))} yet? No, they still have to follow.`,
-        `So the highest ${suitOne(suitOf(c))} wins, and that is mine: ${t(c)}.`,
+          : `Can ${p.solo ? 'anybody' : 'the declarer'} beat or trump ${t(c)}? No.`,
+        p.solo && isBoss(p, c)
+          ? `So the highest ${suitOne(suitOf(c))} wins, and that is mine: ${t(c)}.`
+          : `So ${t(c)} is safe from ${p.solo ? 'both of them' : 'the declarer'}.`,
       ],
     };
   },
@@ -112,7 +123,7 @@ export const underTheAce: Maxim = {
     if (!leads(p)) return null;
     const con = p.legal.filter((c) => {
       if (!underBoss(p, c) || !lineOf(p, c).out.length) return false;
-      if (!p.solo) return !isVoid(p.k, p.decl, suitOf(c));
+      if (!p.solo) return underAceLead(p, c) && !isVoid(p.k, p.decl, suitOf(c));
       // Ace, king and a small one with long trumps is the known exception: one round away, then the ace catches the ten.
       const king = lineOf(p, c).mine.some((x) => rankOf(x) === RK);
       return !(king && (p.trumps.length >= 5 || !foesMayTrump(p)));
@@ -149,15 +160,21 @@ export const cheapOnLost: Maxim = {
     const con = p.legal.filter((c) => pointsOf(c) >= 2 && cost(p, c) >= least + 2.5);
     if (pro.length === p.legal.length) return null;
     const owner = p.solo ? 'the defenders’' : 'the declarer’s';
-    /** Why the card with fewer points stays in the hand. */
-    const kept = (x: Card): string =>
-      isJack(x)
-        ? 'the jack can still take a trick'
-        : isTrumpCard(p, x)
-          ? 'a trump is worth more than that'
-          : isGuard(p, x)
-            ? `it guards ${t(tenOf(x))}`
-            : 'it can do more for you later';
+    /** Why c goes although x has fewer points. Null if there is no reason but that it hardly matters. */
+    const worthIt = (c: Card, x: Card): string | null =>
+      cost(p, c) > cost(p, x)
+        ? null
+        : isJack(x)
+          ? 'the jack can still take a trick'
+          : isTrumpCard(p, x) && !isTrumpCard(p, c)
+            ? 'a trump is worth more than that'
+            : isGuard(p, x)
+              ? `it guards ${t(tenOf(x))}`
+              : isBoss(p, x)
+                ? 'it can still win a trick'
+                : !isTrumpCard(p, c) && lineOf(p, c).mine.length === 1 && p.trumps.length > 0
+                  ? `then you are out of ${suitName(suitOf(c))} and can trump them`
+                  : null;
     return {
       pro,
       con,
@@ -165,8 +182,13 @@ export const cheapOnLost: Maxim = {
       why(c) {
         const fewer = p.legal.filter((x) => pointsOf(x) < pointsOf(c));
         const keep = fewer.find(isJack) ?? fewer[0];
-        if (keep !== undefined)
-          return `This trick is ${owner}. Give ${t(c)} and keep ${t(keep)}: ${pts(pointsOf(c) - pointsOf(keep))} more now, but ${kept(keep)}.`;
+        if (keep !== undefined) {
+          const more = pts(pointsOf(c) - pointsOf(keep));
+          const reason = worthIt(c, keep);
+          return reason
+            ? `This trick is ${owner}. Give ${t(c)} and keep ${t(keep)}: ${more} more now, but ${reason}.`
+            : `This trick is ${owner}. ${t(c)} costs ${more} more than ${t(keep)}, so it hardly matters which one goes.`;
+        }
         if (pointsOf(c) === 0)
           return vary(p, 'col', [
             `You cannot beat ${t(p.top!)}: give a card without points, ${t(c)}.`,
@@ -214,7 +236,7 @@ export const enoughToWin: Maxim = {
     // Ace and ten together are equals: spending one of them keeps the other, there is nothing to choose.
     const keep = sure
       .filter((c) => !pro.includes(c) && later(c) >= 6 && pro.some((x) => later(x) < later(c)))
-      .sort((x, y) => later(y) - later(x));
+      .sort((x, y) => later(y) - later(x) || Number(isJack(y)) - Number(isJack(x)) || y - x);
     if (!pro.length || !keep.length) return null;
     const high = keep[0]!;
     const role = isBoss(p, high)

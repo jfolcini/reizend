@@ -34,6 +34,11 @@ export interface MoveReview {
   lost: number;
   /** Expected card points given away. */
   lostPoints: number;
+  /**
+   * The game does not hang on it, but `lostPoints` were given away for nothing. The verdict is "slip" then, so that a
+   * criticism never counts as good. Worth a mark and a count of its own.
+   */
+  wasteful?: boolean;
   /** One or two sentences: what was played, what was better and why. */
   text: string;
   better?: Card;

@@ -10,6 +10,7 @@ import {
   mayHold,
   type Pos,
   type SuitView,
+  sameCard,
   sideSuits,
 } from './read.ts';
 import { cap, cards, list, num, suitName, suitOne, t, vary } from './words.ts';
@@ -292,20 +293,25 @@ const dumpHigh: Maxim = {
   level: 'grand',
   look(p) {
     if (!against(p) || p.turn === 0 || p.foesAfter.length || !p.mustFollow || p.top === null) return null;
+    // A declarer who has none of this suit cannot be caught in it, not now and not later.
+    if (isVoid(p.k, p.decl, p.lead!)) return null;
     const forced = p.topSeat === p.decl;
     // The declarer is on top and I cannot stay under, or probably my partner cannot.
     if (forced && !p.legal.every((c) => after(p, c).mine) && (p.last || partnerStaysUnder(p, p.top) >= 0.3))
       return null;
     const high = p.legal.reduce((a, b) => (nullRank(b) > nullRank(a) ? b : a));
     const low = p.legal.reduce((a, b) => (nullRank(b) < nullRank(a) ? b : a));
+    // Only a low card is a weapon. Of ace and king the ace goes first, but nothing depends on it.
+    const armed = nullRank(low) <= LOW;
+    const rest = cards(p.legal.filter((c) => c !== high).sort((a, b) => nullRank(b) - nullRank(a)));
     return {
       pro: [high],
-      con: [low],
-      weight: 0.6,
+      con: armed ? [low] : [],
+      weight: armed ? 0.6 : 0.4,
       why: () =>
         forced
-          ? `${t(p.top!)} will not catch the declarer. Play ${t(high)} and keep your low ${suitName(suitOf(high))} for the attack.`
-          : `The declarer has already ducked. Let ${t(high)} go and keep the low ${suitName(suitOf(high))}: they are your weapons.`,
+          ? `${t(p.top!)} will not catch the declarer. Play ${t(high)} and keep ${rest}${armed ? ' for the attack' : ''}.`
+          : `The declarer has already ducked. Let ${t(high)} go and keep ${rest}${armed ? ': low cards are your weapons' : ''}.`,
       but: (c) => `The declarer was safe in this trick. ${t(c)} was a weapon for later, ${t(high)} was not.`,
       head: () => 'the high one can go',
       think: () => [
@@ -409,27 +415,35 @@ const attackShort: Maxim = {
         nullRank(lowest(s)) !== 0 &&
         nullRank(lowest(s)) <= LOW,
     );
+    // A high card although I hold a low one of the same suit. Cards that do the same job are no mistake.
     const con = held(p)
-      .filter((s) => s.mine.length > 1)
-      .flatMap((s) => s.mine.filter((c) => c !== lowest(s) && nullRank(c) - nullRank(lowest(s)) >= 2));
+      .filter((s) => nullRank(lowest(s)) <= LOW && !isVoid(p.k, p.decl, s.suit))
+      .flatMap((s) =>
+        s.mine.filter((c) => nullRank(c) - nullRank(lowest(s)) >= 2 && !sameCard(p, c, lowest(s))),
+      );
     if (!open.length) return null;
     const min = Math.min(...open.map((s) => s.mine.length));
     const pro = open.filter((s) => s.mine.length === min).map(lowest);
     if (pro.length === p.legal.length) return null;
+    const short = min <= 2;
     return {
       pro,
       con,
       weight: 0.45,
       why: (c) =>
-        vary(p, 'na', [
-          `Look for the hole with a low card: ${t(c)}, from a short suit without the seven.`,
-          `The lower you lead, the harder it is to duck. ${t(c)} is low and comes from a short suit.`,
-        ]),
+        short
+          ? vary(p, 'na', [
+              `Look for the hole with a low card: ${t(c)}, from a short suit without the seven.`,
+              `The lower you lead, the harder it is to duck. ${t(c)} is low and comes from a short suit.`,
+            ])
+          : `Look for the hole with a low card: ${t(c)}. You do not hold the seven there.`,
       but: (c) =>
         `${t(c)} is easy to duck. The declarer worries about low cards, like ${t(lowest(line(p, c)))}.`,
-      head: () => 'low, from the short suit',
+      head: () => (short ? 'low, from the short suit' : 'low, where you do not hold the seven'),
       think: (c) => [
-        `Where is the hole? I cannot know, so I attack where I am short: ${cards(line(p, c).mine)}.`,
+        short
+          ? `Where is the hole? I cannot know, so I attack where I am short: ${cards(line(p, c).mine)}.`
+          : `Where is the hole? I cannot know, so I try the lowest card I can spare: ${t(c)}.`,
       ],
     };
   },

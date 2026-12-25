@@ -57,6 +57,10 @@ function trumpFacts(p: Pos): string[] {
         ? `They have ${bold(p.theirs)}. The game is lost${p.have >= 31 ? ', but you are out of Schneider' : `; you need 31 to stay out of Schneider and have ${p.have}`}.`
         : `The declarer has ${bold(p.theirs)} without the skat. What is left to play for: 31 points${p.have >= 31 ? ', and you have them' : `, you have ${p.have}`}.`,
     );
+  else if (p.solo && p.k.skatPoints === null)
+    out.push(
+      `You have ${bold(p.have)} plus whatever lies in the skat, ${bold(p.need)} missing to ${p.target} without it. They have ${p.theirs}.`,
+    );
   else if (p.solo)
     out.push(
       `You have ${bold(p.have)}${p.k.skatPoints ? ` (${p.k.skatPoints} in the skat)` : ''}, ${bold(p.need)} missing to ${p.target}. They have ${p.theirs}.`,
@@ -130,7 +134,12 @@ function nullFacts(p: Pos): string[] {
   return out;
 }
 
-const WAY = { forehand: 'forehand: you lead', middlehand: 'middlehand', rearhand: 'rearhand' } as const;
+/** Both names, because the table uses the German ones. */
+const WAY = {
+  forehand: 'forehand (*Vorhand*): you lead',
+  middlehand: 'middlehand (*Mittelhand*)',
+  rearhand: 'rearhand (*Hinterhand*)',
+} as const;
 
 function auction(v: View, names?: Names): string[] {
   const b = v.bidding;
@@ -155,7 +164,9 @@ function beforeNaming(v: View): string[] {
   const out: string[] = [];
   out.push(`You play alone at ${bold(v.bid)}. The game has to be worth at least that.`);
   if (v.phase === 'skat') {
-    out.push('The skat is still closed. Leave it closed and every game is worth one step more.');
+    out.push(
+      'The skat is still closed. Leave it closed and a suit game or Grand is worth one step more, Null 35 instead of 23.',
+    );
   } else {
     out.push(
       v.hand.length > 10

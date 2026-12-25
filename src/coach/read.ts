@@ -9,7 +9,6 @@ import {
   type Game,
   GRAND,
   gameValue,
-  isFull,
   isTrump,
   isVoid,
   type Knowledge,
@@ -26,7 +25,6 @@ import {
   type Seat,
   type Suit,
   strength,
-  suitOf,
   sumPoints,
   TRUMP,
   trumpOrder,
@@ -431,16 +429,5 @@ export function foeTakes(p: Pos, c: Card): number {
   return plus(isGrand(p) ? 0.5 : 0.22);
 }
 
-/** Rough chance that `seat` has no card of the class. */
-export const voidChance = (p: Pos, seat: Seat, l: Lead): number =>
-  chance(p, (w) => (w[seat] & classMask(p, l)) === 0);
-
 /** Seat that acts right after `seat` round the table. */
 export const following = nextSeat;
-
-/** My aces and tens among these cards, dearest first. */
-export const fullsIn = (cards: readonly Card[]): Card[] =>
-  cards.filter(isFull).sort((a, b) => pointsOf(b) - pointsOf(a));
-
-export const cheapest = (cards: readonly Card[]): number => Math.min(...cards.map(pointsOf));
-export const sameSuit = (a: Card, b: Card): boolean => suitOf(a) === suitOf(b);

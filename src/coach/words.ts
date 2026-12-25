@@ -133,3 +133,11 @@ export function odds(x: number): string {
   if (x < 0.95) return 'about nine times in ten';
   return 'nearly always';
 }
+/** The same with the stress on how rare it is: "only about one time in ten", but never "only hardly ever". */
+export const onlyOdds = (x: number, most = 1): string =>
+  x <= 0.02 || x > most ? odds(x) : `only ${odds(x)}`;
+/** "beats ♠K about one time in three", but "hardly ever beats ♠K": the two extremes go before the verb. */
+export const howOften = (x: number, verb: string, rest = '', often = odds(x)): string =>
+  (['hardly ever', 'nearly always'].includes(often) ? [often, verb, rest] : [verb, rest, often])
+    .filter(Boolean)
+    .join(' ');

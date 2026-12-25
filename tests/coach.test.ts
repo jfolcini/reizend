@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { adviseBid, adviseDeclare } from '../src/ai/bidding.ts';
-import type { PlayAdvice } from '../src/ai/types.ts';
+import type { BidAdvice, PlayAdvice } from '../src/ai/types.ts';
 import {
+  bidPlan,
   explainBid,
   explainDeclare,
   explainPlay,
@@ -17,6 +18,7 @@ import {
   apply,
   type Card,
   type GameState,
+  GRAND,
   legalCards,
   parseCard,
   type Seat,
@@ -24,6 +26,7 @@ import {
   type View,
   viewOf,
 } from '../src/engine/index.ts';
+import type { LevelId } from '../src/lessons/levels.ts';
 
 /** Plays the actions and returns what the player to move sees. */
 function position(hands: [string, string, string], skat: string, dealer: Seat, before: string): GameState {
@@ -118,7 +121,8 @@ describe('following', () => {
     const bad = reviewPlay(v, parseCard('D8'), advice(v, 'S10 D8', 0.12));
     expect(bad.verdict).toBe('mistake');
     expect(bad.broke?.[0]).toBe('smear');
-    expect(bad.text).toContain('♠10');
+    // The better card comes first: the table shows three lines and cuts the rest.
+    expect(bad.text).toMatch(/^Better was ♠10\. /);
     // Trumping partner's trick is no better.
     expect(warnings(v, 'C9')).toContain('leave-partners-trick');
   });
@@ -138,6 +142,37 @@ describe('what it says', () => {
     expect(reviewPlay(v, parseCard('S8'), a)).toMatchObject({ verdict: 'best', lost: 0 });
     expect(reviewPlay(v, parseCard('S7'), a).verdict).toBe('best');
     expect(reviewPlay(v, parseCard('H9'), a).verdict).toBe('blunder');
+  });
+
+  it('calls points given away for nothing wasteful, and never good', () => {
+    // The declarer leads ♥8, partner takes it with ♥K. The game does not hang on it, ten points do.
+    const v = seen(position(HANDS, 'D9 CQ', 2, `${AUCTION} H9 HA H7; H8 HK`));
+    const a = advice(v, 'S10 D8', 0);
+    a.options[1]!.points = a.options[0]!.points - 10;
+    const r = reviewPlay(v, parseCard('D8'), a);
+    expect(r).toMatchObject({ verdict: 'slip', wasteful: true, lost: 0, lostPoints: 10 });
+    expect(r.text).toMatch(/^Better was ♠10\. .*gave away about 10 points\.$/);
+    expect(summarize([r])).toMatchObject({
+      headline: '1 wasteful.',
+      counts: { good: 0, wasteful: 1, slip: 0 },
+    });
+    // The same card without a price is fine, and then the text does not grumble.
+    a.options[1]!.points = a.options[0]!.points - 1;
+    const fine = reviewPlay(v, parseCard('D8'), a);
+    expect(fine.verdict).toBe('good');
+    expect(fine.wasteful).toBeUndefined();
+    expect(fine.text).not.toMatch(/Better was|gave away|costs/);
+  });
+
+  it('quotes the corrected forecast, but compares cards by the simulation', () => {
+    const v = seen(position(HANDS, 'D9 CQ', 2, AUCTION));
+    const a = advice(v, 'S7 H9', 0.2);
+    const plain = reviewPlay(v, parseCard('H9'), a);
+    expect(plain.text).toContain('Your chances drop from 60 in 100 to 40.');
+    const b = { ...a, options: a.options.map((o) => ({ ...o, chance: o.win / 2 })) };
+    const corrected = reviewPlay(v, parseCard('H9'), b);
+    expect(corrected.text).toContain('Your chances drop from 30 in 100 to 20.');
+    expect([corrected.verdict, corrected.lost]).toEqual([plain.verdict, plain.lost]);
   });
 
   it('is honest when no rule applies', () => {
@@ -232,7 +267,57 @@ describe('before the first card', () => {
     const v = start('CJ SJ HA HK H8 H7 CA C10 SA D7');
     const a = adviseBid(v);
     expect(a.limit).toBeGreaterThanOrEqual(30);
-    expect(explainBid(v, a).headline).toBe(`Say 18, up to ${a.limit}`);
+    const { covers } = bidPlan(v, a, 18)!;
+    expect(covers).toBeLessThanOrEqual(a.limit);
+    expect(explainBid(v, a).headline).toBe(`Say 18, up to ${covers}`);
+  });
+
+  // Middlehand with ♠J and five hearts: hearts is worth 20, a Grand 48.
+  const HEARTS = 'SJ HA HK HQ H8 CA C10 S9 D8 D7';
+  const outlook = (limit: number, hearts: [number, number], grand: [number, number]): BidAdvice => ({
+    limit,
+    games: [
+      { game: 1, win: hearts[0], value: 20, limit: hearts[1] },
+      { game: GRAND, win: grand[0], value: 48, limit: grand[1] },
+    ],
+  });
+
+  it('never sends a hand worth 20 to 30, whatever the computer dares', () => {
+    const v = start(HEARTS);
+    const note = explainBid(v, outlook(30, [0.8, 20], [0.4, 0]));
+    expect(note.headline).toBe('Say 18, up to 20');
+    expect(JSON.stringify(note)).not.toMatch(/30/);
+    expect(note.reasons.some((r) => /Hearts covers 20 and no more/.test(r.text))).toBe(true);
+    expect(note.saying).toBe('nicht-auf-den-skat');
+  });
+
+  it('talks about the safest game first and about the dearer one in one sentence', () => {
+    const v = start(HEARTS);
+    const a = outlook(48, [0.88, 20], [0.75, 48]);
+    expect(bidPlan(v, a, 18)).toMatchObject({
+      covers: 20,
+      thin: false,
+      best: { game: 1 },
+      more: { game: GRAND },
+    });
+    const note = explainBid(v, a);
+    expect(note.headline).toBe('Say 18, up to 20');
+    expect(note.reasons[0]!.id).toBe('hand-count');
+    const text = note.reasons.map((r) => r.text).join(' ');
+    expect(text).toContain('A Grand would be worth 48, but it wins less often, about 75%.');
+    // Above 20 only the Grand is left, so the note is about the Grand.
+    expect(bidPlan(v, a, 22)).toMatchObject({ covers: 48, best: { game: GRAND } });
+  });
+
+  it('gives no limit to a hand that lives on the skat', () => {
+    const v = start(HEARTS);
+    const a = outlook(20, [0.58, 0], [0.45, 0]);
+    expect(bidPlan(v, a, 18)!.thin).toBe(true);
+    const note = explainBid(v, a);
+    expect(note.headline).toBe('Say 18, but do not fight for it');
+    expect(note.reasons.map((r) => r.text).join(' ')).toContain(
+      'At 18 you still have the choice between hearts (20) and a Grand (48)',
+    );
   });
 
   it('knows why two cards go and what is wrong with two others', () => {
@@ -259,28 +344,38 @@ describe('before the first card', () => {
 });
 
 describe('after the deal', () => {
-  it('names the habit that cost most and the lesson for it', () => {
-    const base = { lost: 0.1, lostPoints: 5, text: '', reasons: [] };
-    const s = summarize([
-      { ...base, verdict: 'best' },
-      { ...base, verdict: 'mistake', broke: ['smear', 'cheap-on-lost'] },
-      { ...base, verdict: 'slip', broke: ['smear'] },
-      { ...base, verdict: 'blunder', broke: ['no-trump-lead'] },
-      { ...base, verdict: 'good' },
-    ]);
+  const base = { lost: 0.1, lostPoints: 5, text: '', reasons: [] };
+  const deal = [
+    { ...base, verdict: 'best' },
+    { ...base, verdict: 'mistake', broke: ['smear', 'cheap-on-lost'] },
+    { ...base, verdict: 'slip', broke: ['smear'] },
+    { ...base, verdict: 'slip', wasteful: true, broke: ['cheap-on-lost'] },
+    { ...base, verdict: 'blunder', broke: ['no-trump-lead'] },
+    { ...base, verdict: 'good' },
+  ] as const;
+
+  it('counts every decision once and names the habits that cost most', () => {
+    const s = summarize(deal as never);
+    expect(s.counts).toEqual({ good: 2, wasteful: 1, slip: 1, mistake: 2 });
+    expect(s.headline).toBe('2 good, 1 wasteful, 1 slip, 2 mistakes.');
     expect(s.habits.map((h) => h.id)).toEqual(['no-trump-lead', 'smear']);
     expect(s.habits[1]).toMatchObject({ times: 2, level: 'kontra', saying: 'gut-schmiert' });
-    expect(s.headline).toBe('Two of five decisions were right.');
-    expect(summarize([{ ...base, verdict: 'best' }]).habits).toEqual([]);
-    expect(summarize([{ ...base, verdict: 'slip' }]).headline).toBe(
-      'One decision, and there was a better one.',
-    );
-    expect(
-      summarize([
-        { ...base, verdict: 'slip' },
-        { ...base, verdict: 'slip' },
-      ]).headline,
-    ).toBe('None of two decisions were right.');
     expect(maxim('smear')!.rule).toContain('partner');
+  });
+
+  it('finds nothing to say about a clean deal', () => {
+    const s = summarize([{ ...base, verdict: 'best' }]);
+    expect(s.habits).toEqual([]);
+    expect(s.headline).toMatch(/^No mistakes\./);
+    expect(summarize([]).headline).toBe('Nothing to review.');
+  });
+
+  it('keeps to the lessons that are open', () => {
+    // Leading trumps and smearing belong to the lesson on defending, throwing small cards to the first one.
+    const habits = (...opened: LevelId[]): string[] =>
+      summarize(deal as never, opened).habits.map((h) => h.id);
+    expect(habits('karo', 'herz')).toEqual(['cheap-on-lost']);
+    expect(habits('karo', 'herz', 'kontra')).toEqual(['no-trump-lead', 'smear']);
+    expect(habits('pik')).toEqual([]);
   });
 });

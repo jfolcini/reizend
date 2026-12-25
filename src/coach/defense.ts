@@ -30,7 +30,7 @@ import {
   sidesOf,
   tenOf,
   tenWithAce,
-  underBoss,
+  underAceLead,
   winnersOf,
 } from './judge.ts';
 import type { Maxim } from './maxim.ts';
@@ -50,7 +50,21 @@ import {
   type SuitView,
   sideSuits,
 } from './read.ts';
-import { cap, cards, count, list, num, odds, pts, suitName, suitOne, t, vary } from './words.ts';
+import {
+  cap,
+  cards,
+  count,
+  howOften,
+  list,
+  num,
+  odds,
+  onlyOdds,
+  pts,
+  suitName,
+  suitOne,
+  t,
+  vary,
+} from './words.ts';
 
 const defends = (p: Pos): boolean => !p.solo && !isNull(p) && p.legal.length > 1;
 const leads = (p: Pos): boolean => defends(p) && p.turn === 0;
@@ -91,7 +105,7 @@ const shortToFriend: Maxim = {
     if (min > 2 || min === max) return null;
     const pro = open
       .filter((s) => s.mine.length === min)
-      .flatMap((s) => s.mine.filter((c) => !looseTen(p, c) && !underBoss(p, c)));
+      .flatMap((s) => s.mine.filter((c) => !looseTen(p, c) && !underAceLead(p, c)));
     if (!pro.length) return null;
     // No warning against the long suit: in the recorded deals it cost no more than any other lead.
     return {
@@ -99,22 +113,24 @@ const shortToFriend: Maxim = {
       weight: early(p, 0.85, 0.7, 0.35),
       why(c) {
         const s = lineOf(p, c);
+        // A shorter suit may be there that has been opened already.
+        const your = held(p).some((x) => x.mine.length < min) ? 'a' : 'your';
         if (s.mine.length === 1)
           return vary(p, 'stf1', [
-            `Your partner plays next, so lead your short suit: ${t(c)}.`,
+            `Your partner plays next, so lead a short suit: ${t(c)}.`,
             `Short to the friend: your partner plays next, and ${t(c)} is your only ${suitOne(s.suit)}.`,
             `${t(c)} is your only ${suitOne(s.suit)} and your partner plays next. Once it is gone, you can trump or smear on ${suitName(s.suit)}.`,
           ]);
         return vary(p, 'stf2', [
-          `Your partner plays next, so lead from your short suit, ${suitName(s.suit)}.`,
+          `Your partner plays next, so lead from ${your} short suit, ${suitName(s.suit)}.`,
           `Short to the friend: you hold only ${num(s.mine.length)} ${suitName(s.suit)}, and your partner plays next.`,
-          `With your partner next and the declarer last, open your short suit, ${suitName(s.suit)}. Your partner probably has the length there.`,
+          `With your partner next and the declarer last, open ${your} short suit, ${suitName(s.suit)}. Your partner probably has the length there.`,
         ]);
       },
       head: () => 'your short suit',
       think: (c) => [
         'I lead, my partner plays next, the declarer last. That asks for a short suit.',
-        `My shortest is ${suitName(suitOf(c))}: ${cards(lineOf(p, c).mine)}.`,
+        `${p.v.tricks.length ? 'The shortest suit nobody has touched' : 'My shortest'} is ${suitName(suitOf(c))}: ${cards(lineOf(p, c).mine)}.`,
       ],
     };
   },
@@ -133,16 +149,18 @@ const longToFoe: Maxim = {
     if (max < 3) return null;
     const pro = open
       .filter((s) => s.mine.length === max)
-      .flatMap((s) => s.mine.filter((c) => !looseTen(p, c) && !underBoss(p, c)));
+      .flatMap((s) => s.mine.filter((c) => !looseTen(p, c) && !underAceLead(p, c)));
     if (!pro.length) return null;
     return {
       pro,
       weight: early(p, 0.8, 0.55, 0.3),
       why(c) {
         const s = suitName(suitOf(c));
+        // A longer suit may be there that has been opened already.
+        const your = held(p).some((x) => x.mine.length > max) ? 'a' : 'your';
         const texts = [
-          `The declarer plays next and your partner last, so lead your long suit, ${s}.`,
-          `The declarer sits in the middle. Lead your long suit, ${s}, and let your partner answer last.`,
+          `The declarer plays next and your partner last, so lead ${your} long suit, ${s}.`,
+          `The declarer sits in the middle. Lead ${your} long suit, ${s}, and let your partner answer last.`,
         ];
         if (lineOf(p, c).mine.length >= 4)
           texts.push(
@@ -276,18 +294,26 @@ const partnerRuffs: Maxim = {
       .filter((s) => partnerVoid(p, s.suit) && !declVoid(p, s.suit))
       .flatMap((s) => s.mine);
     if (!pro.length) return null;
+    // That my partner still has a trump is certain only now and then.
+    const sure = mustHold(p, p.partner, TRUMP);
     return {
       pro,
-      weight: 0.75,
-      why: (c) =>
-        mustHold(p, p.decl, suitOf(c))
-          ? `Your partner is out of ${suitName(suitOf(c))} and can trump, while the declarer still has to follow.`
-          : `Your partner has no ${suitName(suitOf(c))} left and can trump them. Lead ${t(c)}.`,
+      weight: sure ? 0.75 : 0.65,
+      why: (c) => {
+        const s = suitName(suitOf(c));
+        if (mustHold(p, p.decl, suitOf(c)))
+          return sure
+            ? `Your partner is out of ${s} and has a trump, while the declarer still has to follow.`
+            : `Your partner is out of ${s}, and the declarer still has to follow. If your partner has a trump left, the trick is yours.`;
+        return sure
+          ? `Your partner has no ${s} left, but a trump. Lead ${t(c)}.`
+          : `Your partner has no ${s} left: with a trump they can take the trick, without one they can put points on it. Lead ${t(c)}.`;
+      },
       but: undefined,
-      head: () => 'your partner can trump it',
+      head: () => (sure ? 'your partner can trump it' : 'your partner is out of the suit'),
       think: (c) => [
         `Who is out of what? My partner could not follow when ${suitName(suitOf(c))} were led.`,
-        `So ${suitName(suitOf(c))} again: my partner trumps, or puts points on it.`,
+        `So ${suitName(suitOf(c))} again: my partner trumps${sure ? '' : ' if they can'}, or puts points on it.`,
       ],
     };
   },
@@ -300,7 +326,7 @@ const returnSuit: Maxim = {
   look(p) {
     if (!leads(p)) return null;
     const suits = partnerLed(p).filter((s) => !declVoid(p, s) && !p.suits[s].dead && !partnerVoid(p, s));
-    const pro = sidesOf(p).filter((c) => suits.includes(suitOf(c)) && !looseTen(p, c) && !underBoss(p, c));
+    const pro = sidesOf(p).filter((c) => suits.includes(suitOf(c)) && !looseTen(p, c) && !underAceLead(p, c));
     if (!pro.length || pro.length === p.legal.length) return null;
     return {
       pro,
@@ -416,8 +442,8 @@ const forceRuffs: Maxim = {
       weight: 0.62,
       why: (c) =>
         vary(p, 'fr', [
-          `You hold ${num(p.trumps.length)} trumps and the declarer is out of ${suitName(suitOf(c))}. Every ruff costs them one, until yours are longer.`,
-          `Make the declarer trump: they have no ${suitName(suitOf(c))}, and with ${num(p.trumps.length)} trumps of your own you win the battle of length.`,
+          `You hold ${num(p.trumps.length)} trumps and the declarer is out of ${suitName(suitOf(c))}. Every ruff costs them one, and some day yours may be longer.`,
+          `Make the declarer trump: they have no ${suitName(suitOf(c))}, and with ${num(p.trumps.length)} trumps of your own you may outlast them.`,
         ]),
       head: () => 'make the declarer trump',
       think: (c) => [
@@ -654,7 +680,8 @@ const sharpTen: Maxim = {
     if (!leads(p) || p.need === 0) return null;
     const tens = sidesOf(p).filter((c) => looseTen(p, c) && !declVoid(p, suitOf(c)));
     const fulls = [...p.hand.filter(isFull), ...p.k.fullsOut];
-    if (!tens.length || p.need < 15 || p.need > 25 || p.left > 4) return null;
+    // Ten and ace are 21. Whoever needs more needs another plan.
+    if (!tens.length || p.need < 15 || p.need > 21 || p.left > 4) return null;
     // Without this ten and its ace there is not enough left.
     if (fulls.length > 3 || !p.k.fullsOut.includes(aceOf(tens[0]!))) return null;
     return {
@@ -664,7 +691,7 @@ const sharpTen: Maxim = {
         `You still need ${p.need}, and only ${num(fulls.length)} fulls are left. Lead ${t(c)} and hope your partner has ${t(aceOf(c))}: that makes 21 in one trick.`,
       head: () => 'the sharp ten',
       think: (c) => [
-        `We need ${p.need} more. One full will not do.`,
+        `We need ${p.need} more. One full is not enough by itself.`,
         `${t(c)} and ${t(aceOf(c))} together would. I cannot see the ace, so I play as if my partner had it.`,
       ],
     };
@@ -814,7 +841,7 @@ const likelySmear: Maxim = {
       pro,
       weight: 0.6,
       why: (c) =>
-        `Your partner’s ${t(p.top!)} should hold: the declarer can take it only ${odds(risk)}. Put ${t(c)} on it.`,
+        `Your partner’s ${t(p.top!)} should hold: the declarer can ${howOften(risk, 'take', 'it', onlyOdds(risk))}. Put ${t(c)} on it.`,
       head: () => 'the trick will probably hold',
       think: () => [
         `The declarer still has to play. Can they beat ${t(p.top!)}? ${cap(odds(risk))}.`,
@@ -844,12 +871,12 @@ const notYet: Maxim = {
       con,
       weight: con.length ? 0.55 : 0.35,
       why: (c) =>
-        `The declarer still plays and can take this ${odds(r(c))}. Give ${t(c)} and keep your points${con.length ? `, above all ${t(con[0]!)}` : ''}.`,
+        `The declarer still plays and can ${howOften(r(c), 'take', 'this')}. Give ${t(c)} and keep your points${con.length ? `, above all ${t(con[0]!)}` : ''}.`,
       but: (c) =>
-        `The declarer still had to play and could take the trick ${odds(r(c))}. A full like ${t(c)} waits until the trick is safe.`,
+        `The declarer still had to play and could ${howOften(r(c), 'take', 'the trick')}. A full like ${t(c)} waits until the trick is safe.`,
       head: () => 'nothing yet, the declarer still plays',
       think: (c) => [
-        `The declarer plays last and can take this trick ${odds(r(c))}, whatever I do.`,
+        `The declarer plays last and can ${howOften(r(c), 'take', 'this trick')}, whatever I do.`,
         'Not safe enough for points.',
       ],
     };
@@ -875,8 +902,8 @@ const hopeSmear: Maxim = {
       weight: 0.5,
       why: (c) =>
         vary(p, 'hs', [
-          `Your partner can beat ${t(p.top!)} ${odds(chanceUp)}, so give points in advance: ${t(c)}.`,
-          `Your partner still plays and beats ${t(p.top!)} ${odds(chanceUp)}. Put ${t(c)} on it before they do.`,
+          `Your partner can ${howOften(chanceUp, 'beat', t(p.top!))}, so give points in advance: ${t(c)}.`,
+          `Your partner still plays and ${howOften(chanceUp, 'beats', t(p.top!))}. Put ${t(c)} on it before they do.`,
         ]),
       head: () => 'your partner will probably take it',
       think: () => [
@@ -910,8 +937,8 @@ const cheapOnLikelyLost: Maxim = {
         tenWithAce(p)
           ? `The declarer led ${t(p.top!)} with ${t(aceOf(p.top!))} still out, so they probably hold it themselves. Give ${t(c)} and keep your points.`
           : onlyTrump
-            ? `Nobody has a higher ${suitOne(p.lead as Suit)} than ${t(p.top!)}. Your partner could only trump it, and that happens ${odds(up)}. Give ${t(c)}.`
-            : `Your partner can beat ${t(p.top!)} only ${odds(up)}, so keep your points and give ${t(c)}.`,
+            ? `Nobody has a higher ${suitOne(p.lead as Suit)} than ${t(p.top!)}. Your partner could only trump it, and that ${howOften(up, 'happens')}. Give ${t(c)}.`
+            : `Your partner can ${howOften(up, 'beat', t(p.top!), onlyOdds(up))}, so keep your points and give ${t(c)}.`,
       but: (c) =>
         `${t(p.top!)} was likely to take this trick, and ${t(c)} put ${pts(pointsOf(c))} on it. ${t(pro[0]!)} would have done.`,
       head: () => 'keep your points',
@@ -1006,7 +1033,7 @@ const liftOver: Maxim = {
             ? `The declarer plays last, and ${cards(higherOut(p, p.top!).slice(0, 3), 'or')} would beat your partner’s ${t(p.top!)}. Only a trump beats ${t(c)}, so put it on top.`
             : foeTakes(p, c) <= 0.3
               ? `The declarer plays last. Your partner’s ${t(p.top!)} is easy to beat, ${t(c)} is not.`
-              : `The declarer plays last and beats ${t(p.top!)} ${odds(now)}, ${t(c)} only ${odds(foeTakes(p, c))}.`,
+              : `The declarer plays last and ${howOften(now, 'beats', t(p.top!))}, ${t(c)} ${onlyOdds(foeTakes(p, c))}.`,
       but: undefined,
       head: () => 'make it safe',
       think: (c) =>
@@ -1016,7 +1043,7 @@ const liftOver: Maxim = {
               `With ${t(c)} on top only the trump is left.`,
             ]
           : [
-              `The declarer plays last and can take ${t(p.top!)} ${odds(now)}.`,
+              `The declarer plays last and can ${howOften(now, 'take', t(p.top!))}.`,
               `With ${t(c)} on top: ${odds(foeTakes(p, c))}.`,
             ],
     };

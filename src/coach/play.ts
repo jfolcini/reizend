@@ -1,6 +1,6 @@
 /** Brings the maxims and the simulation together: why this card, and what was wrong with that one. */
 import type { PlayAdvice, PlayOption } from '../ai/types.ts';
-import { type Card, NULL, type View } from '../engine/index.ts';
+import { type Card, isFull, NULL, type View } from '../engine/index.ts';
 import {
   bringItHome,
   cashWinners,
@@ -21,7 +21,7 @@ import { outlook } from './outlook.ts';
 import { decided, POINTS, stake } from './points.ts';
 import { after, isNull, type Pos, read, sameCard } from './read.ts';
 import type { CoachNote, MoveReview, Names, Reason, Verdict } from './types.ts';
-import { cap, cards, count, nameOf, num, odds, t, vary, whoI } from './words.ts';
+import { cap, cards, count, howOften, nameOf, num, odds, onlyOdds, t, vary, whoI } from './words.ts';
 
 const BOTH = [
   cashWinners,
@@ -91,13 +91,19 @@ function rivals(p: Pos, a: PlayAdvice, played?: Card): [PlayOption | undefined, 
   ];
 }
 
+/**
+ * How likely the deal is to be won after this card. `win` counts layouts played with open cards and is right for
+ * comparing two cards; as a forecast it is too gloomy for the declarer, so the texts quote `chance` if there is one.
+ */
+const forecast = (o: PlayOption): number => o.chance ?? o.win;
+
 /** What the simulation says about the best card, in one sentence. Null if there was no simulation. */
 function numbers(p: Pos, a: PlayAdvice, played?: Card): string | null {
   const [best, next] = rivals(p, a, played);
   if (!a.samples || !best || !next) return null;
-  const b = pc(best.win);
-  const n = pc(next.win);
-  if (b - n < 2) {
+  const b = pc(forecast(best));
+  const n = pc(forecast(next));
+  if (pc(best.win) - pc(next.win) < 2) {
     const more = Math.round(best.points - next.points);
     return !isNull(p) && more >= 2
       ? `In the simulation ${t(best.card)} and ${t(next.card)} win equally often, but ${t(best.card)} brings ${more} points more.`
@@ -148,11 +154,15 @@ function fallback(
     const gap = pc(best.win) - pc(o.win);
     const clear = a.samples > 0 && gap >= Math.max(5, 130 * noise(a.samples));
     const idea = `My first idea is ${u}: ${lower(usual.maxim.rule)}`;
+    const [x, y] = [pc(forecast(best)), pc(forecast(o))];
     return clear
       ? reason(
           'exception',
-          `${u} would be the usual card: ${lower(usual.maxim.rule)} Here the simulation sees it differently: ${b} wins ${pc(best.win)} of 100 such deals, ${u} ${pc(o.win)}.`,
-          [idea, `But ${b} wins ${gap} deals more in 100. Rules are for the cases nobody has counted.`],
+          `${u} would be the usual card: ${lower(usual.maxim.rule)} Here the simulation sees it differently: ${b} wins ${x} of 100 such deals, ${u} ${y}.`,
+          [
+            idea,
+            `But ${b} wins ${x > y ? `${x - y} ${x - y === 1 ? 'deal' : 'deals'} more in 100` : 'more often'}. Rules are for the cases nobody has counted.`,
+          ],
         )
       : reason(
           'exception',
@@ -180,13 +190,14 @@ function fallback(
     const y = outlook(p, next.card);
     const n = t(next.card);
     if (x.ours - y.ours >= 0.1) {
-      const goes = p.solo ? 'is yours' : 'goes to your side';
+      const goes = (u: number, often = odds(u)): string =>
+        p.solo ? howOften(u, 'goes', 'to you', often) : howOften(u, 'goes', 'to your side', often);
       const lost = after(p, next.card).lost;
       return reason(
         'better-odds',
         after(p, best.card).sure
-          ? `${b} wins this trick for certain. ${lost ? `${n} gives it away` : `With ${n} it ${goes} only ${odds(y.ours)}`}.`
-          : `With ${b} this trick ${goes} ${odds(x.ours)}, with ${n} ${lost ? 'never' : odds(y.ours) === odds(x.ours) ? 'less often' : odds(y.ours)}.`,
+          ? `${b} wins this trick for certain. ${lost ? `${n} gives it away` : `With ${n} it ${goes(y.ours, onlyOdds(y.ours))}`}.`
+          : `With ${b} this trick ${goes(x.ours)}, with ${n} ${lost ? 'never' : odds(y.ours) === odds(x.ours) ? 'less often' : odds(y.ours)}.`,
         [`Which card gets ${p.solo ? 'me' : 'us'} this trick more often? ${b} rather than ${n}.`],
       );
     }
@@ -213,7 +224,7 @@ function fallback(
     nums ? `No rule of thumb covers this. ${nums}` : `No rule of thumb covers this. ${b} is a good guess.`,
     [
       'No rule I know fits here, so I go through the cards one by one.',
-      `${b} leaves me the most ways to win.`,
+      best.win < 0.005 ? `${b} is the best of what is left.` : `${b} leaves me the most ways to win.`,
     ],
   );
 }
@@ -255,10 +266,14 @@ function stand(p: Pos): string {
       ? 'First trick, and the lead is mine.'
       : `First trick. ${cap(whoI(p, p.v.leader))}${led ? `, ${led},` : ''} led ${t(p.v.trick[0]!)}.`;
   }
+  const left = `${cap(count(p.left, 'trick is', 'tricks are'))} left.`;
+  // In a hand game the two cards in the skat count for me, but I do not know them.
+  if (p.solo && p.k.skatPoints === null)
+    return `I have ${p.have} and the skat, which I have not seen. Without it ${p.need} are missing. ${left}`;
   const have = p.have
     ? `${we} have ${p.have} and need ${p.need} more`
     : `${we} have nothing yet and need ${p.need}`;
-  return `${have}. ${cap(count(p.left, 'trick is', 'tricks are'))} left.`;
+  return `${have}. ${left}`;
 }
 
 export function explainPlay(v: View, advice: PlayAdvice, names?: Names): CoachNote {
@@ -318,31 +333,38 @@ function note(p: Pos, best: Card, advice: PlayAdvice, found: readonly Found[]): 
   };
 }
 
-/** Warnings of this strength are common sense at any table. */
-const SOLID = 0.7;
+/** From this weight on a warning is good enough to criticize a card. */
+const HABIT = 0.5;
+/** Points given away on average before a warning counts. Below that the card was lost anyway. */
+const WASTE = 2.5;
 
-export function verdictOf(
-  p: Pos,
-  chosen: Card,
-  advice: PlayAdvice,
-  found: readonly Found[] = consult(p),
-): { verdict: Verdict; lost: number; points: number } {
+interface Judged {
+  verdict: Verdict;
+  lost: number;
+  points: number;
+  wasteful: boolean;
+}
+
+function verdictOf(p: Pos, chosen: Card, advice: PlayAdvice, found: readonly Found[]): Judged {
   const best = advice.options[0]!;
   const mine = advice.options.find((o) => o.card === chosen) ?? best;
-  if (chosen === best.card || sameCard(p, chosen, best.card)) return { verdict: 'best', lost: 0, points: 0 };
+  if (chosen === best.card || sameCard(p, chosen, best.card))
+    return { verdict: 'best', lost: 0, points: 0, wasteful: false };
   const lost = Math.max(0, best.win - mine.win);
   const points = p.game === NULL ? 0 : Math.max(0, best.points - mine.points);
   const x = lost - noise(advice.samples);
   let verdict: Verdict = x <= 0.015 ? 'good' : x <= 0.07 ? 'slip' : x <= 0.2 ? 'mistake' : 'blunder';
+  let wasteful = false;
   if (verdict === 'good' && stake(p) !== 'nothing') {
     // Points given away for nothing are a slip even if this game can bear it.
     const warned = found.some(
-      (f) => f.weight >= SOLID && f.hit.con.includes(chosen) && !f.hit.con.includes(best.card),
+      (f) => f.weight >= HABIT && f.hit.con.includes(chosen) && !f.hit.con.includes(best.card),
     );
-    if (points >= 7 || (warned && points >= 2.5)) verdict = 'slip';
+    wasteful = points >= 7 || (warned && points >= WASTE);
+    if (wasteful) verdict = 'slip';
   }
   if (!advice.samples && verdict === 'blunder') verdict = 'mistake';
-  return { verdict, lost, points };
+  return { verdict, lost, points, wasteful };
 }
 
 /**
@@ -367,11 +389,11 @@ function teachable(p: Pos, chosen: Card, a: PlayAdvice, found: readonly Found[])
 export function reviewPlay(v: View, chosen: Card, full: PlayAdvice, names?: Names): MoveReview {
   const p = read(v, names);
   const found = consult(p);
-  const { verdict, lost, points } = verdictOf(p, chosen, full, found);
+  const { verdict, lost, points, wasteful } = verdictOf(p, chosen, full, found);
   const best = teachable(p, chosen, full, found);
   const advice: PlayAdvice =
     best === full.options[0] ? full : { ...full, options: [best, ...full.options.filter((o) => o !== best)] };
-  const base = { verdict, lost, lostPoints: points };
+  const base = { verdict, lost, lostPoints: points, ...(wasteful ? { wasteful } : {}) };
   if (p.legal.length === 1) return { ...base, text: `${t(chosen)} was your only legal card.`, reasons: [] };
   if (p.legal.every((c) => sameCard(p, c, best.card)))
     return { ...base, text: `${cards(p.legal, 'or')}: the same card here, nothing to decide.`, reasons: [] };
@@ -389,9 +411,16 @@ export function reviewPlay(v: View, chosen: Card, full: PlayAdvice, names?: Name
       : (forMine[0]?.named.find((c) => sameCard(p, c, chosen)) ?? chosen);
     const reasons = forMine.slice(0, 2).map((f) => toReason(f, f.hit.why(named)));
     const twin = named === chosen ? '' : ` ${t(chosen)} does the same job as ${t(named)}.`;
-    const habit = verdict === 'good' ? warned.find((f) => f.weight >= 0.5) : undefined;
+    // A rule warned against this card, but in this deal it gave nothing away. Then it is no mistake, and the text says why.
+    const habit = verdict === 'good' && warned.some((f) => f.weight >= HABIT);
     let text: string;
-    if (habit) text = `${habit.hit.but!(chosen)} It hardly matters this time.`;
+    if (habit && !reasons.length)
+      text =
+        GIVES.has(warned[0]!.maxim.id) && isFull(chosen)
+          ? `Good enough. ${t(chosen)} was lost anyway: sooner or later they would have caught it, so it costs nothing now.`
+          : forBest.length
+            ? `Good enough. ${t(best.card)} is the usual card, but here it comes to the same.`
+            : `Good enough. ${t(best.card)} is worth about the same.`;
     else if (verdict === 'best') {
       const yes = vary(p, 'yes', ['That is the card.', 'Right.', 'Yes.', 'Exactly.']);
       const alt = fallback(p, advice, found);
@@ -406,7 +435,6 @@ export function reviewPlay(v: View, chosen: Card, full: PlayAdvice, names?: Name
       ...(verdict === 'good' && !level(advice) ? { better: best.card } : {}),
       reasons,
       ...firstSaying(reasons),
-      ...(habit ? { broke: [habit.maxim.id] } : {}),
     };
   }
 
@@ -415,27 +443,26 @@ export function reviewPlay(v: View, chosen: Card, full: PlayAdvice, names?: Name
   const broke = [
     ...new Set([...warned, ...missed].sort((a, b) => b.weight - a.weight).map((f) => f.maxim.id)),
   ];
+  // The table shows three lines and cuts the rest: the better card comes first, then the reason, then the price, and
+  // last the rule that would have spoken for the card that was played.
+  const better = `Better was ${t(best.card)}.`;
   const parts: string[] = [];
+  const last: string[] = [];
   const rule = forMine.find((f) => !f.hit.pro.includes(best.card));
   const key = deciding(p, advice, best.card, chosen);
-  const saysIt = (text: string): boolean => text.includes(t(best.card));
   if (rule && rule.weight >= 0.35 && !warned.some((f) => f.weight >= rule.weight)) {
-    parts.push(`${t(chosen)} follows a sound rule: ${lower(rule.maxim.rule)} This is the exception.`);
     const why = missed[0]?.hit.why(best.card) ?? key?.text;
-    parts.push(why ?? `${t(best.card)} does better in the simulation.`);
-    if (why && !saysIt(why)) parts.push(`${t(best.card)} was better.`);
+    parts.push(better, why ?? 'No rule says so, the simulation does.');
+    last.push(`Usually ${t(chosen)} would be right: ${lower(rule.maxim.rule)}`);
   } else if (
     // A strong warning says what was wrong with this card. A weak one steps back behind a better reason.
     warned[0] &&
     (warned[0].weight >= 0.5 || (!key && warned[0].weight >= (missed[0]?.weight ?? 0)))
   ) {
-    const but = warned[0].hit.but!(chosen);
-    parts.push(but);
-    if (!saysIt(but)) parts.push(`${t(best.card)} was better.`);
+    parts.push(better, warned[0].hit.but!(chosen));
   } else if (missed[0] && (missed[0].weight >= 0.5 || !key)) {
-    const why = missed[0].hit.why(best.card);
-    parts.push(saysIt(why) ? `${opening(p, verdict)} ${why}` : `Better was ${t(best.card)}. ${why}`);
-  } else if (key) parts.push(`${opening(p, verdict)} ${key.text}`);
+    parts.push(better, missed[0].hit.why(best.card));
+  } else if (key) parts.push(better, key.text);
   else {
     const others = found.filter((x) => !x.hit.pro.includes(chosen));
     const f = fallback(p, advice, others, chosen);
@@ -451,9 +478,11 @@ export function reviewPlay(v: View, chosen: Card, full: PlayAdvice, names?: Name
       };
     else parts.push(`${t(best.card)} was stronger.`);
   }
-  const cost = advice.samples ? costText(p, best, lost, points) : '';
-  // A phone shows three lines or so: the price goes first if the reasons are long.
-  if (cost && parts.join(' ').length + cost.length < 260) parts.push(cost);
+  const mine = full.options.find((o) => o.card === chosen) ?? best;
+  const cost = advice.samples ? costText(p, best, mine, lost, points) : '';
+  const long = (extra: string): boolean => parts.join(' ').length + extra.length >= 280;
+  if (cost && !long(cost)) parts.push(cost);
+  if (last[0] && !long(last[0])) parts.push(last[0]);
   const reasons = forBest.slice(0, 3).map((f) => toReason(f, f.hit.why(best.card)));
   if (!reasons.length) {
     const { id, text, weight } = fallback(p, advice, found, chosen);
@@ -463,18 +492,14 @@ export function reviewPlay(v: View, chosen: Card, full: PlayAdvice, names?: Name
   return { ...base, text: parts.join(' '), better: best.card, reasons, broke, ...(saying ? { saying } : {}) };
 }
 
-const opening = (p: Pos, v: Verdict): string =>
-  v === 'slip'
-    ? vary(p, 'op1', ['Not quite.', 'Almost.', 'There was a better card.'])
-    : v === 'mistake'
-      ? vary(p, 'op2', ['There was a better card.', 'Not the moment for that.', 'No, think again.'])
-      : vary(p, 'op3', ['That one was expensive.', 'That hurts.']);
+/** Rules about giving points to a trick that is not ours. */
+const GIVES = new Set(['cheap-on-lost', 'cheap-on-likely-lost', 'not-yet-safe']);
 
-function costText(p: Pos, best: PlayOption, lost: number, points: number): string {
-  if (pc(lost) >= 15)
-    return `Your chances drop from ${pc(best.win)} in 100 to ${pc(best.win) - pc(lost) || 'nothing'}.`;
+function costText(p: Pos, best: PlayOption, mine: PlayOption, lost: number, points: number): string {
+  const [from, to] = [pc(forecast(best)), pc(forecast(mine))];
+  if (pc(lost) >= 15 && to < from) return `Your chances drop from ${from} in 100 to ${to || 'nothing'}.`;
   if (pc(lost) >= 2) return `That costs about ${pc(lost)} wins in 100.`;
   if (points >= 2 && !isNull(p))
-    return `${best.win >= 0.9 ? 'The game can bear it' : 'Your chances stay the same'}, but it gave away about ${Math.round(points)} points.`;
+    return `${forecast(best) >= 0.9 ? 'The game can bear it' : 'Your chances stay the same'}, but it gave away about ${Math.round(points)} points.`;
   return '';
 }
