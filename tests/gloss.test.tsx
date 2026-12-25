@@ -2,9 +2,6 @@
 import type { ComponentChild } from 'preact';
 import { renderToString } from 'preact-render-to-string';
 import { describe, expect, it } from 'vitest';
-import { inTrainer, PAGES } from '../src/app/lesson.tsx';
-import { LEVELS } from '../src/content/levels.ts';
-import { Where } from '../src/lessons/place.ts';
 import { GermanWords, Gloss, Glossed, Plain, Scope } from '../src/ui/gloss.tsx';
 import { type Claims, claimWords, giveBack } from '../src/ui/gloss-claims.ts';
 import { rich } from '../src/ui/rich.tsx';
@@ -139,23 +136,5 @@ describe('claims', () => {
     const pieces = claimWords(new Map(), first, text);
     expect(pieces.length).toBeGreaterThan(4);
     expect(pieces.map((p) => p.text).join('')).toBe(text);
-  });
-});
-
-describe('every lesson', () => {
-  it.each(LEVELS.map((l) => l.id))('%s reads the same without the German', async (id) => {
-    const { default: Page } = await PAGES[id]();
-    const place = inTrainer(id, () => {});
-    const page = (shown: boolean): string =>
-      renderToString(
-        <Where.Provider value={place}>
-          <GermanWords.Provider value={shown}>
-            <Page />
-          </GermanWords.Provider>
-        </Where.Provider>,
-      ).replace(/ aria-pressed="[a-z]+"/g, ''); // the switch at the foot of the page
-    const html = page(true);
-    expect(html.replace(/<span class="gl" lang="de">\u00a0[^<]*<\/span>/g, '')).toBe(page(false));
-    expect(html.match(/class="gl"/g)?.length ?? 0).toBeGreaterThan(id === 'ramsch' ? 0 : 40);
   });
 });

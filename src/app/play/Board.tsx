@@ -151,7 +151,7 @@ export function SpeechBubble({
     return () => clearTimeout(t);
   }, [say, brief]);
   return (
-    <div class={`pl-bubble from${b.seat}${say ? ' says' : ''}`}>
+    <div class={`pl-bubble from${b.seat}${say ? ' says' : ''}${say || brief ? ' beside' : ''}`}>
       {b.call && (
         <p class="pl-call">
           <b lang="de">{b.call.de}</b>

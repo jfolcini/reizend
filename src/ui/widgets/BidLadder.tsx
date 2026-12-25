@@ -1,4 +1,5 @@
 /** The bidding ladder and the games behind it: tap a number to see the games, tap a game to see how far it carries you. */
+import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import {
   BASE_VALUE,
@@ -13,6 +14,7 @@ import {
   SUIT_NAME,
   spokenBid,
 } from '../../engine/index.ts';
+import { Both } from '../both.tsx';
 import { SuitIcon } from '../cards.tsx';
 import { glossed } from '../gloss.tsx';
 import { rich } from '../rich.tsx';
@@ -20,18 +22,18 @@ import { SpeakButton } from '../speak.tsx';
 
 const STEPS = [2, 3, 4, 5];
 const ROWS: readonly Game[] = [0, 1, 2, 3, GRAND];
-const NULLS: [string, string, number][] = [
-  ['Null', 'Null', nullValue(false, false)],
-  ['hand', 'Null hand', nullValue(true, false)],
-  ['open', 'Null with open cards', nullValue(false, true)],
-  ['open, hand', 'Null hand with open cards', nullValue(true, true)],
+const NULLS: readonly { name: string; value: number; en: string; de: string }[] = [
+  { name: 'Null', value: nullValue(false, false), en: 'plain', de: 'einfach' },
+  { name: 'Null hand', value: nullValue(true, false), en: 'hand', de: 'Hand' },
+  { name: 'Null with open cards', value: nullValue(false, true), en: 'open', de: 'ouvert' },
+  { name: 'Null hand with open cards', value: nullValue(true, true), en: 'open, hand', de: 'ouvert Hand' },
 ];
 const COUNT = ['', 'one step', 'two steps', 'three steps', 'four steps', 'five steps', 'six steps'];
 
 /** Every game that is worth exactly `n`. */
 export function gamesWorth(n: number): { game: Game; steps: number; name: string }[] {
   const out: { game: Game; steps: number; name: string }[] = [];
-  for (const [, name, v] of NULLS) if (v === n) out.push({ game: NULL, steps: 1, name });
+  for (const { name, value } of NULLS) if (value === n) out.push({ game: NULL, steps: 1, name });
   for (const g of [...ROWS].reverse()) {
     const base = BASE_VALUE[g]!;
     const max = g === GRAND ? 11 : 18;
@@ -57,7 +59,7 @@ export const LADDER = BIDS.filter((b) => b <= 48);
 
 export function BidLadder({ start = 24 }: { start?: number }) {
   const [n, setN] = useState(start);
-  const cell = (v: number, label: string, small?: string) => (
+  const cell = (v: number, label: string, small?: ComponentChildren) => (
     <button
       type="button"
       key={label}
@@ -128,7 +130,7 @@ export function BidLadder({ start = 24 }: { start?: number }) {
             </>
           ))}
           <span class="times-game">Null</span>
-          {NULLS.map(([small, name, v]) => cell(v, name, small === 'Null' ? 'plain' : small))}
+          {NULLS.map(({ name, value, en, de }) => cell(value, name, <Both en={en} de={de} />))}
         </div>
       </div>
     </div>,

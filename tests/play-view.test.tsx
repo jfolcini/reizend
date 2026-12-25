@@ -8,7 +8,7 @@ import { handRows, heldInPlay, splitAt } from '../src/app/play/cards-in-hand.ts'
 import { MoveDetail } from '../src/app/play/MoveDetail.tsx';
 import { LastTrickBody, PlayerBody, ScoreSheet } from '../src/app/play/Panels.tsx';
 import { reviewBid } from '../src/app/play/review.ts';
-import { declarerGoal, goalOf } from '../src/app/play/state.ts';
+import { declarerGoal, goalOf, type Wish } from '../src/app/play/state.ts';
 import { TableView } from '../src/app/play/TableView.tsx';
 import { Table } from '../src/app/play/table.ts';
 import { chantEn, gameDe, gameEn, pct, signed } from '../src/app/play/words.ts';
@@ -20,11 +20,13 @@ import {
   type GameState,
   GRAND,
   gameValue,
+  type HouseRules,
   leadOf,
   legalCards,
   NULL,
   newGame,
   OFFICIAL_RULES,
+  PUB_RULES,
   parseCards,
   rng,
   type Seat,
@@ -37,7 +39,7 @@ import {
 const simple = new SimpleAi();
 const tick = (): Promise<void> => new Promise((r) => setImmediate(r));
 
-function newTable(seed: number, wish: 'any' | 'alone' = 'any'): Table {
+function newTable(seed: number, wish: Wish = 'any', house: HouseRules = OFFICIAL_RULES): Table {
   const t = new Table({
     ai: simple,
     settings: () => ({
@@ -45,7 +47,7 @@ function newTable(seed: number, wish: 'any' | 'alone' = 'any'): Table {
       strength: 'club',
       auction: 'bid',
       coach: 'always',
-      house: OFFICIAL_RULES,
+      house,
       suitsOnly: false,
     }),
     random: rng(seed),
@@ -69,51 +71,63 @@ function sane(html: string, where: string): void {
 }
 
 describe('drawing the table', () => {
-  it('draws every position of 30 deals, with panels, without a broken word', async () => {
-    let drawn = 0;
-    for (let i = 0; i < 30; i++) {
-      const t = newTable(900 + i, i % 2 ? 'alone' : 'any');
-      sane(renderToString(<TableView table={t} />), 'before the deal');
-      await t.next();
-      let last = '';
-      for (let guard = 0; guard < 4000 && !t.over; guard++) {
-        const g = t.state.game!;
-        const key = `${t.state.deal!.log.length}${t.state.done ? 'd' : ''}${t.state.advice ? 'a' : ''}`;
-        if (key !== last) {
-          last = key;
-          drawn++;
-          const where = `deal ${i}, ${key}`;
-          sane(renderToString(<TableView table={t} />), where);
-          const { advice } = t.state;
-          if (advice) {
-            sane(
-              renderToString(<CoachBody g={g} position={key} advice={advice} open onOpen={() => {}} />),
-              `${where}, coach`,
-            );
-            const s = suggestion(g, advice);
-            expect(s, where).toBeTruthy();
-            expect(() => apply(g, s!.action), where).not.toThrow();
-            expect(rowsFor(advice).rows.every((r) => r.win >= 0 && r.win <= 1)).toBe(true);
-            sane(factsFor(g, advice), `${where}, facts`);
-            expect(factsFor(g, advice)).not.toMatch(/Left player|Right player/);
+  it.each<{ name: string; house: HouseRules; deals: number; wishes: [Wish, Wish] }>([
+    { name: 'by the book', house: OFFICIAL_RULES, deals: 30, wishes: ['any', 'alone'] },
+    { name: 'with the rules of the pub', house: PUB_RULES, deals: 14, wishes: ['defend', 'ramsch'] },
+    {
+      name: 'where everybody doubles and pushes',
+      house: { kontra: 'anyone', ramsch: 'push' },
+      deals: 14,
+      wishes: ['ramsch', 'defend'],
+    },
+  ])(
+    'draws every position of $deals deals $name, with panels, without a broken word',
+    async ({ house, deals, wishes }) => {
+      let drawn = 0;
+      for (let i = 0; i < deals; i++) {
+        const t = newTable(900 + i, wishes[i % 2], house);
+        sane(renderToString(<TableView table={t} />), 'before the deal');
+        await t.next();
+        let last = '';
+        for (let guard = 0; guard < 4000 && !t.over; guard++) {
+          const g = t.state.game!;
+          const key = `${t.state.deal!.log.length}${t.state.done ? 'd' : ''}${t.state.advice ? 'a' : ''}`;
+          if (key !== last) {
+            last = key;
+            drawn++;
+            const where = `deal ${i}, ${key}`;
+            sane(renderToString(<TableView table={t} />), where);
+            const { advice } = t.state;
+            if (advice) {
+              sane(
+                renderToString(<CoachBody g={g} position={key} advice={advice} open onOpen={() => {}} />),
+                `${where}, coach`,
+              );
+              const s = suggestion(g, advice);
+              expect(s, where).toBeTruthy();
+              expect(() => apply(g, s!.action), where).not.toThrow();
+              expect(rowsFor(g, advice).rows.every((r) => r.win >= 0 && r.win <= 1)).toBe(true);
+              sane(factsFor(g, advice), `${where}, facts`);
+              expect(factsFor(g, advice)).not.toMatch(/Left player|Right player/);
+            }
+            for (const seat of [1, 2] as const)
+              sane(renderToString(<PlayerBody g={g} seat={seat} voids />), where);
+            if (g.tricks.length) sane(renderToString(<LastTrickBody g={g} />), where);
           }
-          for (const seat of [1, 2] as const)
-            sane(renderToString(<PlayerBody g={g} seat={seat} voids />), where);
-          if (g.tricks.length) sane(renderToString(<LastTrickBody g={g} />), where);
+          if (t.myTurn && t.state.advice) t.act(await simple.act(viewOf(g, 0)));
+          await tick();
         }
-        if (t.myTurn && t.state.advice) t.act(await simple.act(viewOf(g, 0)));
+        expect(t.over, `deal ${i} ends`).toBe(true);
         await tick();
+        sane(renderToString(<TableView table={t} onLeave={() => {}} />), `result ${i}`);
+        const d = t.state.deal!;
+        for (const m of d.moves)
+          sane(renderToString(<MoveDetail d={d} m={m} ai={simple} />), `review ${i}/${m.id}`);
+        sane(renderToString(<ScoreSheet rows={t.state.sheet} onClear={() => {}} />), `sheet ${i}`);
       }
-      expect(t.over, `deal ${i} ends`).toBe(true);
-      await tick();
-      sane(renderToString(<TableView table={t} onLeave={() => {}} />), `result ${i}`);
-      const d = t.state.deal!;
-      for (const m of d.moves)
-        sane(renderToString(<MoveDetail d={d} m={m} ai={simple} />), `review ${i}/${m.id}`);
-      sane(renderToString(<ScoreSheet rows={t.state.sheet} onClear={() => {}} />), `sheet ${i}`);
-    }
-    expect(drawn).toBeGreaterThan(300);
-  });
+      expect(drawn).toBeGreaterThan(10 * deals);
+    },
+  );
 
   it('shows the open cards of a computer that plays open, and only then', () => {
     const base = newGame(3, 2);

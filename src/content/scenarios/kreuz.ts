@@ -5,6 +5,7 @@ export const KREUZ_SCENARIOS: Scenario[] = [
     id: 'both-black-jacks',
     level: 'kreuz',
     title: 'The first lead is yours',
+    titleDe: 'Das erste Ausspiel gehört dir',
     kind: 'play',
     dealer: 2,
     hands: [
@@ -54,6 +55,7 @@ export const KREUZ_SCENARIOS: Scenario[] = [
     id: 'fifteen-on-the-table',
     level: 'kreuz',
     title: 'Fifteen points on the table',
+    titleDe: 'Fünfzehn Augen auf dem Tisch',
     kind: 'play',
     dealer: 2,
     hands: [
@@ -103,6 +105,7 @@ export const KREUZ_SCENARIOS: Scenario[] = [
     id: 'last-trump-against-you',
     level: 'kreuz',
     title: 'One trump against you',
+    titleDe: 'Ein Trumpf gegen dich',
     kind: 'play',
     dealer: 2,
     hands: [
@@ -146,6 +149,7 @@ export const KREUZ_SCENARIOS: Scenario[] = [
     id: 'a-small-diamond',
     level: 'kreuz',
     title: 'A small diamond',
+    titleDe: 'Ein kleines Karo',
     kind: 'play',
     dealer: 1,
     hands: [
@@ -195,6 +199,7 @@ export const KREUZ_SCENARIOS: Scenario[] = [
     id: 'five-trumps-one-jack',
     level: 'kreuz',
     title: 'Five trumps, one jack',
+    titleDe: 'Fünf Trümpfe, ein Bube',
     kind: 'play',
     dealer: 2,
     hands: [
@@ -244,6 +249,7 @@ export const KREUZ_SCENARIOS: Scenario[] = [
     id: 'thirty-nine-points',
     level: 'kreuz',
     title: 'Thirty-nine points and weak trumps',
+    titleDe: 'Neununddreißig Augen und schwache Trümpfe',
     kind: 'play',
     dealer: 0,
     hands: [
@@ -294,6 +300,7 @@ export const KREUZ_SCENARIOS: Scenario[] = [
     id: 'ace-and-king',
     level: 'kreuz',
     title: 'Ace and king',
+    titleDe: 'Ass und König',
     kind: 'play',
     dealer: 1,
     hands: [
@@ -332,6 +339,7 @@ export const KREUZ_SCENARIOS: Scenario[] = [
     id: 'an-empty-trick',
     level: 'kreuz',
     title: 'An empty trick',
+    titleDe: 'Ein leerer Stich',
     kind: 'play',
     dealer: 2,
     hands: [
@@ -375,6 +383,7 @@ export const KREUZ_SCENARIOS: Scenario[] = [
     id: 'two-jacks',
     level: 'kreuz',
     title: 'Two jacks, two tricks',
+    titleDe: 'Zwei Buben, zwei Stiche',
     kind: 'play',
     dealer: 2,
     hands: [
@@ -413,6 +422,7 @@ export const KREUZ_SCENARIOS: Scenario[] = [
     id: 'who-opens-spades',
     level: 'kreuz',
     title: 'Four cards, no trumps',
+    titleDe: 'Vier Karten, kein Trumpf',
     kind: 'play',
     dealer: 2,
     hands: [
@@ -458,6 +468,7 @@ export const KREUZ_SCENARIOS: Scenario[] = [
     id: 'ten-from-the-middle',
     level: 'kreuz',
     title: 'An ace, and one more to play',
+    titleDe: 'Ein Ass, und einer kommt noch',
     kind: 'play',
     dealer: 1,
     hands: [

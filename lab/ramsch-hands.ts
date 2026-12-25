@@ -13,7 +13,8 @@
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { adviseBid, adviseSkat } from '../src/ai/bidding.ts';
-import { advisePush, adviseRamsch, type RamschSettings } from '../src/ai/ramschPlay.ts';
+import { adviseRamsch, type RamschSettings } from '../src/ai/ramschPlay.ts';
+import { advisePush } from '../src/ai/ramschPush.ts';
 import { dangerOf } from '../src/coach/push.ts';
 import {
   apply,

@@ -430,7 +430,7 @@ export const SENTENCES: readonly { title: string; de: string; list: readonly Sen
   },
   {
     title: 'House rules, before the first deal',
-    de: 'Hausregeln',
+    de: 'Hausregeln, vor dem ersten Spiel',
     list: TABLE_QUESTIONS.map(({ de, en }) => ({ de, en })),
   },
   {

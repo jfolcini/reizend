@@ -1,15 +1,18 @@
 /** Kontra and Re in money: what a game brings the declarer on average, plain, doubled and doubled twice. */
 import { useState } from 'preact/hooks';
 import { kontraFactor } from '../../engine/index.ts';
+import { Both } from '../both.tsx';
+import { glossed } from '../gloss.tsx';
+import { rich } from '../rich.tsx';
 
 /** Average per deal for the declarer: the value if won, minus twice the value if lost, times the factor. */
 export const perDeal = (value: number, won: number, factor: number): number =>
   (factor * value * (3 * won - 200)) / 100;
 
 export const WORDS = [
-  { label: 'as it is', factor: kontraFactor(null) },
-  { label: 'Kontra', factor: kontraFactor({ by: 1, re: false, left: 10 }) },
-  { label: 'Kontra, Re', factor: kontraFactor({ by: 1, re: true, left: 10 }) },
+  { label: 'as it is', de: 'einfach', factor: kontraFactor(null) },
+  { label: 'Kontra', de: 'Kontra', factor: kontraFactor({ by: 1, re: false, left: 10 }) },
+  { label: 'Kontra, Re', de: 'Kontra, Re', factor: kontraFactor({ by: 1, re: true, left: 10 }) },
 ] as const;
 
 const VALUE = 24;
@@ -34,7 +37,7 @@ export function verdict(won: number): string {
 
 export function EvenPoint() {
   const [won, setWon] = useState(55);
-  return (
+  return glossed(
     <figure class="evens">
       <label>
         <span>
@@ -55,7 +58,9 @@ export function EvenPoint() {
           const share = (Math.abs(x) / FULL) * 50;
           return (
             <div key={w.label}>
-              <dt>{w.label}</dt>
+              <dt>
+                <Both en={w.label} de={w.de} />
+              </dt>
               <dd>
                 <span class="evens-track">
                   <i
@@ -69,11 +74,11 @@ export function EvenPoint() {
           );
         })}
       </dl>
-      <p class="evens-says">{verdict(won)}</p>
+      <p class="evens-says">{rich(verdict(won))}</p>
       <figcaption>
         What a game worth {VALUE} brings the declarer per deal on average. Won: plus {VALUE}. Lost: minus{' '}
         {2 * VALUE}.
       </figcaption>
-    </figure>
+    </figure>,
   );
 }

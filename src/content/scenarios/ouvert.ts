@@ -5,6 +5,7 @@ export const OUVERT_SCENARIOS: Scenario[] = [
     id: 'five-cards-and-the-lead',
     level: 'ouvert',
     title: 'Five cards and the lead',
+    titleDe: 'Fünf Karten und das Ausspiel',
     kind: 'play',
     dealer: 1,
     hands: [
@@ -55,6 +56,7 @@ export const OUVERT_SCENARIOS: Scenario[] = [
     id: 'the-eleventh-trump',
     level: 'ouvert',
     title: 'The eleventh trump',
+    titleDe: 'Der elfte Trumpf',
     kind: 'play',
     dealer: 1,
     hands: [
@@ -102,6 +104,7 @@ export const OUVERT_SCENARIOS: Scenario[] = [
     id: 'two-trumps-against-one',
     level: 'ouvert',
     title: 'Two trumps against one',
+    titleDe: 'Zwei Trümpfe gegen einen',
     kind: 'play',
     dealer: 0,
     hands: [
@@ -152,6 +155,7 @@ export const OUVERT_SCENARIOS: Scenario[] = [
     id: 'one-trump-against-one',
     level: 'ouvert',
     title: 'One trump against one',
+    titleDe: 'Trumpf gegen Trumpf',
     kind: 'play',
     dealer: 2,
     hands: [
@@ -201,6 +205,7 @@ export const OUVERT_SCENARIOS: Scenario[] = [
     id: 'your-partner-trumps-an-ace',
     level: 'ouvert',
     title: 'Your partner trumps an ace',
+    titleDe: 'Dein Partner sticht ein Ass',
     kind: 'play',
     dealer: 2,
     hands: [
@@ -245,6 +250,7 @@ export const OUVERT_SCENARIOS: Scenario[] = [
     id: 'king-or-ace',
     level: 'ouvert',
     title: 'King or ace',
+    titleDe: 'König oder Ass',
     kind: 'play',
     dealer: 2,
     hands: [
@@ -284,6 +290,7 @@ export const OUVERT_SCENARIOS: Scenario[] = [
     id: 'the-missing-jack',
     level: 'ouvert',
     title: 'The jack nobody has seen',
+    titleDe: 'Der Bube, den keiner gesehen hat',
     kind: 'choice',
     dealer: 1,
     hands: [
@@ -333,6 +340,7 @@ export const OUVERT_SCENARIOS: Scenario[] = [
     id: 'the-first-two-tricks',
     level: 'ouvert',
     title: 'What the first two tricks said',
+    titleDe: 'Was die ersten zwei Stiche verraten',
     kind: 'play',
     dealer: 1,
     hands: [
@@ -383,6 +391,7 @@ export const OUVERT_SCENARIOS: Scenario[] = [
     id: 'three-hidden-cards',
     level: 'ouvert',
     title: 'Three cards you have never seen',
+    titleDe: 'Drei Karten, die du nie gesehen hast',
     kind: 'play',
     dealer: 1,
     hands: [
@@ -432,6 +441,7 @@ export const OUVERT_SCENARIOS: Scenario[] = [
     id: 'five-cards-on-a-safe-trick',
     level: 'ouvert',
     title: 'Five cards on a safe trick',
+    titleDe: 'Fünf Karten für einen sicheren Stich',
     kind: 'play',
     dealer: 0,
     hands: [

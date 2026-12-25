@@ -1,5 +1,6 @@
 import * as fc from 'fast-check';
 import { describe, expect } from 'vitest';
+import { rowScores, sheetRow } from '../../src/app/play/state.ts';
 import {
   type Action,
   announcements,
@@ -28,6 +29,7 @@ import {
   winningIndex,
 } from '../../src/engine/index.ts';
 import { complaint, frozen, houseRules, played, SEATS, seats, seeds, TRUMP_GAMES } from './arbitraries.ts';
+import { pencil } from './pencil.ts';
 import { forAll } from './property.ts';
 import { everything, may } from './rulebook.ts';
 
@@ -162,6 +164,17 @@ describe('the tricks', () => {
     expect(points[0] + points[1] + points[2]).toBe(side.declarer + side.defenders);
     expect(tricks[0] + tricks[1] + tricks[2]).toBe(game.tricks.length);
   });
+});
+
+describe('the score', () => {
+  forAll(
+    'is the one that somebody with pencil and paper would have worked out',
+    [fc.boolean().chain((sense) => played({ stop: 'end', sense, jumps: !sense }))],
+    ({ game, log }) => {
+      expect(rowScores(sheetRow(game, 0))).toEqual(pencil(game.dealt, game.dealer, log));
+    },
+    { runs: 500 },
+  );
 });
 
 describe('a game with a declarer', () => {
