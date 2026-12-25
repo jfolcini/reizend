@@ -1,7 +1,7 @@
 /**
  * What the table expects. When the numbers are close, a player should play the card everybody would play, because
  * the partner reads it that way. `convention` gives every card a small bonus or malus in percentage points of win
- * chance. The habits are those of docs/knowledge.md, sections 5 to 8; the sizes are our own judgement: large enough
+ * chance. The habits are those of docs/knowledge.md, sections 5 to 8; the sizes are our own judgment: large enough
  * to decide between near-equals, too small to outvote a real difference.
  */
 import {

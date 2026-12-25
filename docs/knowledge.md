@@ -183,7 +183,7 @@ You defend about two deals out of three, so this is where most of your skill sho
 - Declarer: pull jacks only if it helps; keep one jack to get back in; count losers as "tricks times about 14".
 - **Defenders lead aces**: "Beim Grand spielt man Ässe oder hält die Fresse." Later the declarer runs his suit and you never get in. No ace: lead your strongest suit to find
   partner's ace.
-- **Gegenfarbe** (counter-suit) in Grand: when you cannot follow, the suit you throw first asks for the *other suit of the same colour*: throw ♦, you want ♥; throw ♥, you want ♦;
+- **Gegenfarbe** (counter-suit) in Grand: when you cannot follow, the suit you throw first asks for the *other suit of the same color*: throw ♦, you want ♥; throw ♥, you want ♦;
   ♠ asks for ♣, ♣ asks for ♠. A widespread convention; ask whether your table plays it.
 - Keep guards in the suit the declarer will run; do not bare a ten.
 
@@ -259,7 +259,7 @@ signals, so this does not refute a convention. Teach these as "this is what your
 | Schneider, Schwarz | under 31 points, no trick | "tailor", "black" |
 | Flöte | a long suit | "flute" |
 | Einpassen | everybody passes | |
-| Gegenfarbe | the other suit of the same colour | |
+| Gegenfarbe | the other suit of the same color | |
 
 Everyday German that comes from the card table: *ausgereizt* (maxed out), *aus dem Schneider sein* (to be out of the woods), *mauern* (to stonewall:
 to pass with a good hand), *Trumpf ausspielen*, *passen*. The pun in our title: *reizend* means charming, and *reizen* also means to bid. The everyday word is older than the game.
@@ -270,6 +270,6 @@ The approved list with literal translation, meaning and situation lives in `src/
 
 ## 14. Voice
 
-Second person, plain and exact, dry humour allowed. Short sentences. Say the reason, not only the rule. No exclamation marks, no hype, no "simply", no "let's dive in". Sentence-case headings that state the
+Second person, plain and exact, dry humor allowed. Short sentences. Say the reason, not only the rule. No exclamation marks, no hype, no "simply", no "let's dive in". Sentence-case headings that state the
 point. Numbers with a source word ("exact", "in our simulation of N deals", "players say"). Card names as symbols (♣J). First mention of a term: English with the German in brackets or italics; later
 whichever reads better, but consistently. American spelling (color, defense, favor). "Dud", "full", "smear", "bare", "the skat" are our fixed English terms.

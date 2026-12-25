@@ -497,7 +497,7 @@ const clearlyBetter = (d: { win: number; se: number; points: number }): boolean 
 const sameKind = (a: Row, b: Row): boolean =>
   a.label[0] === b.label[0] || (a.label.endsWith('J') && b.label.endsWith('J'));
 
-/** Neighbours like ♣7 and ♣8: the app treats them as one card. */
+/** Neighbors like ♣7 and ♣8: the app treats them as one card. */
 const sameEverywhere = (a: Row, b: Row): boolean =>
   Math.abs(a.points - b.points) < 0.01 && a.wins.every((w, i) => w === b.wins[i]);
 
