@@ -23,7 +23,7 @@ import {
 } from '../engine/index.ts';
 import { dealLayouts, drawLayouts, handStrength, type Layouts, maskPoints, wouldBid } from './layouts.ts';
 import { finish, type Patience, seedOf } from './play.ts';
-import { playOut } from './ramschPolicy.ts';
+import { favorite, liking, playOut } from './ramschPolicy.ts';
 import * as T from './ramschTable.ts';
 import type { PlayAdvice, PlayOption, PushAdvice } from './types.ts';
 
@@ -45,19 +45,63 @@ const SEATS: readonly Seat[] = [0, 1, 2];
 /** Everybody has passed, so hands that would have bid are unlikely. After a push nobody holds the hand they judged. */
 function passedWeights(v: View, l: Layouts): void {
   if (v.rules.ramsch === 'push') return;
-  const played = [0, 0, 0];
-  const see = (leader: Seat, cards: readonly Card[]): void =>
-    cards.forEach((c, i) => {
-      played[(leader + i) % 3]! |= 1 << c;
-    });
-  for (const t of v.tricks) see(t.leader, t.cards);
-  see(v.leader, v.trick);
+  const played = playedBy(v);
   const first = forehand(v.dealer);
   for (const s of SEATS) {
     if (s === v.seat) continue;
     for (let i = 0; i < l.count; i++)
-      l.weight[i]! *= 1.02 - wouldBid(handStrength(l.hands[s][i]! | played[s]!, 18, s === first));
+      l.weight[i]! *= 1.02 - wouldBid(handStrength(l.hands[s][i]! | played[s], 18, s === first));
   }
+}
+
+/** Share of cards that nobody can explain. Keeps one odd card from ruling out what is true. */
+const ODD = 0.1;
+/** exp(-x / 25) for whole x: `liking` counts 25 to a factor of e. */
+const FADE = Float64Array.from({ length: 1200 }, (_, x) => Math.exp(-x / 25));
+
+/**
+ * Reads the cards played so far. Would somebody with these cards have played them? The fast player knows what people like to
+ * play from a given hand, so each layout is played again from the first card, and every choice of the two others counts with
+ * the chance that they would have made it. Without this the player is far too hopeful: 74 % said, 66 % true.
+ */
+function readPlay(v: View, l: Layouts): void {
+  const cards = [...v.tricks.flatMap((t) => t.cards), ...v.trick];
+  if (cards.length === 0) return;
+  const played = playedBy(v);
+  for (let i = 0; i < l.count; i++) {
+    for (const s of SEATS) {
+      T.hands[s] = l.hands[s][i]! | played[s];
+      T.points[s] = 0;
+      T.tricks[s] = 0;
+    }
+    T.at.fill(0);
+    T.at[T.LEADER] = forehand(v.dealer);
+    T.at[T.LEFT] = T.hands[0]! | T.hands[1]! | T.hands[2]! | l.skat[i]!;
+    let odds = 1;
+    for (const c of cards) {
+      const moves = T.legal();
+      if (T.toMove() !== v.seat && (moves & (moves - 1)) !== 0) {
+        const top = liking[favorite(moves)]!;
+        let sum = 0;
+        for (let m = moves; m; m &= m - 1) sum += FADE[top - liking[T.lowest(m)]!]!;
+        odds *= ((1 - ODD) * FADE[top - liking[c]!]!) / sum + ODD / T.count(moves);
+      }
+      T.put(c);
+    }
+    l.weight[i]! *= odds;
+  }
+}
+
+/** The cards each seat has played so far. */
+function playedBy(v: View): [number, number, number] {
+  const played: [number, number, number] = [0, 0, 0];
+  const see = (leader: Seat, cards: readonly Card[]): void =>
+    cards.forEach((c, i) => {
+      played[((leader + i) % 3) as Seat] |= 1 << c;
+    });
+  for (const t of v.tricks) see(t.leader, t.cards);
+  see(v.leader, v.trick);
+  return played;
 }
 
 /** Running averages for the choices under comparison, by index. */
@@ -103,6 +147,7 @@ export class RamschThinker {
     this.k = knowledge(v);
     this.layouts = dealLayouts(v, this.k, settings.deals, random);
     passedWeights(v, this.layouts);
+    readPlay(v, this.layouts);
     this.queue = drawLayouts(this.layouts, settings.layouts, random);
   }
 
