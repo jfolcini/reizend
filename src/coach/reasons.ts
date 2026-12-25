@@ -1,7 +1,7 @@
 /** From rules to reasons: asks a list of maxims about a position and turns the answers into sentences. */
 import type { Card } from '../engine/index.ts';
 import type { Hit, Maxim } from './maxim.ts';
-import type { Reason } from './types.ts';
+import type { MoveReview, Reason } from './types.ts';
 
 export interface Found<P> {
   maxim: Maxim<P>;
@@ -42,7 +42,14 @@ export function toReason<P>(f: Found<P>, text: string): Reason {
   return { id: f.maxim.id, text, weight: Math.round(f.weight * 100) / 100, ...(saying ? { saying } : {}) };
 }
 
+/** The saying of the main reason. One that belongs to a second thought may tell the opposite of the advice. */
 export function firstSaying(reasons: readonly Reason[]): { saying?: string } {
-  const saying = reasons.find((r) => r.saying)?.saying;
+  const saying = reasons[0]?.saying;
   return saying ? { saying } : {};
 }
+
+/** A review as one text, and the same in pieces. */
+export const compose = (opening: string, why: string, price = ''): Pick<MoveReview, 'text' | 'parts'> => ({
+  text: [opening, why, price].filter(Boolean).join(' '),
+  parts: { opening, why, price },
+});

@@ -149,7 +149,7 @@ export function judge(s: Scenario, g: GameState, a: Answer): Judged {
 const WORDS: Record<string, { en: string; de: string }> = {
   kontra: { en: 'Double', de: 'Kontra' },
   re: { en: 'Double again', de: 'Re' },
-  silent: { en: 'Play on', de: 'Weiter' },
+  silent: { en: 'Play on', de: 'Weiterspielen' },
 };
 
 /** What a bid or a word looks like on its button. */

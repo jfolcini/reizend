@@ -147,6 +147,12 @@ export function estimateWin(ten: readonly Card[], game: Game, info: EvalInfo): n
   return estimateWinMask(hand, skat, game, info.forehand, info.skatPoints, info.open);
 }
 
+/** Chance of 90 points, given the chance of 61. A rough curve from self-play. */
+export function schneiderChance(win: number): number {
+  const p = Math.min(0.995, Math.max(0.005, win));
+  return 1 / (1 + Math.exp(2.6 - 0.9 * Math.log(p / (1 - p))));
+}
+
 /** Convenience for callers that know the discard: fills in points and skat. */
 export function estimateWinAfterDiscard(
   ten: readonly Card[],

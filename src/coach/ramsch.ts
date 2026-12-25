@@ -4,15 +4,15 @@
  */
 import type { PlayAdvice, PlayOption } from '../ai/types.ts';
 import { type Card, isVoid, type Seat, sumPoints, type View } from '../engine/index.ts';
+import { optionOf } from './numbers.ts';
 import { contrasts } from './ramschContrast.ts';
 import { type RamschPos, readRamsch, sameCard } from './ramschRead.ts';
 import { RAMSCH_MAXIMS } from './ramschRules.ts';
-import { type Found, firstSaying, gather, sayingOf, toReason } from './reasons.ts';
+import { compose, type Found, firstSaying, gather, sayingOf, toReason } from './reasons.ts';
 import type { CoachNote, MoveReview, Names, Reason, Verdict } from './types.ts';
-import { cap, cards, count, list, pts, seated, suitName, t, vary } from './words.ts';
+import { cap, cards, count, list, lower, pts, seated, suitName, t, vary } from './words.ts';
 
 const bold = (x: string | number): string => `**${x}**`;
-const lower = (text: string): string => text.charAt(0).toLowerCase() + text.slice(1);
 const name = (p: RamschPos, s: Seat): string => (s === p.me ? 'you' : seated(p.names, p.me, s));
 
 export const consultRamsch = (p: RamschPos): Found<RamschPos>[] =>
@@ -97,8 +97,6 @@ function skatFact(p: RamschPos): string {
 
 /** Differences on the sheet below this many points are nothing to talk about. */
 const LEVEL = 1.5;
-
-const optionOf = (a: PlayAdvice, c: Card): PlayOption | undefined => a.options.find((o) => o.card === c);
 
 /** What the simulation says about two cards, in points that this player takes home. */
 function numbers(a: PlayAdvice, best: Card, other: Card): string | null {
@@ -277,71 +275,88 @@ function price(a: PlayAdvice, best: PlayOption, mine: PlayOption): string {
   return often ? 'It makes it more likely that you are the one who pays.' : '';
 }
 
+/** Everything a review looks at. */
+interface Case {
+  p: RamschPos;
+  chosen: Card;
+  mine: PlayOption;
+  best: PlayOption;
+  advice: PlayAdvice;
+  found: readonly Found<RamschPos>[];
+}
+const speaksFor = (found: readonly Found<RamschPos>[], c: Card): Found<RamschPos>[] =>
+  found.filter((f) => f.hit.pro.includes(c) && f.hit.why(c));
+const plain = (all: readonly Plain[]): Reason[] => all.map(({ id, text, weight }) => ({ id, text, weight }));
+
+type Verdictless = Omit<MoveReview, 'verdict' | 'lost' | 'lostPoints'>;
+
+function praise({ p, chosen, best, advice, found }: Case, verdict: 'best' | 'good'): Verdictless {
+  const rules = speaksFor(found, chosen)
+    .slice(0, 2)
+    .map((f) => toReason(f, f.hit.why(chosen)));
+  const others = verdict === 'best' ? plainReasons(p, advice, chosen, found) : [];
+  const reasons = rules.length ? rules : plain(others.filter(({ id }) => id !== 'exception'));
+  const word =
+    verdict === 'best'
+      ? vary(p, 'yes', ['That is the card.', 'Right.', 'Yes.', 'Exactly.'])
+      : vary(p, 'fine', ['Good enough.', 'Fine.', 'Nothing wrong with that.']);
+  return {
+    ...compose(word, reasons[0]?.text ?? `${t(best.card)} is worth about the same.`),
+    ...(verdict === 'good' ? { better: best.card } : {}),
+    reasons,
+    ...firstSaying(reasons),
+  };
+}
+
+function criticize({ p, chosen, mine, best, advice, found }: Case): Verdictless {
+  const forBest = speaksFor(found, best.card);
+  const [warned] = found.filter(
+    (f) => f.hit.con.includes(chosen) && f.hit.but?.(chosen) && !f.hit.con.includes(best.card),
+  );
+  const [missed] = forBest.filter((f) => !f.hit.pro.includes(chosen) && !f.hit.also?.(chosen));
+  // What was wrong with this card says more than what is right about the other one.
+  const [difference] = warned ? [] : contrasts(p, best.card, chosen);
+  const why = warned?.hit.but?.(chosen) ?? difference?.text ?? missed?.hit.why(best.card);
+  // Two cards that look alike: then the numbers are all there is to say.
+  const alike = why ? null : numbers(advice, best.card, chosen);
+  const lesson = warned ?? missed;
+  const saying = lesson && sayingOf(lesson);
+  return {
+    ...compose(
+      `Better was ${t(best.card)}.`,
+      why ?? (alike ? `There is no rule behind it. ${alike}` : ''),
+      alike ? '' : price(advice, best, mine),
+    ),
+    better: best.card,
+    reasons: forBest.length
+      ? forBest.slice(0, 3).map((f) => toReason(f, f.hit.why(best.card)))
+      : plain(plainReasons(p, advice, best.card, found)),
+    // One mistake, one lesson.
+    broke: lesson ? [lesson.maxim.id] : [],
+    ...(saying ? { saying } : {}),
+  };
+}
+
 export function reviewRamsch(v: View, chosen: Card, given: PlayAdvice, names?: Names): MoveReview {
   const p = readRamsch(v, names);
-  const nothing = { lost: 0, lostPoints: 0, reasons: [] };
+  const nothing = { verdict: 'best', lost: 0, lostPoints: 0 } as const;
   if (p.legal.length === 1)
-    return { ...nothing, verdict: 'best', text: `${t(chosen)} was your only legal card.` };
+    return { ...nothing, reasons: [], ...compose('', `${t(chosen)} was your only legal card.`) };
   if (p.legal.every((c) => sameCard(p, c, chosen)))
-    return { ...nothing, verdict: 'best', text: `${cards(p.legal)} are the same card here.` };
+    return { ...nothing, reasons: [], ...compose('', `${cards(p.legal)} are the same card here.`) };
   const found = consultRamsch(p);
   const advice = settled(given, found);
   const best = advice.options[0]!;
   // Whoever plays the card with the best number is right as well, even if the coach would rather talk about another one.
-  const top = advice.options.reduce((x, o) => (o.score > x.score ? o : x), best);
+  const top = advice.options.reduce((most, o) => (o.score > most.score ? o : most), best);
   const mine = optionOf(advice, chosen) ?? top;
-  const same = sameCard(p, chosen, best.card) || sameCard(p, chosen, top.card);
-  const verdict = same ? 'best' : verdictOf(advice, top, mine);
-  const base = {
+  const x: Case = { p, chosen, mine, best, advice, found };
+  if ([best, top].some((o) => sameCard(p, chosen, o.card))) return { ...nothing, ...praise(x, 'best') };
+  const verdict = verdictOf(advice, top, mine);
+  return {
     verdict,
-    lost: same ? 0 : Math.max(0, top.win - mine.win),
-    lostPoints: same ? 0 : Math.max(0, mine.points - top.points),
+    lost: Math.max(0, top.win - mine.win),
+    lostPoints: Math.max(0, mine.points - top.points),
+    ...(verdict === 'best' || verdict === 'good' ? praise(x, verdict) : criticize(x)),
   };
-  const forMine = found.filter((f) => f.hit.pro.includes(chosen) && f.hit.why(chosen));
-  const forBest = found.filter((f) => f.hit.pro.includes(best.card) && f.hit.why(best.card));
-  if (verdict === 'best' || verdict === 'good') {
-    const rules = forMine.slice(0, 2).map((f) => toReason(f, f.hit.why(chosen)));
-    const reasons: Reason[] = rules.length
-      ? rules
-      : verdict === 'best'
-        ? plainReasons(p, advice, chosen, found)
-            .filter((x) => x.id !== 'exception')
-            .map(({ id, text, weight }) => ({ id, text, weight }))
-        : [];
-    const yes =
-      verdict === 'best'
-        ? vary(p, 'yes', ['That is the card.', 'Right.', 'Yes.', 'Exactly.'])
-        : vary(p, 'fine', ['Good enough.', 'Fine.', 'Nothing wrong with that.']);
-    return {
-      ...base,
-      text: `${yes} ${reasons[0]?.text ?? `${t(best.card)} is worth about the same.`}`,
-      ...(verdict === 'good' ? { better: best.card } : {}),
-      reasons,
-      ...firstSaying(reasons),
-    };
-  }
-  const warned = found.filter(
-    (f) => f.hit.con.includes(chosen) && f.hit.but?.(chosen) && !f.hit.con.includes(best.card),
-  );
-  const missed = forBest.filter((f) => !f.hit.pro.includes(chosen));
-  const broke = [
-    ...new Set([...warned, ...missed].sort((a, b) => b.weight - a.weight).map((f) => f.maxim.id)),
-  ];
-  // What was wrong with this card says more than what is right about the other one.
-  const why =
-    warned[0]?.hit.but?.(chosen) ?? contrasts(p, best.card, chosen)[0]?.text ?? missed[0]?.hit.why(best.card);
-  // Two cards that look alike: then the numbers are all there is to say.
-  const alike = numbers(advice, best.card, chosen);
-  const verdictText = [
-    `Better was ${t(best.card)}.`,
-    why ?? (alike ? `There is no rule behind it. ${alike}` : ''),
-    why || !alike ? price(advice, best, mine) : '',
-  ]
-    .filter(Boolean)
-    .join(' ');
-  const reasons: Reason[] = forBest.length
-    ? forBest.slice(0, 3).map((f) => toReason(f, f.hit.why(best.card)))
-    : plainReasons(p, advice, best.card, found).map(({ id, text: x, weight }) => ({ id, text: x, weight }));
-  const saying = [...warned, ...missed].map(sayingOf).find(Boolean);
-  return { ...base, text: verdictText, better: best.card, reasons, broke, ...(saying ? { saying } : {}) };
 }

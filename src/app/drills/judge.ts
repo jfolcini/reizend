@@ -8,6 +8,7 @@ import { SimpleAi } from '../../ai/simple.ts';
 import type { Ai, BidAdvice, DeclareAdvice, GameEstimate, KontraAdvice, PlayAdvice } from '../../ai/types.ts';
 import {
   explainPlay,
+  forecast,
   type MoveReview,
   reviewDeclare,
   reviewPlay,
@@ -54,15 +55,9 @@ const OUTCOME: Record<Verdict, Outcome> = {
 };
 export const outcomeOf = (v: Verdict): Outcome => OUTCOME[v];
 
-/** Little verdicts the coach likes to begin with. In an exercise the verdict is already on the screen. */
-const OPENERS =
-  /^(Exactly( that)?|That is the card|Right|Yes|Good( enough)?|Fine|Nothing wrong with that|Not quite|Almost|There was a better card|Not the moment for that|No, think again|That one was expensive|That hurts)\. (?=\S)/;
-/** The better choice, which the verdict names as well. */
-const BETTER = /(Better was \S+\.|Better: put [^.]+ away\.|(?<=\. )\S+ was better\.) ?/;
-const reason = (r: MoveReview): string => {
-  const text = r.text.replace(OPENERS, '');
-  return text.replace(BETTER, '').trim() || text;
-};
+/** The verdict is already on the screen, and so is the better card: only the reason, and what it cost. */
+const reason = (r: MoveReview, price = true): string =>
+  [r.parts?.why, price ? r.parts?.price : ''].filter(Boolean).join(' ') || r.text;
 
 export interface CardOpinion {
   outcome: Outcome;
@@ -75,8 +70,6 @@ export interface CardOpinion {
 
 /** With fewer layouts than this the chances are too rough to be shown, or to call a close decision a mistake. */
 const ENOUGH = 20;
-/** What the coach says about wins in 100. */
-const COUNTED = / ?(Your chances drop from \d+ in 100 to (\d+|nothing)|That costs about \d+ wins in 100)\./g;
 
 /** The coach on a card, backed by the numbers of the computer player. */
 export function opinionOn(v: View, chosen: Card, advice: PlayAdvice): CardOpinion {
@@ -86,7 +79,7 @@ export function opinionOn(v: View, chosen: Card, advice: PlayAdvice): CardOpinio
   const outcome = outcomeOf(review.verdict);
   return {
     outcome: outcome === 'wrong' && rough && review.lost < 0.2 ? 'close' : outcome,
-    text: rough ? reason(review).replace(COUNTED, '') : reason(review),
+    text: reason(review, !rough),
     // Of several equally good cards the coach picks the one a rule speaks for.
     best: review.better ?? advice.options[0]!.card,
     thinking: note.thinking,
@@ -96,15 +89,14 @@ export function opinionOn(v: View, chosen: Card, advice: PlayAdvice): CardOpinio
 
 /**
  * What every legal card costs against the best one, in wins out of 100: "best", "−12". Empty if nothing hangs on the
- * choice, or if too little was counted. All cards were tried in the same deals, so the difference between two of them
- * is far more reliable than the chance to win itself.
+ * choice, or if too little was counted. The numbers are those of the bars at the table and of the coach's sentences.
  */
 export function costTags(advice: PlayAdvice, best: Card): Map<Card, string> {
   if (advice.samples < ENOUGH || stakes(advice) < 0.015) return new Map();
-  const top = advice.options.find((o) => o.card === best)!.win;
+  const top = forecast(advice.options.find((o) => o.card === best)!);
   return new Map(
     advice.options.map((o) => {
-      const cost = Math.max(0, Math.round(100 * (top - o.win)));
+      const cost = Math.max(0, Math.round(100 * (top - forecast(o))));
       return [o.card, o.card === best ? 'best' : cost ? `−${cost}` : '0'];
     }),
   );
@@ -164,8 +156,9 @@ export function opinionOnDiscard(
         (r.id !== 'keep-aces' || gaveFull) &&
         !mine.some((m) => m.id === r.id),
     );
-    const cost = / That costs about \d+ wins in 100\.$/.exec(text)?.[0] ?? '';
-    text = `${news?.text ?? pointsAway(discard, best, review.lost)}${cost}`;
+    text = [news?.text ?? pointsAway(discard, best, review.lost), review.parts?.price]
+      .filter(Boolean)
+      .join(' ');
   }
   return { outcome, best, text };
 }

@@ -17,7 +17,7 @@ import {
 } from '../src/app/drills/judge.ts';
 import { gameOutcome, prospects, signed, whyGame } from '../src/app/drills/screens/grand.tsx';
 import { bidOutcome, countLabel, countNote, mainGame, whyBid } from '../src/app/drills/screens/pik.tsx';
-import { whatLeaks } from '../src/coach/bids.ts';
+import { whatLeaks } from '../src/coach/discard.ts';
 import { saying } from '../src/content/sayings.ts';
 import { cardText, type Game, parseCards } from '../src/engine/index.ts';
 

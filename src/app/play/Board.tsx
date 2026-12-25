@@ -238,7 +238,7 @@ export function Contract({ g }: { g: GameState }) {
 /** What the rules ask of you right now, in two or three words. */
 function duty(g: GameState): ComponentChildren {
   const { game } = g.contract!;
-  if (g.trick.length === 0) return <Both en="you lead" de="ausspielen" />;
+  if (g.trick.length === 0) return <Both en="you lead" de="spiel aus" />;
   const lead = leadOf(g.trick[0]!, game);
   const must = g.hands[0].some((c) => leadOf(c, game) === lead);
   if (!must) return <Both en="any card" de="freie Wahl" />;

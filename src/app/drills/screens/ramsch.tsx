@@ -160,7 +160,7 @@ function Order({ q }: { q: KontraQuestion }) {
 
 const ANSWERS = [
   { key: 'kontra', label: <Both en="Double" de="Kontra" /> },
-  { key: 'silent', label: <Both en="Play on" de="Weiter" /> },
+  { key: 'silent', label: <Both en="Play on" de="Weiterspielen" /> },
 ];
 
 function Double({ run, q }: Props<KontraQuestion, KontraAdvice>) {
