@@ -271,5 +271,5 @@ The approved list with literal translation, meaning and situation lives in `src/
 ## 14. Voice
 
 Second person, plain and exact, dry humour allowed. Short sentences. Say the reason, not only the rule. No exclamation marks, no hype, no "simply", no "let's dive in". Sentence-case headings that state the
-point. Numbers with a source word ("exact", "in our simulation of N deals", "players say"). Card names as symbols (♣J). First mention of a term: English with the German in brackets or italics; later
-whichever reads better, but consistently. American spelling (color, defense, favor). "Dud", "full", "smear", "bare", "the skat" are our fixed English terms.
+point. Numbers with a source word ("exact", "in our simulation of N deals", "players say"). Card names as symbols (♣J). Words of the dictionary get their
+German by themselves where they come up first (docs/architecture.md, "German words"); write it by hand, in italics, only for what the dictionary lacks. American spelling (color, defense, favor). "Dud", "full", "smear", "bare", "the skat" are our fixed English terms.
