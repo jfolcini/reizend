@@ -236,8 +236,7 @@ export class RamschThinker {
     for (let m = T.legal(); m; m &= m - 1) {
       const card = T.lowest(m);
       // Equal cards were tried only once. The numbers of the lowest hold for all of them.
-      let i = card;
-      while (!((moves >>> i) & 1)) i--;
+      const i = T.standIn(moves, card);
       const count = 1 - sum.pays[i]! / total;
       const win = this.forecast(i, count);
       options.push({

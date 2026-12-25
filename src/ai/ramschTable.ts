@@ -144,6 +144,10 @@ export function distinct(moves: number): number {
   return out;
 }
 
+/** The card that `distinct` has kept for this one: itself, or the next lower one of its lane. */
+export const standIn = (kept: number, c: number): number =>
+  (kept >>> c) & 1 ? c : highest(below(LANE[c]!, c) & kept);
+
 /**
  * With open cards: does `me` get away without paying, whatever the two others do about it? With `friends` the question is the
  * opposite one: is there any way at all, if both of them help? Only for the last few cards, it tries everything.
