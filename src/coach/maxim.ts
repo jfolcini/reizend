@@ -26,7 +26,7 @@ export interface Hit {
   saying?: string | undefined;
 }
 
-export interface Maxim {
+export interface Maxim<P = Pos> {
   /** Stable id, used in reviews and statistics. */
   id: string;
   /** The rule as a sentence, for summaries: "Smear a full on every trick your partner owns." */
@@ -34,5 +34,5 @@ export interface Maxim {
   /** The level that teaches it. */
   level: LevelId;
   saying?: string;
-  look(p: Pos): Hit | null;
+  look(p: P): Hit | null;
 }
