@@ -27,8 +27,10 @@ test('the same number gives the same cards', async ({ app }) => {
   await app.load('#play');
   const { page } = app;
   const hand = async (): Promise<string[]> => {
-    await page.getByText('More settings').click();
-    await page.getByLabel(/Deal number/).fill('4711');
+    // Unfolded from the start where there is room.
+    const number = page.getByLabel(/Deal number/);
+    if (!(await number.isVisible())) await page.getByText('More settings').click();
+    await number.fill('4711');
     await app.table.deal().click();
     await expect(page.locator('.pl-row button')).toHaveCount(10);
     return page
