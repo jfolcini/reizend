@@ -10,7 +10,7 @@ const decode = (rows: readonly string[]): Int8Array => {
   return out;
 };
 
-/** Numbers per kind of decision. */
+/** Numbers per kind of decision in play. */
 export const WIDTH = 512;
 export const TASTE = decode([
   // leads
@@ -24,3 +24,23 @@ export const TASTE = decode([
   // third, may throw away or take with a jack
   'MPPPPMMPPPPPJPPMPMUPKLVPT@LXa]9JVaaYPPPPXLPPPaKSPPTdSEPQMHTGUPPFCTQHJBSMMJPSPHPPTMPPPQPPPP_S^3PXTBPP_HPPPXPPPPPGA6APPAF=TOPFSVPPXPZV^PPPPMY]QKJbPFEcQGKjPCBmUC7aVPB7J}PO[PPaQPPV[PPP[gg|ZPMT[jPLEBL=K9PMKGUVPPPPPKKPPSPPPPPPLLPSPPPPPOMMSVPPPPPPKMTXPPPPPLMOVbPPPPPPOSX_PPPPPPxnLPZPPJ#P4PhPTUMSUP|Z6P]VFEKPPPPPVVTHYLH@TJGYXL[XXjcUTXaLVYGHTEHH6=KLMPPOKMOLLPPMPTKP[JP]PSY^PFe[>a^A<PVFOSLOPPPPPTK[ZJ[XLSO[LCe_C[ZMXHF_FAdOGhP[qXZAZ_<QY8PE/JPPHPPEUPFOTEQTKQQZPCUPPOPP=iPPUPIQO][GHXQWETPQ^GGGXPB>SPPVPaBPRY?PPC5PPP2PPPPPPPPP',
 ]);
+
+/**
+ * Before a Schieberamsch: what a suit is worth that is left like this, in sheet points. Cards held as bits: 7 8 9 Q K 10 A. Fitted on the
+ * values of 124,000 pairs from 2,400 hands of twelve, all played out. An empty suit is the best thing one can have.
+ */
+export const LEFT_BEHIND = [
+  24.4, 3.7, 10.8, 5.1, 10.4, 5.4, 6.2, -4.7, 9.9, 4.7, 3.1, -1.1, 2.8, 1.5, 0.2, -9.3,
+  7, 1.8, -0.6, 1.7, -3.9, 3.7, 2.8, -9.5, -3.2, 0.6, 0.9, -3.1, -1.6, 0, -4.6, -11.2,
+  5.6, -6.4, -3.8, 0.7, -6.3, 2, 2.5, -1.8, -7.7, 2.3, 3.4, 1.9, 1, 2.3, -2.6, -15.6,
+  -8.2, -3.2, -2.8, 5.8, -3.9, 6.8, 2.6, -6.9, -5.4, 0.6, 2.2, 0.8, -1.7, 3.2, -1.8, 0,
+  -1.4, -7.6, -6.6, -1.5, -9.9, -0.6, 0.8, 1, -12.4, -1.1, 1.6, 4.6, -1.5, 7.9, 5.6, -8.9,
+  -14.8, -4.6, -3.3, 9.4, -4.8, 10.8, 7, -9.3, -6.9, 4.6, 5.2, 0.2, 2.3, 6.5, -4.2, -4.3,
+  -18.6, -11.6, -4.3, 5.6, -8.6, 6.7, 5.3, -2.9, -10.1, 3.7, 5.2, 1.6, 4.6, 4.8, 2.6, 1.9,
+  -13.3, -0.2, 3.9, 6.1, -0.5, 13.9, 7.8, 0, -5.2, 3.9, 8.7, 2.1, 1.2, 6.1, -3.7, 0,
+];
+/** What it brings to hand on a card of this rank (7 8 9 Q K 10 A), to the next player or, as the dealer, into the skat. */
+export const HANDED_ON = [
+  [-20.2, -5.3, -2.5, 1.3, 4.5, 10.4, 11.7],
+  [-10.7, -3.1, -2.9, -0.1, 1.9, 7.2, 7.8],
+];

@@ -9,6 +9,7 @@ import {
   type Card,
   forehand,
   isJack,
+  JACK_MASK,
   type Knowledge,
   knowledge,
   nextSeat,
@@ -25,6 +26,7 @@ import { dealLayouts, drawLayouts, handStrength, type Layouts, maskPoints, would
 import { finish, type Patience, seedOf } from './play.ts';
 import { favorite, liking, playOut } from './ramschPolicy.ts';
 import * as T from './ramschTable.ts';
+import { HANDED_ON, LEFT_BEHIND } from './ramschTaste.ts';
 import type { PlayAdvice, PlayOption, PushAdvice } from './types.ts';
 
 export interface RamschSettings {
@@ -37,7 +39,7 @@ export interface RamschSettings {
   deals: number;
 }
 
-export const RAMSCH_MASTER: RamschSettings = { layouts: 600, budget: 900, atLeast: 20, deals: 4000 };
+export const RAMSCH_MASTER: RamschSettings = { layouts: 1500, budget: 900, atLeast: 20, deals: 8000 };
 export const RAMSCH_CLUB: RamschSettings = { layouts: 12, budget: 300, atLeast: 6, deals: 200 };
 
 const SEATS: readonly Seat[] = [0, 1, 2];
@@ -130,6 +132,19 @@ class Averages {
   }
 }
 
+/**
+ * Even so the player stays a little too hopeful, the more so the later in the deal: he reads the others as average people, and they are not.
+ * A shift in log-odds makes the forecast honest (measured on 12,000 cards of self-play, cross-validated; docs/ai.md). Whoever
+ * pays more often than they think also ends up with more points, in the same measure.
+ */
+function sober(win: number, layouts: number, tricks: number): number {
+  const q = (win * layouts + 0.5) / (layouts + 1);
+  return 1 / (1 + ((1 - q) / q) * Math.exp(0.12 + 0.064 * tricks));
+}
+/** Own points at the end, and points on the sheet, per unit of win chance that has to be taken back. */
+const MORE_POINTS = 36;
+const LESS_ON_SHEET = 88;
+
 /** Thinks about one card. Call `step` until it returns false or patience runs out, then read `advice`. */
 export class RamschThinker {
   private readonly v: View;
@@ -197,9 +212,11 @@ export class RamschThinker {
   }
 
   advice(): PlayAdvice {
-    const { sum, moves } = this;
+    const { sum, moves, v } = this;
     const total = sum.share || 1;
-    const factor = 2 ** this.v.shoved.length;
+    const factor = 2 ** v.shoved.length;
+    // Near the end every possible layout may have been played out. Then there is nothing left to guess.
+    const certain = this.layouts.complete && this.done >= this.queue.length;
     this.lay(this.queue[0]!.index);
     const options: PlayOption[] = [];
     for (let m = T.legal(); m; m &= m - 1) {
@@ -207,15 +224,18 @@ export class RamschThinker {
       // Equal cards were tried only once. The numbers of the lowest hold for all of them.
       let i = card;
       while (!((moves >>> i) & 1)) i--;
+      const count = 1 - sum.pays[i]! / total;
+      const win = certain ? count : sober(count, this.done, v.tricks.length);
       options.push({
         card,
-        win: 1 - sum.pays[i]! / total,
-        points: sum.points[i]! / total,
-        expected: (factor * sum.own[i]!) / total,
+        win,
+        points: sum.points[i]! / total + MORE_POINTS * (count - win),
+        expected: factor * (sum.own[i]! / total - LESS_ON_SHEET * (count - win)),
         score: sum.value[i]! / total,
       });
     }
-    options.sort((a, b) => b.score - a.score);
+    // Of equal cards the higher one goes first: a seven kept is worth more than an eight, if only to the eye.
+    options.sort((a, b) => b.score - a.score || b.card - a.card);
     return { options, samples: this.done };
   }
 }
@@ -249,30 +269,51 @@ const isDud = (c: Card): boolean => T.POINTS[c] === 0;
 // ---------------------------------------------------------------------------------------------------------------
 // The push
 
-/** The two cards somebody hands on without much thought: those most likely to take a trick, and expensive. */
-export function quickPush(twelve: number): number {
-  let first = -1;
-  let second = -1;
-  let a = -1;
-  let b = -1;
-  for (let m = twelve; m; m &= m - 1) {
-    const c = T.lowest(m);
-    if ((c & 7) === 7) continue;
-    const lane = T.LANE[c]!;
-    const covered = T.count(T.below(lane, c) & twelve);
-    const v = 20 + (c & 7) + T.POINTS[c]! / 2 - 2.5 * covered + (T.count(lane & twelve) <= 2 ? 2 : 0);
-    if (v > a) {
-      b = a;
-      second = first;
-      a = v;
-      first = c;
-    } else if (v > b) {
-      b = v;
-      second = c;
+/**
+ * What it is worth to hand on these two cards, in points: the suits left behind, and what the cards do to the next player. Only
+ * differences between pairs of the same hand mean anything.
+ */
+export function pairValue(twelve: number, a: Card, b: Card, dealer: boolean): number {
+  const gift = HANDED_ON[dealer ? 1 : 0]!;
+  const suit = (c: Card): number => (twelve >>> (c & 24)) & 127;
+  const without = (cards: number, c: Card): number => cards & ~(1 << (c & 7));
+  const passed = gift[a & 7]! + gift[b & 7]!;
+  if (a >> 3 === b >> 3)
+    return passed + LEFT_BEHIND[without(without(suit(a), a), b)]! - LEFT_BEHIND[suit(a)]!;
+  return (
+    passed +
+    LEFT_BEHIND[without(suit(a), a)]! -
+    LEFT_BEHIND[suit(a)]! +
+    LEFT_BEHIND[without(suit(b), b)]! -
+    LEFT_BEHIND[suit(b)]!
+  );
+}
+
+/** The two cards somebody hands on after a short look. */
+export function quickPush(twelve: number, dealer: boolean): number {
+  let best = -1e9;
+  let pair = 0;
+  for (let x = twelve & ~JACK_MASK; x; x &= x - 1) {
+    const a = T.lowest(x);
+    for (let y = x & (x - 1); y; y &= y - 1) {
+      const b = T.lowest(y);
+      const v = pairValue(twelve, a, b, dealer);
+      if (v > best) {
+        best = v;
+        pair = (1 << a) | (1 << b);
+      }
     }
   }
-  return (1 << first) | (1 << second);
+  return pair;
 }
+
+/** The short look counts as much as this many layouts played out. */
+const QUICK_LOOK = 25;
+/**
+ * Before looking, "look" is judged with a quick choice of the pair. The careful choice made later brings this much more: in
+ * forehand 8 points, further down the line about 2, because fewer others touch the skat again (390 hands).
+ */
+const CAREFUL = { first: 8, later: 2 };
 
 interface Exchange {
   hands: Int32Array;
@@ -284,7 +325,7 @@ function passOn(e: Exchange, seat: Seat, dealer: Seat): void {
   for (let s = seat; s !== dealer; ) {
     s = nextSeat(s);
     const twelve = e.hands[s]! | e.skat;
-    e.skat = quickPush(twelve);
+    e.skat = quickPush(twelve, s === dealer);
     e.hands[s] = twelve & ~e.skat;
   }
 }
@@ -343,7 +384,7 @@ export function* pushSteps(
         deal(e, v, sum, i, 1);
       });
     else {
-      const away = quickPush(mine | skat);
+      const away = quickPush(mine | skat, v.seat === v.dealer);
       lay((mine | skat) & ~away, away);
       deal(e, v, sum, 0, 1);
       lay(mine, skat);
@@ -354,9 +395,14 @@ export function* pushSteps(
     yield;
   }
   const total = sum.share || 1;
-  if (!looked) return { look: sum.value[0]! >= sum.value[1]!, options: [] };
+  if (!looked) {
+    const careful = v.seat === forehand(v.dealer) ? CAREFUL.first : CAREFUL.later;
+    return { look: sum.value[0]! / total + careful >= sum.value[1]! / total, options: [] };
+  }
   const factor = 2 ** v.shoved.length;
-  const order = pairs.map((_, i) => i).sort((x, y) => sum.value[y]! - sum.value[x]!);
+  const quick = pairs.map(([a, b]) => pairValue(mine, a, b, v.seat === v.dealer));
+  const rating = pairs.map((_, i) => sum.value[i]! + QUICK_LOOK * quick[i]!);
+  const order = pairs.map((_, i) => i).sort((x, y) => rating[y]! - rating[x]!);
   return {
     look: true,
     options: order.map((i) => ({
