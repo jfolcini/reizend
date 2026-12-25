@@ -86,7 +86,7 @@ const GOES_ON = new RegExp(
 );
 /** Small words that belong to a verb, and what may come after its phrase: "to follow with.", "trump it if …" */
 const PHRASE_ENDS = new RegExp(
-  `^((?:${GAP}(?:it|them|with|in|on|to|from|by itself|(?:on|of) its own|\\d+(?!, \\d)))*)` +
+  `^((?:${GAP}(?:it|them|with|in|on|to|from|by itself|(?:on|of) its own))*)` +
     `[ *]*(?:$|[.,;:!?()”…–]|(?:if|although|because|unless|when|while|but)${NO_LETTER_AFTER})`,
   'iu',
 );

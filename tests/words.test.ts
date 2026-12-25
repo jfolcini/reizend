@@ -174,7 +174,6 @@ describe('the German of a word', () => {
     ['Keep a small card to follow with.', 'Keep a small card to follow with|.'],
     ['It is hard to get off lead with', 'It is hard to get off lead with|'],
     ['Whoever is out may trump it, or not.', 'Whoever is out may trump it|, or not.'],
-    ['Middlehand has held 20, so go on.', 'Middlehand| has held 20|, so go on.'],
     ['The jack wins a trick by itself.', 'The jack| wins a trick by itself|.'],
     ['Your ten is bare.', 'Your ten| is bare|.'],
   ])('stands behind the word and what belongs to it: %s', (text, expected) => {
@@ -194,6 +193,7 @@ describe('the German of a word', () => {
     ['The ace of it', 'The ace of it'],
     ['The declarer’s own jack', 'The declarer’s own jack|'],
     ['Trick 5', 'Trick 5'],
+    ['Middlehand has held 20, an open one 46.', 'Middlehand| has held 20, an open one 46.'],
     ['Two points each', 'Two points each'],
     ['One jack trick', 'One jack trick|'],
   ])('is left out where it would tear the phrase apart: %s', (text, expected) => {
