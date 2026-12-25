@@ -7,7 +7,7 @@ import { type CardQuestion, drawn } from './gen/cards.ts';
 export type StackId = 'first-lead' | 'smear-or-save' | 'lead-no-trump';
 
 /** How the answers of a step held when every question was counted once more with other random numbers. */
-export interface Again {
+interface Again {
   questions: number;
   layouts: number;
   /** Questions in which a right card became a wrong one or the other way round, or the best card was no longer right. */

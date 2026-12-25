@@ -28,6 +28,7 @@ import {
   fromLine,
   grandLead,
   laterLead,
+  looksOf,
   MISTAKE,
   nullLead,
   outcomeOf,
@@ -145,8 +146,8 @@ function surely(n: Count, legal: readonly Card[], best: Card, found: ReadonlyMap
 export function examine(g: GameState, level: LevelId, seed: number): Finding {
   const view = viewOf(g, 0);
   const legal = legalCards(view.hand, view.trick, view.contract!.game);
-  const named = firstThought(view)?.cards;
-  if (!named) return { no: 'no rule' };
+  const thought = firstThought(view);
+  if (!thought) return { no: 'no rule' };
   const n: Count = { share: [], won: [] };
   for (const [i, layouts] of ROUNDS.entries()) {
     const more = count(view, layouts, rng(1000 * seed + i));
@@ -154,8 +155,12 @@ export function examine(g: GameState, level: LevelId, seed: number): Finding {
     n.won.push(...more.won);
     if (!n.share.length) return { no: 'no layouts' };
     const rate = (c: Card): number => winRate(n, c);
-    const best = named.reduce((a, b) => (rate(b) > rate(a) ? b : a));
-    const top = legal.reduce((a, b) => (rate(b) > rate(a) ? b : a));
+    const highest = (some: readonly Card[]): Card => some.reduce((a, b) => (rate(b) > rate(a) ? b : a));
+    const top = highest(legal);
+    // Of two good cards take the one no other rule speaks against.
+    const { cards, clean } = thought;
+    const lucky = highest(cards);
+    const best = clean.length && lead(n, lucky, highest(clean)).by <= LUCK ? highest(clean) : lucky;
     const gap = lead(n, top, best);
     if (gap.by - (i < ROUNDS.length - 1 ? 2 * gap.error : 0) > LUCK)
       return { no: 'the first rule is not among the best' };
@@ -233,13 +238,19 @@ interface Found {
   clear: number;
 }
 
+/** The rules explain the answer whatever the suits are called. */
+const fairInEveryLook = (line: string, level: LevelId): boolean =>
+  Array.from({ length: looksOf(fromLine(line).state.contract!.game) }, (_, i) => i).every(
+    (look) => whyUnfair(fromLine(line, look), level) === null,
+  );
+
 /** All good questions of a kind, by the rules as they are now. */
 function good(dir: string, kind: Kind): Found[] {
   const { level } = KINDS[kind];
   return notesIn(dir, kind).flatMap(({ line, sure = 0, layouts = 0 }) => {
     if (!line || sure < SURE[layouts > 1000 ? 2 : 1]!) return [];
+    if (!fairInEveryLook(line, level)) return [];
     const q = fromLine(line);
-    if (whyUnfair(q, level)) return [];
     const others = [...q.behind].filter(([c]) => c !== q.best).map(([, n]) => Math.min(15, n));
     const rule = firstThought(q.view)!.rule;
     return [
@@ -340,7 +351,8 @@ export function recount(
 function again(id: StackId, layouts: number): void {
   const stack = readStack(id);
   const held = stack.steps.map((lines, step) => {
-    const results = lines.map((x, i) => recount(fromLine(x), layouts, rng(7_000_003 + 1000 * step + i)));
+    // In other suits, too: nobody but the learner ever sees those, and what the cards are worth should be the same.
+    const results = lines.map((x, i) => recount(fromLine(x, i), layouts, rng(7_000_003 + 1000 * step + i)));
     const sum = (what: 'changed' | 'moved'): number => results.filter((x) => x[what]).length;
     const all = { questions: lines.length, layouts, changed: sum('changed'), moved: sum('moved') };
     console.log(`${id}, step ${step + 1}: ${JSON.stringify(all)}`);
