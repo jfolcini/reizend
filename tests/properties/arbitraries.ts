@@ -408,8 +408,10 @@ function hit(root: Record<string, unknown>, path: readonly (string | number)[], 
     at = inside as Record<string, unknown>;
     key = keys[Number(step) % keys.length]!;
   }
-  if (instead === null) delete at[key];
-  else at[key] = instead;
+  if (instead !== null) at[key] = instead;
+  // A list closes up when something is taken out of it. Lists with holes do not come out of any store.
+  else if (Array.isArray(at)) at.splice(Number(key), 1);
+  else delete at[key];
 }
 
 // -- helpers -----------------------------------------------------------------------------------------------
