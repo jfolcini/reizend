@@ -10,8 +10,11 @@ import type { Word } from '../content/words.ts';
 
 /** What has been said in one scope, or on one page of a scope that has several. */
 export interface Claims {
-  /** Word → the text that shows its German. Any object will do for a text, as long as it is always the same one. */
-  readonly texts: Map<Word, object>;
+  /**
+   * Word → whoever shows its German. The first one has it; labels and authors do not ask, they line up behind it and have the
+   * word when it goes away. Any object will do for a text, as long as it is always the same one.
+   */
+  readonly texts: Map<Word, readonly object[]>;
   /** Missing outside of lessons, where every scope speaks for itself. */
   readonly books?: Books | undefined;
 }
@@ -43,20 +46,26 @@ export function writtenInStars(text: string): ReadonlySet<Word> {
 const bookOf = ({ books }: Claims, word: Word): Map<Word, Claims> | undefined =>
   books?.knows(word) ? books.page : books?.section;
 
-/** No other text says this word: none in the scope, and none in the lesson or the section around it. */
+/** No other text has this word: none in the scope, and none in the lesson or the section around it. */
 const isFree = (claims: Claims, owner: object, word: Word): boolean =>
-  (claims.texts.get(word) ?? owner) === owner && (bookOf(claims, word)?.get(word) ?? claims) === claims;
+  (claims.texts.get(word)?.[0] ?? owner) === owner && (bookOf(claims, word)?.get(word) ?? claims) === claims;
 
-/** Gives back what `owner` holds, except the words in `keep`. Other texts of the scope may have it then. */
+/** Gives back what `owner` shows, except the words in `keep`. Other texts of the scope may have it then. */
 export function giveBack({ texts }: Claims, owner: object, keep: ReadonlySet<Word> = NOTHING): void {
-  for (const [word, who] of texts) if (who === owner && !keep.has(word)) texts.delete(word);
+  for (const [word, line] of texts) {
+    if (keep.has(word) || !line.includes(owner)) continue;
+    const others = line.filter((who) => who !== owner);
+    if (others.length > 0) texts.set(word, others);
+    else texts.delete(word);
+  }
 }
 
-/** From now on `owner` holds these words, as far as nobody else does, and no others. */
+/** From now on `owner` shows the German of these words, and of no others. */
 export function claim(claims: Claims, owner: object, words: ReadonlySet<Word>): void {
   giveBack(claims, owner, words);
   for (const word of words) {
-    if (!claims.texts.has(word)) claims.texts.set(word, owner);
+    const line = claims.texts.get(word) ?? [];
+    if (!line.includes(owner)) claims.texts.set(word, [...line, owner]);
     const book = bookOf(claims, word);
     if (book && !book.has(word)) book.set(word, claims);
   }
@@ -79,9 +88,8 @@ export const aside = ({ texts, books }: Claims): Claims => ({
  * longer (`within`, from `at` on), because what stands around a word settles its sense and whether there is a good place.
  */
 export function claimWords(claims: Claims, owner: object, text: string, within = text, at = 0): Piece[] {
-  const mine = new Set<Word>();
   // What the author says in the same breath needs no second word, here or later.
-  for (const word of writtenInStars(within)) if (isFree(claims, owner, word)) mine.add(word);
+  const mine = new Set(writtenInStars(within));
   const pieces: Piece[] = [];
   let done = 0;
   for (const { word, german, place = -1 } of findWords(within)) {
@@ -92,7 +100,7 @@ export function claimWords(claims: Claims, owner: object, text: string, within =
     done = here;
     mine.add(word);
     // "macht den Stich" has shown what a trick is, too.
-    for (const shown of wordsIn(german)) if (isFree(claims, owner, shown)) mine.add(shown);
+    for (const shown of wordsIn(german)) mine.add(shown);
   }
   claim(claims, owner, mine);
   return done < text.length ? [...pieces, { text: text.slice(done) }] : pieces;
