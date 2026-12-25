@@ -38,7 +38,7 @@ export interface GameEstimate {
   /** Value on the cards known now (without Schneider). */
   value: number;
   win: number;
-  /** Average score on the sheet: value × win − 2 × value × (1 − win). An open Null with a hole in it is marked down for the doubt. */
+  /** Average score on the sheet: value × win − 2 × value × (1 − win). */
   expected: number;
 }
 
@@ -70,7 +70,7 @@ export interface SkatAdvice {
 }
 
 export interface DeclareAdvice {
-  /** The best declarations with their discards, best first. */
+  /** The best declarations with their discards, best first. A hidden Null may stand before an open one that is hardly better. */
   options: GameEstimate[];
 }
 
