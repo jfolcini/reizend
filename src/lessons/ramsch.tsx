@@ -1,14 +1,17 @@
 /** Level 8: the rules of the pub. */
+
+import kontra from '../../data/lab/kontra.json' with { type: 'json' };
 import hands from '../../data/lab/ramsch-hands.json' with { type: 'json' };
 import lab from '../../data/lab/ramsch-lesson.json' with { type: 'json' };
 import { OUT_IN_TIME } from '../content/games/ramsch.ts';
-import { TABLE_TALK } from '../content/house.ts';
+import { SAID, TABLE_TALK } from '../content/house.ts';
 import { cardText, parseCards } from '../engine/index.ts';
 import { GameStepper } from '../ui/GameStepper.tsx';
 import { PickCard } from '../ui/PickCard.tsx';
 import { rich, T } from '../ui/rich.tsx';
 import { SpeakButton } from '../ui/speak.tsx';
 import { EvenPoint } from '../ui/widgets/EvenPoint.tsx';
+import { holding, KontraOdds } from '../ui/widgets/KontraOdds.tsx';
 import {
   CardOdds,
   DudOdds,
@@ -18,6 +21,7 @@ import {
   Maxims,
   per100,
 } from '../ui/widgets/RamschOdds.tsx';
+import { SayIt } from '../ui/widgets/SayIt.tsx';
 import { SitDown } from '../ui/widgets/SitDown.tsx';
 import { WhichHand } from '../ui/widgets/WhichHand.tsx';
 import { Fold, Keep, Lesson, Mat, type Question, Quiz, Say, Section, Think, TrainerLink } from './kit.tsx';
@@ -29,6 +33,8 @@ export const page = {
 };
 
 const course = lab.course;
+/** Suit games in which our players would have said Kontra. */
+const ours = kontra.ours.suit[0]!;
 const shape = (name: string): number =>
   per100(lab.hands.shapes.find((s) => s.shape === name)?.pays ?? Number.NaN);
 const passing = (i: number): number => per100(hands.passing[i]?.pays ?? Number.NaN);
@@ -325,45 +331,96 @@ export default function Ramsch() {
           The question before you open your mouth: with the ten cards I am looking at, does this game win less
           than two times in three?
         </p>
-        <h3>Count tricks, not feelings</h3>
+        <h3>Count trumps, not tricks</h3>
         <p>
-          A trump is a sure trick if you hold as many smaller ones beside it as there are higher ones out.
-          Each higher one costs you a small card, and then yours is the highest.
+          What in your hand tells you that? We had whole evenings bid and played, and looked at what the
+          defenders had held:
         </p>
-        <table class="facts num">
-          <thead>
-            <tr>
-              <th scope="col">Hearts are trumps, you hold</th>
-              <th scope="col" class="r">
-                sure tricks
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {SURE.map(([cards, tricks]) => (
-              <tr key={cards}>
-                <th scope="row">
-                  {rich(
-                    parseCards(cards)
-                      .map((c) => cardText(c))
-                      .join(' '),
-                  )}
+        <KontraOdds />
+        <p>
+          <b>Four trumps are the line, five are a Kontra.</b> With two or three the declarer wins more often
+          than on average, because then the missing ones are split the way one hopes for. If you have none at
+          all, somebody else has them, and often it is your partner.
+        </p>
+        <Think title="Why the number, and not the strength">
+          <p>
+            <T>
+              The declarer can see that ♣J and ♠J are missing, and has bid all the same. That is priced in.
+              What nobody can see is how the missing trumps are split. Four or five of them in my hand, that
+              is the news. A Kontra lives on what the declarer does not know.
+            </T>
+          </p>
+        </Think>
+        <p>
+          At most tables you will hear something else: count your sure tricks. We counted them too. With four
+          trumps, one of them a sure trick, the declarer won{' '}
+          <b class="num">{holding('4 trumps, 1 sure trick')}</b> of 100, with two sure tricks{' '}
+          <b class="num">{holding('4 trumps, 2 sure tricks')}</b>. It makes no difference. And aces outside?
+          With none the declarer wins <b class="num">{holding('0 aces outside')}</b>, with one{' '}
+          <b class="num">{holding('1 ace outside')}</b>, with two{' '}
+          <b class="num">{holding('2 aces outside')}</b>. The declarer knew about those as well.
+        </p>
+        <p>
+          What does help beside four trumps is a suit you do not have:{' '}
+          <b class="num">{holding('4 trumps and an empty side suit')}</b> instead of{' '}
+          <b class="num">{holding('4 trumps, no empty side suit')}</b>. You trump early, and your partner
+          leads it again.
+        </p>
+        <p>
+          In a <b>Grand</b> two jacks are the line, and it is the aces beside them that count. Without an ace
+          the declarer still wins <b class="num">{holding('2 jacks, no ace')}</b>, with one{' '}
+          <b class="num">{holding('2 jacks and an ace')}</b>, with two or more{' '}
+          <b class="num">{holding('2 jacks and two or more aces')}</b>. With one jack or none you say nothing,
+          however many aces there are.
+        </p>
+        <Fold title="What they mean by a sure trick">
+          <p>
+            A trump is a sure trick if you hold as many smaller ones beside it as there are higher ones out.
+            Each higher one costs you a small card, and then yours is the highest.
+          </p>
+          <table class="facts num">
+            <thead>
+              <tr>
+                <th scope="col">Hearts are trumps, you hold</th>
+                <th scope="col" class="r">
+                  sure tricks
                 </th>
-                <td class="r">{tricks}</td>
               </tr>
-            ))}
-          </tbody>
-        </table>
-        <p>
-          An ace in another suit is a trick only while the declarer has to follow. The longer the suit in your
-          own hand, the sooner that ends. Kings, long suits and a good mood count nothing.
-        </p>
+            </thead>
+            <tbody>
+              {SURE.map(([cards, tricks]) => (
+                <tr key={cards}>
+                  <th scope="row">
+                    {rich(
+                      parseCards(cards)
+                        .map((c) => cardText(c))
+                        .join(' '),
+                    )}
+                  </th>
+                  <td class="r">{tricks}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Fold>
         <h3>Why you want a margin</h3>
         <p>
           The word is not free. It tells the declarer where the trumps are, before the first card. A declarer
           who is stronger than you thought says <i lang="de">Re</i>, and then the bill is yours. So keep quiet
           when it is close. Silence gives nothing away.
         </p>
+        <p>
+          Our computer players speak only if they give the declarer less than{' '}
+          <b class="num">{per100(kontra.ours.line)}</b> of 100. In suit games that is a rare hand,{' '}
+          <b class="num">{per100(ours.share)}</b> in 100, and it was right: those games were won{' '}
+          <b class="num">{per100(ours.declarerWins)}</b> times in 100. How much the warning helps a declarer,
+          we have not measured.
+        </p>
+        <h3>Would you say it?</h3>
+        <SayIt
+          hands={SAID}
+          source="Each hand was dealt again and again, with other cards around it, bid and played by three computer players."
+        />
       </Section>
 
       <Section id="re" title="Your partner’s Kontra, and your own Re">
@@ -697,7 +754,7 @@ export default function Ramsch() {
         en="The rules of the pub"
         lines={[
           'Ask first: Kontra, Ramsch, *Schieben*, who gets the skat',
-          'Kontra: the declarer wins less than **two in three**, with a margin. Before your first card',
+          'Kontra: **four** trumps are the line, five are a reason. Before your first card',
           'Re: only if it stands with all missing trumps in one hand',
           'Ramsch: up to **40** you are safe, from **60** you pay',
           'Fulls go on other people’s tricks, duds stay for the end',
