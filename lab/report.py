@@ -230,6 +230,37 @@ def breakeven() -> str:
     return table(["value", "pub", "tournament, 3 players", "tournament, 4 players", "own column only"], body)
 
 
+def first_cards() -> str:
+    """Opening leads of a defender by kind of card, by both methods and the seat of the declarer."""
+    first = data("defense.json")["firstCards"]
+    cells = [(mode, seat) for mode in ("openCards", "played") for seat in ("he plays next", "he plays last")]
+
+    def cell(kind: str, mode: str, seat: str) -> str:
+        c = find(first[mode][seat]["leads"], lead=kind)
+        if c is None:
+            return ""
+        return "0 (reference)" if c["se"] is None else difference(c)
+
+    head = ["first card", "open cards: he plays next", "he plays last", "played: he plays next", "he plays last", "n"]
+    kinds = first["openCards"]["all"]["leads"]
+    return table(head, [[c["lead"], *(cell(c["lead"], *x) for x in cells), c["n"]] for c in kinds])
+
+
+def defense() -> str:
+    """Every rule about one card of a defender, for all positions and by group."""
+    body = []
+    for t in data("defense.json")["tests"]:
+        played = {g["group"]: g for g in t.get("played", {}).get("groups", [])}
+        for name, o, p in [
+            (f"**{t['id']}**: {t['question']}", t["openCards"], t.get("played")),
+            *((g["group"], g, played.get(g["group"])) for g in t["openCards"].get("groups", [])),
+        ]:
+            body.append(
+                [name, pc(o["first"]), pc(o["second"]), difference(o), o["n"], difference(p) if p else ""],
+            )
+    return table(["", "first way", "second way", "open cards: difference", "n", "played: difference"], body)
+
+
 def losttricks() -> str:
     body = [[r["lost"], r["n"], pm(r)] for r in data("lost-tricks.json")["byLostTricks"] if r["n"] >= 30]
     return table(["tricks lost", "games", "won %"], body)
@@ -265,6 +296,8 @@ TABLES: dict[str, Callable[[], str]] = {
         breakeven,
         losttricks,
         kontra,
+        first_cards,
+        defense,
     )
 }
 

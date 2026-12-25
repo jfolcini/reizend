@@ -56,7 +56,7 @@ export function ReelTable({
   extra?: ComponentChildren;
 }) {
   const upTo = reel.at === null ? tricks.length : reel.at + 1;
-  const gone = new Set(tricks.slice(0, upTo).flatMap((t) => t.cards));
+  const gone = new Set(tricks.slice(0, upTo).flatMap((trick) => trick.cards));
   const left = sortHand(
     hand.filter((c) => !gone.has(c)),
     game,

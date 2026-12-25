@@ -3,7 +3,7 @@ import type { Locator } from '@playwright/test';
 import { INFO } from '../../src/app/drills/info.ts';
 import type { Scenario, ScenarioOption } from '../../src/content/scenario.ts';
 import { SCENARIOS } from '../../src/content/scenarios/index.ts';
-import { cardName, GAME_NAME_DE, parseCards } from '../../src/engine/index.ts';
+import { cardName, cardNameDe, GAME_NAME_DE, parseCards } from '../../src/engine/index.ts';
 import { LEVELS } from '../../src/lessons/levels.ts';
 import { type App, expect, test } from './app.ts';
 
@@ -72,7 +72,7 @@ async function choose(app: App, s: Scenario, option: ScenarioOption): Promise<vo
     for (const c of parseCards(words.join(' '))) {
       // Aim at the corner that sticks out: that is what a finger does, too.
       await hand
-        .getByRole('button', { name: cardName(c), exact: true })
+        .getByRole('button', { name: `${cardName(c)}, ${cardNameDe(c)}`, exact: true })
         .click({ position: { x: 10, y: 20 } });
     }
     const games = page.locator('.pz-games');

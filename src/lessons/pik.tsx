@@ -327,7 +327,7 @@ export const QUESTIONS: Question[] = [
     q: 'You need two good cards from the skat, and nine cards would help. Do you bid?',
     options: ['Yes, nine is a lot', '*Weg*', 'Only as rearhand'],
     answer: 1,
-    why: 'One of the nine turns up two times in three, but two of them only in one deal out of six. If you need two, you need another hand.',
+    why: 'One of those nine cards turns up two times in three, but two of them only in one deal out of six. If you need two, you need another hand.',
   },
   {
     q: 'You are rearhand and count eight. Both others have been bidding, and your clubs are worth 24. The next number would be 24. What do you say?',
@@ -417,7 +417,7 @@ const Name = ({ id, cards, text }: { id: string; cards: string; text: string }) 
   return glossed(
     <details class="name">
       <summary>
-        <Hand cards={parseCards(cards)} size="clamp(56px, 16vw, 72px)" align="left" />
+        <Hand as="span" cards={parseCards(cards)} size="clamp(56px, 16vw, 72px)" align="left" />
         <span class="name-ask">What do they call it?</span>
       </summary>
       <p class="name-de">

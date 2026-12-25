@@ -95,7 +95,7 @@ export const PIK_SCENARIOS: Scenario[] = [
     id: 'four-loose-cards',
     level: 'pik',
     title: 'Two pairs of losers',
-    titleDe: 'Zwei Paar Verlierer',
+    titleDe: 'Zwei Paar zum Drücken',
     kind: 'discard',
     dealer: 1,
     hands: [

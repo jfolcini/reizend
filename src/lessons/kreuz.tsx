@@ -239,9 +239,9 @@ export default function Kreuz() {
         <table class="facts">
           <thead>
             <tr>
-              <th>You hold</th>
-              <th>Losers</th>
-              <th>Why</th>
+              <th scope="col">You hold</th>
+              <th scope="col">Losers</th>
+              <th scope="col">Why</th>
             </tr>
           </thead>
           <tbody>

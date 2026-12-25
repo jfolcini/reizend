@@ -36,6 +36,7 @@ import {
   leadOf,
   legalBidActions,
   minimumCall,
+  NULL,
   newGame,
   nullHoles,
   nullRank,
@@ -75,15 +76,55 @@ const tooHigh = (hand: readonly Card[], game: Game, bid: number): number => {
       if (gameValue([...hand, unseen[i]!, unseen[j]!], contract(game)).value < bid) bad++;
   return Math.round((100 * bad) / all);
 };
+const withSkat = (x: Auction, g: Game): number => (g === NULL ? 23 : gameValue(x.v.hand, contract(g)).value);
+/** What the hand game is worth that the coach has in mind, counted from the cards. */
+const byHand = (x: Auction): number => {
+  const g = x.a.hand!.game;
+  return g === NULL ? x.a.hand!.value : gameValue(x.v.hand, contract(g, { hand: true })).value;
+};
+/** Is there a way to go on with the same cards: from the hand, or a Null with open cards? */
+const farther = (x: Auction): boolean => (x.plan.further?.value ?? 0) >= x.next && x.plan.covers < x.next;
 const AUCTION: Claim<Auction>[] = [
   // The most important one: nobody is told that a hand worth 20 may go to 30.
   [/^Say .*up to (\d+)$/, (m, x) => Number(m[1]) <= x.plan.covers && Number(m[1]) > x.next],
-  [/^(Say|Play for) /, (_, x) => x.next <= x.plan.covers || x.headline.includes('only if you dare')],
-  [/only if you dare, .* covers (\d+)$/, (m, x) => Number(m[1]) === x.plan.covers && x.next > x.plan.covers],
-  [/, no further$/, (_, x) => x.next === Math.min(x.a.limit, x.plan.covers)],
-  [/covers no more$/, (_, x) => x.next === x.plan.covers && x.a.limit > x.plan.covers],
+  [
+    /^(Say|Play for) /,
+    (_, x) =>
+      x.next <= x.plan.covers || /only if you dare|with open cards|only from the hand/.test(x.headline),
+  ],
+  [
+    /only if you dare, .* covers? (\d+)$/,
+    (m, x) => Number(m[1]) === x.plan.covers && x.next > x.plan.covers && !farther(x),
+  ],
+  // The last number for these cards: the computer goes no further either, and there is no hand game behind it.
+  [/, no further$/, (_, x) => x.next === Math.min(x.a.limit, x.plan.covers) && !farther(x)],
+  [/covers? no more$/, (_, x) => x.next === x.plan.covers && x.a.limit > x.plan.covers],
   // Nor to a limit that rests on a count which the same note calls too small.
-  [/^Say .*up to|, no further$|covers no more$|^Play for 18$/, (_, x) => !x.plan.thin],
+  [/^Say .*up to|, no further$|covers? no more$|^Play for 18$/, (_, x) => !x.plan.thin],
+  // Above what the skat can cover: only from the hand, and only if the cards are worth it without help.
+  [
+    /, if you are ready to play from the hand$/,
+    (_, x) => withSkat(x, x.a.hand!.game) < x.next && x.next <= byHand(x) && x.a.hand!.win >= TWO_THIRDS,
+  ],
+  [/, but .* only from the hand$/, (_, x) => x.plan.covers < x.next && x.next <= byHand(x)],
+  [/, the end with the skat$/, (_, x) => x.next === x.plan.covers && byHand(x) > x.next],
+  [/, if you are ready to play with open cards$/, (_, x) => x.next > 23 && x.next <= 46],
+  [
+    /That is the end with the skat\. From the hand .* would be worth (\d+) and win about (\d+)%/,
+    (m, x) =>
+      Number(m[1]) === byHand(x) &&
+      Number(m[2]) === Math.round(100 * x.a.hand!.win) &&
+      x.a.games.every((g) => g.win < 0.5 || Math.min(g.limit, g.value) <= x.plan.covers),
+  ],
+  [
+    /^With the skat .* worth only (\d+), too little for (\d+)/,
+    (m, x) => Number(m[1]) === withSkat(x, x.a.hand!.game) && Number(m[2]) === x.next,
+  ],
+  [/From the hand it would be (\d+)\./, (m, x) => Number(m[1]) === byHand(x) && x.next > byHand(x)],
+  [
+    /Above 23 it works only with open cards: worth 46, but then it wins about (\d+)% instead of (\d+)%/,
+    (m, x) => Number(m[1]) <= Number(m[2]) && x.plan.best.open !== undefined,
+  ],
   [/do not fight for it|but it is close|worth a look, not a fight/, (_, x) => x.plan.thin],
   [/by itself it is not/, (_, x) => x.plan.thin && !/up to|no further|covers no more/.test(x.headline)],
   [/so this is a game|usually bring the rest/, (_, x) => x.plan.best.limit > 0 && x.plan.best.win > 0.6],
@@ -350,7 +391,13 @@ describe('what the coach says is true', () => {
       if (g.phase !== 'skat') continue;
       const v0 = viewOf(g, toAct(g)!);
       const hand = adviseSkat(v0);
-      const skatText = explainSkat(v0, { ...hand, pickup: !hand.hand }).reasons[0]!.text;
+      const skatText = explainSkat(v0, { ...hand, pickup: !hand.hand })
+        .reasons.map((r) => r.text)
+        .join(' ');
+      const cheap = /With the skat .* worth (\d+), too little for your (\d+)\. From .* worth (\d+)/.exec(
+        skatText,
+      );
+      if (cheap) expect(Number(cheap[1]) < v0.bid && v0.bid === Number(cheap[2])).toBe(true);
       const counted = Number(/counts \*\*(\d+)/.exec(skatText)?.[1]);
       if (skatText.includes('From eleven on')) expect(counted).toBeGreaterThanOrEqual(11);
       if (skatText.includes('start thinking about a hand game at nine')) expect([9, 10]).toContain(counted);

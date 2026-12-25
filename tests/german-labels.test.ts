@@ -47,6 +47,7 @@ const ALL: readonly Label[] = [
 /** One English word, two things. */
 const TWO_THINGS: Readonly<Record<string, string>> = {
   bid: 'what one says (Achtzehn), does (Reizen) and has done (gereizt), and the number itself (Reizwert)',
+  'go on': 'a button (Weiter), and playing the same suit once more (Weiterspielen)',
   hand: 'ten cards (Blatt), and the game without the skat (Hand)',
   lead: 'a card (Ausspiel), and what you do with it (spielst aus)',
   none: 'no card (keine), and no jack (keinen)',
@@ -56,7 +57,7 @@ const TWO_THINGS: Readonly<Record<string, string>> = {
   right: 'a player (Rechts), and a verdict (Richtig)',
   trumps: 'cards (Trümpfe), and what one of them does (sticht)',
   'try again': 'a button (Neuer Versuch), and the mark on a puzzle (noch einmal)',
-  'you lead': 'a sentence (du spielst aus), and one word where there is no room for it (ausspielen)',
+  'you lead': 'a sentence (du spielst aus), and a request where there is little room (spiel aus)',
 };
 
 /** Capitals, articles, soft hyphens and the punctuation at the end make no difference. */
@@ -71,7 +72,7 @@ describe('labels in both languages', () => {
   it('are found in every corner of the sources', () => {
     expect(ALL.length).toBeGreaterThan(600);
     const places = new Set(ALL.map(({ at }) => at.split(path.sep)[0]));
-    expect([...places].sort()).toEqual(['app', 'content', 'lessons', 'ui']);
+    expect(places).toEqual(new Set(['app', 'content', 'lessons', 'ui']));
   });
 
   it('are never empty, and never without German', () => {

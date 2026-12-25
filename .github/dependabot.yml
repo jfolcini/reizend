@@ -1,12 +1,11 @@
-# One pull request a week per kind, and nothing younger than a week: a hijacked release is usually found within days. Security
+# One pull request a month per kind, and nothing younger than a week: a hijacked release is usually found within days. Security
 # updates do not wait. What Dependabot cannot read (tools/binaries.json, .node-version) is compared in the weekly workflow.
 version: 2
 updates:
   - package-ecosystem: npm
     directory: /
     schedule:
-      interval: weekly
-      day: monday
+      interval: monthly
     cooldown:
       default-days: 7
     versioning-strategy: increase
@@ -14,20 +13,18 @@ updates:
       # The types have to fit the Node.js in .node-version, not the newest one.
       - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]
+    open-pull-requests-limit: 1
     groups:
-      # Ends up in the pages, so it gets a pull request of its own.
-      pages:
-        dependency-type: production
-      tools:
-        dependency-type: development
+      npm:
+        patterns: ["*"]
 
   - package-ecosystem: github-actions
     directory: /
     schedule:
-      interval: weekly
-      day: monday
+      interval: monthly
     cooldown:
       default-days: 7
+    open-pull-requests-limit: 1
     groups:
       actions:
         patterns: ["*"]
@@ -35,10 +32,10 @@ updates:
   - package-ecosystem: pip
     directory: /tools
     schedule:
-      interval: weekly
-      day: monday
+      interval: monthly
     cooldown:
       default-days: 7
+    open-pull-requests-limit: 1
     groups:
       python-tools:
         patterns: ["*"]

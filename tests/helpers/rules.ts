@@ -144,8 +144,7 @@ export const DOES: Does<Pos> = {
   'side-ace-in-time': (p, c) => side(p, c) && isFull(c) && isBoss(p, c),
   'run-the-long-suit': (p, c) =>
     side(p, c) && isBoss(p, c) && suitLength(p, c) === Math.max(...sideSuits(p).map((s) => s.mine.length)),
-  'develop-a-suit': (p, c) =>
-    side(p, c) && isDud(c) && [RK, R10].includes(rankOf(lineOf(p, c).mine[0]!) as typeof RK),
+  'develop-a-suit': (p, c) => side(p, c) && isDud(c) && [RK, R10].includes(rankOf(lineOf(p, c).mine[0]!)),
   'give-up-a-loser': (p, c) => side(p, c) && !isBoss(p, c) && pointsOf(c) <= 4,
   'keep-the-old-man': (_, c) => c !== 31,
   'no-full-into-a-jack': (p, c) => side(p, c) || !isFull(c),

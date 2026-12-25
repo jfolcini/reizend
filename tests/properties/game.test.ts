@@ -1,6 +1,7 @@
 import * as fc from 'fast-check';
 import { describe, expect } from 'vitest';
 import { rowScores, sheetRow } from '../../src/app/play/state.ts';
+import { parseActions } from '../../src/content/walkthrough.ts';
 import {
   type Action,
   announcements,
@@ -28,7 +29,17 @@ import {
   toAct,
   winningIndex,
 } from '../../src/engine/index.ts';
-import { complaint, frozen, houseRules, played, SEATS, seats, seeds, TRUMP_GAMES } from './arbitraries.ts';
+import {
+  complaint,
+  frozen,
+  houseRules,
+  played,
+  SEATS,
+  seats,
+  seeds,
+  TRUMP_GAMES,
+  written,
+} from './arbitraries.ts';
 import { pencil } from './pencil.ts';
 import { forAll } from './property.ts';
 import { everything, may } from './rulebook.ts';
@@ -163,6 +174,12 @@ describe('the tricks', () => {
     const { points, tricks } = seatTally(game.tricks);
     expect(points[0] + points[1] + points[2]).toBe(side.declarer + side.defenders);
     expect(tricks[0] + tricks[1] + tricks[2]).toBe(game.tricks.length);
+  });
+});
+
+describe('the language of the annotated games', () => {
+  forAll('can tell every deal', [played({ stop: 'end' })], ({ log }) => {
+    expect(parseActions(written(log))).toEqual(log);
   });
 });
 

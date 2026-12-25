@@ -57,7 +57,7 @@ export function favorRules<P>(a: PlayAdvice, found: readonly Found<P>[]): PlayAd
   }
   return a;
 }
-export const inFront = (a: PlayAdvice, first: PlayOption): PlayAdvice => ({
+const inFront = (a: PlayAdvice, first: PlayOption): PlayAdvice => ({
   ...a,
   options: [first, ...a.options.filter((o) => o !== first)],
 });

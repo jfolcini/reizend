@@ -1,13 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { checkScenario, sampleLayouts } from '../scripts/check-scenarios.ts';
-import { load, solve } from '../src/ai/solver.ts';
 import { positionOf, type Scenario } from '../src/content/scenario.ts';
 import { GRAND_SCENARIOS } from '../src/content/scenarios/grand.ts';
 import { KONTRA_SCENARIOS } from '../src/content/scenarios/kontra.ts';
 import { OUVERT_SCENARIOS } from '../src/content/scenarios/ouvert.ts';
 import { parseActions } from '../src/content/walkthrough.ts';
 import {
-  type Action,
   apply,
   type Card,
   cardText,
@@ -27,10 +25,10 @@ import {
   sortHand,
   sumPoints,
   toAct,
-  toMask,
   viewOf,
   winningIndex,
 } from '../src/engine/index.ts';
+import { openPoints } from './helpers/annotated.ts';
 
 const LEVELS: [string, Scenario[], number][] = [
   ['kontra', KONTRA_SCENARIOS, 13],
@@ -56,20 +54,6 @@ describe.each(LEVELS)('puzzles of level %s', (level, list, count) => {
     30_000,
   );
 });
-
-/** Final declarer points with all cards open and best play by everybody after this step. */
-function openPoints(s: Scenario, a: Action): number {
-  const g: GameState = apply(positionOf(s), a);
-  load({
-    game: g.contract!.game,
-    declarer: g.declarer!,
-    hands: g.hands.map(toMask) as [number, number, number],
-    leader: g.leader,
-    trick: g.trick,
-    points: pointsBySide(g).declarer + sumPoints(g.skat),
-  });
-  return solve();
-}
 
 /** The deal played on as the puzzle shows it. */
 function shownEnd(s: Scenario): GameState {

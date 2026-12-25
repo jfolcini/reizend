@@ -103,13 +103,13 @@ it('joins what another tab has written instead of overwriting it', () => {
     setItem: (k: string, v: string) => void box.set(k, v),
   });
   markDone('this-tab');
-  const stored = JSON.parse(box.get('reizend.progress')!);
+  const stored = JSON.parse(box.get('reizend.progress')!) as Progress;
   box.set(
     'reizend.progress',
     JSON.stringify({ ...stored, done: { ...stored.done, 'other-tab': Date.now() } }),
   );
   setSettings({ speed: 'fast' });
-  expect(Object.keys(JSON.parse(box.get('reizend.progress')!).done)).toEqual(
+  expect(Object.keys((JSON.parse(box.get('reizend.progress')!) as Progress).done)).toEqual(
     expect.arrayContaining(['this-tab', 'other-tab']),
   );
   setSettings({ speed: 'normal' });

@@ -4,8 +4,9 @@ import type { DrillProps } from './run.ts';
 import { IsItWatertight, WhichGame } from './screens/grand.tsx';
 import { HowHigh, NumbersByEar, WhatIsItWorth, WithOrWithout } from './screens/herz.tsx';
 import { AddPoints, WhatMayYouPlay, WhoTakesTheTrick } from './screens/karo.tsx';
-import { FirstLead, SmearOrSave, WhoHasNoneLeft } from './screens/kontra.tsx';
+import { SmearOrSave, WhoHasNoneLeft } from './screens/kontra.tsx';
 import { PlanFor61, RunningCount, TrumpCountdown } from './screens/kreuz.tsx';
+import { FirstLead, LeadNoTrump } from './screens/leads.tsx';
 import { LastThree, RebuildTheHand, WhatTheBidGivesAway } from './screens/ouvert.tsx';
 import { IsItAGame, WhatToPutAway } from './screens/pik.tsx';
 import { KontraOrNot, WhichCardIsTheDanger } from './screens/ramsch.tsx';
@@ -30,6 +31,7 @@ const SCREENS: Record<DrillId, ComponentType<DrillProps>> = {
   'first-lead': FirstLead,
   'smear-or-save': SmearOrSave,
   'who-is-void': WhoHasNoneLeft,
+  'lead-no-trump': LeadNoTrump,
   'grand-or-suit': WhichGame,
   watertight: IsItWatertight,
   'stops-at': WhatTheBidGivesAway,

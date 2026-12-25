@@ -67,7 +67,7 @@ export function useDeclaration(g: GameState | null): Declaring {
   const [d, setD] = useState<Declaration>(EMPTY);
   const key = g && CHOOSING.includes(g.phase) ? `${g.phase}${g.hands[0].join()}` : '';
   useEffect(() => {
-    void key;
+    // A new question starts with nothing chosen.
     setD(EMPTY);
   }, [key]);
   const c =
@@ -201,7 +201,7 @@ function Extras({ g, d }: { g: GameState; d: Declaring }) {
         <Toggle on={!d.ouvert} onClick={() => d.set({ ouvert: false })}>
           <Both
             en={`closed ${shut}${shut < g.bid ? ', too little' : ''}`}
-            de={shut < g.bid ? 'zu, das reicht nicht' : 'zu'}
+            de={shut < g.bid ? 'einfach, das reicht nicht' : 'einfach'}
           />
         </Toggle>
         <Toggle on={d.ouvert} onClick={() => d.set({ ouvert: true })}>

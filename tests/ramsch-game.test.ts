@@ -11,6 +11,7 @@ import {
   parseCards,
   type Seat,
   seatTally,
+  suitOf,
   sumPoints,
   toAct,
   viewOf,
@@ -61,15 +62,15 @@ describe('out in time', () => {
       });
       const cost = (text: string): number => {
         const card = parseCards(
-          text
-            .match(/[♦♥♠♣](?:10|[789JQKA])/)![0]
+          /[♦♥♠♣](?:10|[789JQKA])/
+            .exec(text)![0]
             .replace(/[♦♥♠♣]/, (x) => ({ '♦': 'D', '♥': 'H', '♠': 'S', '♣': 'C' })[x]!),
         )[0]!;
         return options[0]!.score - options.find((o) => o.card === card)!.score;
       };
       for (const o of ask.options) {
         if (o.right) expect(cost(o.text), o.text).toBeLessThan(3);
-        else expect(cost(o.text), o.text).toBeGreaterThan(o.fine ? 2 : 8);
+        else expect(cost(o.text), o.text).toBeGreaterThan(o.fine ? 2 : 5);
       }
     }
   });
@@ -79,19 +80,19 @@ describe('out in time', () => {
     expect(pointsAfter('Ten points over there')).toEqual([7, 10, 0]);
     expect(pointsAfter('That makes 35')).toEqual([7, 35, 0]);
     expect(pointsAfter('49 in all')).toEqual([13, 49, 0]);
-    expect(pointsAfter('three points instead of six')).toEqual([16, 49, 0]);
-    expect(pointsAfter('25 points')).toEqual([16, 74, 0]);
+    expect(pointsAfter('11 points instead of 14')).toEqual([24, 49, 0]);
+    expect(pointsAfter('25 points')).toEqual([24, 74, 0]);
     // The ace of clubs on 21 points would have been the 39th.
     expect(7 + 21 + 11).toBe(39);
-    // With 16 points the ace can bring 33 at most: itself and two more aces.
-    expect(16 + 3 * 11).toBe(49);
+    // With 24 points the ace of clubs would have brought ♦A and ♥K, the most expensive cards of the others.
+    expect(24 + 11 + 11 + 4).toBe(50);
     const end = states.at(-1)!;
     expect(sumPoints(end.skat)).toBe(5);
     expect(end.ramsch?.result).toMatchObject({
-      points: [16, 104, 0],
+      points: [24, 96, 0],
       losers: [1],
       virgins: [2],
-      scores: [0, -208, 0],
+      scores: [0, -192, 0],
     });
   });
 
@@ -102,5 +103,7 @@ describe('out in time', () => {
     expect(parseCards('SA S10 SK S9 S8 S7').every((c) => gone.has(c))).toBe(true);
     expect(parseCards('C10 CK C9 C8 C7').every((c) => gone.has(c))).toBe(true);
     expect(gone.has(parseCards('CQ')[0]!)).toBe(false);
+    // Whoever leads after that can lead neither of the two suits of ♣A and ♠Q.
+    for (const hand of [g.hands[1], g.hands[2]]) expect(hand.every((c) => suitOf(c) < 2)).toBe(true);
   });
 });

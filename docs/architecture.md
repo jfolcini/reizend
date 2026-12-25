@@ -13,7 +13,7 @@ src/
   ui/         Shared look: tokens, cards, hands, tricks, sayings, German words, widgets of the lessons.
   lessons/    One file per level, built from the ui kit.
   app/        The trainer: path, puzzles and exercises, the table, phrasebook, options.
-scripts/      Build, checks, puzzle checker, benchmarks for the computer players.
+scripts/      Build, checks, puzzle checker, dealer for three of the exercises, benchmarks for the computer players.
 lab/          C code for the big simulations; results land in data/lab/ and src/ai/weights.ts.
 tests/        Vitest; tests/properties/ with generated cases, tests/browser/ with Playwright.
 ```
@@ -57,15 +57,23 @@ opened, because it replays its annotated game while loading.
 
 ## German words
 
-Three tools, one for each kind of text:
+No English word of the game stands on a page without its German. There is one tool for each kind of text:
 
-- `<Both en="Take back" de="zurück" />` for everything that is a name: buttons, headings, labels. Both languages are always there.
-- `<Scope>` for what is read in one go, such as a section or a puzzle. Inside it every word of the dictionary (`content/words.ts`) carries its German where
-  it comes up first. Which text gets it is settled while drawing from top to bottom, so the server and the browser agree.
-- `<Plain>` for text that is better off without, because the word means something else there.
+- `<Both en="Take back" de="zurück" />` for everything that is a name: buttons, headings, labels. Both languages are always there. What occurs in several
+  places is in `content/labels.ts` and drawn with `<Label>`, `<Count>` or `<Nth>`. Levels, exercises, puzzles and games have a `titleDe` next to their `title`.
+- `<Scope>` for what is read in one go, such as a section, a puzzle or one step of a game. Inside it every word of the dictionary (`content/words.ts`)
+  carries its German where it comes up first. Which text gets it is settled while drawing from top to bottom, so the server and the browser agree. A label or
+  a phrase that the author has written in German counts as said. With `page` set to a new value a scope starts afresh.
+- `return glossed(<div>…</div>)` at the end of a component, because a scope does not look into components. Strings from data go through `rich()`.
+- `<Plain>` for text that is better off without: a word in another sense, or a list that brings its own translation.
 
-Whatever the author has written in German himself counts as shown. Readers can switch the words in the texts off. Tests go through all pages, puzzles
-and the table and complain about buttons without German and about words that stand beside the wrong thing.
+The dictionary finds words by what stands beside them: "trumps" is *Trümpfe* after "three" and *sticht* after "the declarer". A new sentence can bring a sense
+nobody has thought of. Then sharpen the form in `words.ts`, or change the sentence, and add it to the cases in `tests/words.test.ts`. The same entries, sorted by
+their `level`, are the list of new words at the end of each lesson.
+
+Readers can switch the words in the texts off; labels stay as they are. Three kinds of tests watch over all this: `tests/german-*.test.tsx` read every lesson,
+puzzle, game, exercise and screen and name each word and each button without German, `tests/german-labels.test.ts` wants one German wording per English label, and
+the browser tests look again after every answer.
 
 ## Progress
 
@@ -100,6 +108,17 @@ wide screens), and container queries for cards, which take their width from the 
 screen it looks for text under 12 px, things to tap with less than 40 px of free room, cards of which too little shows, and anything that
 sticks out.
 
+## Exercises that are dealt in advance
+
+Three exercises ask for one card: `first-lead`, `smear-or-save` and `lead-no-trump`. Which lead is better takes a thousand imagined layouts to find out.
+A phone would need many seconds for that, and with fewer layouts the answer changes from one count to the next. So `scripts/deal-drills.ts` deals and
+counts the questions once. It keeps those with a clear answer that a rule of the coach leads to, and writes them to `data/drills/`, one line each. The
+same file says how many answers changed when every question was counted a second time.
+
+In the app everything comes from that line: the number on a card, the verdict, and the best card the coach talks about (`gen/cards.ts`,
+`opinion.ts`). They cannot contradict each other. `tests/drills-one-card.test.ts` goes through every question with every card. If it says after a change
+in `src/coach` that a question is no longer fair, delete its line, or deal new ones.
+
 ## Inside claude.ai
 
 Three things light up only there and are absent everywhere else: the German voice of the platform (`ui/speak.tsx`, otherwise the browser's own voice),
@@ -116,4 +135,5 @@ free questions about a position (`app/ask.tsx`) and the shared progress. Each as
 - **A word**: `src/content/words.ts`, with the forms in which it comes up in the texts.
 - **An exercise**: a generator in `src/app/drills/gen/`, a screen in `src/app/drills/screens/`, and an entry in `src/app/drills/info.ts` and
   `index.tsx`.
+- **More questions about one card**: `node scripts/deal-drills.ts`, explained at the top of the file.
 - **A rule for the coach**: see [coach.md](coach.md).

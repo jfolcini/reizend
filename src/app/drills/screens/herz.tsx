@@ -230,7 +230,7 @@ function SpokenNumber({ run, q }: Props<NumberQuestion>) {
   // By ear, a new question speaks up by itself. It follows a tap, so the browser allows it.
   useEffect(() => {
     if (byEar && canSpeak) void speakGerman(q.word);
-  }, [canSpeak]);
+  }, [canSpeak, q.word]);
   const pickNumber = (n: number): void => {
     setNumber(n);
     if (n !== q.value) run.answer('wrong');

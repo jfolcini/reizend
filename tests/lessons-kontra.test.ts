@@ -13,12 +13,12 @@ import {
   SIXTY_GAME,
 } from '../src/content/games/kontra.ts';
 import type { Spot } from '../src/content/games/kreuz.ts';
-import { saying } from '../src/content/sayings.ts';
 import { parseActions, replay, startOf } from '../src/content/walkthrough.ts';
 import {
   apply,
   type Card,
   cardCode,
+  cardText,
   type GameState,
   HEARTS,
   isTrump,
@@ -34,24 +34,28 @@ import {
   toAct,
   toMask,
   viewOf,
+  winningIndex,
 } from '../src/engine/index.ts';
 import { HOLDINGS, page, QUESTIONS, VOID_ROUNDS } from '../src/lessons/kontra.tsx';
-import { labGroup, labTest, pct } from '../src/ui/widgets/LabPairs.tsx';
+import { type FirstCard, firstCards, outOf, rule, signed, wins } from '../src/ui/widgets/defense-lab.ts';
 import { leadOutcome, ORDER } from '../src/ui/widgets/LeadBySeat.tsx';
-import { cardLeads, signed } from '../src/ui/widgets/LeadChart.tsx';
 import { playLine, spotGame } from '../src/ui/widgets/Spot.tsx';
 import { proofs, voidState } from '../src/ui/widgets/VoidDrill.tsx';
+import { expectQuestionsAboutCards } from './helpers/annotated.ts';
 
 const H = parseCards;
 const SAMPLES: PlaySettings = { layouts: 40, budget: 20_000, atLeast: 40, deals: 600, exact: 6 };
+
+/** For an opening lead, where nothing is known yet and the differences are small. */
+const MANY: PlaySettings = { layouts: 400, budget: 600_000, atLeast: 400, deals: 6000, exact: 6 };
 
 /** Final points of the defenders after each legal card, everybody seeing everything from then on. */
 function openSpot(s: Spot): Map<string, number> {
   load({
     game: spotGame(s),
-    declarer: s.declarer as Seat,
+    declarer: s.declarer,
     hands: s.hands.map((h) => toMask(H(h))) as unknown as [number, number, number],
-    leader: s.leader as Seat,
+    leader: s.leader,
     trick: H(s.trick),
     points: s.declarerHas,
   });
@@ -110,24 +114,13 @@ const HISTORY = {
     skat: 'C7 D10',
     before: 'pass; pass; bid 18; pickup; declare H C7 D10; D7 DA DQ S10 SA S9 C9 H7 C8 DJ H10 CJ H9 HJ HK D8',
   },
-  takeOver: {
-    dealer: 0,
-    hands: [
-      'CA CK C9 C7 SJ S9 DK DQ D8 D7',
-      'CJ C10 C8 HA HQ H9 SQ S7 D10 D9',
-      'H10 HK H8 H7 HJ SA S10 SK DJ DA',
-    ],
-    skat: 'CQ S8',
-    before:
-      'bid 18; pass; pass; pickup; declare H CQ S8; S7 S10 S9 H7 SJ HQ CK C8 H8 DJ DQ H9 HJ D7 CJ HA HK C7 C10 SK',
-  },
 } as const;
 
 type Known = keyof typeof HISTORY;
 const stateOf = (id: Known): GameState => {
   const h = HISTORY[id];
   let g = startOf({
-    dealer: h.dealer as Seat,
+    dealer: h.dealer,
     hands: [...h.hands] as [string, string, string],
     skat: h.skat,
   });
@@ -180,15 +173,7 @@ describe('the annotated game', () => {
   });
 
   it('asks three times, and each time the card played is the right answer', () => {
-    const asks = SIXTY_GAME.steps.filter((s) => s.ask);
-    expect(asks).toHaveLength(3);
-    for (const s of asks) {
-      const right = s.ask!.options.filter((o) => o.right);
-      expect(right).toHaveLength(1);
-      const card = parseCard(s.do!.split(' ')[0]!);
-      expect(right[0]!.text).toContain(['♦', '♥', '♠', '♣'][card >> 3]! + cardCode(card).slice(1));
-    }
-    for (const s of SIXTY_GAME.steps) if (s.say) saying(s.say);
+    expectQuestionsAboutCards(SIXTY_GAME, 3);
   });
 
   it('loses the last three tricks if the ten of clubs goes on the heart ace', () => {
@@ -244,8 +229,8 @@ describe('positions', () => {
         notYet: 29,
         leaveIt: 31,
         second: 49,
-        takeOver: 24,
-        dead: 45,
+        deadLast: 40,
+        deadNext: 40,
         sevens: 35,
         sharp: 40,
       };
@@ -264,7 +249,7 @@ describe('positions', () => {
       expect(g.leader, id).toBe(s.leader);
       expect(g.trick.map(cardCode).join(' '), id).toBe(s.trick);
       for (const p of [0, 1, 2] as Seat[])
-        expect(codes(g.hands[p]), `${id} ${p}`).toEqual(codes(H(s.hands[p]!)));
+        expect(codes(g.hands[p]), `${id} ${p}`).toEqual(codes(H(s.hands[p])));
       expect(codes(g.skat), id).toEqual(codes(H(s.skat)));
       expect(pointsBySide(g).declarer + sumPoints(g.skat), id).toBe(s.declarerHas);
     }
@@ -305,24 +290,12 @@ describe('positions', () => {
     expect([...v.keys()].sort()).toEqual(['D9', 'DK']);
   });
 
-  it('taking over: 25 points now, or nothing for the ace later', () => {
-    const s = KONTRA_SPOTS.takeOver;
-    const v = openSpot(s);
-    expect(v.get('CA')!).toBeGreaterThan(v.get('C9')!);
-    expect(sumPoints(H('C10 SK CA'))).toBe(25);
-    expect([...v.keys()].sort()).toEqual(['C9', 'CA']);
-    const his = H(s.hands[2]);
-    expect(his.some((c) => leadOf(c, HEARTS) === 3)).toBe(false);
-    expect(his.some((c) => isTrump(c, HEARTS))).toBe(true);
-  });
-
   it('the strong player agrees when it sees only its own cards', () => {
     const best: Record<Known, string[]> = {
       whichFull: ['D10'],
       notYet: ['C9', 'C8'],
       leaveIt: ['SQ'],
       second: ['DK'],
-      takeOver: ['CA'],
     };
     for (const id of Object.keys(best) as Known[]) {
       const o = advisePlay(viewOf(stateOf(id), 0), SAMPLES).options;
@@ -353,7 +326,8 @@ describe('positions', () => {
 
   it('plays the open lines as well as possible', () => {
     for (const [s, lines, ends] of [
-      [KONTRA_SPOTS.dead, DEAD_LINES, [52, 60]],
+      [KONTRA_SPOTS.deadLast, DEAD_LINES.last, [55, 61]],
+      [KONTRA_SPOTS.deadNext, DEAD_LINES.next, [62, 58]],
       [KONTRA_SPOTS.sevens, SEVENS_LINES, [50, 61]],
       [KONTRA_SPOTS.sharp, SHARP_LINES, [55, 65]],
     ] as const) {
@@ -363,11 +337,7 @@ describe('positions', () => {
         expect(v.get(l.cards.split(' ')[0]!)).toBe(ends[i]);
       });
     }
-    // The texts: fifteen points for the king of clubs, 15 for the small diamond, 25 for the ten.
-    expect(playLine(KONTRA_SPOTS.dead, DEAD_LINES[1].cards).tricks[0]).toMatchObject({
-      points: 15,
-      winner: 2,
-    });
+    // The texts: 15 points for the small diamond, 25 for the ten.
     expect(playLine(KONTRA_SPOTS.sharp, SHARP_LINES[0].cards).tricks[0]).toMatchObject({
       points: 15,
       winner: 1,
@@ -389,6 +359,33 @@ describe('positions', () => {
   });
 });
 
+describe('a dead suit, with the declarer in either seat', () => {
+  const { deadLast, deadNext } = KONTRA_SPOTS;
+  const last = openSpot(deadLast);
+  const next = openSpot(deadNext);
+
+  it('is the same cards and the same score, and only you have a diamond', () => {
+    expect([deadNext.hands[0], deadNext.hands[2], deadNext.hands[1]]).toEqual([...deadLast.hands]);
+    expect({ ...deadNext, hands: 0, declarer: 0 }).toEqual({ ...deadLast, hands: 0, declarer: 0 });
+    for (const hand of deadLast.hands.slice(1))
+      expect(H(hand).some((c) => leadOf(c, HEARTS) === 0)).toBe(false);
+  });
+
+  it('turns the right card round: a spade beats him in last seat, the king of diamonds in the middle', () => {
+    expect([last.get('DK'), last.get('S9'), last.get('S8')]).toEqual([55, 61, 61]);
+    expect([next.get('DK'), next.get('S9'), next.get('S8')]).toEqual([62, 58, 58]);
+  });
+
+  it('says what happens in the first trick', () => {
+    // In the middle he may also throw his loser on the king. That gives him the same result.
+    expect(playLine(deadNext, 'DK S7 SQ S9 HJ H10 HK HA S8').defenders).toBe(62);
+    expect(playLine(deadNext, DEAD_LINES.next[0].cards).tricks[0]).toMatchObject({ points: 19, winner: 2 });
+    // In last seat he throws it on your partner's trump and has two winners left.
+    const rest = playLine(deadLast, DEAD_LINES.last[0].cards).tricks;
+    expect(rest.map((t) => t.winner)).toEqual([1, 2, 2]);
+  });
+});
+
 describe('the opening lead', () => {
   const deal = (seat: 'next' | 'last') => {
     const declarer: Seat = seat === 'next' ? 1 : 2;
@@ -404,53 +401,81 @@ describe('the opening lead', () => {
     expect(new Set(all).size).toBe(32);
   });
 
-  it('shows for both seats what each lead is worth, and a first trick of best play', () => {
+  /** What the defenders get with open cards after the first `trick.length` cards of the deal. */
+  const ours = (seat: 'next' | 'last', trick: readonly Card[], hasMore = 0, leader: Seat = 0): number => {
+    const { declarer, hands } = deal(seat);
+    const left = hands.map((h) => toMask(h.filter((x) => !trick.includes(x)))) as [number, number, number];
+    const unfinished = trick.length < 3;
+    load({
+      game: HEARTS,
+      declarer,
+      hands: left,
+      leader,
+      trick: unfinished ? trick : [],
+      points: skat + hasMore,
+    });
+    return 120 - solve();
+  };
+  /** Every card of the hand with the entry that is shown when it is tapped. */
+  const taps = H(LEAD_DEAL.you).map((led) => ({
+    led,
+    entry: LEAD_CHOICES.filter((c) => H(c.cards).includes(led)),
+  }));
+
+  it('leads the card that is tapped, whichever it is', () => {
+    for (const { led, entry } of taps) expect(entry, cardCode(led)).toHaveLength(1);
+    expect(LEAD_CHOICES.flatMap((c) => H(c.cards))).toHaveLength(10);
+  });
+
+  it('shows for both seats what each card is worth, and a first trick of best play', () => {
     for (const seat of ['next', 'last'] as const)
-      for (const c of LEAD_CHOICES) {
-        const { declarer, hands } = deal(seat);
-        const l = c[seat];
-        const cards = H(l.cards);
-        const from = (k: number): number => {
-          const left = hands.map((h, i) => h.filter((x) => !(i < k && x === cards[i])));
-          load({
-            game: HEARTS,
-            declarer,
-            hands: left.map(toMask) as [number, number, number],
-            leader: 0,
-            trick: cards.slice(0, k),
-            points: skat,
-          });
-          return 120 - solve();
-        };
-        for (const k of [1, 2]) expect(from(k), `${c.id} ${seat} after ${k}`).toBe(l.ours);
-        const o = leadOutcome(l, seat);
+      for (const { led, entry } of taps) {
+        const line = entry[0]![seat];
+        const o = leadOutcome(led, line, seat);
+        const text = `${cardCode(led)}, declarer ${seat}`;
+        for (const k of [1, 2])
+          expect(ours(seat, o.cards.slice(0, k)), `${text}, after ${k}`).toBe(line.ours);
         expect(ORDER[seat][o.winner] !== 'Declarer').toBe(o.ours);
-        const rest = hands.map((h, i) => toMask(h.filter((x) => x !== cards[i]))) as [number, number, number];
-        load({
-          game: HEARTS,
-          declarer,
-          hands: rest,
-          leader: o.winner as Seat,
-          trick: [],
-          points: skat + (o.ours ? 0 : o.points),
-        });
-        expect(120 - solve(), `${c.id} ${seat} after the trick`).toBe(l.ours);
+        expect(ours(seat, o.cards, o.ours ? 0 : o.points, o.winner as Seat), `${text}, after the trick`).toBe(
+          line.ours,
+        );
       }
   });
 
-  it('beats him with every suit in the middle, and only with the single club at the end', () => {
-    const won = (seat: 'next' | 'last'): string[] =>
-      LEAD_CHOICES.filter((c) => c[seat].ours >= 60).map((c) => c.id);
-    expect(won('next')).toHaveLength(4);
-    expect(won('last')).toEqual(['short']);
-    expect(Math.max(...LEAD_CHOICES.map((c) => c.next.ours))).toBe(LEAD_CHOICES[0]!.next.ours);
-    expect(LEAD_CHOICES.find((c) => c.id === 'middle')!.last.ours).toBe(59);
+  it('is beaten by every card in the middle; at the end the seven of diamonds lets him win, the single club does not', () => {
+    const worth = (id: string, seat: 'next' | 'last'): number =>
+      LEAD_CHOICES.find((c) => c.id === id)![seat].ours;
+    for (const c of LEAD_CHOICES) expect(c.next.ours, c.id).toBeGreaterThanOrEqual(60);
+    expect(Math.max(...LEAD_CHOICES.map((c) => c.next.ours))).toBe(worth('long', 'next'));
+    expect(worth('long', 'last')).toBeLessThan(60);
+    expect(worth('single', 'last')).toBe(Math.max(...LEAD_CHOICES.map((c) => c.last.ours)));
+    expect(worth('single', 'last')).toBeGreaterThanOrEqual(60);
+    // "one point short", "three points cheaper", "ten points less than the long suit"
+    expect(worth('middle', 'last')).toBe(59);
+    expect(worth('middle', 'next') - worth('queen', 'next')).toBe(3);
+    expect(worth('long', 'next') - worth('trump', 'next')).toBe(10);
+    // The ace of five is trumped, and it is worse than the seven from both seats.
+    for (const seat of ['next', 'last'] as const)
+      expect(worth('ace', seat)).toBeLessThan(worth('long', seat));
+  });
+
+  it('leaves the partner two bad answers to a trump', () => {
+    const { hands } = deal('last');
+    for (const [led, beats] of [
+      ['H7', 'H9'],
+      ['HQ', 'HK'],
+    ] as const) {
+      const eight = H(`${led} H8`);
+      expect(ours('last', eight), led).toBeLessThan(ours('last', H(`${led} H10`)));
+      // After the eight the card that the text names is enough to win the trick.
+      expect(hands[2]).toContain(parseCard(beats));
+      expect(winningIndex([...eight, parseCard(beats)], HEARTS)).toBe(2);
+    }
   });
 
   it('proves the skat in the first thinking block', () => {
     const { hands } = deal('next');
-    const cards = H(LEAD_CHOICES[0]!.next.cards);
-    expect(cards.map(cardCode)).toEqual(['D7', 'H9', 'H10']);
+    expect(LEAD_CHOICES[0]!.next.answers).toBe('H9 H10');
     const mine = hands[0].filter((c) => leadOf(c, HEARTS) === 0);
     expect(mine).toHaveLength(5);
     expect(codes(H(LEAD_DEAL.skat))).toEqual(['DK', 'DQ']);
@@ -463,47 +488,94 @@ describe('the opening lead', () => {
 });
 
 describe('what the lab found', () => {
-  it('the seat rule is hardly measurable', () => {
-    const t = labTest('suit-length');
-    const next = labGroup(t.played, 'declarer plays next');
-    const last = labGroup(t.played, 'partner plays next');
-    expect(next.diff).toBeGreaterThan(0);
-    expect(Math.abs(last.diff)).toBeLessThan(0.01);
-    for (const g of [next, last]) {
-      expect(Math.abs(g.diff)).toBeLessThan(2 * g.se);
-      // "below 3 or 4 may be chance"
-      expect(Math.round(200 * g.se)).toBeGreaterThanOrEqual(3);
-      expect(Math.round(200 * g.se)).toBeLessThanOrEqual(4);
+  const SEATS = ['he plays next', 'he plays last'] as const;
+  type Leads = readonly FirstCard[];
+  const lead = (leads: Leads, name: string): FirstCard => leads.find((l) => l.lead === name)!;
+  /** Worse than a small card from a long suit, and not by chance. */
+  const worse = (x: FirstCard): boolean => x.diff < -2 * x.se!;
+
+  it('has every first card of the table, from either seat', () => {
+    for (const seat of SEATS)
+      for (const h of HOLDINGS) expect(lead(firstCards(seat), h.lead), `${h.lead}, ${seat}`).toBeTruthy();
+    for (const seat of SEATS) expect(lead(firstCards(seat), 'small from a long suit').diff).toBe(0);
+  });
+
+  it('puts the single card first, wherever he sits', () => {
+    for (const seat of SEATS) {
+      const best = Math.max(...firstCards(seat).map((l) => l.diff));
+      expect(lead(firstCards(seat), 'single card').diff, seat).toBe(best);
+      expect(best, seat).toBeGreaterThan(0);
     }
   });
 
-  it('ranks the first cards the way the table does', () => {
-    const { leads } = cardLeads();
-    const diff = (start: string): number => leads.find((l) => l.lead.startsWith(start))!.diff;
-    expect(diff('singleton')).toBe(Math.max(...leads.map((l) => l.diff)));
-    expect(diff('ten without')).toBe(Math.min(...leads.map((l) => l.diff)));
-    for (const good of ['singleton', 'ace', 'king or queen']) expect(diff(good)).toBeGreaterThan(0.02);
-    expect(diff('dud from a doubleton')).toBeLessThan(0);
-    // "The kind of card matters more than the length of the suit."
-    expect(diff('singleton') - diff('ten without')).toBeGreaterThan(
-      2 * labTest('suit-length').openCards.diff,
-    );
-    expect(HOLDINGS.map((h) => h[1])).toEqual(['yes', 'yes', 'yes', 'yes', 'no', 'no', 'no', 'no', 'no']);
-    expect([signed(0.057), signed(0), signed(-0.016)]).toEqual(['+5.7', '0', '−1.6']);
+  it('is for the long suit when he plays next, and for no suit in particular when he plays last', () => {
+    expect(lead(firstCards('he plays next'), 'small from two').diff).toBeLessThan(0);
+    expect(lead(firstCards('he plays last'), 'small from two').diff).toBeLessThan(0.015);
+  });
+
+  it('leads the king when it has the ten beside it, and a small card when it has not', () => {
+    const beside = rule('picture', 'king with the ten');
+    expect(beside.diff).toBeGreaterThan(2 * beside.se);
+    for (const group of ['king without the ten', 'queen'])
+      expect(rule('picture', group).diff, group).toBeLessThan(0);
+  });
+
+  it('prefers the ace of a short suit when he plays last, and early', () => {
+    const [next, last] = SEATS.map((seat) => lead(firstCards(seat), 'ace from one or two cards').diff);
+    expect(last!).toBeGreaterThan(next!);
+    expect(outOf('trick 1')).toBeLessThan(outOf('trick 2'));
+    expect(outOf('trick 2')).toBeLessThan(outOf('trick 3 or later'));
+  });
+
+  it('finds the last three rows of the table worse from both seats', () => {
+    const bad = HOLDINGS.slice(-3).map((h) => h.lead);
+    expect(bad).toEqual(['small beside an ace or a ten', 'ten without the ace', 'trump']);
+    for (const name of bad) expect(worse(lead(firstCards('all'), name)), name).toBe(true);
   });
 
   it('is against trump leads, also in the cases that are supposed to be exceptions', () => {
-    const t = labTest('trump-lead');
-    expect(t.played.diff).toBeLessThan(-2 * t.played.se);
-    expect(t.openCards.diff).toBeLessThan(-0.1);
-    for (const g of ['declarer has 4 or 5', 'leader holds 4 or more'])
-      for (const mode of [t.played, t.openCards]) expect(labGroup(mode, g).diff, g).toBeLessThan(0);
+    for (const group of [
+      "four or more trumps in the leader's hand",
+      'the declarer has four or five trumps',
+    ] as const)
+      expect(worse(lead(firstCards(group), 'trump')), group).toBe(true);
   });
 
-  it('leans against dead suits, without proof', () => {
-    const { played } = labTest('leave-suit');
-    expect(pct(-played.diff)).toBeGreaterThanOrEqual(3);
-    expect(-played.diff).toBeLessThan(3 * played.se);
+  it('leaves a suit he is out of when he plays last, and goes on when he sits between two who are out of it', () => {
+    expect(rule('void', 'he plays last').diff).toBeLessThan(0);
+    expect(rule('void', 'he plays next, partner out of the suit too').diff).toBeGreaterThan(0);
+    expect(rule('void', 'he plays next, partner not known to be out').diff).toBeLessThan(0);
+    // The same positions, with him in either seat.
+    expect(rule('void', 'he plays last').n).toBe(rule('void', 'he plays next').n);
+  });
+
+  it('wants no jack on an empty trick, and points on a trick the partner will probably win', () => {
+    expect(rule('jack').diff).toBeLessThan(-2 * rule('jack').se);
+    const advance = rule('advance', 'he led a small card');
+    expect(advance.diff).toBeGreaterThan(2 * advance.se);
+  });
+
+  it('gives the ace of a suit he is out of, and a ten whose ace is gone unless he led the suit', () => {
+    const [out, not] = ['the declarer is out of the suit', 'he may still have some'].map((g) =>
+      rule('lone-ace', g),
+    );
+    expect(out!.diff).toBeGreaterThan(2 * out!.se);
+    expect(Math.abs(not!.diff)).toBeLessThan(2 * not!.se);
+    for (const g of [
+      'the partner led that suit',
+      'the declarer is out of the suit',
+      'he may still have some',
+    ])
+      expect(rule('boss-ten', g).diff, g).toBeGreaterThan(0);
+    const his = rule('boss-ten', 'the declarer led that suit');
+    expect(his.diff).toBeLessThan(-2 * his.se);
+  });
+
+  it('prints whole games of a hundred', () => {
+    expect([signed(0.057), signed(0.001), signed(-0.016)]).toEqual(['+6', '0', '−2']);
+    expect([wins(0.057), wins(-0.208)]).toEqual([6, 21]);
+    expect(() => rule('void', 'nobody')).toThrow('nobody');
+    expect(() => outOf('trick 11')).toThrow('trick 11');
   });
 });
 
@@ -513,6 +585,8 @@ describe('the void drill', () => {
       const g = voidState(r);
       const all = [...g.tricks.flatMap((t) => t.cards), ...g.hands.flat(), ...g.skat];
       expect(new Set(all).size).toBe(32);
+      // "Watch four tricks"
+      expect(g.tricks).toHaveLength(4);
       const k = knowledge(viewOf(g, 0));
       const list = proofs(g).map(
         (p) => `${p.seat === g.declarer ? 'declarer' : 'partner'} ${'♦♥♠♣T'[p.lead]}`,
@@ -541,7 +615,7 @@ describe('page and quiz', () => {
   it('has one right option per question, not always in the same place', () => {
     expect(page.description.length).toBeLessThan(500);
     expect(QUESTIONS.length).toBeGreaterThanOrEqual(8);
-    expect(QUESTIONS.length).toBeLessThanOrEqual(10);
+    expect(QUESTIONS.length).toBeLessThanOrEqual(11);
     for (const q of QUESTIONS) {
       expect(q.options[q.answer]).toBeTruthy();
       expect(new Set(q.options).size).toBe(q.options.length);
@@ -549,12 +623,32 @@ describe('page and quiz', () => {
       // Cards named in the options are in the hand shown.
       if (q.cards)
         for (const o of q.options) {
-          const c = o.match(/^[♦♥♠♣](?:10|[789QKAJ])/)?.[0];
+          const c = /^[♦♥♠♣](?:10|[789QKAJ])/.exec(o)?.[0];
           if (c) expect(H(q.cards), o).toContain(parseCard(c));
         }
     }
     for (const place of [0, 1, 2])
       expect(QUESTIONS.filter((q) => q.answer === place).length).toBeLessThanOrEqual(4);
+  });
+
+  it('asks for the lead the strong player likes best, with ten cards and the declarer next', () => {
+    const asked = QUESTIONS.filter((q) => q.cards && H(q.cards).length === 10);
+    expect(asked).toHaveLength(2);
+    for (const q of asked) {
+      const mine = H(q.cards!);
+      // Only the ten cards of the leader are known to him, so any other hands will do for the others.
+      const rest = Array.from({ length: 32 }, (_, c) => c).filter((c) => !mine.includes(c));
+      const [left, right, skat] = [rest.slice(0, 10), rest.slice(10, 20), rest.slice(20)].map((cards) =>
+        cards.map(cardCode).join(' '),
+      ) as [string, string, string];
+      let g = startOf({ dealer: 2, hands: [q.cards!, left, right], skat });
+      for (const a of parseActions(`bid 18; pass; pass; pickup; declare H ${skat}`)) g = apply(g, a);
+      const said = advisePlay(viewOf(g, 0), MANY).options;
+      const chance = (option: string): number => said.find((x) => option.startsWith(cardText(x.card)))!.win;
+      for (const [i, o] of q.options.entries())
+        if (i !== q.answer)
+          expect(chance(q.options[q.answer]!), `${q.options[q.answer]} or ${o}`).toBeGreaterThan(chance(o));
+    }
   });
 
   it('counts the sharp ten right', () => {

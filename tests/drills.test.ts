@@ -3,7 +3,6 @@
  * real cards, or brute force over all possibilities.
  */
 import { describe, expect, it } from 'vitest';
-import { openValues } from '../src/ai/direct.ts';
 import { load, moveValues } from '../src/ai/solver.ts';
 import { climb, firstStep } from '../src/app/drills/climb.ts';
 import { numberChoices, stream, sumChoices } from '../src/app/drills/gen/common.ts';
@@ -465,38 +464,6 @@ describe('level 4', () => {
 });
 
 describe('level 5', () => {
-  it('first lead: you are a defender on lead with ten cards', () => {
-    each(3, 40, (s, step) => {
-      const q = kontra.leadQuestion(s, step);
-      expect(q.state.phase).toBe('play');
-      expect(toAct(q.state)).toBe(0);
-      expect(q.state.declarer).not.toBe(0);
-      expect(q.state.tricks).toHaveLength(0);
-      expect(q.state.contract!.ouvert && q.view.open === null).toBe(false);
-      expect(sorted(q.hand)).toEqual(sorted(q.legal));
-      if (step === 1) expect(q.state.contract!.game).toBeLessThan(4);
-    });
-  });
-
-  it('partner’s trick: partner is winning, you can give points or keep them, and the game hangs on it', () => {
-    each(3, 30, (s, step) => {
-      const q = kontra.smearQuestion(s, step);
-      const { view, state } = q;
-      expect(toAct(state)).toBe(0);
-      expect(state.declarer).not.toBe(0);
-      const w = (view.leader + winningIndex(view.trick, state.contract!.game)) % 3;
-      expect(w).not.toBe(0);
-      expect(w).not.toBe(state.declarer);
-      expect(q.legal.some((c) => pointsOf(c) >= 10) && q.legal.some((c) => pointsOf(c) < 5)).toBe(true);
-      // With all cards open, one of them wins the game for the defenders and another one loses it.
-      const points = openValues(state).map((v) => v.declarerPoints);
-      expect(points).toHaveLength(q.legal.length);
-      expect(Math.max(...points) >= 61 && Math.min(...points) < 61).toBe(true);
-      if (step === 1) expect(view.trick).toHaveLength(2);
-      if (step === 3) expect(view.trick).toHaveLength(1);
-    });
-  });
-
   it('who is out of it: never says so of a player who still has a card of it', () => {
     const answers: Record<string, number> = {};
     each(3, 80, (s, step) => {
@@ -878,15 +845,15 @@ describe('level 7', () => {
           expect(against.some((x) => held(x, []) > 0)).toBe(true);
           expect(against.every((x) => held(x, first.cards) === 0)).toBe(true);
         }
-        if (/your partner/.test(text)) {
+        if (text.includes('your partner')) {
           seen.partner++;
           expect(declarer).not.toBe(0);
         }
-        if (/at once/.test(text)) {
+        if (text.includes('at once')) {
           seen.once++;
           expect(first.winner).toBe(0);
         }
-        if (/ get nothing\.$/.test(text)) {
+        if (text.endsWith(' get nothing.')) {
           seen.none++;
           expect(mine).toHaveLength(0);
         }
@@ -895,9 +862,10 @@ describe('level 7', () => {
       expect(whyLast(q, q.answer)).toContain(storyOf(q, q.answer));
       for (const wrong of q.legal.filter((c) => c !== q.answer)) {
         const text = whyLast(q, wrong);
-        const either = text.match(
-          /^(\S+) gets .*?\. (Left|Right) takes this trick with (\S+) either way: (\d+|1) points? with \1, only (\d+) with (\S+)\.$/,
-        );
+        const either =
+          /^(\S+) gets .*?\. (Left|Right) takes this trick with (\S+) either way: (\d+|1) points? with \1, only (\d+) with (\S+)\.$/.exec(
+            text,
+          );
         if (!either) {
           expect(text).toContain(storyOf(q, wrong));
           continue;

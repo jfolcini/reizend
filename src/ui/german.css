@@ -5,6 +5,10 @@
   font: 600 max(0.8em, 12px) / 1.2 var(--sans);
   color: color-mix(in srgb, currentColor 86%, transparent);
 }
+/* on text that is pale already, one more step down would be too faint to read */
+:is(.tt-note, .plan-rows dt) .duo-de {
+  color: inherit;
+}
 /* the word where it comes up first, in the line */
 .gl {
   line-height: inherit;
@@ -31,4 +35,24 @@
 .opt:has(.duo:not(.is-side)),
 .chip:has(.duo:not(.is-side)) {
   padding-block: 5px;
+}
+/* the letters and signs on the cards, below a puzzle or a game */
+.card-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  padding: 16px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.card-legend div {
+  display: flex;
+  gap: 4px;
+}
+.card-legend dd {
+  margin: 0;
+}
+.card-legend dt {
+  font-weight: 600;
+  color: var(--ink);
 }

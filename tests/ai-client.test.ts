@@ -25,8 +25,8 @@ class FakeWorker {
   terminated = false;
   received: Request[] = [];
   /** Speaks for the worker, now or later. */
-  private readonly answer: (r: Request, w: FakeWorker) => unknown;
-  constructor(answer: (r: Request, w: FakeWorker) => unknown, hello = true) {
+  private readonly answer: (r: Request, w: FakeWorker) => void | Promise<void>;
+  constructor(answer: (r: Request, w: FakeWorker) => void | Promise<void>, hello = true) {
     this.answer = answer;
     if (hello) setTimeout(() => this.say({ id: 0, result: 'ready' }), 0);
   }
@@ -36,7 +36,7 @@ class FakeWorker {
   postMessage(r: Request): void {
     const copy = structuredClone(r);
     this.received.push(copy);
-    setTimeout(() => this.answer(copy, this), 0);
+    setTimeout(() => void this.answer(copy, this), 0);
   }
   terminate(): void {
     this.terminated = true;
