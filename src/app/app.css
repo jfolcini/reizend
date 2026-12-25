@@ -30,9 +30,9 @@ body {
   outline: none;
   border-radius: 0;
 }
-/* you always see which language is speaking */
+/* German words to read or to say stand out by their weight; the blackletter is for headings and sayings */
 .app i[lang="de"] {
-  font: 600 1.14em / 1 var(--gothic);
+  font-weight: 600;
 }
 .app .ico {
   width: 24px;
@@ -720,7 +720,7 @@ body {
   height: 52px;
   font: 600 21px / 1 var(--gothic);
   text-decoration: none;
-  opacity: 0.66;
+  opacity: 0.85;
 }
 .lvl-strip a[aria-current] {
   opacity: 1;
@@ -931,7 +931,7 @@ body {
   margin-top: 6px;
 }
 
-/* the result of a mixed ten */
+/* the result of a mixed set */
 .mx-top {
   color-scheme: dark;
   padding: 26px var(--gut) 34px;

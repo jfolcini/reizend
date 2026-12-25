@@ -4,7 +4,7 @@ import type { Scenario } from '../content/scenario.ts';
 import { level } from '../lessons/levels.ts';
 import { countWord } from './learn-next.ts';
 import { progress } from './progress.ts';
-import { PuzzlePlayer, VerdictIcon } from './scenario.tsx';
+import { lastAnswer, PuzzlePlayer, VerdictIcon } from './scenario.tsx';
 import { CONTENT, InnerHead, scenarioById } from './shell.tsx';
 import { Coaster, Tally } from './shell-tally.tsx';
 import { loadRun, mixedTen, type Run, saveRun, type Verdict } from './train-select.ts';
@@ -18,8 +18,14 @@ export function MixedScreen() {
     saveRun(r);
     return r;
   });
-  /** Which puzzle is on the screen; it stays there after the answer until "Next". */
-  const [at, setAt] = useState(run.results.length);
+  /**
+   * Which puzzle is on the screen. It stays there after the answer until "Next", also when its position was played out
+   * in between.
+   */
+  const [at, setAt] = useState(() => {
+    const n = run.results.length;
+    return n > 0 && lastAnswer(run.ids[n - 1]!) ? n - 1 : n;
+  });
   const change = (r: Run): void => {
     saveRun(r);
     setRun(r);
@@ -28,7 +34,7 @@ export function MixedScreen() {
   if (!run.ids.length)
     return (
       <div class="ipage">
-        <InnerHead back="#train" backLabel="Back to practice" title="Mixed ten" />
+        <InnerHead back="#train" backLabel="Back to practice" title="Mixed set" />
         <div class="a-note">
           <p>No puzzles have been written yet. Until then, play a deal: every card you play is a question.</p>
           <p class="a-row">
@@ -56,7 +62,7 @@ export function MixedScreen() {
   const last = at === run.ids.length - 1;
   return (
     <div class={`ipage lv-${s.level}`}>
-      <InnerHead back="#train" backLabel="Back to practice" title="Mixed ten">
+      <InnerHead back="#train" backLabel="Back to practice" title="Mixed set">
         {right > 0 && <Tally n={right} fresh={run.results.length > at && run.results[at] !== 'bad'} />}
         <span>
           {at + 1} of {run.ids.length}
@@ -65,7 +71,11 @@ export function MixedScreen() {
       <PuzzlePlayer
         key={`${at}-${s.id}`}
         s={s}
-        onJudged={(v) => change({ ...run, results: [...run.results.slice(0, at), v] })}
+        afresh={run.results.length <= at}
+        onJudged={(v) => {
+          // The first answer counts, however often the puzzle is solved again.
+          if (run.results.length <= at) change({ ...run, results: [...run.results, v] });
+        }}
         next={{ label: last ? 'See the result' : 'Next puzzle', onClick: () => setAt(at + 1) }}
       />
     </div>
@@ -91,7 +101,7 @@ function Result({ run, again }: { run: Run; again: () => void }) {
   const right = run.results.filter((v) => v !== 'bad').length;
   return (
     <div class="ipage mx-result">
-      <InnerHead back="#train" backLabel="Back to practice" title="Mixed ten" />
+      <InnerHead back="#train" backLabel="Back to practice" title="Mixed set" />
       <div class="mx-top">
         <Coaster ring="all">
           <p class="mx-n num">
@@ -122,7 +132,7 @@ function Result({ run, again }: { run: Run; again: () => void }) {
         </ul>
         <p class="lvl-end">
           <button type="button" class="btn primary" onClick={again}>
-            Another ten
+            Another set
           </button>
           <a class="btn" href="#train">
             Back to practice

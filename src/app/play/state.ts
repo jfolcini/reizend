@@ -19,7 +19,7 @@ import {
 import type { Settings } from '../progress.ts';
 import { heldInPlay } from './cards-in-hand.ts';
 import type { MemoryQuestion } from './memory.ts';
-import { PEOPLE } from './people.ts';
+import { nextWord, PEOPLE } from './people.ts';
 import { callDe } from './words.ts';
 
 export type Wish = 'any' | 'alone' | 'defend';
@@ -60,6 +60,10 @@ export interface Deal {
   /** Tricks after which the memory test asks. */
   quizAfter: number[];
   lastQuiz: string;
+  /** The coach bids for the learner and names the game; the learner sees the cards with the first trick. */
+  skip?: boolean;
+  /** These very cards were asked for, so the deal stays even if everybody passes. */
+  given?: boolean;
 }
 
 export interface Bubble {
@@ -166,6 +170,23 @@ export function actionCode(a: Action): string {
 }
 
 export const replayLog = (base: GameState, log: readonly Action[]): GameState => log.reduce(apply, base);
+
+/** The auction goes on behind closed doors. */
+export const skipping = (s: Pick<TableState, 'deal' | 'game'>): boolean =>
+  !!s.deal?.skip && !!s.game && s.game.phase !== 'play' && s.game.phase !== 'done';
+
+/** What the coach would do, as an action. */
+export function adviceAction(g: GameState, a: Advice): Action | null {
+  if (a.kind === 'bid') return nextWord(g.bidding, a.data.limit);
+  if (a.kind === 'skat')
+    return a.data.pickup || !a.data.hand
+      ? { type: 'pickup' }
+      : { type: 'declare', contract: a.data.hand.contract };
+  const o = a.data.options[0];
+  if (!o) return null;
+  if ('card' in o) return { type: 'play', card: o.card };
+  return o.discard ? { type: 'declare', contract: o.contract, discard: o.discard } : null;
+}
 
 /** The position before the learner's `m`-th decision. */
 export const positionBefore = (d: Deal, m: Move): GameState => replayLog(d.base, d.log.slice(0, m.at));

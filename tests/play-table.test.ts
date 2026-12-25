@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { SimpleAi } from '../src/ai/index.ts';
 import type { Ai } from '../src/ai/types.ts';
+import { openingText } from '../src/app/play/opening.ts';
 import { limitFor } from '../src/app/play/people.ts';
-import { actionCode, goalOf, positionBefore, type Saved, totals } from '../src/app/play/state.ts';
+import { actionCode, goalOf, positionBefore, type Saved, skipping, totals } from '../src/app/play/state.ts';
 import { type Deps, Table } from '../src/app/play/table.ts';
-import { DEFAULTS, type GameRecord, type Settings } from '../src/app/progress.ts';
+import { DEFAULTS, type GameRecord } from '../src/app/progress.ts';
 import { sayingsFor } from '../src/content/sayings.ts';
 import {
   type Action,
@@ -35,18 +36,18 @@ interface Rig {
   games: GameRecord[];
   drills: [string, boolean, number][];
   saved: () => Saved;
-  settings: Settings;
+  settings: ReturnType<Deps['settings']>;
 }
 
 function rig(
   seed = 1,
   over: Partial<Deps> = {},
   saved: Saved | null = null,
-  set: Partial<Settings> = {},
+  set: Partial<Rig['settings']> = {},
 ): Rig {
   const games: GameRecord[] = [];
   const drills: Rig['drills'] = [];
-  const settings: Settings = { ...DEFAULTS.settings, ...set };
+  const settings: Rig['settings'] = { ...DEFAULTS.settings, strength: 'club', auction: 'bid', ...set };
   let last: Saved | null = saved;
   const table = new Table(
     {
@@ -344,6 +345,74 @@ describe('special deals', () => {
     r.table.again();
     expect(r.table.state.game!.tricks.length).toBe(5);
     expect(r.table.state.deal!.practice).toBe('puzzle');
+  });
+});
+
+describe('a skipped auction', () => {
+  it('asks the learner for cards only, and never shows a deal that nobody wanted', async () => {
+    const r = rig(11, {}, null, { auction: 'skip' });
+    const { table: t } = r;
+    let alone = 0;
+    for (let i = 0; i < 40; i++) {
+      await t.next();
+      await ready(t);
+      const g = t.state.game!;
+      expect(g.phase).toBe('play');
+      expect(g.declarer).not.toBeNull();
+      expect(t.state.deal!.moves).toEqual([]);
+      expect(t.canTakeBack).toBe(false);
+      expect(openingText(g)).toMatch(g.declarer === 0 ? /^You play / : /^(Renate|Jupp) plays /);
+      if (g.declarer === 0) alone++;
+      await playOut(t);
+      expect(t.state.deal!.moves.every((m) => m.action.type === 'play')).toBe(true);
+    }
+    expect(alone).toBeGreaterThan(5);
+    expect(alone).toBeLessThan(25);
+    expect(t.state.sheet).toHaveLength(40);
+    expect(r.games).toHaveLength(40);
+  });
+
+  it('stays behind closed doors until the game is named, and comes back the same', async () => {
+    const { table: t, saved } = rig(12, {}, null, { auction: 'skip' });
+    let hidden = 0;
+    t.subscribe(() => {
+      if (t.state.game && t.state.game.phase !== 'play' && t.state.game.phase !== 'done') {
+        expect(skipping(t.state)).toBe(true);
+        hidden++;
+      }
+    });
+    await t.next({ seed: 4711 });
+    await ready(t);
+    expect(hidden).toBeGreaterThan(0);
+    const before = t.state.deal!.log.map(actionCode).join(' ');
+    // Taking back the first card does not reopen the auction.
+    t.act(await simple.act(viewOf(t.state.game!, 0)));
+    t.takeBack();
+    await ready(t);
+    expect(t.state.game!.phase).toBe('play');
+    t.again();
+    await ready(t);
+    expect(t.state.deal!.log.map(actionCode).join(' ')).toBe(before);
+    // Nor does a reload.
+    const back = rig(12, {}, saved(), { auction: 'skip' });
+    back.table.wake();
+    await ready(back.table);
+    expect(back.table.state.deal!.log.map(actionCode).join(' ')).toBe(before);
+  });
+
+  it('says so when everybody passes on cards that were asked for', async () => {
+    const { table: t } = rig(13, {}, null, { auction: 'skip' });
+    let seed = 0;
+    for (let i = 1; !seed && i < 400; i++) {
+      const g = newGame(i, 0);
+      const limits = await Promise.all(([0, 1, 2] as Seat[]).map(async (s) => simple.bid(viewOf(g, s))));
+      if (limits[0]!.limit < 18 && limitFor(1, limits[1]!) < 18 && limitFor(2, limits[2]!) < 18) seed = i;
+    }
+    expect(seed).toBeGreaterThan(0);
+    await t.next({ seed, dealer: 0 });
+    await until(() => t.over, 'the end');
+    expect(t.state.game!.declarer).toBeNull();
+    expect(t.state.deal!.base.seed).toBe(seed);
   });
 });
 

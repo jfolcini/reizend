@@ -112,30 +112,31 @@
   margin: -9px -10px 0 6px;
   color: var(--accent);
 }
-.ph q,
-.ph-de {
+.ph q {
   display: block;
   quotes: none;
   font: 600 26px / 1.1 var(--gothic);
 }
-.ph.is-term .ph-de {
-  font-size: 24px;
+/* words and sentences you want to say yourself: no riddles in the letters */
+.ph-de,
+.ph.to-say q {
+  display: block;
+  font: 600 20px / 1.25 var(--sans);
 }
 .ph-de small {
   margin-left: 10px;
   font: 400 15px / 1.2 var(--sans);
   color: var(--muted);
 }
-.ph-de small [lang] {
-  font: 600 18px / 1 var(--gothic);
-}
 .ph-en {
   margin-top: 6px;
   font-weight: 600;
   line-height: 1.35;
 }
-.ph.is-term .ph-en {
+.ph.is-term .ph-en,
+.ph.to-say .ph-en {
   margin-top: 3px;
+  font-weight: 400;
 }
 .ph-note {
   margin-top: 4px;
@@ -184,7 +185,9 @@
   font-weight: 700;
 }
 .ph-bid-de {
-  font: 600 25px / 1 var(--gothic);
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.2;
 }
 .ph-bid-de small {
   display: block;

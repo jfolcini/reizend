@@ -39,10 +39,6 @@ export const leadOf = (c: Card, game: Game): Lead => (isTrump(c, game) ? TRUMP :
 export const trumpMask = (game: Game): number =>
   game === NULL ? 0 : game === GRAND ? JACK_MASK : JACK_MASK | SUIT_MASK[game]!;
 
-/** Cards that must be used to follow `lead`, as a bit mask. */
-export const followMask = (lead: Lead, game: Game): number =>
-  lead === TRUMP ? trumpMask(game) : SUIT_MASK[lead]! & ~trumpMask(game);
-
 /** Strength of a card within its own lead class. Jacks outrank every other trump: ♦ < ♥ < ♠ < ♣. */
 export function strength(c: Card, game: Game): number {
   if (game === NULL) return nullRank(c);

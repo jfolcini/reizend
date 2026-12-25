@@ -124,7 +124,8 @@ export function useRun<Q, J = null>(spec: Spec<Q, J>, start: DrillProps = {}): R
     setBest(Math.max(best, row));
     // "Playable" is neither a hit nor a miss, so it leaves no trace in the statistics.
     if (o !== 'close') recordDrill(spec.id, o === 'right', row);
-    timer.current = setTimeout(() => void prepare(item.seed + 1, to.step), 60);
+    // Some questions take a phone half a second to find: not while the reason is coming into view.
+    timer.current = setTimeout(() => void prepare(item.seed + 1, to.step), 600);
   };
 
   const next = (): void => {

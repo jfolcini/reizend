@@ -2,7 +2,7 @@
 import type { ComponentChildren, CSSProperties } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { Ai, OpenValue } from '../../ai/types.ts';
-import { type Verdict as Judgment, type MoveReview, type Summary, summarize } from '../../coach/index.ts';
+import { type Verdict as Judgment, type MoveReview, summarize } from '../../coach/index.ts';
 import {
   type Card,
   cardText,
@@ -16,16 +16,18 @@ import {
   tournamentScores,
   viewOf,
 } from '../../engine/index.ts';
-import { level } from '../../lessons/levels.ts';
+import { LEVELS, level } from '../../lessons/levels.ts';
 import { CardRef, Hand } from '../../ui/cards.tsx';
 import { rich } from '../../ui/rich.tsx';
 import { Ask } from '../ask.tsx';
+import { reached } from '../learn-next.ts';
+import { useProgress } from '../progress.ts';
 import { Verdict } from './Board.tsx';
 import { Bars, factsFor, Note, noteFor, playRows, QUESTIONS, rowsFor, SayingLine } from './Coach.tsx';
 import { Face } from './Face.tsx';
 import { nameOf, PEOPLE, type Regular } from './people.ts';
 import { Bust } from './Regulars.tsx';
-import { tally, VERDICT_WORD } from './review.ts';
+import { wordFor } from './review.ts';
 import { type Deal, declarerGoal, goalOf, type Move, positionBefore, type TableState } from './state.ts';
 import type { Table } from './table.ts';
 import { chantEn, gameEn, list, signed } from './words.ts';
@@ -93,6 +95,8 @@ function ResultMat({ s, g }: { s: TableState; g: GameState }) {
   const partner = ([1, 2] as Regular[]).find((x) => x !== g.declarer)!;
   const t = tournamentScores(g.declarer, 3, r);
   const isNull = c.game === NULL;
+  // Whoever gives up has lost at the plain value; the points in the settlement are only a stand-in.
+  const gaveUp = s.deal?.log.at(-1)?.type === 'concede';
   return (
     <div class="pl-mat" style={{ '--field': FIELD[c.game] } as CSSProperties}>
       <Faces g={g} />
@@ -100,16 +104,22 @@ function ResultMat({ s, g }: { s: TableState; g: GameState }) {
         {won ? 'Gewonnen' : 'Verloren'}
       </h2>
       <p class="pl-matline">
-        {me
-          ? r.won
-            ? 'You played alone and won.'
-            : 'You played alone and lost.'
-          : r.won
-            ? `${PEOPLE[g.declarer as Regular].name} got away with it.`
-            : `You and ${PEOPLE[partner].name} beat ${PEOPLE[g.declarer as Regular].name}.`}{' '}
-        {r.reason}
+        {gaveUp ? (
+          `You gave up in trick ${g.tricks.length + 1}. The game counts as lost.`
+        ) : (
+          <>
+            {me
+              ? r.won
+                ? 'You played alone and won.'
+                : 'You played alone and lost.'
+              : r.won
+                ? `${PEOPLE[g.declarer as Regular].name} got away with it.`
+                : `You and ${PEOPLE[partner].name} beat ${PEOPLE[g.declarer as Regular].name}.`}{' '}
+            {r.reason}
+          </>
+        )}
       </p>
-      {!isNull && (
+      {!isNull && !gaveUp && (
         <>
           <p class="pl-score num">
             <span>
@@ -169,9 +179,9 @@ const TONE: Record<Judgment, string> = {
 
 const Dot = ({ r }: { r: MoveReview | null }) => (
   <span
-    class={`pl-dot ${r ? TONE[r.verdict] : 'none'}`}
+    class={`pl-dot ${!r ? 'none' : r.wasteful ? 'waste' : TONE[r.verdict]}`}
     role="img"
-    aria-label={r ? VERDICT_WORD[r.verdict] : 'not judged'}
+    aria-label={r ? wordFor(r) : 'not judged'}
   />
 );
 
@@ -384,7 +394,7 @@ export function MoveDetail({
               : a.type === 'declare'
                 ? `The learner announced ${gameEn(a.contract)}${a.discard ? ` and put away ${a.discard.map((c) => cardText(c)).join(' ')}` : ''}.`
                 : `The learner's word: ${a.type}${a.type === 'bid' ? ` ${a.value}` : ''}.`;
-          return `${factsFor(g, m.advice)}\n${did}${r ? ` The coach's verdict: ${VERDICT_WORD[r.verdict]}. ${r.text}` : ''}`;
+          return `${factsFor(g, m.advice)}\n${did}${r ? ` The coach's verdict: ${wordFor(r)}. ${r.text}` : ''}`;
         }}
         suggestions={
           a.type === 'play'
@@ -456,7 +466,7 @@ function TrickList({
               class="pl-trickrow"
               disabled={!m}
               aria-expanded={on}
-              aria-label={`Trick ${i + 1}, ${m?.review ? VERDICT_WORD[m.review.verdict] : i < start ? 'before the puzzle' : 'not judged'}`}
+              aria-label={`Trick ${i + 1}, ${m?.review ? wordFor(m.review) : i < start ? 'before the puzzle' : 'not judged'}`}
               onClick={() => m && onOpen(on ? null : m.id)}
             >
               <span class="n">{i + 1}</span>
@@ -495,18 +505,17 @@ export function Result({
   const d = s.deal!;
   const [open, setOpen] = useState<number | null>(null);
   const plays = d.moves.filter((m) => m.action.type === 'play');
-  const others = d.moves.filter((m) => m.action.type !== 'play');
-  const n = tally(plays.map((m) => m.review));
-  const good = n.best + n.good;
-  const bad = n.mistake + n.blunder;
+  // Giving up stands on the mat already.
+  const others = d.moves.filter((m) => m.action.type !== 'play' && m.action.type !== 'concede');
   const puzzle = d.practice === 'puzzle';
-  const reviews = d.moves.map((m) => m.review).filter((r): r is MoveReview => r !== null);
-  let summary: Summary | null = null;
-  try {
-    summary = summarize(reviews);
-  } catch {
-    /* the list of tricks says it as well */
-  }
+  const judged = (list: readonly Move[]): MoveReview[] =>
+    list.map((m) => m.review).filter((r): r is MoveReview => r !== null);
+  const { good, wasteful, slip, mistake } = summarize(judged(plays)).counts;
+  const p = useProgress();
+  const opened = LEVELS.filter((l) => l.n === 1 || reached(l.id, p)).map((l) => l.id);
+  const habits = summarize(judged(d.moves), opened).habits;
+  // Something went wrong, but the reason belongs to a lesson still to come: name it, and leave it at that.
+  const later = habits.length ? null : (summarize(judged(d.moves)).habits[0] ?? null);
   const detail = (m: Move): ComponentChildren => (
     <MoveDetail d={d} m={m} ai={ai} onReplay={() => table.rewind(m.id)} />
   );
@@ -514,8 +523,9 @@ export function Result({
   const first = plays.find((m) => m.review && TONE[m.review.verdict] === 'bad');
   const sum = [
     good && `${good} good`,
-    n.slip && `${n.slip} ${n.slip === 1 ? 'slip' : 'slips'}`,
-    bad && `${bad} ${bad === 1 ? 'mistake' : 'mistakes'}`,
+    wasteful && `${wasteful} wasteful`,
+    slip && `${slip} ${slip === 1 ? 'slip' : 'slips'}`,
+    mistake && `${mistake} ${mistake === 1 ? 'mistake' : 'mistakes'}`,
   ].filter((x): x is string => !!x);
   // The cards are gone, and the focus with them: put it on the result instead of nowhere.
   const top = useRef<HTMLDivElement>(null);
@@ -564,14 +574,22 @@ export function Result({
                     ? 'Tap a trick to see what was better and why.'
                     : 'Tap a trick to see why.'}
               </p>
-              {summary && summary.habits.length > 0 && (
+              {habits.length > 0 && (
                 <div class="pl-habits">
-                  <h3>{summary.habits.length === 1 ? 'One thing to work on' : 'Two things to work on'}</h3>
-                  {summary.habits.map((h) => (
+                  <h3>{habits.length === 1 ? 'One thing to work on' : 'Two things to work on'}</h3>
+                  {habits.map((h) => (
                     <p key={h.id}>
                       {rich(h.rule)} <a href={`#train-${h.level}`}>Practice in level {level(h.level).n}</a>
                     </p>
                   ))}
+                </div>
+              )}
+              {later && (
+                <div class="pl-habits">
+                  <h3>Something for later</h3>
+                  <p>
+                    {rich(later.rule)} That is the subject of level {level(later.level).n}.
+                  </p>
                 </div>
               )}
               <div class="pl-trickhead" aria-hidden="true">
@@ -583,7 +601,22 @@ export function Result({
               </div>
               <TrickList g={g} d={d} open={open} onOpen={setOpen} detail={detail} />
               <p class="pl-small">
-                Underlined: led. Framed: took the trick. The dot is the coach's opinion of your card.
+                Underlined: led. Framed: took the trick. The mark is what the coach thinks of your card:
+              </p>
+              <p class="pl-small pl-marks" aria-hidden="true">
+                {(
+                  [
+                    ['good', 'good'],
+                    ['waste', 'wasteful'],
+                    ['soso', 'a slip'],
+                    ['bad', 'a mistake'],
+                  ] as const
+                ).map(([mark, word]) => (
+                  <span key={mark}>
+                    <span class={`pl-dot ${mark}`} />
+                    {word}
+                  </span>
+                ))}
               </p>
             </section>
           )}
@@ -597,7 +630,6 @@ export function Result({
                       type="button"
                       class="pl-trickrow"
                       aria-expanded={open === m.id}
-                      disabled={m.action.type === 'concede'}
                       onClick={() => setOpen(open === m.id ? null : m.id)}
                     >
                       <span class="w">{moveText(m, positionBefore(d, m))}</span>

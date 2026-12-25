@@ -42,7 +42,7 @@ import { Face, Portrait, StillCard } from './Face.tsx';
 import { Icon } from './icons.tsx';
 import { PEOPLE, type Regular } from './people.ts';
 import type { Mood } from './Regulars.tsx';
-import { VERDICT_WORD } from './review.ts';
+import { wordFor } from './review.ts';
 import type { Bubble, TableState } from './state.ts';
 import { gameEn } from './words.ts';
 
@@ -82,18 +82,21 @@ export function Plate({
 }) {
   const g = s.game!;
   const turn = s.thinking === seat;
-  const alone = g.declarer === seat && g.phase !== 'bidding';
+  const settled = g.declarer !== null && g.phase !== 'bidding';
+  const alone = settled && g.declarer === seat;
+  const partner = settled && !alone && g.declarer !== 0;
   const seatDe = POSITION_DE[positionOf(seat, g.dealer)];
   return (
     <button
       type="button"
       class={`pl-plate p${seat}${turn ? ' turn' : ''}`}
       onClick={onOpen}
-      aria-label={`${PEOPLE[seat].name}, ${positionOf(seat, g.dealer)}${alone ? ', plays alone' : ''}. What do I know?`}
+      aria-label={`${PEOPLE[seat].name}, ${positionOf(seat, g.dealer)}${alone ? ', plays alone' : partner ? ', plays with you' : ''}. What do I know?`}
     >
       <span class="pl-photo">
         <Portrait seat={seat} mood={mood} />
         {alone && <span class="pl-alone">alone</span>}
+        {partner && <span class="pl-alone with">with you</span>}
         {turn && <span class="pl-dots" aria-hidden="true" />}
       </span>
       <span class="pl-who">
@@ -364,11 +367,11 @@ export interface SlipProps {
 /** A tick for good cards, whose comment starts with praise anyway; a word for everything else. */
 export const Verdict = ({ r }: { r: MoveReview }) =>
   r.verdict === 'best' || r.verdict === 'good' ? (
-    <span class="pl-tick" role="img" aria-label={VERDICT_WORD[r.verdict]}>
+    <span class="pl-tick" role="img" aria-label={wordFor(r)}>
       <Icon name="yes" />
     </span>
   ) : (
-    <b>{VERDICT_WORD[r.verdict]}.</b>
+    <b>{wordFor(r)}.</b>
   );
 
 const isSaying = (id: string): boolean => SAYINGS.some((s) => s.id === id);

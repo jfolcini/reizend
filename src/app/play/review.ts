@@ -1,5 +1,6 @@
 /** Opinions on the decisions the coach module has no review for: a word in the auction, and skat or hand. */
 import type { BidAdvice, SkatAdvice } from '../../ai/types.ts';
+import { bidPlan } from '../../coach/index.ts';
 import type { MoveReview, Verdict } from '../../coach/types.ts';
 import {
   type Action,
@@ -26,10 +27,18 @@ export function stake(v: View, a: BidAction): number {
   return BIDS.find((x) => x > b.value) ?? b.value;
 }
 
+/**
+ * Judged by the same plan that the coach explains: the safest game that carries the number, and what it covers. Between
+ * that and the computer's own limit lies the bet on the skat. Taking it is fine, and so is leaving it.
+ */
 export function reviewBid(v: View, a: BidAction, advice: BidAdvice): MoveReview {
   const n = stake(v, a);
   const { limit } = advice;
-  const best = advice.games.find((g) => g.limit > 0 && g.limit >= limit) ?? advice.games[0];
+  const plan = bidPlan(v, advice, n);
+  const best = plan?.best;
+  const game = best ? gameText(best.game) : '';
+  const covers = plan ? Math.min(limit, plan.covers) : 0;
+  const beyond = plan?.more ? `on ${gameText(plan.more.game)}` : 'on two cards you have not seen';
   const review = (verdict: Verdict, text: string): MoveReview => ({
     verdict,
     lost: 0,
@@ -38,27 +47,31 @@ export function reviewBid(v: View, a: BidAction, advice: BidAdvice): MoveReview 
     reasons: [],
   });
   if (a.type === 'pass') {
-    if (n > limit)
+    if (limit === 0) return review('best', 'Nothing to bid on with this hand.');
+    if (n > limit) return review('best', `Right to stop. This hand is good for ${covers} at most.`);
+    if (n > covers)
       return review(
-        'best',
-        limit === 0
-          ? 'Nothing to bid on with this hand.'
-          : `Right to stop. This hand is good for ${limit} at most.`,
+        'good',
+        `Careful, and fine. ${game} covers ${covers}, beyond that you would bet ${beyond}.`,
       );
-    const why = !best
-      ? ''
-      : best.win >= 2 / 3
-        ? ` You would win ${gameText(best.game)} about ${pct(best.win)} of the time, and it is worth ${best.value}.`
+    const why =
+      best && best.win >= 2 / 3
+        ? ` ${game} would win about ${pct(best.win)} of the time, and it is worth ${best.value}.`
         : ' No single game wins two times out of three yet. But with the right two cards one of them will, and you choose after you have seen them.';
-    return review(best && best.win >= 0.72 ? 'mistake' : 'slip', `This hand goes up to ${limit}.${why}`);
+    return review(
+      best && best.win >= 0.72 ? 'mistake' : 'slip',
+      `This hand is worth a bid, up to ${covers}.${why}`,
+    );
   }
+  if (n <= covers)
+    return review('best', n === covers ? `Fine, and ${covers} is the end of it.` : `Fine, up to ${covers}.`);
   if (n <= limit)
-    return review('best', n === limit ? `Fine, and ${limit} is the end of it.` : `Fine, up to ${limit}.`);
+    return review('good', `Daring. ${game} covers ${covers}, beyond that you are betting ${beyond}.`);
   const steps = BIDS.filter((x) => x > limit && x <= n && x >= 18).length;
   const text =
     limit === 0
-      ? `Too thin to bid on.${best ? ` The best try is ${gameText(best.game)}, and it wins about ${pct(best.win)} of the time.` : ''}`
-      : `That is beyond this hand. It is good for ${limit}, and a lost game costs double.`;
+      ? `Too thin to bid on.${best ? ` The best try is ${game}, and it wins about ${pct(best.win)} of the time.` : ''}`
+      : `That is beyond this hand. It is good for ${covers}, and a lost game costs double.`;
   return review(limit === 0 || steps > 2 ? 'mistake' : 'slip', text);
 }
 
@@ -87,6 +100,9 @@ export function tally(reviews: readonly (MoveReview | null)[]): Record<Verdict, 
   for (const r of reviews) if (r) n[r.verdict]++;
   return n;
 }
+
+/** Points given away for nothing get a word and a mark of their own: they are no mistake, but nothing to be proud of. */
+export const wordFor = (r: MoveReview): string => (r.wasteful ? 'Wasteful' : VERDICT_WORD[r.verdict]);
 
 export const VERDICT_WORD: Record<Verdict, string> = {
   best: 'Right',

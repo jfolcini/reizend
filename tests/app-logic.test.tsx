@@ -220,7 +220,7 @@ describe('the next step', () => {
   });
 });
 
-describe('mixed ten', () => {
+describe('mixed set', () => {
   const levelOf = (id: string) => content.scenarios.find((s) => s.id === id)!.level;
 
   it('starts with the missed ones', () => {

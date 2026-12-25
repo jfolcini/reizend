@@ -110,7 +110,7 @@
   font-weight: 600;
 }
 .pl-who [lang="de"] {
-  font: 500 clamp(16px, 4.4cqw, 18px) / 1.1 var(--gothic);
+  font-size: clamp(14px, 3.9cqw, 15px);
   opacity: 0.88;
 }
 .pl-alone {
@@ -127,6 +127,10 @@
   left: 50%;
   bottom: -5px;
   translate: -50% 0;
+}
+.pl-alone.with {
+  background: var(--paper);
+  white-space: nowrap;
 }
 .pl-voids {
   display: inline-flex;
@@ -532,7 +536,8 @@
   gap: 8px;
 }
 .pl-call b {
-  font: 600 25px / 1.1 var(--gothic);
+  font-size: 20px;
+  line-height: 1.2;
 }
 .pl-call span {
   font-size: 15px;
@@ -733,7 +738,8 @@
   text-align: center;
 }
 .pl-big b {
-  font: 600 25px / 1.05 var(--gothic);
+  font-size: 20px;
+  line-height: 1.2;
 }
 .pl-big span {
   font-size: 15px;
@@ -883,7 +889,7 @@
   font-weight: 600;
 }
 .pl-you [lang="de"] {
-  font: 500 17px / 1.1 var(--gothic);
+  font-size: 14px;
   opacity: 0.88;
 }
 .pl-you .pl-alone {
@@ -963,7 +969,8 @@
   display: grid;
   place-items: center;
   height: 24px;
-  font: 600 19px / 1 var(--gothic);
+  font-weight: 600;
+  line-height: 1;
 }
 .pl-game .suit {
   width: 23px;
@@ -991,7 +998,9 @@
   text-align: center;
 }
 .pl-chant [lang="de"] {
-  font: 600 20px / 1.15 var(--gothic);
+  font-size: 16.5px;
+  font-weight: 600;
+  line-height: 1.25;
 }
 .pl-chant small {
   font-size: 14px;
@@ -1261,16 +1270,85 @@
   border-radius: 12px;
   background: var(--soft);
 }
-.pl-think ol {
+.pl-think ol,
+.pl-fold ol {
   margin: 6px 0 0;
   padding-left: 1.2em;
 }
-.pl-think li + li {
+.pl-think li + li,
+.pl-fold ol li + li {
   margin-top: 6px;
 }
-.pl-think li::marker {
+.pl-think li::marker,
+.pl-fold ol li::marker {
   color: var(--accent);
   font-weight: 700;
+}
+
+/* a line with an arrow that unfolds; what is inside stands on the same ground as the list of thoughts */
+.pl-fold {
+  border-radius: 12px;
+  background: var(--soft);
+}
+.pl-fold summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
+  padding: 6px 12px 6px 16px;
+  font-weight: 600;
+  line-height: 1.25;
+  list-style: none;
+  cursor: pointer;
+}
+.pl-fold summary::-webkit-details-marker {
+  display: none;
+}
+.pl-fold summary .pl-icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  opacity: 0.6;
+  transition: rotate 0.15s;
+}
+.pl-fold[open] summary .pl-icon {
+  rotate: 90deg;
+}
+.pl-fold summary small {
+  display: block;
+  margin-top: 1px;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.pl-fold > :not(summary) {
+  margin: 0 16px;
+}
+.pl-fold > ol + .pl-reasons {
+  margin-top: 12px;
+}
+.pl-fold > :last-child {
+  margin-bottom: 15px;
+}
+.pl-fold .pl-bartrack {
+  background: light-dark(#e6dfd5, #3a332b);
+}
+.pl-answer {
+  display: grid;
+  gap: 10px;
+}
+.pl-setupbody .pl-fold {
+  background: none;
+}
+.pl-setupbody .pl-fold summary {
+  padding-inline: 0;
+}
+.pl-setupbody .pl-fold > :not(summary) {
+  margin: 10px 0 15px;
+}
+.pl-setupbody .pl-fold > :last-child {
+  margin-bottom: 0;
 }
 .pl-chances {
   display: grid;
@@ -1371,9 +1449,6 @@
 .pl-seg button[aria-pressed="true"] {
   background: var(--ink);
   color: var(--bg);
-}
-.pl-seg [lang="de"] {
-  font: 600 19px / 1 var(--gothic);
 }
 
 /* menu */
@@ -1691,7 +1766,8 @@
 }
 .pl-chantline b {
   display: block;
-  font: 600 22px / 1.12 var(--gothic);
+  font-size: 18px;
+  line-height: 1.25;
 }
 .pl-mat small {
   display: block;
@@ -1750,9 +1826,6 @@
 .pl-dealno {
   font-size: 14px;
   text-align: center;
-}
-.pl-dealno [lang="de"] {
-  font: 500 16px / 1 var(--gothic);
 }
 .pl-look {
   display: grid;
@@ -1862,12 +1935,28 @@
   justify-self: end;
   border-radius: 50%;
 }
+.pl-marks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+}
+.pl-marks > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
 .pl-dot.good {
   background: var(--good);
 }
 .pl-dot.soso {
   background: light-dark(#d98a00, #ffae35);
   border-radius: 3px;
+  transform: rotate(45deg) scale(0.86);
+}
+/* hollow: the points went over for nothing, the game did not hang on them */
+.pl-dot.waste {
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 2.5px light-dark(#d98a00, #ffae35);
   transform: rotate(45deg) scale(0.86);
 }
 .pl-dot.bad {
@@ -2064,7 +2153,7 @@
     display: none;
   }
   .pl-who [lang="de"] {
-    font-size: 14px;
+    font-size: 13px;
   }
 }
 

@@ -44,11 +44,61 @@ import { LevelMat } from './shell-tally.tsx';
 import { text } from './shell-text.tsx';
 import type { Verdict } from './train-select.ts';
 
+/**
+ * The last answer, so that a solved puzzle is still solved after its position has been played out, after a look at
+ * another screen and after a reload. Only the last one: whoever comes back later wants to solve it again.
+ */
+interface Kept {
+  id: string;
+  answer: Answer;
+}
+const KEPT = 'reizend.answer';
+let kept: Kept | null | undefined;
+export function lastAnswer(id: string): Answer | null {
+  if (kept === undefined) {
+    kept = null;
+    try {
+      const x = JSON.parse(sessionStorage.getItem(KEPT) ?? 'null') as Kept | null;
+      if (typeof x?.id === 'string' && typeof x.answer?.kind === 'string') kept = x;
+    } catch {
+      /* no store: remembered as long as the page lives */
+    }
+  }
+  return kept?.id === id ? kept.answer : null;
+}
+function keepAnswer(k: Kept | null): void {
+  kept = k;
+  try {
+    if (k) sessionStorage.setItem(KEPT, JSON.stringify(k));
+    else sessionStorage.removeItem(KEPT);
+  } catch {
+    /* see above */
+  }
+}
+/** Judges the remembered answer again. The puzzle may have changed since, then it starts afresh. */
+function restore(s: Scenario, g: GameState): { answer: Answer; judged: Judged } | null {
+  const answer = lastAnswer(s.id);
+  if (!answer) return null;
+  try {
+    const fits =
+      s.kind === 'play'
+        ? answer.kind === 'play' && g.hands[0].includes(answer.card)
+        : s.kind === 'discard'
+          ? answer.kind === 'discard' && answer.cards.every((c) => g.hands[0].includes(c))
+          : answer.kind === 'say' && s.options.some((o) => o.pick === answer.pick);
+    return fits ? { answer, judged: judge(s, g, answer) } : null;
+  } catch {
+    return null;
+  }
+}
+
 export interface PuzzlePlayerProps {
   s: Scenario;
   /** The way on after the answer. */
   next: { label: string; href: string } | { label: string; onClick: () => void };
   onJudged?: (v: Verdict) => void;
+  /** Ask in any case, even if this was the last puzzle answered. */
+  afresh?: boolean;
 }
 
 const VERDICT: Record<Verdict, string> = {
@@ -114,8 +164,25 @@ function plainPick(s: Scenario, o: ScenarioOption, g: GameState): string {
   return s.kind === 'bid' ? sayLabel(o.pick, g).en : o.pick;
 }
 
-export function PuzzlePlayer({ s, next, onJudged }: PuzzlePlayerProps) {
+/** "Solve it again" starts a new player, so that nothing of the first try is left over. */
+export function PuzzlePlayer(props: PuzzlePlayerProps) {
+  const [round, setRound] = useState(0);
+  return (
+    <Round
+      key={round}
+      {...props}
+      again={() => {
+        keepAnswer(null);
+        setRound(round + 1);
+      }}
+    />
+  );
+}
+
+function Round({ s, next, onJudged, afresh, again }: PuzzlePlayerProps & { again: () => void }) {
   const g = useMemo(() => positionOf(s), [s]);
+  // Only what was there when the puzzle came up counts, not the answer given in the meantime.
+  const before = useMemo(() => (afresh ? null : restore(s, g)), [s, g]);
   const frames = useMemo(() => {
     try {
       return framesAfter(s, g);
@@ -123,10 +190,13 @@ export function PuzzlePlayer({ s, next, onJudged }: PuzzlePlayerProps) {
       return []; // the question stands without the rest of the deal
     }
   }, [s, g]);
-  const [picked, setPicked] = useState<Card[]>([]);
-  const [game, setGame] = useState<Game | null>(null);
-  const [said, setSaid] = useState<string | null>(null);
-  const [judged, setJudged] = useState<Judged | null>(null);
+  const was = before?.answer;
+  const [picked, setPicked] = useState<Card[]>(
+    was?.kind === 'play' ? [was.card] : was?.kind === 'discard' ? [...was.cards] : [],
+  );
+  const [game, setGame] = useState<Game | null>(was?.kind === 'discard' ? was.game : null);
+  const [said, setSaid] = useState<string | null>(was?.kind === 'say' ? was.pick : null);
+  const [judged, setJudged] = useState<Judged | null>(before?.judged ?? null);
   const [note, setNote] = useState('');
   /** The first thought of a good player, for whoever does not know where to start. */
   const [hint, setHint] = useState(false);
@@ -140,6 +210,7 @@ export function PuzzlePlayer({ s, next, onJudged }: PuzzlePlayerProps) {
   const judgedAt = useRef(0);
   const table = useRef<HTMLDivElement>(null);
   const choices = useRef<HTMLDivElement>(null);
+  const verdict = useRef<HTMLHeadingElement>(null);
 
   const options = useMemo(() => optionOrder(s), [s]);
   const byCard = s.kind === 'play' || s.kind === 'discard';
@@ -152,6 +223,7 @@ export function PuzzlePlayer({ s, next, onJudged }: PuzzlePlayerProps) {
     const j = judge(s, g, a);
     const { done, missed } = progress();
     judgedAt.current = Date.now();
+    keepAnswer({ id: s.id, answer: a });
     setJudged(j);
     setNote('');
     setFresh(j.verdict !== 'bad' && (!done[s.id] || !!missed[s.id]));
@@ -174,10 +246,13 @@ export function PuzzlePlayer({ s, next, onJudged }: PuzzlePlayerProps) {
     else setPicked([...picked, c].slice(-wanted));
   };
 
-  // The question has done its work: bring the table to the top, so that the reasons appear right below it.
+  // The question has done its work: bring the table to the top, so that the reasons appear right below it. The button
+  // that had the focus is gone, so the keyboard goes on from the verdict.
   useEffect(() => {
-    if (judged) reveal((byCard ? table : choices).current);
-  }, [judged, byCard]);
+    if (!judged || judged === before?.judged) return;
+    reveal((byCard ? table : choices).current);
+    verdict.current?.focus({ preventScroll: true });
+  }, [judged, byCard, before]);
 
   /** "Next" takes the place of "Play": the second tap of a double tap must not skip the reasons. */
   const tooSoon = (): boolean => Date.now() - judgedAt.current < 500;
@@ -341,7 +416,7 @@ export function PuzzlePlayer({ s, next, onJudged }: PuzzlePlayerProps) {
           {judged && (
             <>
               {fresh && <Stroke s={s} />}
-              <h2 class={`is-${judged.verdict}`}>
+              <h2 class={`is-${judged.verdict}`} ref={verdict} tabIndex={-1}>
                 {s.kind === 'discard' && judged.verdict === 'bad'
                   ? 'Not like this.'
                   : VERDICT[judged.verdict]}
@@ -400,6 +475,9 @@ export function PuzzlePlayer({ s, next, onJudged }: PuzzlePlayerProps) {
                 <a class="btn" href={`#play-${s.id}`}>
                   Play it out
                 </a>
+                <button type="button" class="btn" onClick={again}>
+                  Solve it again
+                </button>
               </div>
             </section>
             <Ask
@@ -577,6 +655,8 @@ export function PuzzleScreen({ id }: { id: string }) {
   const l = level(s.level);
   const list = CONTENT.scenarios.filter((x) => x.level === s.level);
   const to = nextPuzzle(id, p);
+  // After the last new puzzle the way leads back to those that went wrong. Say so, or it looks like a mistake.
+  const back = to && p.missed[to] ? scenarioById(to)?.title : null;
   return (
     <div class={`ipage lv-${s.level}`}>
       <InnerHead back={`#train-${s.level}`} backLabel={`Back to level ${l.n}`} title={s.title}>
@@ -587,7 +667,7 @@ export function PuzzleScreen({ id }: { id: string }) {
         s={s}
         next={
           to
-            ? { label: 'Next puzzle', href: `#puzzle-${to}` }
+            ? { label: back ? `Win back: ${back}` : 'Next puzzle', href: `#puzzle-${to}` }
             : { label: `Back to level ${l.n}`, href: `#train-${s.level}` }
         }
       />

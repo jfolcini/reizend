@@ -111,9 +111,3 @@ export function knowledge(v: View): Knowledge {
 export function mySideHas(v: View, k: Knowledge): number {
   return v.seat === v.declarer ? k.declarerPoints + (k.skatPoints ?? 0) : k.defenderPoints;
 }
-
-/** Points still missing to the acting side's target (61 for the declarer, 60 for the defenders). Never below 0. */
-export function mySideNeeds(v: View, k: Knowledge): number {
-  const target = v.seat === v.declarer ? 61 : 60;
-  return Math.max(0, target - mySideHas(v, k));
-}

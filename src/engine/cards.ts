@@ -9,7 +9,6 @@
  */
 export type Card = number;
 export type Suit = 0 | 1 | 2 | 3;
-export type Rank = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7;
 
 export const DIAMONDS = 0 as Suit;
 export const HEARTS = 1 as Suit;
@@ -33,23 +32,11 @@ export const RANK_LABEL: readonly string[] = ['7', '8', '9', 'Q', 'K', '10', 'A'
 /** What is printed on a German deck: Bube, Dame, König, Ass. */
 export const RANK_LABEL_DE: readonly string[] = ['7', '8', '9', 'D', 'K', '10', 'A', 'B'];
 export const RANK_NAME: readonly string[] = ['seven', 'eight', 'nine', 'queen', 'king', 'ten', 'ace', 'jack'];
-export const RANK_NAME_DE: readonly string[] = [
-  'Sieben',
-  'Acht',
-  'Neun',
-  'Dame',
-  'König',
-  'Zehn',
-  'Ass',
-  'Bube',
-];
 
 export const SUIT_SYMBOL: readonly string[] = ['♦', '♥', '♠', '♣'];
 export const SUIT_LETTER: readonly string[] = ['D', 'H', 'S', 'C'];
 export const SUIT_NAME: readonly string[] = ['diamonds', 'hearts', 'spades', 'clubs'];
 export const SUIT_NAME_DE: readonly string[] = ['Karo', 'Herz', 'Pik', 'Kreuz'];
-/** Names used with German-suited cards (bells, hearts, leaves, acorns). */
-export const SUIT_NAME_DE_ALT: readonly string[] = ['Schellen', 'Rot', 'Grün', 'Eichel'];
 
 export const card = (suit: Suit, rank: number): Card => suit * 8 + rank;
 export const suitOf = (c: Card): Suit => (c >> 3) as Suit;
@@ -106,8 +93,6 @@ export const cardText = (c: Card, german = false): string =>
 
 /** "jack of clubs" */
 export const cardName = (c: Card): string => `${RANK_NAME[rankOf(c)]} of ${SUIT_NAME[suitOf(c)]}`;
-/** "Kreuz-Bube" */
-export const cardNameDe = (c: Card): string => `${SUIT_NAME_DE[suitOf(c)]}-${RANK_NAME_DE[rankOf(c)]}`;
 /** Round-trips through `parseCard`: "CJ", "H10". */
 export const cardCode = (c: Card): string => SUIT_LETTER[suitOf(c)]! + RANK_LABEL[rankOf(c)]!;
 export const cardsCode = (cards: readonly Card[]): string => cards.map(cardCode).join(' ');

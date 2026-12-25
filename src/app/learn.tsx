@@ -49,7 +49,8 @@ export function PathScreen({ content = CONTENT, now = Date.now() }: { content?: 
               class="btn primary"
               href={next.href}
               onClick={() => {
-                if (next.kind === 'lesson') markDone(lessonKey(next.level));
+                // Only after the browser has followed the link: marking redraws this card with the next address.
+                if (next.kind === 'lesson') setTimeout(() => markDone(lessonKey(next.level)));
                 if (next.href === '#mixed') startOver();
               }}
             >

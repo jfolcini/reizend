@@ -89,12 +89,8 @@ export function Ask({
 
   return (
     <div class="ask">
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          void ask(text);
-        }}
-      >
+      {/* no form: a sandbox without allow-forms would swallow the question */}
+      <div>
         <label for="ask-input">Ask Claude about this position</label>
         <div class="ask-row">
           <input
@@ -103,13 +99,19 @@ export function Ask({
             maxLength={300}
             placeholder="Why not trump here?"
             onInput={(e) => setText(e.currentTarget.value)}
+            onKeyDown={(e) => e.key === 'Enter' && text.trim() && state !== 'busy' && void ask(text)}
             autocomplete="off"
           />
-          <button type="submit" class="btn primary" disabled={state === 'busy' || !text.trim()}>
+          <button
+            type="button"
+            class="btn primary"
+            disabled={state === 'busy' || !text.trim()}
+            onClick={() => void ask(text)}
+          >
             Ask
           </button>
         </div>
-      </form>
+      </div>
       {talk.current.length === 0 && state === 'idle' && (
         <div class="ask-ideas">
           {suggestions.map((s) => (

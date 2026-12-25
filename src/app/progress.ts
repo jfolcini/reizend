@@ -9,7 +9,10 @@ import type { Strength } from '../ai/types.ts';
 export interface Settings {
   /** B D K A instead of J Q K A on the cards. */
   germanLetters: boolean;
-  strength: Strength;
+  /** How the two others play. Null until the learner chooses: then it grows with the level (`strengthOf`). */
+  strength: Strength | null;
+  /** Who bids for the learner. Null until the learner chooses: skipped before level 2 (`skipsAuction`). */
+  auction: 'skip' | 'bid' | null;
   /** Coach speaks after every card, only after mistakes, or only when asked. */
   coach: 'always' | 'mistakes' | 'asked';
   /** Show the memory aid (trumps out, points, fulls) during play. */
@@ -68,7 +71,8 @@ export const DEFAULTS: Progress = {
   games: [],
   settings: {
     germanLetters: false,
-    strength: 'club',
+    strength: null,
+    auction: null,
     coach: 'mistakes',
     tracker: true,
     coarse: true,
@@ -113,7 +117,8 @@ export function clean(x: unknown): Progress {
       .slice(-MAX_GAMES),
     settings: {
       germanLetters: flag(s.germanLetters, d.germanLetters),
-      strength: oneOf(s.strength, ['beginner', 'club', 'master'], d.strength),
+      strength: oneOf<Strength | null>(s.strength, ['beginner', 'club', 'master'], d.strength),
+      auction: oneOf<Settings['auction']>(s.auction, ['skip', 'bid'], d.auction),
       coach: oneOf(s.coach, ['always', 'mistakes', 'asked'], d.coach),
       tracker: flag(s.tracker, d.tracker),
       coarse: flag(s.coarse, d.coarse),
@@ -131,7 +136,10 @@ function readLocal(): Progress {
   }
 }
 
-/** Joins two histories: nothing learned on either device is lost, the newer settings win, a clean slate stays clean. */
+/**
+ * Joins two histories: what was solved or played on either device stays, the newer settings win, a clean slate stays
+ * clean. Of two records of the same drill the longer one counts, because nobody can say how much they have in common.
+ */
 export function merge(a: Progress, b: Progress): Progress {
   const since = Math.max(a.since, b.since);
   const later = (x: Record<string, number>, y: Record<string, number>): Record<string, number> => {

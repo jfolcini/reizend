@@ -1,4 +1,6 @@
 /** What there is to do in each level, what is done, and the one thing to do next. No DOM, no storage. */
+
+import type { Strength } from '../ai/types.ts';
 import type { Scenario } from '../content/scenario.ts';
 import type { Walkthrough } from '../content/walkthrough.ts';
 import { inlineTitle, LEVELS, type Level, type LevelId } from '../lessons/levels.ts';
@@ -72,6 +74,18 @@ export function currentLevel(p: Progress, c: Content): Level {
   for (const l of LEVELS) if (practiced(levelSteps(l.id, p, c)) >= 3) found = l;
   return found;
 }
+
+/** Has the learner opened the lesson of this level, or of a higher one? */
+export const reached = (id: LevelId, p: Progress): boolean =>
+  LEVELS.slice(LEVELS.findIndex((l) => l.id === id)).some((l) => p.done[lessonKey(l.id)]);
+
+/** Whoever has not chosen sits down with beginners, and from level 3 on with club players. */
+export const strengthOf = (p: Progress): Strength =>
+  p.settings.strength ?? (reached('pik', p) ? 'club' : 'beginner');
+
+/** Bidding is the subject of level 2. Until then the coach does it, unless the learner wants to. */
+export const skipsAuction = (p: Progress): boolean =>
+  (p.settings.auction ?? (reached('herz', p) ? 'bid' : 'skip')) === 'skip';
 
 export interface Suggestion {
   kind: StepKind | 'again' | 'mixed' | 'deal';
@@ -162,8 +176,8 @@ export function nextStep(p: Progress, c: Content, now: number): Suggestion {
       title: `${cap(countWord(missed.length))} ${one ? 'puzzle' : 'puzzles'} to win back`,
       text: one
         ? `“${missed[0]!.title}” went wrong last time. The second try is where it sticks.`
-        : 'They went wrong last time. A mixed ten starts with them, because the second try is where it sticks.',
-      action: one ? 'Try it again' : 'Start a mixed ten',
+        : 'They went wrong last time. A mixed set starts with them, because the second try is where it sticks.',
+      action: one ? 'Try it again' : 'Start a mixed set',
     };
   }
   // From the current level upwards, then whatever was skipped below.
@@ -204,8 +218,8 @@ export function nextStep(p: Progress, c: Content, now: number): Suggestion {
       level: cur.id,
       href: '#mixed',
       title: 'Ten puzzles against the rust',
-      text: 'You have done everything once. The mixed ten brings back what you solved longest ago.',
-      action: 'Start a mixed ten',
+      text: 'You have done everything once. The mixed set brings back what you solved longest ago.',
+      action: 'Start a mixed set',
     };
   return {
     kind: 'deal',

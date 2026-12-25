@@ -7,7 +7,7 @@
  * `await` and finds another number there simply stops.
  */
 import { SimpleAi } from '../../ai/index.ts';
-import type { Ai, PlayAdvice } from '../../ai/types.ts';
+import type { Ai, PlayAdvice, Strength } from '../../ai/types.ts';
 import { type MoveReview, reviewDeclare, reviewPlay } from '../../coach/index.ts';
 import {
   type Action,
@@ -28,6 +28,7 @@ import { reviewBid, reviewSkat, tally } from './review.ts';
 import {
   type Advice,
   actionCode,
+  adviceAction,
   type Bubble,
   callsOf,
   type Deal,
@@ -38,6 +39,7 @@ import {
   replayLog,
   type Saved,
   sheetRow,
+  skipping,
   type TableState,
   turned,
   wordOf,
@@ -47,7 +49,8 @@ import { gameDe, gameEn } from './words.ts';
 
 export interface Deps {
   ai: Ai;
-  settings: () => Settings;
+  /** With the two choices that may still be open made for the learner. */
+  settings: () => Settings & { strength: Strength; auction: 'skip' | 'bid' };
   random: () => number;
   pace: (s: Settings['speed']) => Pace;
   /** How long to wait for a computer player before the rule-of-thumb player steps in. */
@@ -143,7 +146,7 @@ export class Table {
 
   get myTurn(): boolean {
     const { game, quiz } = this.state;
-    return !!game && !quiz && toAct(game) === 0;
+    return !!game && !quiz && !skipping(this.state) && toAct(game) === 0;
   }
 
   get canTakeBack(): boolean {
@@ -175,7 +178,7 @@ export class Table {
       seed = await this.findSeed(dealer, () => my === this.turn);
       if (my !== this.turn) return;
     }
-    this.begin(newGame(seed, dealer), null);
+    this.begin(newGame(seed, dealer), null, opts.seed !== undefined);
   }
 
   /** The same cards once more. The others play as before as long as you do. */
@@ -246,8 +249,9 @@ export class Table {
     }
   }
 
-  private begin(base: GameState, practice: Deal['practice']): void {
-    const { random } = this.deps;
+  private begin(base: GameState, practice: Deal['practice'], given = practice !== null): void {
+    const { random, settings } = this.deps;
+    const skip = base.phase === 'bidding' && settings().auction === 'skip';
     const deal: Deal = {
       base,
       log: [],
@@ -261,6 +265,8 @@ export class Table {
       heard: [],
       quizAfter: quizTricks(random),
       lastQuiz: '',
+      skip,
+      given,
     };
     this.linger = 0;
     this.set({
@@ -272,7 +278,7 @@ export class Table {
       advice: null,
       quiz: null,
       bubbles: callsOf(base, () => ++this.count),
-      event: 'New cards.',
+      event: skip ? 'Shuffling.' : 'New cards.',
     });
     void this.run();
   }
@@ -315,7 +321,7 @@ export class Table {
   /** The learner's word, declaration or card. Returns the reason if it is not possible. */
   act(a: Action): string | null {
     const { game: g, deal: d, quiz, done } = this.state;
-    if (!g || !d || quiz) return 'Not now.';
+    if (!g || !d || quiz || skipping(this.state)) return 'Not now.';
     if (toAct(g) !== 0 && !(a.type === 'concede' && g.declarer === 0)) return 'It is not your turn yet.';
     try {
       apply(g, a);
@@ -452,8 +458,17 @@ export class Table {
     for (;;) {
       const g = this.state.game;
       if (!g || this.state.quiz) return;
+      const { deal } = this.state;
+      // Nobody wanted these cards, and the learner has not seen them: deal again.
+      if (g.phase === 'done' && g.declarer === null && deal?.skip && !deal.given) return void this.next();
       if (g.phase === 'done') return this.finish();
       const seat = toAct(g)!;
+      if (skipping(this.state)) {
+        const a = seat === 0 ? await this.standIn(g) : await this.reply(g, seat);
+        if (!live()) return;
+        this.commit(a, seat);
+        continue;
+      }
       if (seat === 0) {
         const key = this.key();
         const base = this.state.deal?.base;
@@ -550,6 +565,20 @@ export class Table {
     }
     replies.set(key, a);
     return a;
+  }
+
+  /** Speaks for the learner in a skipped auction, picks up the skat and names the game. */
+  private async standIn(g: GameState): Promise<Action> {
+    const a = adviceAction(g, await this.opinion(g, this.key()));
+    try {
+      if (a) {
+        apply(g, a);
+        return a;
+      }
+    } catch {
+      /* the rule-of-thumb player always finds something legal */
+    }
+    return this.simple.act(viewOf(g, 0));
   }
 
   /** How high a regular goes with these cards. Decided once per deal. */
@@ -661,7 +690,8 @@ export class Table {
       bubbles: this.heardAfter(seat, a, game),
       event: eventOf(seat, a, game),
     });
-    if (a.type !== 'concede') this.talk(occasions(before, seat, a, game));
+    if (a.type !== 'concede' && !skipping({ deal: d, game: before }))
+      this.talk(occasions(before, seat, a, game));
   }
 
   private heardAfter(seat: Seat, a: Action, game: GameState): TableState['bubbles'] {

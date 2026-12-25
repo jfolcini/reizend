@@ -105,7 +105,9 @@ function play(before: GameState, seat: Seat, c: Card, after: GameState, add: Add
   if (isJack(c) && suitOf(c) === 3) add('old-man', [...me, ...regulars(1, 2)], 0.12);
 
   const leads = before.trick.length === 0;
-  const trumpsAgainst = defenders.some((s) => before.hands[s].some((x) => isTrump(x, game)));
+  // Whoever has seen the skat can count that trumps are left out there. In a hand game nobody at the table knows.
+  const trumpsAgainst =
+    before.pickedUp && defenders.some((s) => before.hands[s].some((x) => isTrump(x, game)));
   if (leads && seat === declarer) {
     if (trump && number <= 3 && game < 4)
       add('draw-trump', [...me, ...regulars(...defenders)], 0.12, isJack(c) ? undefined : ['trumpf-seele']);
@@ -134,7 +136,6 @@ function play(before: GameState, seat: Seat, c: Card, after: GameState, add: Add
 
   if (!done) return;
   const defended = done.winner !== declarer;
-  const side = pointsBySide(after);
   const at = (s: Seat): Card => done.cards[(s - done.leader + 3) % 3]!;
   if (number >= 7 && defended && done.points >= 20) add('late-big-trick', regulars(...defenders), 0.6);
   if (defended) {
@@ -147,9 +148,11 @@ function play(before: GameState, seat: Seat, c: Card, after: GameState, add: Add
     if (done.cards.some((x) => rankOf(x) === RK && suitOf(x) === suitOf(lead)))
       add('king-falls', regulars(1, 2), 0.45);
   if (done.points >= 24) add('big-trick', regulars(done.winner, 1, 2), 0.35);
-  // Only the declarer knows the skat, so only a regular who plays alone can say this before the end.
-  const had = pointsBySide(before).declarer + sumPoints(before.skat);
-  const has = side.declarer + sumPoints(after.skat);
+  // Only the declarer knows the skat, so only a regular who plays alone can say this before the end. In a hand game the
+  // skat is closed for the declarer as well.
+  const sure = (x: GameState): number => pointsBySide(x).declarer + (x.pickedUp ? sumPoints(x.skat) : 0);
+  const had = sure(before);
+  const has = sure(after);
   if (had < 61 && has >= 61 && after.phase === 'play')
     add(
       'sure-win',

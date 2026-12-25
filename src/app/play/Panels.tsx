@@ -24,10 +24,11 @@ import {
 import { Hand, SuitIcon, TrickRow } from '../../ui/cards.tsx';
 import { rich } from '../../ui/rich.tsx';
 import { SpeakButton, useSpeech } from '../../ui/speak.tsx';
-import { type Settings, setSettings } from '../progress.ts';
+import { skipsAuction, strengthOf } from '../learn-next.ts';
+import { type Settings, setSettings, useProgress } from '../progress.ts';
 import { Portrait } from './Face.tsx';
 import { nameOf, PEOPLE, type Regular } from './people.ts';
-import { AIDS, aidOf, Choose, COACHES, STRENGTHS, setAid } from './Setup.tsx';
+import { AIDS, AUCTIONS, aidOf, Choose, COACHES, STRENGTHS, setAid } from './Setup.tsx';
 import { type SheetRow, totals } from './state.ts';
 import type { Table } from './table.ts';
 import { gameEn, list, signed } from './words.ts';
@@ -63,6 +64,7 @@ export function MenuBody({
   const { game: g, deal, prefs } = table.state;
   const [ask, setAsk] = useState<'concede' | 'drop' | null>(null);
   const speech = useSpeech();
+  const p = useProgress();
   const talk = !settings.chatter ? 'none' : settings.coarse ? 'all' : 'polite';
   const mayGiveUp = !!g && g.declarer === 0 && canConcede(g);
   const cost = mayGiveUp ? -apply(g, { type: 'concede' }).result!.score : 0;
@@ -152,8 +154,14 @@ export function MenuBody({
       <Choose
         title="Renate and Jupp play like"
         options={STRENGTHS}
-        value={settings.strength}
+        value={strengthOf(p)}
         onChange={(strength) => setSettings({ strength })}
+      />
+      <Choose
+        title="The auction, from the next deal on"
+        options={AUCTIONS}
+        value={skipsAuction(p) ? 'skip' : 'bid'}
+        onChange={(auction) => setSettings({ auction })}
       />
       <Choose
         title="Table talk"
@@ -334,7 +342,7 @@ export function PlayerBody({ g, seat, voids }: { g: GameState; seat: Regular; vo
 }
 
 /** Your own seat, your bids, and the two cards only you know. */
-export function YouBody({ g }: { g: GameState }) {
+export function YouBody({ g, skipped }: { g: GameState; skipped: boolean }) {
   const at = positionOf(0, g.dealer);
   const top = highestBidOf(g.bidding, 0);
   const alone = g.declarer === 0;
@@ -345,7 +353,15 @@ export function YouBody({ g }: { g: GameState }) {
           You sit in {at} (<span lang="de">{POSITION_DE[at]}</span>)
           {at === 'forehand' ? ' and lead to the first trick.' : at === 'rearhand' ? ' and dealt.' : '.'}
         </li>
-        <li>{top ? rich(`You went up to **${top}**.`) : 'You passed without a number.'}</li>
+        <li>
+          {skipped
+            ? top
+              ? rich(`The coach bid for you, up to **${top}**.`)
+              : 'The coach passed for you, without a number.'
+            : top
+              ? rich(`You went up to **${top}**.`)
+              : 'You passed without a number.'}
+        </li>
         <li>
           {alone
             ? 'You play alone.'

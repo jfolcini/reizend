@@ -88,9 +88,9 @@ describe('screens', () => {
     }
     expect(show(<GameScreen id="nope" />)).toContain('does not exist');
   });
-  it('mixed ten, with or without puzzles', () => {
+  it('mixed set, with or without puzzles', () => {
     const t = show(<MixedScreen />);
-    expect(t).toContain('Mixed ten');
+    expect(t).toContain('Mixed set');
   });
   it('phrasebook and options', () => {
     for (const part of PARTS) show(<PhrasesScreen part={part} />);

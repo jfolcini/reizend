@@ -1,8 +1,9 @@
 /** Settings in plain words, a clean slate, and where all this comes from. */
 import type { ComponentChildren } from 'preact';
-import { useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { parseCards } from '../engine/cards.ts';
 import { GermanLetters, Hand } from '../ui/cards.tsx';
+import { skipsAuction, strengthOf } from './learn-next.ts';
 import { PEOPLE } from './play/people.ts';
 import { cleanSlate, type Settings, setSettings, useProgress } from './progress.ts';
 import { InnerHead, lastPlace } from './shell.tsx';
@@ -72,9 +73,14 @@ function Switch({
 }
 
 export function OptionsScreen() {
-  const { settings: s, games, done } = useProgress();
+  const p = useProgress();
+  const { settings: s, games, done } = p;
   const [ask, setAsk] = useState(false);
   const [gone, setGone] = useState(false);
+  const wiped = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (gone) wiped.current?.focus();
+  }, [gone]);
   const n = Object.keys(done).length;
   const all = [
     `${n} finished ${n === 1 ? 'item' : 'items'}`,
@@ -122,7 +128,7 @@ export function OptionsScreen() {
           <Choice
             name="strength"
             legend="How well they play"
-            value={s.strength}
+            value={strengthOf(p)}
             options={[
               ['beginner', 'Beginners'],
               ['club', 'Club players'],
@@ -160,6 +166,19 @@ export function OptionsScreen() {
         <section>
           <h2>Help while you play</h2>
           <Choice
+            name="auction"
+            legend="The auction"
+            value={skipsAuction(p) ? 'skip' : 'bid'}
+            options={[
+              ['skip', 'Skip it'],
+              ['bid', 'I bid myself'],
+            ]}
+            hint={{
+              skip: 'The coach bids for you, puts two cards away and names the game. Good before you have read level 2.',
+              bid: 'You say how far your hand goes, as at a real table.',
+            }}
+          />
+          <Choice
             name="coach"
             legend="The coach speaks"
             value={s.coach}
@@ -184,7 +203,9 @@ export function OptionsScreen() {
           <h2>Clean slate</h2>
           <div class="opt-row" aria-live="polite">
             {gone ? (
-              <p>Everything is wiped off the mats. Your settings are still here.</p>
+              <p ref={wiped} tabIndex={-1}>
+                Everything is wiped off the mats. Your settings are still here.
+              </p>
             ) : ask ? (
               <>
                 <p>

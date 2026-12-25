@@ -353,6 +353,29 @@ export const BID_MEANS: Readonly<Record<number, string>> = {
   59: 'Null ouvert Hand',
 };
 
+/** The spoken numbers for English mouths, roughly: "kh" as in Scottish loch, "ch" as in huge. */
+export const SOUNDS: Readonly<Record<string, string>> = {
+  achtzehn: 'AHKH-tsayn',
+  zwanzig: 'TSVAHN-tsich',
+  zwo: 'tsvoh',
+  null: 'nool, short',
+  drei: 'dry',
+  vier: 'feer',
+  fünf: 'feenf, round lips',
+  sechs: 'zeks',
+  sieben: 'ZEE-ben',
+  acht: 'ahkht',
+  neun: 'noyn',
+  dreißig: 'DRY-sich',
+  vierzig: 'FEER-tsich',
+  fünfzig: 'FEENF-tsich',
+  sechzig: 'ZECH-tsich',
+  dreiundsechzig: 'dry-oont-ZECH-tsich',
+  sechsundsechzig: 'zeks-oont-ZECH-tsich',
+  siebzig: 'ZEEP-tsich',
+  zweiundsiebzig: 'tsvy-oont-ZEEP-tsich',
+};
+
 export interface Sentence {
   de: string;
   en: string;

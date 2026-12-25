@@ -27,6 +27,7 @@ import {
 import { CoachBody, TakeOver, useReveal } from './Coach.tsx';
 import { DeclareButton, DeclareMiddle, SkatBacks, useDeclaration } from './Declare.tsx';
 import { Icon } from './icons.tsx';
+import { openingText } from './opening.ts';
 import { Panel } from './Panel.tsx';
 import {
   LastTrickBody,
@@ -41,7 +42,7 @@ import { nameOf, PEOPLE, type Regular } from './people.ts';
 import { Quiz } from './Quiz.tsx';
 import { MoveDetail, Result } from './Result.tsx';
 import { Setup } from './Setup.tsx';
-import { actionCode, type Bubble, goalOf } from './state.ts';
+import { actionCode, type Bubble, goalOf, skipping } from './state.ts';
 import { ai } from './store.ts';
 import type { Table } from './table.ts';
 
@@ -54,8 +55,9 @@ type Open =
 
 /** Reads new calls and sayings aloud, if the learner wants that. */
 function useVoice(table: Table): void {
-  const said = useRef(0);
   const { bubbles, prefs } = table.state;
+  // Whatever hangs in the air when the view appears has been said before: another tab was open in between.
+  const said = useRef(Math.max(0, ...bubbles.map((b) => b?.n ?? 0)));
   useEffect(() => {
     for (const b of bubbles) {
       if (!b || b.n <= said.current) continue;
@@ -119,9 +121,9 @@ export function TableView({ table, onLeave }: { table: Table; onLeave?: (() => v
     },
   };
 
-  if (s.shuffling)
+  if (s.shuffling || skipping(s))
     return (
-      <Frame>
+      <Frame input={input} live={s.event}>
         <div class="pl-shuffle" aria-live="polite">
           <SkatBacks
             note={
@@ -136,8 +138,8 @@ export function TableView({ table, onLeave }: { table: Table; onLeave?: (() => v
 
   if (!g || !s.deal)
     return (
-      <Frame>
-        <Setup table={table} settings={settings}>
+      <Frame input={input}>
+        <Setup table={table}>
           {s.sheet.length > 0 && (
             <button type="button" class="btn" onClick={() => setOpen({ what: 'sheet' })}>
               Score sheet
@@ -154,7 +156,7 @@ export function TableView({ table, onLeave }: { table: Table; onLeave?: (() => v
 
   if (table.over)
     return (
-      <Frame german={settings.germanLetters} live={s.event}>
+      <Frame german={settings.germanLetters} input={input} live={s.event}>
         <Result table={table} ai={ai} onSheet={() => setOpen({ what: 'sheet' })} onLeave={onLeave} />
         {open?.what === 'sheet' && (
           <Panel title="Score sheet" onClose={close}>
@@ -172,11 +174,13 @@ export function TableView({ table, onLeave }: { table: Table; onLeave?: (() => v
   const declaring = mineNow && (g.phase === 'declare' || (g.phase === 'skat' && d.hand));
   const last = s.deal.moves.at(-1) ?? null;
   const review = last?.review ?? null;
-  // A comment belongs to the phase it was made in: nobody wants to hear about the bidding in the first trick.
+  // A word about a bid has to be readable, so criticism stays until your first card or the end of the first trick.
+  const criticism = !!review && review.verdict !== 'best' && review.verdict !== 'good';
   const fresh =
-    g.phase === 'play'
-      ? last?.action.type === 'play' || last?.action.type === 'declare'
-      : g.phase === 'bidding';
+    g.phase === 'bidding' ||
+    last?.action.type === 'play' ||
+    last?.action.type === 'declare' ||
+    (criticism && g.tricks.length === 0);
   const speaks =
     !!review && fresh && (settings.coach === 'always' || (settings.coach === 'mistakes' && isBad(review)));
 
@@ -217,7 +221,9 @@ export function TableView({ table, onLeave }: { table: Table; onLeave?: (() => v
           ? g.declarer === 0
             ? null
             : `${nameOf(g.declarer!)} is putting two cards away.`
-          : null;
+          : g.tricks.length === 0
+            ? rich(openingText(g))
+            : null;
 
   const slip =
     speaks && last && !refused ? (
@@ -414,7 +420,7 @@ export function TableView({ table, onLeave }: { table: Table; onLeave?: (() => v
       )}
       {open?.what === 'you' && (
         <Panel title="You" onClose={close}>
-          <YouBody g={g} />
+          <YouBody g={g} skipped={!!s.deal.skip} />
         </Panel>
       )}
       {open?.what === 'saying' && (

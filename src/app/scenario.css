@@ -230,7 +230,7 @@
 }
 .opt-de {
   margin-left: auto;
-  font: 600 22px / 1 var(--gothic);
+  font-weight: 600;
 }
 .pz .pz-games {
   margin-top: 16px;
@@ -239,9 +239,6 @@
   margin-bottom: 8px;
   padding: 0;
   font-weight: 600;
-}
-.pz-games button [lang] {
-  font: 600 20px / 1 var(--gothic);
 }
 .pz-games button[aria-disabled] {
   opacity: 0.4;
@@ -360,9 +357,6 @@
 .pz-bar .btn .cardref {
   color: inherit;
 }
-.pz-bar .btn [lang] {
-  font: 600 1.15em / 1 var(--gothic);
-}
 .pz-prompt {
   display: flex;
   align-items: center;
@@ -453,7 +447,65 @@
     gap: 18px;
   }
 }
-@media (min-width: 860px) and (max-height: 860px) {
+/* a phone on its side: cards on the left, words on the right */
+@media (max-height: 480px) and (min-width: 600px) {
+  .pz {
+    --trick: 50px;
+    --hand: 54px;
+    padding: 0;
+    grid-template: "left ask" auto "left right" auto "left bar" 1fr / minmax(0, 1.12fr) minmax(0, 1fr);
+    column-gap: 0;
+  }
+  .pz-ask {
+    grid-area: ask;
+    padding: 10px 16px 0;
+    font-size: 16px;
+  }
+  .pz-ask h2 {
+    margin-top: 6px;
+    font-size: 17px;
+  }
+  .pz-left {
+    grid-area: left;
+    align-self: start;
+    position: sticky;
+    top: 52px;
+    max-height: calc(100dvh - 52px);
+    overflow-y: auto;
+    border-radius: 0;
+  }
+  .pz-table {
+    min-height: calc(100dvh - 52px);
+    gap: 6px;
+    padding: 8px 14px 10px;
+    border-radius: 0;
+  }
+  .pz-right {
+    grid-area: right;
+    padding: 0 16px 12px;
+  }
+  .pz-bar {
+    grid-area: bar;
+    position: sticky;
+    align-content: center;
+    align-self: end;
+    justify-items: stretch;
+    margin: 0;
+    min-height: 60px;
+    padding: 6px 16px;
+    border-top: 1px solid var(--line);
+  }
+  .pz-bar .btn {
+    width: 100%;
+    min-height: 46px;
+  }
+  .pz-steps {
+    position: static;
+    margin: 0;
+    padding: 8px 0 0;
+  }
+}
+@media (min-width: 860px) and (min-height: 481px) and (max-height: 860px) {
   .pz {
     --trick: 78px;
     --hand: 80px;

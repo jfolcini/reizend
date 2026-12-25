@@ -1,6 +1,7 @@
 /** Before the cards are dealt: who sits there, what kind of cards you want, how much help. */
 import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
+import type { Strength } from '../../ai/types.ts';
 import {
   forehand,
   middlehand,
@@ -9,8 +10,10 @@ import {
   positionOf,
   type Seat,
 } from '../../engine/index.ts';
-import { type Settings, setSettings } from '../progress.ts';
+import { skipsAuction, strengthOf } from '../learn-next.ts';
+import { type Settings, setSettings, useProgress } from '../progress.ts';
 import { Portrait } from './Face.tsx';
+import { Icon } from './icons.tsx';
 import { PEOPLE, type Regular } from './people.ts';
 import type { Wish } from './state.ts';
 import type { Table } from './table.ts';
@@ -58,7 +61,15 @@ const WISHES: Choice<Wish>[] = [
   { value: 'alone', label: 'To play alone', about: 'Dealt until you hold the best hand at the table.' },
   { value: 'defend', label: 'To defend', about: 'Dealt until somebody else has the better hand.' },
 ];
-export const STRENGTHS: Choice<Settings['strength']>[] = [
+export const AUCTIONS: Choice<'skip' | 'bid'>[] = [
+  {
+    value: 'skip',
+    label: 'Skip it',
+    about: 'The coach bids for you and names the game. You play the cards.',
+  },
+  { value: 'bid', label: 'I bid myself', about: 'You say how far your hand goes, as at a real table.' },
+];
+export const STRENGTHS: Choice<Strength>[] = [
   { value: 'beginner', label: 'Beginners', about: 'Play by rule of thumb and count nothing.' },
   { value: 'club', label: 'Club', about: 'Count well, know the conventions, err now and then.' },
   { value: 'master', label: 'Master', about: 'Give nothing away.' },
@@ -74,7 +85,11 @@ export const COACHES: Choice<Settings['coach']>[] = [
 ];
 export type Aid = 'shown' | 'hidden' | 'test';
 export const AIDS: Choice<Aid>[] = [
-  { value: 'shown', label: 'Shown', about: 'Trumps, points, fulls and voids, counted for you.' },
+  {
+    value: 'shown',
+    label: 'Shown',
+    about: 'Trumps, points, aces and tens, and who is out of a suit: counted for you.',
+  },
   { value: 'hidden', label: 'Hidden', about: 'As at a real table: it is all in your head.' },
   { value: 'test', label: 'Test me', about: 'Covered. Twice a deal the table asks what you remember.' },
 ];
@@ -91,16 +106,23 @@ const dealerFor = (p: Position): Seat =>
     (d) => (p === 'forehand' ? forehand(d) : p === 'middlehand' ? middlehand(d) : d) === 0,
   )!;
 
-export function Setup({
-  table,
-  settings,
-  children,
-}: {
-  table: Table;
-  settings: Settings;
-  children?: ComponentChildren;
-}) {
+const SHORT = {
+  strength: { beginner: 'Against beginners', club: 'Against club players', master: 'Against masters' },
+  coach: { always: 'coach after every card', mistakes: 'coach after mistakes', asked: 'coach when asked' },
+  aid: { shown: 'memory aid shown', hidden: 'no memory aid', test: 'memory test' },
+} as const;
+
+/** Left open or closed as the learner wants it. On a wide screen there is room for everything. */
+let unfolded: boolean | null = null;
+const wide = (): boolean => typeof matchMedia === 'function' && matchMedia('(min-width: 860px)').matches;
+
+export function Setup({ table, children }: { table: Table; children?: ComponentChildren }) {
+  const p = useProgress();
+  const { settings } = p;
+  const strength = strengthOf(p);
   const { prefs, dealer, sheet } = table.state;
+  const aid = aidOf(settings.tracker, prefs.test);
+  const [more, setMore] = useState(() => unfolded ?? wide());
   const [text, setText] = useState('');
   const [seat, setSeat] = useState<Position | null>(null);
   const seed = /^\d{1,9}$/.test(text.trim()) && Number(text) > 0 ? Number(text) : undefined;
@@ -123,13 +145,7 @@ export function Setup({
           </figure>
         ))}
       </div>
-      <form
-        class="pl-setupform"
-        onSubmit={(e) => {
-          e.preventDefault();
-          start();
-        }}
-      >
+      <div class="pl-setupform">
         <div class="pl-setupbody">
           <Choose
             title="Your cards"
@@ -138,59 +154,79 @@ export function Setup({
             onChange={(wish) => table.setPrefs({ wish })}
           />
           <Choose
-            title="Renate and Jupp play like"
-            options={STRENGTHS}
-            value={settings.strength}
-            onChange={(strength) => setSettings({ strength })}
+            title="The auction"
+            options={AUCTIONS}
+            value={skipsAuction(p) ? 'skip' : 'bid'}
+            onChange={(auction) => setSettings({ auction })}
           />
-          <Choose
-            title="The coach speaks"
-            options={COACHES}
-            value={settings.coach}
-            onChange={(coach) => setSettings({ coach })}
-          />
-          <Choose
-            title="Memory aid"
-            options={AIDS}
-            value={aidOf(settings.tracker, prefs.test)}
-            onChange={(a) => setAid(table, a)}
-          />
-          <div class="pl-number">
-            <label for="pl-deal">Deal number</label>
-            <input
-              id="pl-deal"
-              inputMode="numeric"
-              pattern="[0-9]*"
-              maxLength={9}
-              autocomplete="off"
-              placeholder="any"
-              value={text}
-              onInput={(e) => setText(e.currentTarget.value.replace(/\D/g, ''))}
-            />
-            <p>
-              {seed === undefined
-                ? 'The same number always gives the same cards, so friends can play your deal.'
-                : 'You sit in:'}
-            </p>
-            {seed !== undefined && (
-              <div class="pl-seg">
-                {(['forehand', 'middlehand', 'rearhand'] as Position[]).map((p) => (
-                  <button type="button" key={p} aria-pressed={mine === p} onClick={() => setSeat(p)}>
-                    <span lang="de">{POSITION_DE[p]}</span>
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
           {children}
+          <details
+            class="pl-fold"
+            open={more}
+            onToggle={(e) => {
+              unfolded = e.currentTarget.open;
+              setMore(unfolded);
+            }}
+          >
+            <summary>
+              <span>
+                <b>More settings</b>
+                <small>
+                  {SHORT.strength[strength]}, {SHORT.coach[settings.coach]}, {SHORT.aid[aid]}
+                </small>
+              </span>
+              <Icon name="next" />
+            </summary>
+            <Choose
+              title="Renate and Jupp play like"
+              options={STRENGTHS}
+              value={strength}
+              onChange={(x) => setSettings({ strength: x })}
+            />
+            <Choose
+              title="The coach speaks"
+              options={COACHES}
+              value={settings.coach}
+              onChange={(coach) => setSettings({ coach })}
+            />
+            <Choose title="Memory aid" options={AIDS} value={aid} onChange={(a) => setAid(table, a)} />
+            <div class="pl-number">
+              <label for="pl-deal">Deal number</label>
+              <input
+                id="pl-deal"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                maxLength={9}
+                autocomplete="off"
+                placeholder="any"
+                value={text}
+                onInput={(e) => setText(e.currentTarget.value.replace(/\D/g, ''))}
+                onKeyDown={(e) => e.key === 'Enter' && start()}
+              />
+              <p>
+                {seed === undefined
+                  ? 'The same number always gives the same cards, so friends can play your deal.'
+                  : 'You sit in:'}
+              </p>
+              {seed !== undefined && (
+                <div class="pl-seg">
+                  {(['forehand', 'middlehand', 'rearhand'] as Position[]).map((p) => (
+                    <button type="button" key={p} aria-pressed={mine === p} onClick={() => setSeat(p)}>
+                      <span lang="de">{POSITION_DE[p]}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          </details>
         </div>
         <div class="pl-setupgo">
-          <button type="submit" class="pl-big yes full">
+          <button type="button" class="pl-big yes full" onClick={start}>
             <b lang="de">Geben</b>
             <span>{sheet.length ? 'deal the next hand' : 'deal the cards'}</span>
           </button>
         </div>
-      </form>
+      </div>
     </div>
   );
 }

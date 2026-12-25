@@ -46,7 +46,7 @@
   color: var(--field);
 }
 .d-steps button:not([aria-pressed="true"]) {
-  opacity: 0.78;
+  opacity: 0.9;
 }
 .d-steps :focus-visible {
   outline-color: var(--on-field);
@@ -189,7 +189,7 @@
   flex: none;
 }
 .d-choices i {
-  font: 600 21px / 1 var(--gothic);
+  font-weight: 600;
   color: var(--muted);
 }
 .d-choices {
@@ -611,7 +611,7 @@
 }
 .d-sides i {
   margin-right: 4px;
-  font: 600 22px / 1 var(--gothic);
+  font-weight: 600;
   color: var(--ink);
 }
 .d-sides .d-choices {
@@ -666,7 +666,9 @@
 }
 .d-chant q {
   quotes: none;
-  font: 600 22px / 1.15 var(--gothic);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.3;
 }
 .d-word {
   display: grid;
@@ -681,7 +683,7 @@
 }
 .d-wordline q {
   quotes: none;
-  font: 700 clamp(38px, 12vw, 72px) / 1 var(--gothic);
+  font: 700 clamp(32px, 9.5vw, 60px) / 1.1 var(--sans);
 }
 .d-hear {
   display: inline-flex;
@@ -795,9 +797,6 @@
   }
   .d-duel .stop {
     font-size: 19px;
-  }
-  .d-duelend q {
-    font-size: 25px;
   }
   .d-skat .d-rows {
     --cw: 46px;
@@ -1026,9 +1025,6 @@
   gap: 12px;
   line-height: 1.35;
 }
-.d-duel i[lang] {
-  font: 600 1.2em / 1 var(--gothic);
-}
 .d-duel ol {
   display: flex;
   flex-wrap: wrap;
@@ -1058,10 +1054,11 @@
 }
 .d-duelend q {
   quotes: none;
-  font: 700 30px / 1 var(--gothic);
+  font-size: 24px;
+  font-weight: 700;
 }
 .d-duelend span {
-  font: 600 1.2em / 1 var(--gothic);
+  font-weight: 600;
 }
 .d-duelend small {
   font-size: 15px;

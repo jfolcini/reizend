@@ -16,6 +16,8 @@ export interface Person {
   name: string;
   /** One line for the screen before the deal. */
   about: string;
+  /** "stop her", "stop him" */
+  object: 'her' | 'him';
   /** How this player passes. */
   pass: string;
   /** Uses the coarse sayings. */
@@ -29,6 +31,7 @@ export const PEOPLE: Record<Regular, Person> = {
     seat: 1,
     name: 'Renate',
     about: 'Bids only what is there.',
+    object: 'her',
     pass: 'Passe',
     coarse: false,
     talk: 0.7,
@@ -37,6 +40,7 @@ export const PEOPLE: Record<Regular, Person> = {
     seat: 2,
     name: 'Jupp',
     about: 'Bids what might still come.',
+    object: 'him',
     pass: 'Weg',
     coarse: true,
     talk: 1.3,

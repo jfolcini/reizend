@@ -1,4 +1,4 @@
-import { type Card, isJack, SUIT_NAME_DE } from './cards.ts';
+import { type Card, SUIT_NAME_DE } from './cards.ts';
 import { type Game, GRAND, NULL, trumpOrder } from './rules.ts';
 
 export interface Contract {
@@ -219,5 +219,3 @@ export function tournamentScores(declarer: number, players: 3 | 4, s: Settlement
     return s.won ? 0 : players === 3 ? 40 : 30;
   });
 }
-
-export const jacksIn = (cards: readonly Card[]): Card[] => cards.filter(isJack).sort((a, b) => b - a);

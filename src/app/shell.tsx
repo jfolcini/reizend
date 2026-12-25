@@ -41,9 +41,11 @@ const TABS: readonly { id: Tab; label: string }[] = [
 const scrolls = new Map<string, number>();
 /** Where each tab was left, so that a look into the phrasebook does not lose the place. */
 const lastIn: Partial<Record<Tab, string>> = {};
-/** The last screen that was not the options, for the way back from there. */
+/** The last screen that was not the options, for the way back from there, and the one before it. */
 let last = '#path';
+let earlier = '#path';
 export const lastPlace = (): string => last;
+export const placeBefore = (): string => earlier;
 
 export function Shell({ route, children }: { route: Route; children: ComponentChildren }) {
   const main = useRef<HTMLElement>(null);
@@ -53,7 +55,10 @@ export function Shell({ route, children }: { route: Route; children: ComponentCh
   const inner = isInner(route);
   // The table of a puzzle is gone once it is left; the tab leads back to the real one.
   if (tab && !(route.at === 'play' && route.from)) lastIn[tab] = key;
-  if (route.at !== 'options') last = key;
+  if (route.at !== 'options' && key !== last) {
+    earlier = last;
+    last = key;
+  }
 
   useLayoutEffect(() => {
     const el = main.current;
@@ -78,7 +83,8 @@ export function Shell({ route, children }: { route: Route; children: ComponentCh
               href={here ? `#${t.id}` : (lastIn[t.id] ?? `#${t.id}`)}
               aria-current={here ? 'page' : undefined}
               onClick={() => {
-                if (key === `#${t.id}`) main.current?.scrollTo({ top: 0, behavior: 'smooth' });
+                if (key === `#${t.id}`)
+                  main.current?.scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' });
               }}
             >
               <span class="app-mat">
@@ -111,11 +117,12 @@ export function Shell({ route, children }: { route: Route; children: ComponentCh
   );
 }
 
+const calm = (): boolean => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 /** Brings something into view on a phone. Side by side on a wide screen, everything is in view already. */
 export function reveal(el: Element | null | undefined, block: 'start' | 'nearest' = 'start'): void {
   if (!el || matchMedia('(min-width: 860px)').matches) return;
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  el.scrollIntoView({ block, behavior: still ? 'auto' : 'smooth' });
+  el.scrollIntoView({ block, behavior: calm() ? 'auto' : 'smooth' });
 }
 
 /** Options button for phones, where there is no top bar. */

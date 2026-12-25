@@ -2,7 +2,15 @@
 import './phrases.css';
 import type { ComponentChildren } from 'preact';
 import { useRef, useState } from 'preact/hooks';
-import { BID_MEANS, SENTENCES, type Sentence, TERM_GROUPS, TERMS, type Term } from '../content/glossary.ts';
+import {
+  BID_MEANS,
+  SENTENCES,
+  type Sentence,
+  SOUNDS,
+  TERM_GROUPS,
+  TERMS,
+  type Term,
+} from '../content/glossary.ts';
 import { type Cue, SAYINGS, type Saying } from '../content/sayings.ts';
 import { BIDS, germanNumber, spokenBid } from '../engine/index.ts';
 import { SpeakButton } from '../ui/speak.tsx';
@@ -289,6 +297,7 @@ function BidRow({ n }: { n: number }) {
       <span class="ph-bid-de" lang="de">
         {short}
         {full !== short && <small>{full}</small>}
+        {SOUNDS[short] && <small lang="en">{SOUNDS[short]}</small>}
       </span>
       <span class="ph-bid-is">{BID_MEANS[n] ? text(BID_MEANS[n]!) : ''}</span>
       <SpeakButton text={short} label={`Hear ${n} in German`} />
@@ -322,7 +331,8 @@ function Numbers() {
         <h2 class="a-h">The ladder up to 72</h2>
         <p class="a-p">
           On the right: what usually stands behind a number when somebody stops there, with the matadors. “♦
-          with/without 1” is diamonds with one or without one.
+          with/without 1” is diamonds with one or without one. The respelling is rough: “kh” as in Scottish
+          loch, “ch” as in huge.
         </p>
         <ol class="ph-bids">
           {HEARD.map((n) => (
@@ -333,7 +343,7 @@ function Numbers() {
       <section>
         <h2 class="a-h">The value is a chant</h2>
         <ul class="phs">
-          <li class="ph">
+          <li class="ph to-say">
             <SpeakButton text={chant} label="Hear the chant" />
             <q lang="de">{chant}</q>
             <p class="ph-en">With two, game three, hand four, times clubs twelve: forty-eight.</p>
@@ -349,7 +359,7 @@ function Numbers() {
 }
 
 const SentenceItem = ({ s }: { s: Sentence }) => (
-  <li class="ph">
+  <li class="ph to-say">
     <SpeakButton text={s.de} />
     <q lang="de">{s.de}</q>
     <p class="ph-en">{s.en}</p>

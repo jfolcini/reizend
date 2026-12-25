@@ -1,4 +1,4 @@
-/** Picks the puzzles of a "mixed ten" and keeps a run that is under way. */
+/** Picks the puzzles of a "mixed set" and keeps a run that is under way. */
 import { rng, shuffled } from '../engine/game.ts';
 import { LEVELS } from '../lessons/levels.ts';
 import { type Content, currentLevel } from './learn-next.ts';

@@ -3,7 +3,7 @@ import '../ui/base.css';
 import '../lessons/kit.css';
 import '../ui/table.css';
 import '../ui/widgets/index.ts';
-import { useEffect, useMemo } from 'preact/hooks';
+import { useEffect, useMemo, useState } from 'preact/hooks';
 import { GAMES } from '../content/games/index.ts';
 import { positionOf } from '../content/scenario.ts';
 import { level } from '../lessons/levels.ts';
@@ -16,7 +16,7 @@ import { PhrasesScreen } from './phrases.tsx';
 import { PlayScreen } from './play/index.tsx';
 import { connectStore, markDone, useProgress } from './progress.ts';
 import { PuzzleScreen } from './scenario.tsx';
-import { go, InnerHead, Missing, Net, Shell, scenarioById, useRoute } from './shell.tsx';
+import { go, InnerHead, Missing, Net, placeBefore, Shell, scenarioById, useRoute } from './shell.tsx';
 import { hashOf, parseRoute, type Route } from './shell-route.ts';
 import { LevelScreen, TrainScreen } from './train.tsx';
 import { MixedScreen } from './train-mixed.tsx';
@@ -50,11 +50,9 @@ const toPath = (): void => go({ at: 'path' });
 function PuzzleTable({ id }: { id: string }) {
   const s = scenarioById(id);
   const from = useMemo(() => s && positionOf(s), [s]);
-  return from ? (
-    <PlayScreen from={from} onLeave={() => go({ at: 'puzzle', id })} />
-  ) : (
-    <Missing what="position" />
-  );
+  // Out of a mixed set and back into it; from anywhere else to the puzzle itself.
+  const [back] = useState<Route>(placeBefore() === '#mixed' ? { at: 'mixed' } : { at: 'puzzle', id });
+  return from ? <PlayScreen from={from} onLeave={() => go(back)} /> : <Missing what="position" />;
 }
 
 function Screen({ route: r }: { route: Route }) {
@@ -95,7 +93,7 @@ function titleOf(r: Route): string {
     path: '',
     train: 'practice',
     level: r.at === 'level' ? level(r.level).de : '',
-    mixed: 'mixed ten',
+    mixed: 'mixed set',
     puzzle: r.at === 'puzzle' ? scenarioById(r.id)?.title : '',
     game: r.at === 'game' ? GAMES.find((g) => g.id === r.id)?.title : '',
     drill: r.at === 'drill' ? DRILLS.find((d) => d.id === r.id)?.title : '',

@@ -1,0 +1,37 @@
+/** One or two sentences before the first card: who plays what, and what that means for you. Tiny markup of ui/rich.tsx. */
+import {
+  cardText,
+  GAME_NAME,
+  type GameState,
+  GRAND,
+  NULL,
+  SUIT_SYMBOL,
+  sortHand,
+} from '../../engine/index.ts';
+import { PEOPLE, type Regular } from './people.ts';
+
+export function openingText(g: GameState): string {
+  const c = g.contract;
+  if (!c || g.declarer === null) return '';
+  const { game } = c;
+  const what = game < 4 ? `${SUIT_SYMBOL[game]} ${GAME_NAME[game]}` : game === GRAND ? 'Grand' : 'Null';
+  const how = c.hand ? ' from the hand' : c.ouvert ? ' with open cards' : '';
+  if (g.declarer === 0) {
+    if (game === NULL) return `You play **${what}** alone${how}. You win if you take no trick at all.`;
+    const goal = c.schwarzAnnounced
+      ? 'and have to take every trick'
+      : `and need ${c.schneiderAnnounced ? 90 : 61} points`;
+    const jacks = game === GRAND ? ' Only the jacks are trumps.' : '';
+    const put = g.pickedUp
+      ? ` ${sortHand(g.skat, game)
+          .map((x) => cardText(x))
+          .join(' and ')} are put away and count for you.`
+      : '';
+    return `You play **${what}** alone${how} ${goal}.${jacks}${put}`;
+  }
+  const d = PEOPLE[g.declarer as Regular];
+  const partner = PEOPLE[g.declarer === 1 ? 2 : 1].name;
+  if (game === NULL)
+    return `${d.name} plays **${what}** alone${how} and must not take a single trick. There are no trumps. You and ${partner} try to give ${d.object} one.`;
+  return `${d.name} plays **${what}** alone${how}.${game === GRAND ? ' Only the jacks are trumps.' : ''} You and ${partner} try to stop ${d.object}.`;
+}

@@ -29,9 +29,10 @@ import { SpeakButton } from '../../ui/speak.tsx';
 import { Ask } from '../ask.tsx';
 import { describeBidding, describeDeclaring, describePosition } from '../describe.ts';
 import { useProgress } from '../progress.ts';
-import { NAMES, nextWord } from './people.ts';
+import { Icon } from './icons.tsx';
+import { NAMES } from './people.ts';
 import { stake } from './review.ts';
-import type { Advice } from './state.ts';
+import { type Advice, adviceAction } from './state.ts';
 import { cap, gameEn, pct } from './words.ts';
 
 export interface BarRow {
@@ -69,7 +70,8 @@ export function playRows(advice: Extract<Advice, { kind: 'play' }>, yours?: Card
   return advice.data.options.map((o, i) => ({
     key: String(o.card),
     label: rich(cardText(o.card)),
-    win: o.win,
+    // The cards are compared with the open count, but what stands beside them is a forecast.
+    win: o.chance ?? o.win,
     ...(o.card === yours ? { note: 'your card' } : {}),
     mark: i === 0 ? 'best' : o.card === yours ? 'yours' : undefined,
   }));
@@ -144,37 +146,37 @@ export function noteFor(g: GameState, advice: Advice): CoachNote | null {
   }
 }
 
-/** What the coach would do, as an action the learner can take over. */
+/** What the coach would do, as an action the learner can take over, and what it says on the button. */
 export function suggestion(g: GameState, advice: Advice): { action: Action; label: string } | null {
-  if (advice.kind === 'bid') {
-    const a = nextWord(g.bidding, advice.data.limit);
-    if (!legalBidActions(g.bidding).some((x) => x.type === a.type)) return null;
-    const n = stake(viewOf(g, 0), a);
-    return {
-      action: a,
-      label: a.type === 'pass' ? 'Pass' : a.type === 'hold' ? `Say yes to ${n}` : `Say ${n}`,
-    };
+  const a = adviceAction(g, advice);
+  if (!a) return null;
+  switch (a.type) {
+    case 'pass':
+    case 'hold':
+    case 'bid': {
+      if (!legalBidActions(g.bidding).some((x) => x.type === a.type)) return null;
+      const n = stake(viewOf(g, 0), a);
+      return {
+        action: a,
+        label: a.type === 'pass' ? 'Pass' : a.type === 'hold' ? `Say yes to ${n}` : `Say ${n}`,
+      };
+    }
+    case 'pickup':
+      return { action: a, label: 'Pick up the skat' };
+    case 'declare':
+      return {
+        action: a,
+        label: a.discard
+          ? `${cap(gameEn(a.contract))}, put away ${sortHand(a.discard, a.contract.game)
+              .map((c) => cardText(c))
+              .join(' ')}`
+          : `Play ${gameEn(a.contract)}`,
+      };
+    case 'play':
+      return { action: a, label: `Play ${cardText(a.card)}` };
+    default:
+      return null;
   }
-  if (advice.kind === 'skat')
-    return advice.data.pickup || !advice.data.hand
-      ? { action: { type: 'pickup' }, label: 'Pick up the skat' }
-      : {
-          action: { type: 'declare', contract: advice.data.hand.contract },
-          label: `Play ${gameEn(advice.data.hand.contract)}`,
-        };
-  if (advice.kind === 'declare') {
-    const o = advice.data.options[0];
-    return o?.discard
-      ? {
-          action: { type: 'declare', contract: o.contract, discard: o.discard },
-          label: `${cap(gameEn(o.contract))}, put away ${sortHand(o.discard, o.contract.game)
-            .map((c) => cardText(c))
-            .join(' ')}`,
-        }
-      : null;
-  }
-  const o = advice.data.options[0];
-  return o ? { action: { type: 'play', card: o.card }, label: `Play ${cardText(o.card)}` } : null;
 }
 
 /** A saying that fits, in German with a button to hear it. "Polite" in the settings covers the coach as well. */
@@ -200,30 +202,77 @@ const known = (id: string | undefined): id is string => {
   }
 };
 
+const Reasons = ({ list }: { list: CoachNote['reasons'] }) =>
+  list.length > 0 ? (
+    <ul class="pl-reasons">
+      {list.map((r) => (
+        <li key={r.id}>{rich(r.text)}</li>
+      ))}
+    </ul>
+  ) : null;
+
+const Thoughts = ({ list }: { list: readonly string[] }) => (
+  <ol>
+    {list.map((t) => (
+      <li key={t}>{rich(t)}</li>
+    ))}
+  </ol>
+);
+
 /** Headline, reasons, sayings and the chain of thoughts. */
 export function Note({ note }: { note: CoachNote }) {
   const said = note.saying ?? note.reasons.find((r) => r.saying)?.saying;
   return (
     <div class="pl-note">
       <p class="pl-headline">{rich(note.headline)}</p>
-      {note.reasons.length > 0 && (
-        <ul class="pl-reasons">
-          {note.reasons.map((r) => (
-            <li key={r.id}>{rich(r.text)}</li>
-          ))}
-        </ul>
-      )}
+      <Reasons list={note.reasons} />
       {known(said) && <SayingLine id={said} />}
       {note.thinking.length > 0 && (
         <div class="pl-think">
           <h3>How a player gets there</h3>
-          <ol>
-            {note.thinking.map((t) => (
-              <li key={t}>{rich(t)}</li>
-            ))}
-          </ol>
+          <Thoughts list={note.thinking} />
         </div>
       )}
+    </div>
+  );
+}
+
+/** What is open stays open for the next decision. On a wide screen there is room for everything. */
+const unfolded: Record<string, boolean | undefined> = {};
+function Fold({ id, title, children }: { id: string; title: string; children: ComponentChildren }) {
+  const wide = typeof matchMedia === 'function' && matchMedia('(min-width: 860px)').matches;
+  return (
+    <details
+      class="pl-fold"
+      open={unfolded[id] ?? wide}
+      onToggle={(e) => {
+        unfolded[id] = e.currentTarget.open;
+      }}
+    >
+      <summary>
+        {title}
+        <Icon name="next" />
+      </summary>
+      {children}
+    </details>
+  );
+}
+
+/** The answer on one screen: what to do and the main reason. The thoughts behind it unfold. */
+function Answer({ note }: { note: CoachNote }) {
+  const said = note.saying ?? note.reasons.find((r) => r.saying)?.saying;
+  const rest = note.reasons.slice(1);
+  return (
+    <div class="pl-note">
+      <p class="pl-headline">{rich(note.headline)}</p>
+      <Reasons list={note.reasons.slice(0, 1)} />
+      {known(said) && <SayingLine id={said} />}
+      {note.thinking.length > 0 || rest.length > 0 ? (
+        <Fold id="thinking" title="How a player gets there">
+          <Thoughts list={note.thinking} />
+          <Reasons list={rest} />
+        </Fold>
+      ) : null}
     </div>
   );
 }
@@ -306,14 +355,13 @@ export function CoachBody({
           The coach is still counting.
         </p>
       ) : (
-        <div aria-live="polite">
-          <Note note={note} />
+        <div class="pl-answer" aria-live="polite">
+          <Answer note={note} />
           {bars && bars.rows.length > 0 && (
-            <section class="pl-chances">
-              <h3>{bars.title}</h3>
+            <Fold id="odds" title={bars.title}>
               <Bars rows={bars.rows} label={bars.title} />
               {bars.small && <p class="pl-small">{bars.small}</p>}
-            </section>
+            </Fold>
           )}
         </div>
       )}

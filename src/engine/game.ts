@@ -5,11 +5,10 @@ import {
   forehand,
   legalBidActions,
   nextSeat,
-  positionOf,
   type Seat,
   startBidding,
 } from './bidding.ts';
-import { type Card, cardName, DECK, sumPoints } from './cards.ts';
+import { type Card, DECK, sumPoints } from './cards.ts';
 import {
   type Game,
   GRAND,
@@ -20,7 +19,7 @@ import {
   whyIllegal,
   winningIndex,
 } from './rules.ts';
-import { type Contract, contract, gameValue, nullValue, type Settlement, settle } from './value.ts';
+import { type Contract, contract, nullValue, type Settlement, settle } from './value.ts';
 
 /** Small seeded generator (mulberry32), so that every deal has a number and can be replayed or shared. */
 export function rng(seed: number): () => number {
@@ -332,13 +331,4 @@ function handContracts(g: GameState): Contract[] {
     if (nullValue(true, ouvert) >= g.bid) out.push(c);
   }
   return out;
-}
-
-/** Would this game cover the bid on the cards known now? (Schneider may still rescue it later.) */
-export const coversBid = (cards: readonly Card[], c: Contract, bid: number): boolean =>
-  gameValue(cards, c).value >= bid;
-
-/** "Forehand led the ace of hearts" – short description of a move, for logs and screen readers. */
-export function describePlay(g: GameState, seat: Seat, c: Card): string {
-  return `${positionOf(seat, g.dealer)} played the ${cardName(c)}`;
 }

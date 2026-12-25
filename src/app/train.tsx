@@ -1,4 +1,4 @@
-/** Practice: the mixed ten on top, and for every level its lesson, games, drills and puzzles. */
+/** Practice: the mixed set on top, and for every level its lesson, games, drills and puzzles. */
 import type { ComponentChildren } from 'preact';
 import { useMemo } from 'preact/hooks';
 import { GAMES } from '../content/games/index.ts';
@@ -48,7 +48,7 @@ export function TrainScreen() {
         </header>
         {CONTENT.scenarios.length > 0 && (
           <Coaster ring="all" class="mixed-mat">
-            <h2>Mixed ten</h2>
+            <h2>Mixed set</h2>
             <p>
               {going
                 ? `You are at number ${going.results.length + 1} of ${going.ids.length}.`
@@ -58,7 +58,7 @@ export function TrainScreen() {
                         ? 'The one you missed comes first.'
                         : `The ${countWord(Math.min(missed.length, MIXED_SIZE))} you missed come first.`
                     }`
-                  : 'Puzzles from all the levels you have reached, in no particular order. At the table nobody tells you the topic either.'}
+                  : 'Up to ten puzzles from the levels you have reached, in no particular order. At the table nobody tells you the topic either.'}
             </p>
             <p class="a-row">
               <a class="btn primary" href="#mixed" {...(going ? {} : { onClick: startOver })}>
