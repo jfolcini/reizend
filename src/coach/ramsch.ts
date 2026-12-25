@@ -270,9 +270,10 @@ function price(a: PlayAdvice, best: PlayOption, mine: PlayOption): string {
   if (!a.samples) return '';
   const points = mine.points - best.points;
   const often = best.win - mine.win >= 0.05;
+  // The sentence before this one talks about the better card, so the card that costs has to be named.
   if (points >= 2 && !(often && best.score - mine.score > 5 * points))
-    return `On average that costs you about ${Math.round(points)} points.`;
-  return often ? 'It makes it more likely that you are the one who pays.' : '';
+    return `Your ${t(mine.card)} costs you about ${Math.round(points)} points on average.`;
+  return often ? `With ${t(mine.card)} you are more likely to be the one who pays.` : '';
 }
 
 /** Everything a review looks at. */
@@ -308,22 +309,42 @@ function praise({ p, chosen, best, advice, found }: Case, verdict: 'best' | 'goo
   };
 }
 
-function criticize({ p, chosen, mine, best, advice, found }: Case): Verdictless {
-  const forBest = speaksFor(found, best.card);
+interface Fault {
+  /** What was wrong with the card, or what the better one has over it. Nothing if only the numbers say so. */
+  why: string | undefined;
+  /** The rule that was broken, if it was one. */
+  lesson: Found<RamschPos> | undefined;
+  /** The card follows a rule itself: it is the one that players would call the usual card. */
+  usual: boolean;
+}
+
+function faultOf({ p, chosen, best, found }: Case): Fault {
   const [warned] = found.filter(
     (f) => f.hit.con.includes(chosen) && f.hit.but?.(chosen) && !f.hit.con.includes(best.card),
   );
-  const [missed] = forBest.filter((f) => !f.hit.pro.includes(chosen) && !f.hit.also?.(chosen));
   // What was wrong with this card says more than what is right about the other one.
-  const [contrast] = warned ? [] : contrasts(p, best.card, chosen);
-  const why = warned?.hit.but?.(chosen) ?? contrast?.text ?? missed?.hit.why(best.card);
+  if (warned) return { why: warned.hit.but?.(chosen), lesson: warned, usual: false };
+  const [missed] = speaksFor(found, best.card).filter(
+    (f) => !f.hit.pro.includes(chosen) && !f.hit.also?.(chosen),
+  );
+  const [contrast] = contrasts(p, best.card, chosen);
+  const usual = found.some(
+    (f) => f.weight >= USUAL && f.hit.pro.includes(chosen) && (!missed || f.weight >= missed.weight),
+  );
+  return { why: contrast?.text ?? missed?.hit.why(best.card), lesson: missed, usual };
+}
+
+function criticize(
+  { p, chosen, mine, best, advice, found }: Case,
+  { why, lesson, usual }: Fault,
+): Verdictless {
+  const forBest = speaksFor(found, best.card);
   // Two cards that look alike: then the numbers are all there is to say.
   const alike = why ? null : numbers(advice, best.card, chosen);
-  const lesson = warned ?? missed;
-  const saying = lesson && sayingOf(lesson);
+  const saying = !usual && lesson && sayingOf(lesson);
   return {
     ...compose(
-      `Better was ${t(best.card)}.`,
+      usual ? `The usual card. This time ${t(best.card)} is better.` : `Better was ${t(best.card)}.`,
       why ?? (alike ? `There is no rule behind it. ${alike}` : ''),
       alike ? '' : price(advice, best, mine),
     ),
@@ -331,9 +352,22 @@ function criticize({ p, chosen, mine, best, advice, found }: Case): Verdictless 
     reasons: forBest.length
       ? forBest.slice(0, 3).map((f) => toReason(f, f.hit.why(best.card)))
       : plain(plainReasons(p, advice, best.card, found)),
-    // One mistake, one lesson.
-    broke: lesson ? [lesson.maxim.id] : [],
+    // One mistake, one lesson. Whoever followed a rule has no lesson to repeat.
+    broke: lesson && !usual ? [lesson.maxim.id] : [],
     ...(saying ? { saying } : {}),
+  };
+}
+
+/** For somebody who played the card that a rule asks for: never more than a slip, and no reproach without a reason in words. */
+function judgeUsual(x: Case, fault: Fault): Verdictless & { verdict: Verdict } {
+  if (fault.why) return { verdict: 'slip', ...criticize(x, fault) };
+  const { better, reasons } = criticize(x, fault);
+  const text = `This time ${t(x.best.card)} comes out better, but there is no rule behind it.`;
+  return {
+    verdict: 'good',
+    ...compose('The usual card.', text),
+    ...(better === undefined ? {} : { better }),
+    reasons,
   };
 }
 
@@ -353,10 +387,8 @@ export function reviewRamsch(v: View, chosen: Card, given: PlayAdvice, names?: N
   const x: Case = { p, chosen, mine, best, advice, found };
   if ([best, top].some((o) => sameCard(p, chosen, o.card))) return { ...nothing, ...praise(x, 'best') };
   const verdict = verdictOf(advice, top, mine);
-  return {
-    verdict,
-    lost: Math.max(0, top.win - mine.win),
-    lostPoints: Math.max(0, mine.points - top.points),
-    ...(verdict === 'best' || verdict === 'good' ? praise(x, verdict) : criticize(x)),
-  };
+  const lost = { lost: Math.max(0, top.win - mine.win), lostPoints: Math.max(0, mine.points - top.points) };
+  if (verdict === 'best' || verdict === 'good') return { verdict, ...lost, ...praise(x, verdict) };
+  const fault = faultOf(x);
+  return { verdict, ...lost, ...(fault.usual ? judgeUsual(x, fault) : criticize(x, fault)) };
 }

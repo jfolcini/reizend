@@ -333,17 +333,25 @@ export function* declareSteps(
       discard: [a, b],
       value: o.value,
       win: o.win,
-      expected: o.score - openDoubt(twelve, o),
+      expected: o.score,
     };
   });
   options.sort((a, b) => b.expected - a.expected);
-  return { options };
+  return { options: hiddenFirst(twelve, options) };
 }
 
-/** The doubt about an open Null: see OPEN_MARGIN. Without a hole there is none. */
-function openDoubt(twelve: number, { kind, pair }: { kind: number; pair: number }): number {
-  if (kind !== OPEN_NULL) return 0;
-  return nullHoles(fromMask(twelve & ~pair), fromMask(pair)).length ? OPEN_MARGIN : 0;
+/**
+ * An open Null with a hole in it comes first only if it is clearly better than the best hidden one. The hidden one then takes the first place
+ * although it is worth a little less on average; everything else stays in order.
+ */
+function hiddenFirst(twelve: number, options: GameEstimate[]): GameEstimate[] {
+  const [top] = options;
+  if (top?.contract.game !== NULL || !top.contract.ouvert) return options;
+  const put = top.discard ?? [];
+  const hidden = options.find((o) => o.contract.game === NULL && !o.contract.ouvert);
+  const watertight = !nullHoles(fromMask(twelve & ~toMask(put)), put).length;
+  if (!hidden || watertight || top.expected >= hidden.expected + OPEN_MARGIN) return options;
+  return [hidden, ...options.filter((o) => o !== hidden)];
 }
 
 export const adviseDeclare = (v: View, settings: DeclareSettings, random?: () => number): DeclareAdvice =>

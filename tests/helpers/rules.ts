@@ -202,6 +202,7 @@ export const DOES_IN_RAMSCH: Does<RamschPos> = {
     !isJack(c) && length(p, c) <= 2 && higherOut(p, c).length > 0 && lowerOut(p, c).length > 0,
   'ramsch-bare-ace': (p, c) => rankOf(c) === RA && length(p, c) === 1,
   'ramsch-way-out': (p, c) => higherOut(p, c).length > 0 && keepsLead(p, c) <= 0.35,
+  'ramsch-cash-while-cheap': (p, c) => !isJack(c) && !higherOut(p, c).length && kin(p, c).length >= 2,
   'ramsch-small-card-too-early': (p, c) => !(isDud(c) && isWayOut(p, c)),
   'ramsch-dead-suit': (p, c) => isJack(c) || kin(p, c).length > 0,
   'ramsch-high-lead': (p, c) => isJack(c) || higherOut(p, c).length > 0,
