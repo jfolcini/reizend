@@ -150,7 +150,7 @@ export function SpeechBubble({
     return () => clearTimeout(t);
   }, [say, brief]);
   return (
-    <div class={`pl-bubble from${b.seat}${say ? ' says' : ''}${say || brief ? ' beside' : ''}`}>
+    <div class={`pl-bubble from${b.seat}${say ? ' says' : ''}${brief ? ' beside' : ''}`}>
       {b.call && (
         <p class="pl-call">
           <b lang="de">{b.call.de}</b>
@@ -183,6 +183,9 @@ const EXTRA_DE: Record<Extra, string> = {
   schwarz: 'Schwarz',
 };
 
+/** Everybody who hands the skat on unseen doubles once more. */
+const TIMES_DE: Readonly<Record<number, string>> = { 2: 'doppelt', 4: 'vierfach', 8: 'achtfach' };
+
 /** What is played, by whom, for what bid. */
 export function Contract({ g }: { g: GameState }) {
   const c = g.contract;
@@ -194,7 +197,11 @@ export function Contract({ g }: { g: GameState }) {
           <b lang="de">Ramsch</b>
         </span>
         <small>
-          {n > 1 ? <Both en={`counts ×${n}`} de="geschoben" /> : <Both en="each alone" de="jeder für sich" />}
+          {n > 1 ? (
+            <Both en={`counts ×${n}`} de={`zählt ${TIMES_DE[n]}`} />
+          ) : (
+            <Both en="each alone" de="jeder für sich" />
+          )}
         </small>
       </div>
     );
@@ -418,9 +425,6 @@ export const Verdict = ({ r, both = false }: { r: MoveReview; both?: boolean }) 
   );
 
 const isSaying = (id: string): boolean => SAYINGS.some((s) => s.id === id);
-
-export const isBad = (r: MoveReview | null | undefined): boolean =>
-  r?.verdict === 'mistake' || r?.verdict === 'blunder';
 
 /** One slip of paper on the table: either what happens next or what the coach thinks of your last decision. */
 export function Slip({ review, text, onWhy }: SlipProps) {

@@ -1,12 +1,12 @@
 /** The screen: before the deal, the running game, or the result, and whatever panel is open. */
 import type { ComponentChildren, RefObject } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { saying } from '../../content/sayings.ts';
 import { Both } from '../../ui/both.tsx';
 import { GermanLetters } from '../../ui/cards.tsx';
-import { speakGerman } from '../../ui/speak.tsx';
+import { speakInTurn } from '../../ui/speak.tsx';
 import { useProgress } from '../progress.ts';
 import { SkatBacks } from './Declare.tsx';
+import { newWords } from './moment.ts';
 import { isOfTheMoment, type Open } from './OpenPanel.tsx';
 import { Panel } from './Panel.tsx';
 import { ScoreSheet } from './Panels.tsx';
@@ -22,18 +22,20 @@ const LONG_SILENCE = 45_000;
 
 /** Reads new calls and sayings aloud, if the learner wants that. */
 function useVoice(table: Table): void {
-  const { bubbles, prefs } = table.state;
+  const { bubbles, prefs, deal } = table.state;
+  const length = deal?.log.length ?? 0;
   // Whatever hangs in the air when the view appears has been said before: another tab was open in between.
-  const said = useRef(Math.max(0, ...bubbles.map((b) => b?.n ?? 0)));
+  const heard = useRef({ bubbles, length });
+  // An auction that is skipped takes place behind closed doors.
+  const closed = skipping(table.state);
   useEffect(() => {
-    for (const b of bubbles) {
-      if (!b || b.n <= said.current) continue;
-      said.current = b.n;
-      if (!prefs.voice || b.seat === 0) continue;
-      const text = [b.call?.de, b.say && saying(b.say).de].filter(Boolean).join('. ');
-      if (text) void speakGerman(text);
-    }
-  }, [bubbles, prefs.voice]);
+    const before = heard.current;
+    heard.current = { bubbles, length };
+    // After something has been taken back the last words of everybody hang there once more.
+    if (!prefs.voice || closed || length < before.length) return;
+    const text = newWords(before.bubbles, bubbles);
+    if (text) speakInTurn(text);
+  }, [bubbles, length, prefs.voice, closed]);
 }
 
 /** Whoever plays with the keyboard finds the focus in his hand when the turn comes round. */

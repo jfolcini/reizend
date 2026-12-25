@@ -8,6 +8,7 @@ import {
   nextBid,
   type Seat,
 } from '../../engine/index.ts';
+import { list } from './words.ts';
 
 export type Regular = 1 | 2;
 
@@ -49,6 +50,12 @@ export const PEOPLE: Record<Regular, Person> = {
 
 export const NAMES: readonly [string, string, string] = ['You', PEOPLE[1].name, PEOPLE[2].name];
 export const nameOf = (s: Seat): string => NAMES[s];
+/** "Jupp and you": the learner comes last, and small, unless he stands alone. */
+export const namesOf = (seats: readonly Seat[]): string => {
+  const others = seats.filter((s) => s !== 0).map(nameOf);
+  if (!seats.includes(0)) return list(others);
+  return others.length ? list([...others, 'you']) : 'You';
+};
 /** "You pass", "Renate passes" */
 export const verb = (s: Seat, you: string, they: string): string => `${nameOf(s)} ${s === 0 ? you : they}`;
 

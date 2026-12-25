@@ -1,23 +1,22 @@
 /** The game trick by trick, the words before it, and all cards open: what there is to learn from a deal. */
 import type { ComponentChildren } from 'preact';
-import { useMemo, useState } from 'preact/hooks';
+import { useState } from 'preact/hooks';
 import type { Ai } from '../../ai/types.ts';
-import { type MoveReview, reviewKontra, summarize } from '../../coach/index.ts';
+import { type MoveReview, summarize } from '../../coach/index.ts';
 import { LEVELS, level } from '../../content/levels.ts';
-import { type Card, type GameState, type Seat, sortHand, viewOf } from '../../engine/index.ts';
+import { type Card, type GameState, type Seat, sortHand } from '../../engine/index.ts';
 import { Both } from '../../ui/both.tsx';
 import { CardRef, Hand } from '../../ui/cards.tsx';
 import { Scope } from '../../ui/gloss.tsx';
 import { rich } from '../../ui/rich.tsx';
 import { reached } from '../learn-next.ts';
 import { useProgress } from '../progress.ts';
-import { Verdict } from './Board.tsx';
 import { SayingLine } from './Coach.tsx';
 import { Dot, TONE } from './Dot.tsx';
-import { MoveDetail } from './MoveDetail.tsx';
-import { NAMES, nameOf, PEOPLE } from './people.ts';
+import { MissedChance, MoveDetail } from './MoveDetail.tsx';
+import { nameOf, PEOPLE } from './people.ts';
 import { wordFor } from './review.ts';
-import { type Deal, type Move, positionBefore, replayLog } from './state.ts';
+import { type Deal, type Move, positionBefore } from './state.ts';
 import type { Table } from './table.ts';
 import { gameEn, list } from './words.ts';
 
@@ -63,6 +62,15 @@ function AllHands({ g }: { g: GameState }) {
   );
 }
 
+/** To refuse a number is one thing, to leave the next one unsaid another: only the first counts as "passed at 18". */
+function passText(g: GameState): string {
+  const { value, turn, listener, history } = g.bidding;
+  if (!value) return 'You passed';
+  if (turn === listener) return `You passed at ${value}`;
+  const holder = history.findLast((e) => e.seat !== 0 && e.kind !== 'pass');
+  return holder ? `You passed, ${nameOf(holder.seat)} had ${value}` : `You passed after ${value}`;
+}
+
 /** Word, declaration or card in a few words, for the list of decisions before the first trick. */
 function moveText(m: Move, g: GameState): ComponentChildren {
   const a = m.action;
@@ -72,7 +80,7 @@ function moveText(m: Move, g: GameState): ComponentChildren {
     case 'hold':
       return `You said yes to ${g.bidding.value}`;
     case 'pass':
-      return g.bidding.value ? `You passed at ${g.bidding.value}` : 'You passed';
+      return passText(g);
     case 'pickup':
       return 'You picked up the skat';
     case 'declare':
@@ -151,32 +159,6 @@ function TrickList({
         );
       })}
     </ol>
-  );
-}
-
-/** The coach's word on a Kontra or a Re that the learner did not say, if it would have paid. */
-function MissedChance({ d, g }: { d: Deal; g: GameState }) {
-  const { chance } = d;
-  const review = useMemo(() => {
-    if (!chance || (g.kontra && (g.kontra.by === 0 || g.kontra.re))) return null;
-    const before = replayLog(d.base, d.log.slice(0, chance.at));
-    return reviewKontra(viewOf(before, 0), false, chance.data, NAMES);
-  }, [chance, d.base, d.log, g.kontra]);
-  if (!review || review.verdict === 'best' || review.verdict === 'good') return null;
-  return (
-    <section>
-      <h2>{g.declarer === 0 ? 'Re' : 'Kontra'}</h2>
-      <p class={`pl-verdict ${TONE[review.verdict]}`}>
-        <Verdict r={review} both /> {rich(review.text)}
-      </p>
-      {review.reasons.length > 0 && (
-        <ul class="pl-reasons">
-          {review.reasons.map((x) => (
-            <li key={x.id}>{rich(x.text)}</li>
-          ))}
-        </ul>
-      )}
-    </section>
   );
 }
 
@@ -276,7 +258,7 @@ function YourCards({ g, d, plays, ...opened }: { g: GameState; d: Deal; plays: r
         <span>{PEOPLE[2].name}</span>
         <span>You</span>
         <span class="p">
-          <Both en="pts" de="Aug." />
+          <Both en="pts" de="Augen" />
         </span>
       </div>
       <TrickList g={g} d={d} {...opened} />

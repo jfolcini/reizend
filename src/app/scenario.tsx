@@ -357,7 +357,7 @@ function Help({
     words = (
       <>
         <b>
-          <Both en="First thought:" de="Erster Gedanke:" side />
+          <Both en="First thought" de="Erster Gedanke" side />:
         </b>{' '}
         {text(thought)}
       </>

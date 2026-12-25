@@ -1,8 +1,10 @@
 /** The programs that guard the project have to be guarded too: each of them must see what it is there to see. */
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { pathToFileURL } from 'node:url';
+import { beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { buildPage, PAGES, type PageOptions } from '../scripts/build.ts';
 import { CHECKS } from '../scripts/check.ts';
 import {
@@ -13,10 +15,28 @@ import {
 } from '../scripts/check-lockfile.ts';
 import { problems as pageProblems, takeApart } from '../scripts/check-pages.ts';
 import { newest } from '../scripts/check-pins.ts';
+import { checkScenario, choose, type Report, summary } from '../scripts/check-scenarios.ts';
 import { contentSecurityPolicy, styleAttributes } from '../scripts/csp.ts';
+import { isMain } from '../scripts/is-main.ts';
+import { once } from '../scripts/setup.ts';
+import { SCENARIOS } from '../src/content/scenarios/index.ts';
 
 const root = path.resolve(import.meta.dirname, '..');
 const sha256 = (s: string): string => `'sha256-${createHash('sha256').update(s).digest('base64')}'`;
+
+describe('a script', () => {
+  it('knows that it was started by hand, also through a link, and that a test only imports it', () => {
+    const script = path.join(root, 'scripts', 'check-lockfile.ts');
+    const url = pathToFileURL(script).href;
+    const dir = mkdtempSync(path.join(tmpdir(), 'reizend-link-'));
+    onTestFinished(() => rmSync(dir, { recursive: true }));
+    symlinkSync(root, path.join(dir, 'link'));
+    expect(isMain(url, script)).toBe(true);
+    expect(isMain(url, path.join(dir, 'link', 'scripts', 'check-lockfile.ts'))).toBe(true);
+    expect(isMain(url, path.join(root, 'scripts', 'check.ts'))).toBe(false);
+    expect(isMain(url)).toBe(false);
+  });
+});
 
 describe('security policy', () => {
   const parts = { script: '\nrun()\n', style: '\nb{}\n', markup: '<i>x</i>' };
@@ -45,7 +65,7 @@ describe('security policy', () => {
 
 describe('a built page', () => {
   const links = Object.fromEntries(Object.keys(PAGES).map((id) => [id, `./${id}.html`]));
-  const options: PageOptions = { links, policy: true, minify: false };
+  const options: PageOptions = { links, policy: true, minify: true };
   const pages = new Set(Object.keys(PAGES));
   let html = '';
   beforeAll(async () => {
@@ -119,6 +139,12 @@ describe('lockfile check', () => {
     resolved: 'https://registry.npmjs.org/@a/b/-/b-1.2.3.tgz',
     integrity: `sha512-${'A'.repeat(86)}==`,
   };
+  const alias: LockedPackage = {
+    ...good,
+    name: 'c',
+    resolved: 'https://registry.npmjs.org/c/-/c-1.2.3.tgz',
+  };
+  const bundled: LockedPackage = { version: '1.2.3', inBundle: true };
   const lock = (p: LockedPackage, top: LockedPackage = {}): Lockfile => ({
     lockfileVersion: 3,
     packages: { '': top, 'node_modules/@a/b': p },
@@ -126,10 +152,6 @@ describe('lockfile check', () => {
 
   it('accepts packages from the registry with a checksum', () => {
     expect(lockProblems(lock(good))).toEqual([]);
-    expect(
-      lockProblems(lock({ ...good, name: 'c', resolved: 'https://registry.npmjs.org/c/-/c-1.2.3.tgz' })),
-    ).toEqual([]);
-    expect(lockProblems(lock({ version: '1.2.3', inBundle: true }))).toEqual([]);
   });
 
   it.each<[string, LockedPackage, RegExp]>([
@@ -154,8 +176,22 @@ describe('lockfile check', () => {
     ['no checksum', { version: '1.2.3', resolved: good.resolved ?? '' }, /no SHA-512/],
     ['an old checksum', { ...good, integrity: 'sha1-2jmj7l5rSw0yVb/vlWAYkK/YBwk=' }, /no SHA-512/],
     ['a link to a folder', { link: true, resolved: '../b' }, /link to a folder/],
+    ['an alias', alias, /^node_modules\/@a\/b holds another package, c$/],
+    ['a package inside another one', bundled, /^node_modules\/@a\/b comes inside another package$/],
   ])('complains about %s', (_, p, complaint) => {
     expect(lockProblems(lock(p)).join('\n')).toMatch(complaint);
+  });
+
+  it('lets an alias and a bundled package pass if somebody has written down why, but not their addresses', () => {
+    const why = { 'node_modules/@a/b': 'reason' };
+    expect(lockProblems(lock(alias), why)).toEqual([]);
+    expect(lockProblems(lock(bundled), why)).toEqual([]);
+    const elsewhere = { ...good, resolved: 'https://a.b/c.tgz' };
+    for (const p of [
+      { ...alias, ...elsewhere },
+      { ...bundled, ...elsewhere },
+    ])
+      expect(lockProblems(lock(p), why).join('\n')).toMatch(/comes from https:\/\/a\.b\/c\.tgz$/);
   });
 
   it('wants exact versions in package.json, and the same ones in both files', () => {
@@ -169,6 +205,33 @@ describe('lockfile check', () => {
     ]);
     expect(wishes({ dependencies: { c: '1.0.0' } }, made)).toEqual([
       'package.json asks for c 1.0.0, the lockfile for nothing',
+    ]);
+  });
+});
+
+describe('setup of the tools', () => {
+  it('installs again when the program is gone or was made from something else', () => {
+    const folder = mkdtempSync(path.join(tmpdir(), 'setup-'));
+    const said = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    onTestFinished(() => {
+      said.mockRestore();
+      rmSync(folder, { recursive: true });
+    });
+    const program = path.join(folder, 'tool');
+    const install = (state: string): string => {
+      once({ what: 'tool', program, note: `${program}.sha256`, state }, () => {
+        writeFileSync(program, state);
+      });
+      return readFileSync(program, 'utf8');
+    };
+    expect([install('1'), install('1'), install('2')]).toEqual(['1', '1', '2']);
+    rmSync(program);
+    expect(install('2')).toBe('2');
+    expect(said.mock.calls.flat()).toEqual([
+      'tool: installed',
+      'tool: up to date',
+      'tool: installed',
+      'tool: installed',
     ]);
   });
 });
@@ -188,6 +251,42 @@ describe('comparison of old pins', () => {
 
   it('says so when there is nothing', () => {
     expect(newest('', 'v')).toBeNull();
+  });
+});
+
+describe('check of the puzzles', () => {
+  it('takes names of levels and of puzzles, and every puzzle without a name', () => {
+    const level = SCENARIOS.filter((s) => s.level === 'kontra');
+    const one = SCENARIOS.find((s) => s.level !== 'kontra')!;
+    expect(choose(SCENARIOS, [])).toEqual(SCENARIOS);
+    expect(choose(SCENARIOS, ['kontra'])).toEqual(level);
+    expect(choose(SCENARIOS, ['kontra', one.id])).toEqual([one, ...level]);
+  });
+
+  it('does not pass when it has nothing to check', () => {
+    expect(() => choose(SCENARIOS, ['kontra', 'kontre'])).toThrow(
+      'There is no level and no puzzle "kontre".',
+    );
+    expect(() => choose([], [])).toThrow('There are no puzzles to check.');
+  });
+
+  it('judges every kind of puzzle, except those with answers in words', () => {
+    const oneOfEach = new Map(SCENARIOS.map((s) => [s.kind, s]));
+    const judged = [...oneOfEach.values()]
+      .filter((s) => checkScenario(s, { samples: 1, quick: true }).rows.length > 0)
+      .map((s) => s.kind);
+    expect(judged.sort()).toEqual(['bid', 'discard', 'kontra', 'play', 'push']);
+  }, 120_000);
+
+  it('says how many it could not judge', () => {
+    const report = (kind: Report['kind'], ...problems: string[]): Report => ({
+      ...{ id: 'a', level: 'karo', kind, problems },
+      ...{ notes: [], rows: [], samples: 0 },
+    });
+    expect(summary([report('bid'), report('play', 'x')])).toBe('2 puzzles, 1 with problems');
+    expect(summary([report('bid'), report('choice'), report('choice')])).toBe(
+      '3 puzzles, 0 with problems, 2 only checked for form (answers in words cannot be played out)',
+    );
   });
 });
 

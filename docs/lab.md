@@ -540,7 +540,7 @@ table here.
 
 ### How many tricks may the declarer lose? (`lost-tricks.json`)
 
-6,000 suit games on hands with a club count of 8½ or more, chosen by the count and played to the last card by three players who do not see each
+6,000 suit games on hands with a club count of 8 or more, chosen by the count and played to the last card by three players who do not see each
 other's cards.
 
 <!-- lab:losttricks -->

@@ -7,9 +7,9 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
-import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { contentSecurityPolicy } from './csp.ts';
+import { isMain } from './is-main.ts';
 
 /**
  * What a phone may have to download, in KB after gzip. A little above the size on the day the number was written; raise
@@ -17,15 +17,15 @@ import { contentSecurityPolicy } from './csp.ts';
  */
 const BUDGET: Readonly<Record<string, number>> = {
   // All lessons are part of the trainer.
-  index: 700,
-  karo: 215,
-  herz: 225,
-  pik: 245,
-  kreuz: 240,
-  kontra: 235,
-  grand: 255,
-  ouvert: 240,
-  ramsch: 230,
+  index: 645,
+  karo: 205,
+  herz: 215,
+  pik: 230,
+  kreuz: 225,
+  kontra: 225,
+  grand: 240,
+  ouvert: 230,
+  ramsch: 225,
 };
 
 /** A page of scripts/build.ts, taken apart again. */
@@ -105,4 +105,4 @@ function main(): number {
   return found.length === 0 ? 0 : 1;
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) process.exitCode = main();
+if (isMain(import.meta.url)) process.exitCode = main();

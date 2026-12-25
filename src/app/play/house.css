@@ -12,6 +12,17 @@
   background: var(--paper);
   color: #c8102e;
   line-height: 1.05;
+  text-align: center;
+}
+/* a word that is said aloud: German first, as on the big buttons */
+.pl-act.kontra b {
+  display: block;
+  font-size: 1.1em;
+}
+.pl-act.kontra small {
+  display: block;
+  font-size: max(0.8em, 12px);
+  font-weight: 600;
 }
 
 /* in a Ramsch everybody counts for himself: points on the pictures, the one in front stands out */

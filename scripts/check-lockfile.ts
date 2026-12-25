@@ -8,7 +8,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
-import { fileURLToPath } from 'node:url';
+import { isMain } from './is-main.ts';
 
 const REGISTRY = 'https://registry.npmjs.org/';
 
@@ -27,22 +27,35 @@ export interface LockedPackage extends Manifest {
   resolved?: string;
   integrity?: string;
   link?: boolean;
-  /** Comes inside the tarball of another package and is covered by its checksum. */
+  /** Said to come inside the tarball of another package. If it is not in there, npm fetches it like any other. */
   inBundle?: boolean;
 }
+
+/**
+ * Entries that would be findings, by their place in the lockfile, with the reason why they may stay. Two kinds need one:
+ * an alias, a package in the folder of another name, because the code that imports it does not say what it gets; and a
+ * package inside the tarball of another one, because it has no address and no checksum of its own.
+ */
+const EXCEPTIONS: Readonly<Record<string, string>> = {};
 
 /** What npm calls the file of a package: the scope is only part of the folder. */
 const tarball = (name: string, version: string): string =>
   `${REGISTRY}${name}/-/${name.split('/').at(-1)}-${version}.tgz`;
 
 /** Everything in a lockfile that nobody should have to trust. */
-export function problems(lock: Lockfile): string[] {
+export function problems(lock: Lockfile, exceptions = EXCEPTIONS): string[] {
   if (lock.lockfileVersion !== 3) return [`lockfile version ${lock.lockfileVersion}, expected 3`];
   const out: string[] = [];
   for (const [place, p] of Object.entries(lock.packages ?? {})) {
     // The first entry is the project itself, see `wishes`.
-    if (place === '' || p.inBundle) continue;
-    const name = p.name ?? place.split('node_modules/').at(-1) ?? place;
+    if (place === '') continue;
+    const folder = place.split('node_modules/').at(-1) ?? place;
+    const name = p.name ?? folder;
+    if (!Object.hasOwn(exceptions, place)) {
+      if (name !== folder) out.push(`${place} holds another package, ${name}`);
+      if (p.inBundle) out.push(`${place} comes inside another package`);
+    }
+    if (p.inBundle && p.resolved === undefined) continue;
     if (p.link) out.push(`${name} is a link to a folder`);
     else if (p.resolved === undefined) out.push(`${name} does not say where it comes from`);
     else if (p.resolved !== tarball(name, p.version ?? ''))
@@ -66,7 +79,7 @@ export function wishes(manifest: Manifest, lock: Lockfile): string[] {
   });
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (isMain(import.meta.url)) {
   const read = (name: string): unknown =>
     JSON.parse(readFileSync(path.resolve(import.meta.dirname, '..', name), 'utf8'));
   const lock = read('package-lock.json') as Lockfile;

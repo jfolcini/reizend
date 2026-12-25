@@ -40,6 +40,19 @@ export const KONTRA_CLUB: KontraSettings = { layouts: 10, budget: 150, atLeast: 
 
 const sigmoid = (x: number): number => 1 / (1 + Math.exp(-x));
 
+/** What a defender thinks of the game that has just been named. It takes ten cards and no time. */
+export function defenderKontra(v: View, { game }: Contract): KontraAdvice {
+  if (v.declarer === null) throw new Error('No game is being played.');
+  const ten = toMask(v.hand) | playedCards(v)[v.seat];
+  const chance = declarerChance(ten, game, heardBy(v, v.seat, v.declarer));
+  return {
+    say: whyNotKontra(v) === null && chance < SAY_BELOW,
+    declarerWins: chance,
+    even: EVEN,
+    samples: 0,
+  };
+}
+
 /** Should this player double, and how do things stand? */
 export function* kontraSteps(
   v: View,
@@ -49,16 +62,8 @@ export function* kontraSteps(
 ): Generator<void, KontraAdvice> {
   const { contract, declarer } = v;
   if (!contract || declarer === null) throw new Error('No game is being played.');
+  if (v.seat !== declarer) return defenderKontra(v, contract);
   const ten = toMask(v.hand) | playedCards(v)[v.seat];
-  if (v.seat !== declarer) {
-    const chance = declarerChance(ten, contract.game, heardBy(v, v.seat, declarer));
-    return {
-      say: whyNotKontra(v) === null && chance < SAY_BELOW,
-      declarerWins: chance,
-      even: EVEN,
-      samples: 0,
-    };
-  }
   const { open, samples } = yield* countWins(v, contract, settings, random, patience);
   const chance = ownChance(v, contract, ten, open, samples);
   return { say: whyNotRe(v) === null && chance > RE_ABOVE, declarerWins: chance, even: EVEN, samples };

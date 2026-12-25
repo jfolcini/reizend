@@ -1,5 +1,6 @@
 /** The smaller sheets: menu, score sheet, what is known about a player, the last trick, a saying explained. */
-import { useState } from 'preact/hooks';
+import type { ComponentChildren } from 'preact';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { BID_MEANS } from '../../content/glossary.ts';
 import { saying } from '../../content/sayings.ts';
 import {
@@ -25,6 +26,7 @@ import {
 } from '../../engine/index.ts';
 import { Both } from '../../ui/both.tsx';
 import { Hand, SuitIcon, TrickRow } from '../../ui/cards.tsx';
+import { useFocusOn } from '../../ui/focus.ts';
 import { Glossed } from '../../ui/gloss.tsx';
 import { rich } from '../../ui/rich.tsx';
 import { SpeakButton, useSpeech } from '../../ui/speak.tsx';
@@ -41,6 +43,7 @@ import {
 } from '../choose.tsx';
 import { skipsAuction, strengthOf } from '../learn-next.ts';
 import { type Settings, setSettings, useProgress } from '../progress.ts';
+import { BalanceTable } from './Balance.tsx';
 import { dealNumber } from './deal-number.ts';
 import { Portrait } from './Face.tsx';
 import { nameOf, PEOPLE, type Regular } from './people.ts';
@@ -53,6 +56,33 @@ const VOICE = [
   { value: 'off', label: 'Off', de: 'aus', about: 'You read what they say.' },
   { value: 'on', label: 'On', de: 'an', about: 'Bids and sayings are read aloud in German.' },
 ] as const;
+
+/** Asks once more, in the place of the button that has just been pressed, and takes the keyboard along. */
+function Sure({
+  question,
+  yes,
+  onYes,
+  onNo,
+}: {
+  question: string;
+  yes: ComponentChildren;
+  onYes: () => void;
+  onNo: () => void;
+}) {
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => box.current?.focus({ preventScroll: true }), []);
+  return (
+    <div class="pl-sure" role="group" aria-label="Sure?" tabIndex={-1} ref={box}>
+      <p>{question}</p>
+      <button type="button" class="btn primary" onClick={onYes}>
+        {yes}
+      </button>
+      <button type="button" class="btn" onClick={onNo}>
+        <Both side en="Play on" de="weiterspielen" />
+      </button>
+    </div>
+  );
+}
 
 export function MenuBody({
   table,
@@ -72,33 +102,26 @@ export function MenuBody({
   const speech = useSpeech();
   const p = useProgress();
   const mayGiveUp = !!g && g.declarer === 0 && canConcede(g);
+  const rows = useFocusOn<HTMLDivElement>(ask, ask === null);
   return (
     <div class="pl-menu">
-      <div class="pl-rows">
+      <div class="pl-rows" ref={rows} tabIndex={-1}>
         <button type="button" onClick={onSheet}>
           <Both side en="Score sheet" de="Spielliste" />
         </button>
         {mayGiveUp &&
           (ask === 'concede' ? (
-            <div class="pl-sure">
-              <p>
-                Give up now and the game is lost: minus {priceOfGivingUp(g)}
-                {g.contract?.hand ? ', unless the skat changes its value' : ''}. Sure?
-              </p>
-              <button
-                type="button"
-                class="btn primary"
-                onClick={() => {
-                  table.act({ type: 'concede' });
-                  onDone();
-                }}
-              >
-                <Both side en="Give up" de="aufgeben" />
-              </button>
-              <button type="button" class="btn" onClick={() => setAsk(null)}>
-                <Both side en="Play on" de="weiterspielen" />
-              </button>
-            </div>
+            <Sure
+              question={`Give up now and the game is lost: minus ${priceOfGivingUp(g)}${
+                g.contract?.hand ? ', unless the skat changes its value' : ''
+              }. Sure?`}
+              yes={<Both side en="Give up" de="aufgeben" />}
+              onYes={() => {
+                table.act({ type: 'concede' });
+                onDone();
+              }}
+              onNo={() => setAsk(null)}
+            />
           ) : (
             <button type="button" onClick={() => setAsk('concede')}>
               <Both side en="Give up this game" de="aufgeben" />
@@ -106,22 +129,15 @@ export function MenuBody({
           ))}
         {g &&
           (ask === 'drop' && !table.over ? (
-            <div class="pl-sure">
-              <p>These cards will be gone. They do not go on the sheet.</p>
-              <button
-                type="button"
-                class="btn primary"
-                onClick={() => {
-                  table.leave();
-                  onDone();
-                }}
-              >
-                <Both side en="Put them away" de="weglegen" />
-              </button>
-              <button type="button" class="btn" onClick={() => setAsk(null)}>
-                <Both side en="Play on" de="weiterspielen" />
-              </button>
-            </div>
+            <Sure
+              question="These cards will be gone. They do not go on the sheet."
+              yes={<Both side en="Put them away" de="weglegen" />}
+              onYes={() => {
+                table.leave();
+                onDone();
+              }}
+              onNo={() => setAsk(null)}
+            />
           ) : (
             <button
               type="button"
@@ -247,11 +263,14 @@ export function ScoreSheet({ rows, onClear }: { rows: readonly SheetRow[]; onCle
   const [sure, setSure] = useState(false);
   if (!rows.length)
     return (
-      <p class="pl-empty-text">
-        Nothing written down yet. After every deal the declarer's score goes on the sheet: the value of the
-        game if it is won, minus twice the value if it is lost. After a Ramsch the loser writes down his
-        points as a minus.
-      </p>
+      <div class="pl-sheet">
+        <p class="pl-empty-text">
+          Nothing written down yet. After every deal the declarer's score goes on the sheet: the value of the
+          game if it is won, minus twice the value if it is lost. After a Ramsch the loser writes down his
+          points as a minus.
+        </p>
+        <BalanceTable />
+      </div>
     );
   const sums = totals(rows);
   const pub = hasPubScores(rows);
@@ -336,6 +355,7 @@ export function ScoreSheet({ rows, onClear }: { rows: readonly SheetRow[]; onCle
             <Both side en="New sheet" de="neue Liste" />
           </button>
         ))}
+      <BalanceTable />
     </div>
   );
 }

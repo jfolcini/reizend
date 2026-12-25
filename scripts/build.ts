@@ -5,17 +5,18 @@
  *   node scripts/build.ts                          dist/index.html, dist/karo.html, …
  *   node scripts/build.ts --links=artifacts        absolute links from artifacts.json, no security policy (the host has its own)
  *   node scripts/build.ts --only=karo,index        just these pages
+ *   node scripts/build.ts --readable               not minified, to find a mistake in the finished page
  *   node scripts/build.ts --serve                  development server; every request builds afresh
  *   node scripts/build.ts --serve --host=0.0.0.0   the same for a phone in the same network
  */
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import path from 'node:path';
-import process from 'node:process';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { type BuildOptions, build, type Plugin } from 'esbuild';
 import { contentSecurityPolicy } from './csp.ts';
+import { isMain } from './is-main.ts';
 
 const root = path.resolve(import.meta.dirname, '..');
 
@@ -202,7 +203,8 @@ async function main(): Promise<void> {
       links: { type: 'string', default: 'files' },
       out: { type: 'string', default: 'dist' },
       only: { type: 'string' },
-      minify: { type: 'boolean', default: false },
+      /** With names and line breaks, to find a mistake in the finished page. The server for development always does it. */
+      readable: { type: 'boolean', default: false },
       serve: { type: 'boolean', default: false },
       host: { type: 'string', default: 'localhost' },
       port: { type: 'string', default: '5173' },
@@ -212,7 +214,7 @@ async function main(): Promise<void> {
   const options: PageOptions = {
     links: artifacts ? await artifactLinks() : localLinks(),
     policy: !artifacts,
-    minify: args.minify,
+    minify: !args.serve && !args.readable,
   };
   if (args.serve) {
     serve(args.host, Number(args.port), options);
@@ -227,4 +229,4 @@ async function main(): Promise<void> {
   }
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await main();
+if (isMain(import.meta.url)) await main();

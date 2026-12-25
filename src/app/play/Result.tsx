@@ -3,11 +3,13 @@ import { useEffect, useRef } from 'preact/hooks';
 import type { Ai } from '../../ai/types.ts';
 import { type GameState, POSITION_DE, positionOf } from '../../engine/index.ts';
 import { Both } from '../../ui/both.tsx';
+import { rich } from '../../ui/rich.tsx';
 import { dealNumber } from './deal-number.ts';
 import { Icon } from './icons.tsx';
 import { PEOPLE, type Regular } from './people.ts';
 import { ResultMat } from './ResultMat.tsx';
 import { firstMistake, Review, sumOf } from './Review.tsx';
+import { mistakeInWords } from './review.ts';
 import { type Deal, positionBefore } from './state.ts';
 import type { Table } from './table.ts';
 
@@ -17,7 +19,7 @@ const REGULARS: readonly Regular[] = [1, 2];
 const Jump = ({ sum, onJump }: { sum: string; onJump: () => void }) => (
   <button type="button" class="pl-jump" onClick={onJump}>
     <span>
-      <Both side en="Your cards" de="deine Karten" />: {sum}
+      <Both side en="Your cards" de="deine Karten" />: {rich(sum)}
     </span>
     <Icon name="next" />
   </button>
@@ -71,7 +73,8 @@ export function Result({
   onSheet: () => void;
   onLeave?: (() => void) | undefined;
 }) {
-  const sum = sumOf(d.moves.filter((m) => m.action.type === 'play'));
+  const cards = sumOf(d.moves.filter((m) => m.action.type === 'play'));
+  const besides = mistakeInWords(d, g);
   const puzzle = d.practice === 'puzzle';
   const back = puzzle && onLeave;
   const review = useRef<HTMLDivElement>(null);
@@ -87,7 +90,14 @@ export function Result({
           <ResultMat
             s={table.state}
             g={g}
-            jump={sum && <Jump sum={sum} onJump={() => review.current?.scrollIntoView()} />}
+            jump={
+              cards && (
+                <Jump
+                  sum={besides ? `${cards}. ${besides}` : cards}
+                  onJump={() => review.current?.scrollIntoView()}
+                />
+              )
+            }
           />
           <Again table={table} d={d} onSheet={onSheet} />
           {g.seed > 0 && (

@@ -44,10 +44,10 @@ static double score_of(double p, int v) { return p * (v + 50) - (1 - p) * (2 * v
 /* Best discard per game. Returns the number of options. */
 static int options(u32 twelve, int fore, Option out[7]) {
   int n = 0;
-  int jacks = POP(twelve & 0x80808080u);
+  int n_jacks = POP(twelve & 0x80808080u);
   for (int g = 0; g < 5; g++) {
-    if (g < 4 && jacks + POP(twelve >> (8 * g) & 0x7F) < 5) continue;
-    if (g == 4 && jacks + POP(twelve & 0x40404040u) < 3) continue;
+    if (g < 4 && n_jacks + POP(twelve >> (8 * g) & 0x7F) < 5) continue;
+    if (g == 4 && n_jacks + POP(twelve & 0x40404040u) < 3) continue;
     Option *o = &out[n++];
     o->game = g;
     o->p = sigmoid(best_discard(twelve, g, fore, &o->skat));
@@ -211,7 +211,7 @@ static void item_deal(void *ctx, int th, long i) {
                      bid, c->p, win, over, lim[0], lim[1], lim[2], twelve & ~c->skat, c->skat, t.first);
   if (e->defenders) {
     /* Forehand and middlehand speak about 18 first. Rearhand does so only if middlehand has passed. */
-    int refused[3] = {lim[0] < 18, lim[1] < 18, lim[2] < 18 && lim[1] < 18};
+    const int refused[3] = {lim[0] < 18, lim[1] < 18, lim[2] < 18 && lim[1] < 18};
     int a = (who + 1) % 3, b = (who + 2) % 3;
     len += snprintf(line + len, sizeof line - (size_t)len, ",%u,%d,%u,%d", h[a], refused[a], h[b], refused[b]);
   }

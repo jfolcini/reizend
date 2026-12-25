@@ -52,6 +52,7 @@ import {
   type View,
   viewOf,
 } from '../src/engine/index.ts';
+import { isMain } from './is-main.ts';
 
 // ---------------------------------------------------------------------------------------------- the counting
 
@@ -124,6 +125,12 @@ export interface Finding {
 
 /** Layouts per round. After the first round the hopeless ones are out, after the second most questions are clear. */
 const ROUNDS = [120, 480, 900];
+/**
+ * A Null gets ten times as many. It needs them, because few layouts explain why somebody plays Null, so the same ones come up
+ * again and again. And it can have them: a Null is solved about fifteen times as fast as a Grand.
+ */
+const manyFor = (g: GameState, layouts: number): number =>
+  g.contract!.game === NULL ? 10 * layouts : layouts;
 /** So many standard errors have to lie between good and bad: early on, and when there is nothing left to count. */
 const SURE = [Number.POSITIVE_INFINITY, 3, 2.6];
 /** The rule may be this much behind the luckiest card and still be called the best. */
@@ -152,7 +159,7 @@ export function examine(g: GameState, level: LevelId, seed: number): Finding {
   if (!thought) return { no: 'no rule' };
   const n: Count = { share: [], won: [] };
   for (const [i, layouts] of ROUNDS.entries()) {
-    const more = count(view, layouts, rng(1000 * seed + i));
+    const more = count(view, manyFor(g, layouts), rng(1000 * seed + i));
     n.share.push(...more.share);
     n.won.push(...more.won);
     if (!n.share.length) return { no: 'no layouts' };
@@ -252,9 +259,11 @@ const fairInEveryLook = (line: string, level: LevelId): boolean =>
 function good(dir: string, kind: Kind): Found[] {
   const { level } = KINDS[kind];
   return notesIn(dir, kind).flatMap(({ line, sure = 0, layouts = 0 }) => {
-    if (!line || sure < SURE[layouts > 1000 ? 2 : 1]!) return [];
-    if (!fairInEveryLook(line, level)) return [];
+    if (!line) return [];
     const q = fromLine(line);
+    const twoRounds = manyFor(q.state, ROUNDS[0]! + ROUNDS[1]!);
+    if (layouts < 0.9 * twoRounds || sure < SURE[layouts > twoRounds ? 2 : 1]!) return [];
+    if (!fairInEveryLook(line, level)) return [];
     // Counted before a rule spoke against its best card, and another one is as good: `examine` would choose that one now.
     const { rule, clean } = firstThought(q.view)!;
     if (!clean.includes(q.best) && clean.some((c) => q.behind.get(c)! <= LUCK)) return [];
@@ -374,7 +383,8 @@ function again(dir: string, id: StackId, layouts: number): void {
     if (old) return old;
     // The number of the deal picks the suits, too: a learner sees them all, and what the cards are worth should not change.
     const deal = Number(line.split(' ')[0]);
-    const now = { line, ...recount(fromLine(line, deal), layouts, rng(deal + 7_000_003)) };
+    const q = fromLine(line, deal);
+    const now = { line, ...recount(q, manyFor(q.state, layouts), rng(deal + 7_000_003)) };
     appendFileSync(file, `${JSON.stringify(now)}\n`);
     return now;
   };
@@ -391,7 +401,7 @@ function again(dir: string, id: StackId, layouts: number): void {
 
 // ----------------------------------------------------------------------------------------------------- start
 
-const [command, first = '', ...rest] = process.argv[1] === import.meta.filename ? process.argv.slice(2) : [];
+const [command, first = '', ...rest] = isMain(import.meta.url) ? process.argv.slice(2) : [];
 if (command === 'mine') mine(first as Kind, rest[0]!, Number(rest[1] ?? Number.POSITIVE_INFINITY));
 if (command === 'write') write(first, rest[0]);
 if (command === 'again') again(first, rest[0] as StackId, Number(rest[1] ?? 1000));

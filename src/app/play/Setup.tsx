@@ -23,6 +23,11 @@ const CARDS: Choice<Wish>[] = [
   },
   { value: 'grand', label: 'Grand', about: 'Dealt until your best game is a Grand.' },
   { value: 'null', label: 'Null', about: 'Dealt until your best game is a Null.' },
+  {
+    value: 'kontra',
+    label: 'Kontra',
+    about: 'Dealt until somebody else plays and you have to think about a Kontra.',
+  },
   { value: 'ramsch', label: 'Ramsch', about: 'Dealt until nobody wants to play: everybody for himself.' },
 ];
 export type Aid = 'shown' | 'hidden' | 'test';
@@ -162,7 +167,9 @@ export function Setup({ table, children }: { table: Table; children?: ComponentC
               <p>
                 {text && !typed
                   ? 'The last digit is the seat: 1 for forehand, 2 for middlehand, 3 for rearhand.'
-                  : 'The same number always gives the same cards in the same seat, so friends can play your deal.'}
+                  : typed && prefs.wish !== 'any'
+                    ? 'The number decides about the cards. What you have asked for above waits until the next deal.'
+                    : 'The same number always gives the same cards in the same seat, so friends can play your deal.'}
               </p>
             </div>
           </details>

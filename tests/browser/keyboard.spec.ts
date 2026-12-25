@@ -52,5 +52,44 @@ test('the way through the four tabs', async ({ app }) => {
     await tabTo(app.page, new RegExp(`^${name}`));
     await app.page.keyboard.press('Enter');
     await expect(app.page).toHaveURL(new RegExp(`${hash}$`));
+    // The new screen takes the focus when it has been drawn.
+    await app.settled();
   }
+});
+
+test('the focus is never lost when a button goes: skat, coach, and the panels', async ({ app }) => {
+  await app.settings({ ...FAST, auction: 'bid', strength: 'beginner' });
+  await app.load('#play-alone');
+  const { page } = app;
+  const lost = (): Promise<boolean> => page.evaluate(() => document.activeElement === document.body);
+  await tabTo(page, /^Geben/);
+  await page.keyboard.press('Enter');
+  const pickup = page.getByRole('button', { name: /^Aufnehmen/ });
+  const yes = page.locator('.pl-big.yes:enabled').first();
+  const word = (): Promise<string> => page.locator('.pl-contract').innerText();
+  for (let i = 0; i < 12; i++) {
+    await expect(yes.or(pickup).first()).toBeVisible({ timeout: 30_000 });
+    if (await pickup.count()) break;
+    const before = await word();
+    await yes.focus();
+    await page.keyboard.press('Enter');
+    await expect.poll(async () => (await pickup.count()) > 0 || (await word()) !== before).toBe(true);
+  }
+  await pickup.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.pl-row button')).toHaveCount(12);
+  await expect.poll(lost).toBe(false);
+  await tabTo(page, /^Coach/, 80);
+  await page.keyboard.press('Enter');
+  await tabTo(page, /^Show me/);
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.pl-answer')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect.poll(lost).toBe(false);
+  await tabTo(page, /^Menu/, 80);
+  await page.keyboard.press('Enter');
+  await tabTo(page, /^Score sheet/);
+  await page.keyboard.press('Enter');
+  // One panel after the other is a new one: it takes the focus and says its name.
+  await expect(page.getByRole('dialog', { name: /^Score sheet/ })).toBeFocused();
 });

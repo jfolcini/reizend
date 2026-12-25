@@ -466,6 +466,7 @@ const AUCTION: readonly Word[] = [
       'picked up': 'aufgenommen',
       'picking up': 'Aufnehmen',
     },
+    also: ['nimmst auf', 'nehme auf'],
   },
   {
     en: 'to put two cards away',
@@ -821,12 +822,73 @@ const AFTERWARDS: readonly Word[] = [
 ];
 
 /** All words, in the order of a deal. */
+/** Pub rules. In a text these words stand in German anyway, so they are only listed, with their sound. */
+const HOUSE: readonly Word[] = [
+  {
+    en: 'the declarer’s game counts double',
+    de: 'das Kontra',
+    sound: 'KON-trah',
+    level: 'ramsch',
+    forms: { Kontra: 'Kontra' },
+    plain: true,
+  },
+  {
+    en: 'it counts double once more',
+    de: 'das Re',
+    sound: 'ray',
+    level: 'ramsch',
+    forms: { 'say Re': 'Re' },
+    plain: true,
+  },
+  {
+    en: 'everybody plays alone when all have passed',
+    de: 'der Ramsch',
+    sound: 'rahmsh',
+    level: 'ramsch',
+    forms: { Ramsch: 'Ramsch' },
+    plain: true,
+  },
+  {
+    en: 'to hand the skat on unseen',
+    de: 'schieben',
+    sound: 'SHEE-ben',
+    level: 'ramsch',
+    forms: { 'hand the skat on unseen': 'schieben' },
+    plain: true,
+  },
+  {
+    en: 'a player without a single trick',
+    de: 'die Jungfrau',
+    sound: 'YOONG-frow',
+    level: 'ramsch',
+    forms: { maiden: 'Jungfrau' },
+    plain: true,
+  },
+  {
+    en: 'all ten tricks',
+    de: 'der Durchmarsch',
+    sound: 'DOORCH-marsh',
+    level: 'ramsch',
+    forms: { 'march through': 'Durchmarsch' },
+    plain: true,
+  },
+  {
+    en: 'a round that counts double',
+    de: 'die Bockrunde',
+    sound: 'BOCK-roon-deh',
+    level: 'ramsch',
+    forms: { 'Bock round': 'Bockrunde', 'Bock rounds': 'Bockrunden' },
+    plain: true,
+  },
+];
+
 export const WORD_GROUPS: readonly { en: string; de: string; words: readonly Word[] }[] = [
   { en: 'Who sits at the table', de: 'Wer am Tisch sitzt', words: PLAYERS },
   { en: 'The cards', de: 'Die Karten', words: CARDS },
   { en: 'The auction', de: 'Das Reizen', words: AUCTION },
   { en: 'Playing', de: 'Das Spielen', words: PLAYING },
   { en: 'After the deal', de: 'Nach dem Spiel', words: AFTERWARDS },
+  { en: 'The rules of the pub', de: 'Kneipenregeln', words: HOUSE },
 ];
 
 export const WORDS: readonly Word[] = WORD_GROUPS.flatMap((g) => g.words);

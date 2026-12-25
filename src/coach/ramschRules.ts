@@ -3,7 +3,8 @@
  * worth keeping, and a trick is something to give away. Each rule was compared with the simulation; docs/coach.md has the
  * numbers, and the comments here say where the usual advice turned out to be wrong.
  */
-import { type Card, isDud, isFull, isJack, pointsOf, TRUMP } from '../engine/index.ts';
+import { JACKS_IN_A_RAMSCH } from '../content/said-alike.ts';
+import { type Card, isDud, isFull, isJack, isVoid, pointsOf, TRUMP } from '../engine/index.ts';
 import type { Maxim } from './maxim.ts';
 import {
   higherOut,
@@ -66,7 +67,7 @@ function cheapest(cs: readonly Card[], cost: (c: Card) => number, slack: number)
  */
 const keepTheJack: Rule = {
   id: 'ramsch-keep-the-jack',
-  rule: 'Keep your jacks out of the lead. Get rid of them when a higher one is on the table.',
+  rule: JACKS_IN_A_RAMSCH,
   level: 'ramsch',
   look(p) {
     if (!leads(p) || marchInSight(p) || !p.jacks.length || p.jacks.length === p.legal.length) return null;
@@ -163,6 +164,7 @@ const wayOut: Rule = {
   id: 'ramsch-way-out',
   rule: 'Near the end, lead a card that somebody else has to take: your way out, *eine Karte, mit der ich vom Spiel komme*.',
   level: 'ramsch',
+  saying: 'letzten-hunde',
   look(p) {
     if (!leads(p) || p.left > YOUNG) return null;
     const pro = p.legal.filter((c) => higherOut(p, c).length > 0 && keepsLead(p, c) <= 0.35);
@@ -205,6 +207,49 @@ const tooEarly: Rule = {
   },
 };
 
+/** Side cards that nobody can beat any more, although others still have the suit. */
+const sureWinners = (p: RamschPos): Card[] => p.legal.filter((c) => !isJack(c) && isStopper(p, c));
+
+/**
+ * With three or more cards that win anyway and a single one to get out with, I cannot stay out of it any more. Then the tricks are cheapest
+ * while both others still have small cards to follow with, and the winner with the fewest points goes first. With one such card getting off
+ * lead is far better, with two it makes no difference.
+ */
+function cashable(p: RamschPos): Card[] {
+  if (!leads(p) || p.left > 6 || p.v.hand.filter((c) => isWayOut(p, c)).length !== 1) return [];
+  const sure = sureWinners(p);
+  if (sure.length < 3) return [];
+  const cheap = sure.filter(
+    (c) =>
+      kin(p, c).length >= 2 && !kin(p, c).some(isFull) && p.others.every((s) => !isVoid(p.k, s, kindOf(c))),
+  );
+  return cheapest(cheap, pointsOf, 0);
+}
+
+const cashWhileCheap: Rule = {
+  id: 'ramsch-cash-while-cheap',
+  rule: 'If three or more of your cards win anyway, take those tricks while the others still follow with small cards, and get out afterwards.',
+  level: 'ramsch',
+  look(p) {
+    const pro = cashable(p);
+    if (!pro.length || marching(p)) return null;
+    const exit = p.v.hand.find((c) => isWayOut(p, c))!;
+    const sure = sureWinners(p);
+    return {
+      pro,
+      also: (c) => sure.includes(c),
+      weight: 0.9,
+      why: (c) =>
+        `${cards(sure)} win their tricks anyway. Take one with ${t(c)} now, while both others still have to follow with small ${many(kindOf(c))}, and keep ${t(exit)} to get out afterwards.`,
+      head: () => 'while it is cheap',
+      think: (c) => [
+        `How many of my cards win anyway? ${cap(num(sure.length))}. I cannot stay out of that.`,
+        `Then rather now, while the others still have small ${many(kindOf(c))}. ${t(exit)} gets me out afterwards.`,
+      ],
+    };
+  },
+};
+
 const deadSuit: Rule = {
   id: 'ramsch-dead-suit',
   rule: 'Do not lead a suit that only you still have: you stay on lead, and the others throw their aces on it.',
@@ -235,7 +280,8 @@ const highLead: Rule = {
         !isJack(c) &&
         kin(p, c).length > 0 &&
         !higherOut(p, c).length &&
-        (lengthOf(p, c) > 1 || p.left < YOUNG),
+        (lengthOf(p, c) > 1 || p.left < YOUNG) &&
+        !(cashable(p).length && isStopper(p, c)),
     );
     if (!con.length || con.length === p.legal.length) return null;
     return {
@@ -444,26 +490,32 @@ const throwFull: Rule = {
     if (!fulls.length) return null;
     const pro = cheapest(fulls, (c) => throwCost(p, c), 1);
     const bare = free.filter((c) => !isFull(c) && !isDud(c) && lengthOf(p, c) === 1);
+    // Whether the trick is certain to go to the player who has the most points already.
+    const toTheLeader = !p.after.length && p.topSeat !== null && p.ahead.includes(p.topSeat);
     return {
       pro,
       con: free.filter(isDud),
       also: (c) => isFull(c) && lengthOf(p, c) <= lengthOf(p, pro[0]!),
       // From a long suit it is less urgent, and a bare king or queen may go first.
       weight: lengthOf(p, pro[0]!) <= 2 ? 0.85 : bare.length ? 0.4 : 0.6,
+      saying: toTheLeader ? 'wer-hat-dem' : undefined,
       why(c) {
         const s = many(kindOf(c));
-        const pays = !p.after.length && p.ahead.includes(p.topSeat!) ? ', who has the most already' : '';
-        const who = `${taker(p)}${pays}`;
+        const who = `${taker(p)}${toTheLeader ? ', who has the most already' : ''}`;
         if (p.left <= 2)
           return `${t(c)} brings ${who} ${pointsOf(c)} points. The card you keep goes into the last trick, and that may be yours.`;
         return lengthOf(p, c) === 1
-          ? `Throw ${t(c)} off: ${pointsOf(c)} points for ${who}, and you are out of ${s}, so you can throw again when they are led.`
+          ? `Throw ${t(c)} off: ${pointsOf(c)} points for ${who}, and you are out of ${s}${
+              // Jacks have to go over when they are all that is left.
+              p.v.hand.some((x) => x !== c && !isJack(x)) ? ', so you can throw again when they are led' : ''
+            }.`
           : vary(p, 'throw', [
               `You cannot follow, so ${t(c)} can go: ${pointsOf(c)} points for ${who}. If you keep it, they may end up in one of your own tricks.`,
               `This is the moment to be rid of ${t(c)}. Its ${pointsOf(c)} points go to ${who}.`,
             ]);
       },
-      but: (c) => `${t(c)} was no burden. ${cards(pro, 'or')} was the card to be rid of here.`,
+      but: (c, instead) =>
+        `${t(c)} was no burden. ${instead === undefined ? cards(pro, 'or') : t(instead)} was the card to be rid of here.`,
       head: () => 'throw it off',
       think: (c) => [
         `No ${many(p.lead!)} in my hand, so I may throw what I like.`,
@@ -519,7 +571,8 @@ const throwPicture: Rule = {
           ? `No ace and no ten in your hand, so ${t(c)} goes. ${cap(someAre(low, kindOf(c)))} still out below it, and it could catch a trick later.`
           : `No ace and no ten in your hand, so ${t(c)} goes. It carries more points than the rest.`;
       },
-      but: (c) => `${t(c)} is a card you can go under with. ${cards(pro, 'or')} was the one to throw.`,
+      but: (c, instead) =>
+        `${t(c)} is a card you can go under with. ${instead === undefined ? cards(pro, 'or') : t(instead)} was the one to throw.`,
       head: () => 'throw it off',
       think: (c) => [
         `No ${many(p.lead!)} in my hand, so I may throw what I like.`,
@@ -536,7 +589,7 @@ const noJackIn: Rule = {
   look(p) {
     if (!throws(p) || p.lead === TRUMP || marchInSight(p)) return null;
     // With a way out afterwards, a jack on a cheap trick is often right. That is the rule below.
-    const con = overs(p).filter((c) => !hasWayOut(p) || p.pot >= 10 || higherOut(p, c).length >= 2);
+    const con = overs(p).filter((c) => !hasWayOut(p) || p.pot >= 10 || higherOut(p, c).length > 0);
     if (!con.length || con.length === p.legal.length) return null;
     return {
       pro: [],
@@ -549,24 +602,30 @@ const noJackIn: Rule = {
   },
 };
 
+/**
+ * Trumping in on purpose, with the highest jack, on a trick with little in it. What decides is the small card for afterwards: with one the
+ * jack was better than the best other card by 12 to 18 points if there was no ace or ten to throw (64 positions), and by 8 on an empty trick
+ * if there was (61). Without one it was worse by 27 and by 10. With a higher jack still out it was wrong in six cases out of seven.
+ */
 const jackOnCheap: Rule = {
   id: 'ramsch-jack-on-a-cheap-trick',
-  rule: 'A jack that takes a trick anyway should take a cheap one, if you can give the lead away afterwards.',
+  rule: JACKS_IN_A_RAMSCH,
   level: 'ramsch',
   look(p) {
     if (!throws(p) || p.lead === TRUMP || p.pot > 4 || !hasWayOut(p)) return null;
-    const pro = overs(p).filter((c) => higherOut(p, c).length <= 1);
+    const pro = overs(p).filter((c) => !higherOut(p, c).length);
     if (!pro.length) return null;
-    const exits = p.v.hand.filter((c) => isWayOut(p, c));
+    const exit = p.v.hand.find((c) => isWayOut(p, c))!;
     return {
       pro,
-      weight: 0.35,
+      // With an ace or a ten in hand and points on the table, throwing that is as good.
+      weight: p.pot && p.legal.some(isFull) ? 0.35 : 0.7,
       why: (c) =>
-        `${t(c)} takes a trick one day, and this one has only ${pts(p.pot)} in it. Afterwards ${t(exits[0]!)} gets you off lead again.`,
-      head: () => 'on a cheap trick',
+        `${t(c)} takes a trick one day, and this one ${p.pot ? `has only ${pts(p.pot)} in it` : 'is empty'}. Afterwards ${t(exit)} gets you off lead again.`,
+      head: () => (p.pot ? 'on a cheap trick' : 'on an empty trick'),
       think: (c) => [
         `${t(c)} will take a trick, now or later. How expensive is this one? ${cap(pts(p.pot))} so far.`,
-        `Then rather now. With ${t(exits[0]!)} I get rid of the lead.`,
+        `Then rather now. With ${t(exit)} I get rid of the lead.`,
       ],
     };
   },
@@ -611,6 +670,7 @@ const stopTheMarch: Rule = {
   id: 'ramsch-stop-the-march',
   rule: 'If one player has had every trick, somebody has to take one of the last three, even an expensive one.',
   level: 'ramsch',
+  saying: 'einer-muss',
   look(p) {
     if (p.sweeper === null || p.sweeper === p.me || p.left > 3 || !p.lead || p.legal.length < 2) return null;
     const [free, over] = [unders(p), overs(p)];
@@ -661,6 +721,7 @@ export const RAMSCH_MAXIMS: readonly Rule[] = [
   fromTheMiddle,
   bareTop,
   wayOut,
+  cashWhileCheap,
   tooEarly,
   deadSuit,
   highLead,

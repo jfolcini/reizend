@@ -60,6 +60,8 @@
   min-height: 66px;
 }
 .pl-plate {
+  position: relative;
+  min-height: 44px;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-items: start;
@@ -140,13 +142,22 @@
   align-items: center;
   gap: 3px;
   height: 20px;
-  margin-top: 3px;
   padding: 0 7px 1px;
   border-radius: 99px;
   background: var(--paper);
   color: var(--paper-ink);
   font-size: 13px;
   line-height: 1;
+  white-space: nowrap;
+  /* Under the photo: "no trump" and three suits do not fit between a name and the contract, and beside the photo they would
+     lie under "alone". */
+  position: absolute;
+  top: calc(100% + 9px);
+  left: 0;
+}
+.p2 .pl-voids {
+  right: 0;
+  left: auto;
 }
 .pl-voids .suit {
   width: 13px;
@@ -501,8 +512,8 @@
   width: min(100%, 420px);
   z-index: 7;
 }
-/* Short screens: what is said during play goes beside the speaker, over the contract, so that the trick stays in sight. */
-@container pl (max-height: 659px) {
+/* Phones: what is said during play goes beside the speaker, over the contract, so that the trick stays in sight. */
+@container pl (max-height: 659px) or (max-width: 599px) {
   .pl-bubble.beside:not(.from0) {
     top: -72px;
     max-width: none;
@@ -546,8 +557,9 @@
 }
 .pl-call {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: 8px;
+  column-gap: 8px;
 }
 .pl-call b {
   font-size: 20px;
@@ -655,7 +667,8 @@
   color: #fff;
 }
 .pl-fulls .gone {
-  opacity: 0.4;
+  /* struck through and pale, but still to be read */
+  opacity: 0.62;
   text-decoration: line-through;
 }
 .pl-fulls .hid {

@@ -2,7 +2,7 @@ import { KONTRA_SPOTS, SEVENS_LINES, SHARP_LINES, SIXTY_GAME } from '../content/
 import { GameStepper } from '../ui/GameStepper.tsx';
 import { rich } from '../ui/rich.tsx';
 import { DeadSuit } from '../ui/widgets/DeadSuit.tsx';
-import { outOf, per100, rule, wins } from '../ui/widgets/defense-lab.ts';
+import { firstCard, outOf, per100, rule, wins } from '../ui/widgets/defense-lab.ts';
 import { FirstCards, type Holding } from '../ui/widgets/FirstCards.tsx';
 import { LeadBySeat } from '../ui/widgets/LeadBySeat.tsx';
 import { BothWays, SpotPick } from '../ui/widgets/Spot.tsx';
@@ -189,6 +189,8 @@ export const QUESTIONS: Question[] = [
   WORD_QUESTION,
 ];
 
+/** A small card from the short suit, against one from the long suit, when he plays next. */
+const TWO = firstCard('he plays next', 'small from two');
 /** A suit the declarer is out of, against another suit; and two habits of the second seat. */
 const LEFT_ALONE = rule('void', 'he plays last');
 const PARTNER_OUT = rule('void', 'he plays next, partner out of the suit too');
@@ -264,8 +266,8 @@ export default function Kontra() {
           trump.
         </p>
         <p>
-          In our simulation only the first half of the saying was worth something. Learn both anyway: your
-          partner knows them, and reads your first card by them.
+          In our simulation only “long to the foe” was worth something, about {wins(TWO.diff)} games of a
+          hundred. Learn both halves anyway: your partner knows them, and reads your first card by them.
         </p>
       </Section>
 

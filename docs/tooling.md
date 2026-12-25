@@ -38,7 +38,7 @@ npx lefthook install     git hooks, if you want them
 | shell scripts | shellcheck, shfmt | Mistakes and format | |
 | workflows | actionlint | Mistakes that GitHub would only report after a push | |
 | security of the workflows | zizmor, strictest persona | Actions without a fixed commit, rights nobody needs, text from outside in a command, caches that can be poisoned | Repair it. There is no list of exceptions |
-| lockfile | `scripts/check-lockfile.ts` | A package from another server than registry.npmjs.org, under a wrong name, or without a SHA-512; a version in `package.json` that is not exact | Somebody has edited the lockfile by hand, or worse |
+| lockfile | `scripts/check-lockfile.ts` | A package from another server than registry.npmjs.org, in the folder of another name, inside another package, or without a SHA-512; a version in `package.json` that is not exact | Somebody has edited the lockfile by hand, or worse. An alias or a bundled package that has to be goes on the list in the script, with a reason |
 | secrets, whole history | betterleaks | Keys and tokens in any commit | Revoke the key first. Removing the commit does not make it secret again |
 
 ### Group `network`
@@ -56,6 +56,10 @@ cppcheck read the code. What is switched off, and why, is in `lab/pyproject.toml
 
 Vitest, then a build, then a look at the finished pages: size after gzip against a budget, the security policy, no address from outside, links that lead
 somewhere (`scripts/check-pages.ts`), and valid HTML (html-validate). A test that checks nothing fails.
+
+The pages are minified. `node scripts/build.ts --readable` keeps names and line breaks, which helps when something is wrong in a finished page. The
+trainer weighs about 620 KB after gzip (25 December 2026) and may weigh 645. The budgets of all pages are in `scripts/check-pages.ts`, and one goes up
+only together with the reason for it.
 
 ### Groups `browser` and `browsers`
 
@@ -131,7 +135,5 @@ The copies for claude.ai (`npm run build:artifacts`) have no policy of their own
 
 - **Types for the phases of a deal.** `GameState` has fields that are empty until the auction is over, so the code says `g.contract!` and
   `g.declarer!` at about fifty places where it knows better. A type for each phase would remove them, at the price of a change through all layers.
-- **Minified pages.** They are readable today, which helps everybody who opens the source. Minified, the trainer would weigh 593 KB after gzip
-  instead of 694 (25 December 2026).
 - **Node.js 22** gets security updates until April 2027. Moving to 24 is a small step; the types and the three settings above have to go with it.
 - **Coverage** is measured once a week, because it doubles the time of the tests.
