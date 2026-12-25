@@ -57,7 +57,7 @@ export function PathScreen({ content = CONTENT, now = Date.now() }: { content?: 
             >
               {next.action}
             </a>
-            {next.kind === 'lesson' && l.n === 1 && <span class="path-min">{l.minutes} minutes</span>}
+            {first && next.kind === 'lesson' && <span class="path-min">{l.minutes} minutes</span>}
           </Coaster>
         </section>
         {first && (
@@ -96,7 +96,7 @@ export function progressText(steps: readonly Step[]): string {
 
 const READ: Record<Step['state'], string> = {
   new: 'Read',
-  begun: 'Go on reading',
+  begun: 'Go on',
   missed: 'Read',
   done: 'Read again',
 };

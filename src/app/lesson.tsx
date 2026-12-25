@@ -103,6 +103,8 @@ function useReader(
     let frame = 0;
     const look = (): void => {
       frame = 0;
+      // The page may be gone by now; everything in it would seem to lie at the very top.
+      if (!root.isConnected) return;
       const { top, bottom } = scroller.getBoundingClientRect();
       const here = sections.filter((s) => s.getBoundingClientRect().top < top + HEAD_ROOM).at(-1)?.id ?? '';
       setNow(here);
