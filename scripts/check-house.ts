@@ -22,7 +22,6 @@ const thinking = (layouts: number): RamschSettings => ({
   layouts,
   budget: 60_000,
   atLeast: layouts,
-  deals: layouts * 8,
 });
 const names = (cards: readonly Card[]): string => cards.map((c) => cardText(c)).join(' ');
 const sum = (xs: readonly number[]): number => xs.reduce((a, b) => a + b, 0);
