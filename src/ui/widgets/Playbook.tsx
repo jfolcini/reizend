@@ -594,7 +594,7 @@ function Row({ e, hide }: { e: Entry; hide: boolean }) {
               {rich(e.play)}
             </p>
             <p class="pb-why">{rich(e.why)}</p>
-            {(e.differ || e.note) && (
+            {(e.differ === true || e.note !== undefined) && (
               <p class="pb-note">
                 {e.differ && <b>Tables differ. </b>}
                 {e.note && <>Simulation: {rich(e.note)}</>}

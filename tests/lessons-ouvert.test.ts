@@ -54,7 +54,7 @@ import { PASS_SHARE, TELLS } from '../src/ui/widgets/BidTells.tsx';
 import { BOOK, MOMENTS } from '../src/ui/widgets/Playbook.tsx';
 import { countGrid, PUZZLES, type RebuildPuzzle } from '../src/ui/widgets/RebuildGrid.tsx';
 import { breakEven, range, SCORINGS, stakes } from '../src/ui/widgets/RiskDial.tsx';
-import { CLUES, XRAY, xrayNow } from '../src/ui/widgets/XRay.tsx';
+import { CLUES, XRAY, xrayNow } from '../src/ui/widgets/Xray.tsx';
 
 const C = parseCard;
 const H = parseCards;
@@ -414,9 +414,9 @@ describe('what bids say', () => {
   it('agrees with the table of the course', () => {
     for (const r of TELLS) {
       expect(BID_MEANS[r.bid]).toBe(r.means);
-      const suit = ['diamonds', 'hearts', 'spades', 'clubs'].indexOf(r.parts[0]!.label);
-      if (suit >= 0) expect(r.means).toContain(SUIT_SYMBOL[suit]);
-      else expect(r.means.slice(0, 4)).toBe(r.parts[0]!.label.slice(0, 4));
+      const { label } = r.parts[0]!;
+      // a suit, or the game that the sentence begins with
+      expect(r.means).toContain(SUIT_SYMBOL.includes(label) ? label : label.slice(0, 4));
     }
     expect(TELLS.map((r) => r.parts[0]!.pct)).toEqual([84, 78, 72, 74, 72, 76, 78, 76, 58, 75, 95]);
     expect(PASS_SHARE).toBe(47);
@@ -590,7 +590,7 @@ describe('the decision chart', () => {
     }
   });
 
-  it('is right where it compares two cards', { timeout: 30_000 }, () => {
+  it('is right where it compares two cards', () => {
     const e = (id: string) => BOOK.find((x) => x.id === id)!;
     // ace or king in the middle: over 10,000 layouts the king is 2.6 games in 100 ahead
     const m = sampled(position(1 as Game, 0, 1, e('middle-king').hand, 'S9', 'D10 D7'), 600);

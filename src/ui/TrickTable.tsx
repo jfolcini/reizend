@@ -1,5 +1,5 @@
 /** The middle of the table seen from your chair: left player, right player, you at the bottom. */
-import type { ComponentChildren, CSSProperties, JSX } from 'preact';
+import type { ComponentChildren, JSX } from 'preact';
 import { type LabelText, SEAT_NAME } from '../content/labels.ts';
 import type { Card, Seat } from '../engine/index.ts';
 import { Label } from './both.tsx';
@@ -90,7 +90,7 @@ export function TrickTable({
     </div>
   );
   return (
-    <div class="tt" style={{ '--cw': typeof size === 'number' ? `${size}px` : size } as CSSProperties}>
+    <div class="tt" style={{ '--cw': typeof size === 'number' ? `${size}px` : size }}>
       {slot(1, 'left')}
       {slot(2, 'right')}
       <div class="tt-mid">
