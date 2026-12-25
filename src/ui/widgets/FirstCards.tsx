@@ -2,7 +2,7 @@
 import { Both, Label } from '../both.tsx';
 import { glossed } from '../gloss.tsx';
 import { rich } from '../rich.tsx';
-import { DEALS, type FirstCard, firstCards, type LeaderSeat, signed } from './defense-lab.ts';
+import { DEALS, type FirstCard, firstCard, type LeaderSeat, signed } from './defense-lab.ts';
 
 export interface Holding {
   /** Name of the kind of card in the data of the lab. */
@@ -16,11 +16,6 @@ const SEATS = [
   ['he plays last', 'He plays last'],
 ] as const satisfies readonly (readonly [LeaderSeat, string])[];
 
-function worth(seat: LeaderSeat, lead: string): FirstCard {
-  const found = firstCards(seat).find((x) => x.lead === lead);
-  if (!found) throw new Error(`The lab has no first card "${lead}"`);
-  return found;
-}
 /** Better or worse than the small card from a long suit, if that is more than chance. */
 const tone = ({ diff, se }: FirstCard): string | undefined =>
   Math.abs(diff) < 2 * (se ?? 0) || diff === 0 ? undefined : diff > 0 ? 'up' : 'down';
@@ -28,7 +23,7 @@ const tone = ({ diff, se }: FirstCard): string | undefined =>
 export function FirstCards({ holdings }: { holdings: readonly Holding[] }) {
   const rows = holdings.map((h) => ({
     ...h,
-    seats: SEATS.map(([seat]) => ({ seat, ...worth(seat, h.lead) })),
+    seats: SEATS.map(([seat]) => ({ seat, ...firstCard(seat, h.lead) })),
   }));
   const error = Math.max(...rows.flatMap((r) => r.seats.map((x) => x.se ?? 0)));
   return glossed(
