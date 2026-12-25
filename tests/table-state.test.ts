@@ -24,7 +24,7 @@ import {
   apply,
   type Contract,
   contract,
-  type Deal as Dealt,
+  type Dealt,
   type GameState,
   GRAND,
   type HouseRules,
