@@ -468,8 +468,8 @@ export default function Ramsch() {
 
       <Section id="ramsch" title="Ramsch: the most points pay">
         <p>
-          Everybody has said <i lang="de">weg</i>. By the official rules you deal again. Here you play the
-          cards as a <i lang="de">Ramsch</i>, which means junk.
+          Everybody has said <i lang="de">weg</i>. By the official rules the cards are thrown in and the next
+          player deals. Here you play them as a <i lang="de">Ramsch</i>, which means junk.
         </p>
         <table class="facts">
           <tbody>
@@ -601,8 +601,9 @@ export default function Ramsch() {
         </ol>
         <h3>A way out you can count on</h3>
         <p>
-          A card gives the lead away for certain if nothing smaller of its suit is out and something bigger
-          is. Then whoever has to follow has to go over it. It need not be a seven.
+          A card gives the lead away for certain if nothing smaller of its suit is out and at least three
+          bigger ones are. Two of them may lie in the skat, and then somebody still has to go over yours. It
+          need not be a seven.
         </p>
         <PickCard
           prompt={

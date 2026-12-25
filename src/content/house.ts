@@ -45,7 +45,11 @@ export const TABLE_QUESTIONS: readonly TableQuestion[] = [
         en: 'Then we play Ramsch.',
         means: 'Everybody alone, and the most points lose. So *weg* is no longer free.',
       },
-      { de: 'Dann wird neu gegeben.', en: 'Then we deal again.', means: 'That is the official rule.' },
+      {
+        de: 'Eingepasst, der Nächste gibt.',
+        en: 'Passed in, the next one deals.',
+        means: 'That is the official rule.',
+      },
     ],
   },
   {
