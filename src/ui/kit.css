@@ -71,6 +71,20 @@
   margin-right: auto;
   padding: 8px 0;
 }
+@media (max-width: 479px) {
+  .bar .wrap {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+  .bar .home {
+    width: 100%;
+    padding-block: 9px;
+  }
+  .bar .steps {
+    flex: 1 1 100%;
+    margin-inline: -10px;
+  }
+}
 /* as wide as a thumb wherever the bar has room for all of them */
 .steps {
   display: flex;
@@ -187,15 +201,13 @@
 .toc .wrap {
   --pad: 11px;
   display: flex;
-  overflow-x: auto;
-  scrollbar-width: none;
-  padding-inline: calc(clamp(18px, 4vw, 40px) - var(--pad));
+  flex-wrap: wrap;
+  padding: 6px calc(clamp(18px, 4vw, 40px) - var(--pad));
 }
 .toc a {
   flex: none;
   min-width: 44px;
-  padding: 14px var(--pad);
-  text-align: center;
+  padding: 10px var(--pad);
   font-size: 15px;
   font-weight: 600;
   text-decoration: none;
@@ -214,8 +226,10 @@
   }
   .toc .wrap {
     --pad: 8px;
+    padding-block: 0;
   }
   .toc a {
+    padding-block: 14px;
     font-size: 14px;
   }
 }

@@ -295,15 +295,20 @@ describe('the deals as they are shown', () => {
     expect(kept).toEqual(['your-first-trick ♦9', 'one-card-has-to-go ♠7', 'five-points-to-go ♦10']);
   });
 
-  it.each(ALL.map((s) => [s.id, s] as const))('%s: the game covers the bid', (_, s) => {
+  /** Puzzles in which the game has been named. */
+  const NAMED = ALL.flatMap((s) => {
     const g = positionOf(s);
-    if (!g.contract || g.declarer === null) return;
+    return g.contract && g.declarer !== null
+      ? [{ id: s.id, g, contract: g.contract, declarer: g.declarer }]
+      : [];
+  });
+  it.each(NAMED)('$id: the game covers the bid', ({ g, contract: announced, declarer: alone }) => {
     const played = [...g.tricks, { leader: g.leader, cards: g.trick }].flatMap((t) =>
-      t.cards.filter((_c, i) => (t.leader + i) % 3 === g.declarer),
+      t.cards.filter((_card, i) => (t.leader + i) % 3 === alone),
     );
-    const twelve = sortHand([...g.hands[g.declarer], ...played, ...g.skat], g.contract.game);
-    expect(gameValue(twelve, g.contract).value).toBeGreaterThanOrEqual(g.bid);
+    const twelve = sortHand([...g.hands[alone], ...played, ...g.skat], announced.game);
+    expect(gameValue(twelve, announced).value).toBeGreaterThanOrEqual(g.bid);
     // Nobody puts trumps away, and nobody but a Null player an ace.
-    if (g.contract.game !== NULL) expect(g.skat.some((c) => isTrump(c, g.contract!.game))).toBe(false);
+    if (announced.game !== NULL) expect(g.skat.some((c) => isTrump(c, announced.game))).toBe(false);
   });
 });

@@ -120,6 +120,32 @@ describe('words with more than one sense', () => {
     ['A full on a full mat', ['full=Volle']],
     ['You can follow a game.', ['game=Spiel']],
     ['Say *Hand*, not *hand game*.', []],
+    ['Follow an annotated game.', ['game=Spiel']],
+    ['Often a round of Ramsch follows.', []],
+    [
+      'She looks at the skat and hands two cards on, or hands it on unseen.',
+      ['hands two cards on=gibt weiter', 'hands it on=gibt weiter'],
+    ],
+    [
+      'Hand on what hurts. The ones you handed on are gone.',
+      ['Hand on=weitergeben', 'handed on=weitergegeben'],
+    ],
+    ['The hand depends on the jacks.', ['hand=Blatt', 'jacks=Buben']],
+    ['The hand step counts from the start.', []],
+    ['On lead or off lead?', ['On lead=am Spiel', 'off lead=nicht am Spiel']],
+    ['The trump lead has its own test.', ['trump=Trumpf', 'lead=Ausspiel']],
+    ['Bids, leads and discards; what each card leads to.', ['leads=Ausspiele']],
+    ['In the last round of trumps your partner could not follow.', ['trumps=Trümpfe', 'follow=bedienen']],
+    ['You may only trump when you must. Your only trump is ♣J.', ['trump=stechen', 'trump=Trumpf']],
+    ['Make him trump, and let it trump once.', ['trump=stechen', 'trump=stechen']],
+    ['After a plain deal you deal again.', ['deal=Spiel', 'deal=geben']],
+    ['Deal. Clockwise, three cards each.', ['Deal=geben', 'Clockwise=im Uhrzeigersinn']],
+    ['The deal moves one seat on.', ['The deal=das Geben']],
+    ['Two trumps fewer to deal with them', ['trumps=Trümpfe']],
+    ['It costs 14 points per deal.', ['points=Punkte', 'deal=Spiel']],
+    ['The ace alone is worth 11 points.', ['ace=Ass', 'points=Augen']],
+    ['Random hands, each bid by the computer', ['hands=Blätter']],
+    ['Everybody passed. The deal was passed in.', ['passed=gepasst', 'deal=Spiel', 'passed in=eingepasst']],
   ];
   it.each(cases)('%s', (text, expected) => {
     expect(gloss(text)).toEqual(expected);

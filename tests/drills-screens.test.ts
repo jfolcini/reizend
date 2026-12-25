@@ -7,15 +7,8 @@ import { howHighQuestion, valueQuestion, whyHowHigh } from '../src/app/drills/ge
 import { addQuestion, howToAdd, legalQuestion } from '../src/app/drills/gen/karo.ts';
 import { voidQuestion, whyVoid } from '../src/app/drills/gen/kontra.ts';
 import { countdownQuestion, planQuestion, planVerdict, whyCountdown } from '../src/app/drills/gen/kreuz.ts';
-import {
-  factText,
-  lastQuestion,
-  rebuildQuestion,
-  stopQuestion,
-  whyLast,
-  whyRebuild,
-  whyStop,
-} from '../src/app/drills/gen/ouvert.ts';
+import { factText, lastQuestion, whyLast } from '../src/app/drills/gen/last.ts';
+import { rebuildQuestion, stopQuestion, whyRebuild, whyStop } from '../src/app/drills/gen/ouvert.ts';
 import { DRILLS } from '../src/app/drills/index.tsx';
 import { LEVELS } from '../src/content/levels.ts';
 import { saying } from '../src/content/sayings.ts';
@@ -126,7 +119,8 @@ describe('reasons', () => {
       }
   });
   it('use the approved sayings', () => {
-    for (const id of ['fahrradklingel', 'null-ist-gut', 'acht-alleine', 'mauer']) saying(id);
+    for (const id of ['fahrradklingel', 'null-ist-gut', 'acht-alleine', 'mauer'])
+      expect(saying(id).id).toBe(id);
   });
   it('the chant is what the engine speaks', () => {
     for (let s = 0; s < 60; s++) {

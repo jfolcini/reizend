@@ -4,7 +4,7 @@
  */
 import { SimpleAi } from '../../ai/index.ts';
 import type { Ai, BidAdvice, Strength } from '../../ai/types.ts';
-import { type Action, apply, type GameState, type Seat, viewOf } from '../../engine/index.ts';
+import { type Action, apply, type GameState, type Seat, type View, viewOf } from '../../engine/index.ts';
 import { limitFor, nextWord, type Regular } from './people.ts';
 
 const inTime = <X>(p: Promise<X>, ms: number): Promise<X> =>
@@ -40,9 +40,9 @@ export class Regulars {
   private readonly strength: () => Strength;
   private readonly patience: Patience;
   private readonly simple = new SimpleAi();
-  private replies = new Map<string, Action>();
-  private outlooks = new Map<Seat, BidAdvice>();
-  private answers = new Map<string, boolean>();
+  private replies = new Map<string, Promise<Action>>();
+  private outlooks = new Map<Seat, Promise<BidAdvice>>();
+  private answers = new Map<string, Promise<boolean>>();
 
   constructor(ai: Ai, strength: () => Strength, patience: Patience) {
     this.ai = ai;
@@ -58,50 +58,58 @@ export class Regulars {
   }
 
   /** The next word, declaration or card of the player whose turn it is. `key` names the position within the deal. */
-  async reply(g: GameState, seat: Regular, key: string): Promise<Action> {
-    const { replies } = this;
-    const known = replies.get(key);
-    if (known) return known;
-    const v = viewOf(g, seat);
-    let a: Action;
-    try {
-      a =
-        g.phase === 'bidding'
-          ? nextWord(g.bidding, (await this.outlook(g, seat)).limit)
-          : await this.patience.wait(this.ai.act(v, this.strength()));
-      apply(g, a);
-    } catch {
-      a = await this.simple.act(v);
-    }
-    replies.set(key, a);
-    return a;
+  reply(g: GameState, seat: Regular, key: string): Promise<Action> {
+    return once(this.replies, key, async () => {
+      const v = viewOf(g, seat);
+      try {
+        const a =
+          g.phase === 'bidding'
+            ? nextWord(g.bidding, (await this.outlook(g, seat)).limit)
+            : await this.patience.wait(this.ai.act(v, this.strength()));
+        apply(g, a);
+        return a;
+      } catch {
+        return this.byRuleOfThumb(v, seat);
+      }
+    });
   }
 
-  /** What this player thinks of these cards, and how high he goes with them. Decided once per deal. */
-  async outlook(g: GameState, seat: Regular): Promise<BidAdvice> {
-    const { outlooks } = this;
-    const known = outlooks.get(seat);
-    if (known) return known;
-    const advice = await this.patience.wait(this.ai.bid(viewOf(g, seat), this.strength()));
-    const own = { ...advice, limit: limitFor(seat, advice) };
-    outlooks.set(seat, own);
-    return own;
+  /** What this player does without thinking. In the auction they still are who they are: one careful, one bold. */
+  private async byRuleOfThumb(v: View, seat: Regular): Promise<Action> {
+    if (v.phase !== 'bidding') return this.simple.act(v);
+    return nextWord(v.bidding, limitFor(seat, await this.simple.bid(v)));
+  }
+
+  /** What this player thinks of these cards, and how high they go with them. Decided once per deal. */
+  outlook(g: GameState, seat: Regular): Promise<BidAdvice> {
+    return once(this.outlooks, seat, async () => {
+      const advice = await this.patience.wait(this.ai.bid(viewOf(g, seat), this.strength()));
+      return { ...advice, limit: limitFor(seat, advice) };
+    });
   }
 
   /** Does this player say Kontra, or Re to a Kontra? Only asked where the rules allow it. */
-  async doubles(g: GameState, seat: Regular, key: string): Promise<boolean> {
-    const { answers } = this;
-    const at = `${seat} ${key}`;
-    const known = answers.get(at);
-    if (known !== undefined) return known;
-    const v = viewOf(g, seat);
-    let say: boolean;
-    try {
-      say = (await this.patience.wait(this.ai.kontra(v, this.strength()))).say;
-    } catch {
-      say = (await this.simple.kontra(v)).say;
-    }
-    answers.set(at, say);
-    return say;
+  doubles(g: GameState, seat: Regular, key: string): Promise<boolean> {
+    return once(this.answers, `${seat} ${key}`, async () => {
+      const v = viewOf(g, seat);
+      try {
+        return (await this.patience.wait(this.ai.kontra(v, this.strength()))).say;
+      } catch {
+        return (await this.simple.kontra(v)).say;
+      }
+    });
   }
+}
+
+/**
+ * Asks once and remembers the question, not only the answer: whoever takes a card back while somebody is thinking gets
+ * the same answer, and it is not thought out twice. A question that has failed may be asked again.
+ */
+function once<K, V>(memory: Map<K, Promise<V>>, key: K, ask: () => Promise<V>): Promise<V> {
+  const known = memory.get(key);
+  if (known) return known;
+  const answer = ask();
+  memory.set(key, answer);
+  answer.catch(() => memory.delete(key));
+  return answer;
 }

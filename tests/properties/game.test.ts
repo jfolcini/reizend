@@ -77,11 +77,11 @@ describe('at every moment of a deal', () => {
   forAll('everybody holds as many cards as they should', [played()], ({ states }) => {
     for (const g of states) {
       const { phase, trick, tricks, leader } = g;
-      SEATS.forEach((s) => {
+      for (const s of SEATS) {
         const inTrick = (s - leader + 3) % 3 < trick.length ? 1 : 0;
         const looking = g.skat.length === 0 && s === toAct(g) && (phase === 'declare' || phase === 'push');
         expect(g.hands[s]).toHaveLength(looking ? 12 : 10 - tricks.length - inTrick);
-      });
+      }
     }
   });
 

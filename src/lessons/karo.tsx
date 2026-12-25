@@ -13,7 +13,7 @@ import { Keep, Lesson, LettersSwitch, Mat, type Question, Quiz, Say, Section, Ta
 export const page = {
   title: 'Skat level 1: the basics',
   description:
-    'First of seven Skat lessons in English for people who play with German friends. Explains the deck, card points, trumps, tricks and the race to 61 with playable examples, a full annotated game and a quiz. Bright orange page with drawn playing cards.',
+    'First of eight Skat lessons in English for people who play with German friends. Explains the deck, card points, trumps, tricks and the race to 61 with playable examples, a full annotated game and a quiz. Bright orange page with drawn playing cards.',
 };
 
 const C = parseCard;

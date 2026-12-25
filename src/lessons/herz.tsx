@@ -16,7 +16,7 @@ import { Fold, Keep, Lesson, Mat, Pause, type Question, Quiz, Say, Section, Tabl
 export const page = {
   title: 'Skat level 2: bidding',
   description:
-    'Second of seven Skat lessons in English. Work out what a game is worth with a calculator that counts aloud in German, practice matadors, sit in all three chairs of an auction, find your limit on real hands, and follow an annotated game in which one "ja" gives a player away. Red page with drawn playing cards.',
+    'Second of eight Skat lessons in English. Work out what a game is worth with a calculator that counts aloud in German, practice matadors, sit in all three chairs of an auction, find your limit on real hands, and follow an annotated game in which one "ja" gives a player away. Red page with drawn playing cards.',
 };
 
 /** The hand that explains the formula. */

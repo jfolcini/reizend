@@ -25,7 +25,7 @@ import {
 export const page = {
   title: 'Skat level 7: reading the table',
   description:
-    'Last of seven Skat lessons in English. How to work out the cards you cannot see from bids, leads and discards, which card the table expects from every hand and seat, and when to break the rules. With positions to solve, a decision chart to look things up, an annotated game, a final exam and a practice plan.',
+    'Seventh of eight Skat lessons in English. How to work out the cards you cannot see from bids, leads and discards, which card the table expects from every hand and seat, and when to break the rules. With positions to solve, a decision chart to look things up, an annotated game, a final exam and a practice plan.',
 };
 
 /** Where a hand shows through. The last word says how far to trust it. */
@@ -548,8 +548,8 @@ export default function Ouvert() {
         <h3>The same sum inside a game</h3>
         <p>
           You can bring home 61 for certain. Or you go for Schneider and put the game at risk. In clubs with
-          one, Schneider brings 12 more. If it goes wrong, the 24 points you had become 48 lost ones. That is
-          12 against 72, so it has to work six times out of seven.
+          one, Schneider brings 12 more. If it goes wrong, plus 24 turns into minus 48. That is 12 against 72,
+          so it has to work six times out of seven.
         </p>
         <Say id="schneider-leute">
           Said to the side that ended with 30 or fewer. Leaving them at 40 is no shame either.
