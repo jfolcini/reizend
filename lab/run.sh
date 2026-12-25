@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Rebuilds data/lab, lab/weights.txt and src/ai/weights.ts from nothing. Needs gcc, python3 with numpy and scipy, and
-# node. Roughly ten minutes of CPU time. Every step can be interrupted and continued: finished items are kept in lab/out.
+# Rebuilds data/lab, lab/weights.txt and src/ai/weights.ts from nothing. Needs gcc, node, and Python 3.12 with numpy and
+# scipy (`npm run setup python` puts those into .venv, which is used if it is there). Roughly ten minutes of CPU time.
+# Every step can be interrupted and continued: finished items are kept in lab/out.
 #
 #   lab/run.sh            everything
 #   lab/run.sh build      only the programs and their self-tests
@@ -9,7 +10,7 @@
 #   lab/run.sh tables     only the JSON files and docs/lab.md, from existing results
 set -euo pipefail
 cd "$(dirname "$0")/.."
-export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1
+export PATH="$PWD/.venv/bin:$PATH" OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1
 threads=(--threads "${THREADS:-2}")
 quietly=(nice -n 15)
 out=lab/out
