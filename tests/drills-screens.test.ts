@@ -126,7 +126,8 @@ describe('reasons', () => {
       }
   });
   it('use the approved sayings', () => {
-    for (const id of ['fahrradklingel', 'null-ist-gut', 'acht-alleine', 'mauer']) saying(id);
+    for (const id of ['fahrradklingel', 'null-ist-gut', 'acht-alleine', 'mauer'])
+      expect(saying(id).id).toBe(id);
   });
   it('the chant is what the engine speaks', () => {
     for (let s = 0; s < 60; s++) {
