@@ -96,7 +96,7 @@
   width: 100%;
   min-height: 44px;
 }
-.which-bar > span {
+.which-bar > span:first-child {
   height: 14px;
   border-radius: 4px;
   background: #00000038;
@@ -212,6 +212,9 @@
   flex-wrap: wrap;
   gap: 10px;
   margin-top: 16px;
+}
+.pushpick-cap {
+  margin-block: 18px 8px;
 }
 .say-it-bar {
   position: relative;

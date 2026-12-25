@@ -27,7 +27,19 @@ import {
 import { SayIt } from '../ui/widgets/SayIt.tsx';
 import { SitDown } from '../ui/widgets/SitDown.tsx';
 import { WhichHand } from '../ui/widgets/WhichHand.tsx';
-import { Fold, Keep, Lesson, Mat, type Question, Quiz, Say, Section, Think, TrainerLink } from './kit.tsx';
+import {
+  Fold,
+  Keep,
+  Lesson,
+  Mat,
+  Pause,
+  type Question,
+  Quiz,
+  Say,
+  Section,
+  Think,
+  TrainerLink,
+} from './kit.tsx';
 
 export const page = {
   title: 'Skat level 8: the rules of the pub',
@@ -128,7 +140,7 @@ export const MAXIMS: readonly MaximLine[] = [
     id: 'must-take-last',
     verdict: 'half',
     says: 'If you have to take it, take it with your highest card.',
-    text: 'As last player, yes, if nothing that is still out beats it: it would take a trick anyway, so let it be this one. If a higher card is out, keep it, it may still get under. And if somebody plays after you, take the lowest: perhaps they have to go over it.',
+    text: 'As last player, yes, if nothing that is still out beats it: it would take a trick anyway, so let it be this one. If all your cards of the suit would win, take the cheapest. If a higher card is out, keep yours, it may still get under. And if somebody plays after you, take the lowest: perhaps they have to go over it.',
   },
   {
     id: 'lead-short',
@@ -187,14 +199,14 @@ export const QUESTIONS: readonly Question[] = [
     cards: 'HJ CK CQ C10 S9 S8 S7 HQ D8 D7',
     options: ['♥J, to get rid of it', '♦7, the smallest', '♥Q, the single card'],
     answer: 2,
-    why: 'Hearts are gone after this trick, and next time somebody leads a heart ♣10 goes on it. The seven is your way out at the end. And whoever led a jack this early paid for it in our deals, about five points on the sheet each time.',
+    why: 'Hearts are gone after this trick, and next time somebody leads a heart, ♣10 goes on it. The seven is your way out at the end. And whoever led a jack this early paid for it in our deals, about five points on the sheet each time.',
   },
   {
     q: 'Ramsch. Clubs are led, and you have none. The trick belongs to somebody else for certain. What do you throw?',
     cards: 'DJ S10 S7 H9 H8',
     options: ['♠10', '♦J, before it takes a trick', '♥9'],
     answer: 0,
-    why: 'Ten points in somebody else’s pile. ♠7 stays and is harmless.',
+    why: '♠10 puts ten points on somebody else’s pile, and ♠7 stays, which is harmless. ♦J is a trump and would take this very trick.',
   },
   {
     q: 'Ramsch, trick nine. You are on lead with ♥8 and ♠K. ♥7 has been played, two higher hearts are still out. What now?',
@@ -242,10 +254,10 @@ export default function Ramsch() {
         ['pays', 'When it pays', 'Wann es sich lohnt'],
         ['re', 'Partner and Re', 'Partner und Re'],
         ['ramsch', 'Ramsch'],
+        ['game', 'A whole Ramsch', 'Ein ganzer Ramsch'],
         ['gold', 'What is gold', 'Was Gold wert ist'],
         ['lead', 'The lead', 'Das Ausspiel'],
         ['maxims', 'True or not', 'Wahr oder nicht'],
-        ['game', 'A whole Ramsch', 'Ein ganzer Ramsch'],
         ['march', 'All ten tricks', 'Alle zehn Stiche'],
         ['weg', 'The price of passing', 'Was Passen kostet'],
         ['push', 'Schieberamsch'],
@@ -314,13 +326,15 @@ export default function Ramsch() {
         </table>
         <p>
           A lost game costs twice its value, that is nothing new. With Kontra it costs four times the value,
-          with Re eight times.
+          with Re eight times. This is the declarer’s line on the sheet. A defender writes nothing, won or
+          lost. If your Kontra was wrong, the declarer gets 48 instead of 24, and you pay for it when the
+          sheet is settled.
         </p>
         <h3>Who, and until when</h3>
         <p>
           <b>Who.</b> At many tables only a defender who has bid. Whoever said <i lang="de">weg</i> to 18 has
           given up the right to double as well, so that nobody passes with a strong hand and lies in wait.
-          Rearhand is excused if the bidding was past 18 before the question came round.
+          Rearhand may still double if somebody else had already said 18: nobody has asked for it.
         </p>
         <p>
           <b>Until when.</b> As long as the defender still holds all ten cards. With your first card on the
@@ -504,6 +518,11 @@ export default function Ramsch() {
           you win, you would have to win four out of five instead of two out of three. It is never that bad,
           but leave the last number to somebody else.
         </p>
+        <Pause id="ramsch" title="That was Kontra">
+          A good place to stop for today. The drill{' '}
+          <TrainerLink to="drill-kontra-or-not">Kontra or not?</TrainerLink> is about what you have read so
+          far. The rest of this page is about the deals that nobody wants to play: Ramsch.
+        </Pause>
       </Section>
 
       <Section id="ramsch" title="Ramsch: the most points pay">
@@ -554,6 +573,13 @@ export default function Ramsch() {
         </p>
         <FortyBars />
         <p>So you do not need an empty pile. Three cheap tricks are allowed, as long as you stop in time.</p>
+      </Section>
+
+      <Section id="game" title="A whole Ramsch, card by card">
+        <p>{OUT_IN_TIME.intro}</p>
+        <div class="wide">
+          <GameStepper game={OUT_IN_TIME} />
+        </div>
       </Section>
 
       <Section id="gold" title="The seven is gold, the jack is trouble">
@@ -693,13 +719,6 @@ export default function Ramsch() {
         </p>
         <Maxims lines={MAXIMS} />
         <p>Card players argue about these things for whole evenings. Now you have something to add.</p>
-      </Section>
-
-      <Section id="game" title="A whole Ramsch, card by card">
-        <p>{OUT_IN_TIME.intro}</p>
-        <div class="wide">
-          <GameStepper game={OUT_IN_TIME} />
-        </div>
       </Section>
 
       <Section id="march" title="If one player takes everything">

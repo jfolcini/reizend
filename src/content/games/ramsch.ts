@@ -92,7 +92,7 @@ export const OUT_IN_TIME: Walkthrough = {
     },
     {
       do: 'SK S10 S8',
-      text: 'You lead from the problem suit as long as the others have spades to follow with. Left could stay under with ♠7, but takes the trick with ♠10 to be rid of it. 14 points, 49 in all.',
+      text: 'You lead from the problem suit as long as the others have spades to follow with. Left could stay under with ♠7, but takes the trick with ♠10. That costs 14 points now, 49 in all. But ♠7 is the card Left needs to get off lead, and the next trick shows it.',
       think: 'Left forty-nine, I have thirteen, Right still nothing.',
     },
     {
