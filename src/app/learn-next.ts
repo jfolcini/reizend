@@ -212,83 +212,113 @@ const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 /** The one thing to do next. */
 export function nextStep(p: Progress, c: Content, now: number): Suggestion {
   const cur = currentLevel(p, c);
+  return (
+    winBack(p, c, now) ??
+    nextInLevels(p, c, cur) ??
+    lastToWinBack(p, c) ??
+    againstTheRust(p, c, cur) ??
+    justPlay(cur)
+  );
+}
+
+/** Puzzles that went wrong, as soon as there are a few of them or the learner comes back after a break. */
+function winBack(p: Progress, c: Content, now: number): Suggestion | null {
   const missed = c.scenarios.filter((s) => p.missed[s.id]);
-  if (missed.length >= 3 || (missed.length > 0 && now - p.at > BREAK_MS)) {
-    const one = missed.length === 1;
+  const [first] = missed;
+  if (!first || (missed.length < 3 && now - p.at <= BREAK_MS)) return null;
+  if (missed.length === 1)
     return {
-      kind: 'again',
-      level: missed[0]!.level,
-      ...(one ? { id: missed[0]!.id } : {}),
-      href: one ? `#puzzle-${missed[0]!.id}` : '#mixed',
-      title: `${cap(countWord(missed.length))} ${one ? 'puzzle' : 'puzzles'} to win back`,
-      titleDe: `${missed.length} ${one ? 'Aufgabe' : 'Aufgaben'} zurückholen`,
-      text: one
-        ? `“${missed[0]!.title}” went wrong last time. The second try is where it sticks.`
-        : 'They went wrong last time. A mixed set starts with them, because the second try is where it sticks.',
-      action: one ? 'Try it again' : 'Start a mixed set',
-      actionDe: one ? 'Neuer Versuch' : 'Gemischte Aufgaben',
+      ...tryAgain(first),
+      title: 'One puzzle to win back',
+      titleDe: '1 Aufgabe zurückholen',
+      text: `“${first.title}” went wrong last time. The second try is where it sticks.`,
     };
-  }
-  // From the current level upwards, then whatever was skipped below.
-  const order = [...LEVELS.slice(cur.n - 1), ...LEVELS.slice(0, cur.n - 1)];
-  for (const l of order) {
+  return {
+    kind: 'again',
+    level: first.level,
+    href: '#mixed',
+    title: `${cap(countWord(missed.length))} puzzles to win back`,
+    titleDe: `${missed.length} Aufgaben zurückholen`,
+    text: 'They went wrong last time. A mixed set starts with them, because the second try is where it sticks.',
+    action: 'Start a mixed set',
+    actionDe: 'Gemischte Aufgaben',
+  };
+}
+
+const tryAgain = (s: Content['scenarios'][number]) => ({
+  kind: 'again' as const,
+  level: s.level,
+  id: s.id,
+  href: `#puzzle-${s.id}`,
+  action: 'Try it again',
+  actionDe: 'Neuer Versuch',
+});
+
+/** From the current level upwards, then whatever was skipped below: something new, or a few deals before the next level. */
+function nextInLevels(p: Progress, c: Content, cur: Level): Suggestion | null {
+  for (const l of [...LEVELS.slice(cur.n - 1), ...LEVELS.slice(0, cur.n - 1)]) {
     const steps = levelSteps(l.id, p, c);
     const open = steps.find(
       (s) => (s.state === 'new' || s.state === 'begun') && !(s.kind === 'lesson' && practiced(steps) > 0),
     );
     if (open) return suggest(open, p, c);
     const wanted = DEALS_PER_LEVEL * (l.n - 1);
-    if (l.n >= cur.n && p.games.length < wanted) {
-      const n = Math.min(DEALS_PER_LEVEL, wanted - p.games.length);
-      return {
-        kind: 'deal',
-        level: l.id,
-        href: PLAY_AFTER[l.id]?.[0]?.href ?? '#play',
-        title: `Now play ${countWord(n)} ${n === 1 ? 'deal' : 'deals'}`,
-        titleDe: `Jetzt ${n} ${n === 1 ? 'Spiel' : 'Spiele'} machen`,
-        text: `Level ${l.n} is done on paper. At the table nobody tells you which question is being asked.`,
-        action: 'Sit down',
-        actionDe: 'Hinsetzen',
-      };
-    }
+    if (l.n >= cur.n && p.games.length < wanted)
+      return playDeals(l, Math.min(DEALS_PER_LEVEL, wanted - p.games.length));
   }
+  return null;
+}
+
+const playDeals = (l: Level, n: number): Suggestion => ({
+  kind: 'deal',
+  level: l.id,
+  href: PLAY_AFTER[l.id]?.[0]?.href ?? '#play',
+  title: `Now play ${countWord(n)} ${n === 1 ? 'deal' : 'deals'}`,
+  titleDe: `Jetzt ${n} ${n === 1 ? 'Spiel' : 'Spiele'} machen`,
+  text: `Level ${l.n} is done on paper. At the table nobody tells you which question is being asked.`,
+  action: 'Sit down',
+  actionDe: 'Hinsetzen',
+});
+
+function lastToWinBack(p: Progress, c: Content): Suggestion | null {
   const left = c.scenarios.find((s) => p.missed[s.id]);
-  if (left)
-    return {
-      kind: 'again',
-      level: left.level,
-      id: left.id,
-      href: `#puzzle-${left.id}`,
-      title: 'One puzzle to win back',
-      titleDe: '1 Aufgabe zurückholen',
-      text: `“${left.title}” is the only one still open.`,
-      action: 'Try it again',
-      actionDe: 'Neuer Versuch',
-    };
+  return left
+    ? {
+        ...tryAgain(left),
+        title: 'One puzzle to win back',
+        titleDe: '1 Aufgabe zurückholen',
+        text: `“${left.title}” is the only one still open.`,
+      }
+    : null;
+}
+
+/** Puzzles and deals take turns, once everything has been done. */
+function againstTheRust(p: Progress, c: Content, cur: Level): Suggestion | null {
   const lastDeal = p.games.at(-1)?.at ?? 0;
   const lastPuzzle = Math.max(0, ...c.scenarios.map((s) => p.done[s.id] ?? 0));
-  if (c.scenarios.length > 0 && lastDeal > lastPuzzle)
-    return {
-      kind: 'mixed',
-      level: cur.id,
-      href: '#mixed',
-      title: 'Ten puzzles against the rust',
-      titleDe: 'Zehn Aufgaben gegen den Rost',
-      text: 'You have done everything once. The mixed set brings back what you solved longest ago.',
-      action: 'Start a mixed set',
-      actionDe: 'Gemischte Aufgaben',
-    };
+  if (c.scenarios.length === 0 || lastDeal <= lastPuzzle) return null;
   return {
-    kind: 'deal',
+    kind: 'mixed',
     level: cur.id,
-    href: '#play',
-    title: 'Play a deal',
-    titleDe: 'Ein Spiel machen',
-    text: 'Everything here is done. What is left is practice at the table, and the review after every deal.',
-    action: 'Sit down',
-    actionDe: 'Hinsetzen',
+    href: '#mixed',
+    title: 'Ten puzzles against the rust',
+    titleDe: 'Zehn Aufgaben gegen den Rost',
+    text: 'You have done everything once. The mixed set brings back what you solved longest ago.',
+    action: 'Start a mixed set',
+    actionDe: 'Gemischte Aufgaben',
   };
 }
+
+const justPlay = (cur: Level): Suggestion => ({
+  kind: 'deal',
+  level: cur.id,
+  href: '#play',
+  title: 'Play a deal',
+  titleDe: 'Ein Spiel machen',
+  text: 'Everything here is done. What is left is practice at the table, and the review after every deal.',
+  action: 'Sit down',
+  actionDe: 'Hinsetzen',
+});
 
 export interface TableOffer {
   href: string;

@@ -434,7 +434,7 @@ function Rebuild({ p }: { p: RebuildPuzzle }) {
           </tfoot>
         </table>
         <div aria-live="polite" class="rb-talk">
-          {last && (
+          {last && tried.length === 0 && (
             <p class="fb">
               <b>Yes.</b> {rich(last.why)}
             </p>

@@ -100,11 +100,11 @@ const UMLAUT: Record<string, string> = { ä: 'ae', ö: 'oe', ü: 'ue' };
 
 /** Every word of the query has to appear somewhere: "hören", "hoeren" and "horen" all find "hören". */
 export function matches(query: string, ...fields: (string | undefined)[]): boolean {
-  const lower = (s: string): string => s.toLowerCase().replace(/ß/g, 'ss').replace(/\*/g, '');
-  const written = lower(fields.filter(Boolean).join(' '));
+  const simple = (s: string): string => s.toLowerCase().replace(/ß/g, 'ss').replace(/\*/g, '');
+  const written = simple(fields.filter(Boolean).join(' '));
   const spelled = written.replace(/[äöü]/g, (c) => UMLAUT[c]!);
   const bare = written.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-  return lower(query)
+  return simple(query)
     .split(/\s+/)
     .every((w) => written.includes(w) || spelled.includes(w) || bare.includes(w));
 }

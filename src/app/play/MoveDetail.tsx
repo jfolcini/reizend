@@ -175,7 +175,7 @@ function Judged({ r }: { r: MoveReview | null }) {
 
 /** What each of the choices would have been worth. */
 function Chances({ g, advice, played }: { g: GameState; advice: Advice; played: Card | undefined }) {
-  const { title, small, rows } = rowsFor(advice, g.ramsch !== null);
+  const { title, small, rows } = rowsFor(g, advice);
   const all = advice.kind === 'play' ? playRows(advice, played) : rows;
   if (all.length < 2) return null;
   return (

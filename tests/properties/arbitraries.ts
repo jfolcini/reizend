@@ -35,6 +35,7 @@ import {
   type Seat,
   SUIT_GAMES,
   toAct,
+  trumpOrder,
   viewOf,
 } from '../../src/engine/index.ts';
 import { shown } from './property.ts';
@@ -59,14 +60,33 @@ export const cards = (min = 0, max = DECK.length): fc.Arbitrary<Card[]> =>
     .shuffledSubarray([...DECK], { minLength: min, maxLength: max })
     .map((cs) => shown(cs, () => `<${cardsCode(cs)}>`));
 
-/** The whole deck. A number of zeros is the sorted one; every other number exchanges two cards. */
+/** Four jacks and a suit from the top: ten cards that take every trick, whoever leads. */
+const DREAMS: readonly (readonly Card[])[] = SUIT_GAMES.map((suit) => trumpOrder(suit).slice(0, 10));
+const dream = fc.oneof(
+  { withCrossShrink: true },
+  { arbitrary: fc.constant(null), weight: 24 },
+  { arbitrary: fc.tuple(fc.constantFrom(...DREAMS), fc.nat({ max: 2 })), weight: 1 },
+);
+
+/**
+ * The whole deck. A number of zeros is the sorted one; every other number exchanges two cards. Now and then one of the
+ * three gets the hand of their dreams, or nobody would ever make a Schwarz they have announced.
+ */
 export const decks = (): fc.Arbitrary<Card[]> =>
-  fc.tuple(...DECK.slice(1).map((at) => fc.nat({ max: at }))).map((steps) => {
+  fc.tuple(dream, ...DECK.slice(1).map((at) => fc.nat({ max: at }))).map(([wish, ...steps]) => {
     const deck = [...DECK];
+    const exchange = (a: number, b: number): void => {
+      [deck[a], deck[b]] = [deck[b]!, deck[a]!];
+    };
     steps.forEach((back, i) => {
-      const at = i + 1;
-      [deck[at], deck[at - back]] = [deck[at - back]!, deck[at]!];
+      exchange(i + 1, i + 1 - back);
     });
+    if (wish) {
+      const [hand, seat] = wish;
+      hand.forEach((c, i) => {
+        exchange(10 * seat + i, deck.indexOf(c));
+      });
+    }
     return deck;
   });
 

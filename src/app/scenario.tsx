@@ -1,15 +1,12 @@
 /** Puzzle player: look at the table, decide, then hear why. */
 import './scenario.css';
-import type { ComponentChildren } from 'preact';
+import type { ComponentChildren, Ref } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { level } from '../content/levels.ts';
 import { pickCards, positionOf, type Scenario, type ScenarioOption } from '../content/scenario.ts';
 import {
   type Card,
-  cardNameDe,
-  cardText,
   contract,
-  GAME_NAME,
   GAME_NAME_DE,
   type Game,
   type GameState,
@@ -19,34 +16,28 @@ import {
   NULL,
   type Suit,
   sortHand,
-  viewOf,
   whyIllegal,
   whyNotDeclare,
 } from '../engine/index.ts';
-import { Say } from '../lessons/kit.tsx';
 import { Both, Label } from '../ui/both.tsx';
-import { CardRef, Hand, SuitIcon } from '../ui/cards.tsx';
+import { Hand, SuitIcon } from '../ui/cards.tsx';
 import { Scope } from '../ui/gloss.tsx';
 import { AnswerMark } from '../ui/mark.tsx';
-import { Ask } from './ask.tsx';
-import { describePosition } from './describe.ts';
-import { levelSteps } from './learn-next.ts';
 import { markDone, markMissed, type Progress, progress, useProgress } from './progress.ts';
 import {
   type Answer,
   asksForGame,
+  type Frame,
   framesAfter,
-  gameOf,
-  type Judged,
   judge,
   optionOrder,
-  sayLabel,
   sortGame,
 } from './scenario-judge.ts';
+import { type Given, Reasons, VerdictText } from './scenario-reasons.tsx';
 import { PuzzleTable } from './scenario-table.tsx';
+import { BidText, ConfirmText, spoken, twoCards } from './scenario-words.tsx';
 import { CONTENT, InnerHead, Missing, reveal, scenarioById } from './shell.tsx';
 import { Icon } from './shell-icons.tsx';
-import { LevelMat } from './shell-tally.tsx';
 import { text } from './shell-text.tsx';
 import type { Verdict } from './train-select.ts';
 
@@ -81,24 +72,22 @@ export function keepAnswer(k: Kept | null): void {
     /* see above */
   }
 }
-/** The answer is two cards of the hand: put away by the declarer, or handed on before a Ramsch. */
-const twoCards = (s: Scenario): boolean => s.kind === 'discard' || s.kind === 'push';
-/** The answer is something you say. */
-const spoken = (s: Scenario): boolean => s.kind === 'bid' || s.kind === 'kontra';
 
-/** Judges the remembered answer again. The puzzle may have changed since, then it starts afresh. */
-function restore(s: Scenario, g: GameState): { answer: Answer; judged: Judged } | null {
+/** Does the remembered answer still belong to this puzzle? It may have changed since. */
+function fits(s: Scenario, g: GameState, a: Answer): boolean {
+  if (a.kind === 'play') return s.kind === 'play' && g.hands[0].includes(a.card);
+  if (a.kind === 'discard') return twoCards(s) && a.cards.every((c) => g.hands[0].includes(c));
+  return s.kind !== 'play' && !twoCards(s) && s.options.some((o) => o.pick === a.pick);
+}
+
+/** The remembered answer, judged again. Without one that fits, the puzzle starts afresh. */
+function restore(s: Scenario, g: GameState): Given | null {
   const answer = lastAnswer(s.id);
   if (!answer) return null;
   try {
-    const fits =
-      s.kind === 'play'
-        ? answer.kind === 'play' && g.hands[0].includes(answer.card)
-        : twoCards(s)
-          ? answer.kind === 'discard' && answer.cards.every((c) => g.hands[0].includes(c))
-          : answer.kind === 'say' && s.options.some((o) => o.pick === answer.pick);
-    return fits ? { answer, judged: judge(s, g, answer) } : null;
+    return fits(s, g, answer) ? { answer, judged: judge(s, g, answer), stroke: false } : null;
   } catch {
+    // What is in the store may be anything.
     return null;
   }
 }
@@ -110,119 +99,6 @@ export interface PuzzlePlayerProps {
   onJudged?: (v: Verdict) => void;
   /** Ask in any case, even if this was the last puzzle answered. */
   afresh?: boolean;
-}
-
-const VERDICT: Record<Verdict, readonly [en: string, de: string]> = {
-  best: ['That is the one.', 'Genau richtig.'],
-  fine: ['Good enough, but there is better.', 'Geht auch, es gibt Besseres.'],
-  bad: ['Not this one.', 'Das nicht.'],
-};
-const NOT_LIKE_THIS = ['Not like this.', 'So nicht.'] as const;
-
-const Cards = ({ cards }: { cards: readonly Card[] }) => (
-  <>
-    {cards.map((c, i) => (
-      <span key={c}>
-        {i > 0 && ' '}
-        <CardRef c={c} />
-      </span>
-    ))}
-  </>
-);
-
-const namesDe = (cards: readonly Card[]): string => cards.map(cardNameDe).join(' und ');
-
-/** "Play ♣A", "Kreuz-Ass spielen": what the button under the cards is about to do. */
-function ConfirmText({ s, cards, game }: { s: Scenario; cards: readonly Card[]; game: Game | null }) {
-  if (s.kind === 'play')
-    return (
-      <Both
-        en={
-          <>
-            Play <Cards cards={cards} />
-          </>
-        }
-        de={`${namesDe(cards)} spielen`}
-      />
-    );
-  if (s.kind === 'push')
-    return (
-      <Both
-        en={
-          <>
-            Hand on <Cards cards={cards} />
-          </>
-        }
-        de={`${namesDe(cards)} weitergeben`}
-      />
-    );
-  return (
-    <Both
-      en={
-        <>
-          Put <Cards cards={cards} /> away{game !== null && `, play ${nameOfGame(game)}`}
-        </>
-      }
-      de={`${namesDe(cards)} drücken${game === null ? '' : `, ${GAME_NAME_DE[game]} spielen`}`}
-    />
-  );
-}
-const nameOfGame = (game: Game): string => (game < 4 ? GAME_NAME[game]! : GAME_NAME_DE[game]!);
-
-/** An option in a few words: "♦A", "♣10 ♣Q away, Karo", "Say 20". */
-function PickText({ s, o, g }: { s: Scenario; o: ScenarioOption; g: GameState }) {
-  if (s.kind === 'play') return <Cards cards={pickCards(o.pick)} />;
-  if (s.kind === 'discard') {
-    const game = gameOf(o.pick);
-    return (
-      <>
-        <Cards cards={pickCards(o.pick)} /> away
-        {game !== null && (
-          <>
-            , play <i lang="de">{GAME_NAME_DE[game]}</i>
-          </>
-        )}
-      </>
-    );
-  }
-  if (s.kind === 'push')
-    return (
-      <>
-        Hand on <Cards cards={pickCards(o.pick)} />
-      </>
-    );
-  if (spoken(s)) {
-    const { en, de } = sayLabel(o.pick, g);
-    return (
-      <>
-        {en}
-        {de && (
-          <>
-            , <i lang="de">{de}</i>
-          </>
-        )}
-      </>
-    );
-  }
-  return <>{text(o.pick)}</>;
-}
-
-/** The same in plain text, as a fact for the question to Claude. */
-function plainPick(s: Scenario, o: ScenarioOption, g: GameState): string {
-  if (s.kind === 'play')
-    return pickCards(o.pick)
-      .map((c) => cardText(c))
-      .join(' ');
-  if (s.kind === 'discard') {
-    const game = gameOf(o.pick);
-    const cards = pickCards(o.pick).map((c) => cardText(c));
-    return `put ${cards.join(' ')} away${game === null ? '' : ` and play ${GAME_NAME_DE[game]}`}`;
-  }
-  if (s.kind === 'push')
-    return `hand on ${pickCards(o.pick)
-      .map((c) => cardText(c))
-      .join(' ')}`;
-  return spoken(s) ? sayLabel(o.pick, g).en : o.pick;
 }
 
 /** "Solve it again" starts a new player, so that nothing of the first try is left over. */
@@ -240,148 +116,134 @@ export function PuzzlePlayer(props: PuzzlePlayerProps) {
   );
 }
 
+/** The rest of the deal. The question stands without it, so a mistake in it takes nothing else away. */
+function framesOf(s: Scenario, g: GameState): Frame[] {
+  try {
+    return framesAfter(s, g);
+  } catch {
+    return [];
+  }
+}
+
+/** The cards that may be tapped. */
+const allowed = (s: Scenario, g: GameState): Card[] =>
+  s.kind === 'play'
+    ? legalCards(g.hands[0], g.trick, g.contract!.game)
+    : g.hands[0].filter((c) => s.kind !== 'push' || !isJack(c));
+
+const whyNot = (s: Scenario, g: GameState, c: Card): string =>
+  s.kind === 'push'
+    ? 'Jacks stay with you. That is the usual rule.'
+    : (whyIllegal(c, g.hands[0], g.trick, g.contract!.game) ?? '');
+
+/** What is still missing before the answer can be given. */
+function promptFor(s: Scenario, picked: number, game: Game | null): string {
+  if (s.kind === 'play') return 'Tap the card you would play';
+  if (picked === 1) return 'One more card';
+  if (picked === 2) return 'Now choose the game';
+  if (s.kind === 'push') return 'Tap two cards to hand on';
+  return asksForGame(s) && game === null ? 'Tap two cards and choose a game' : 'Tap two cards';
+}
+
+/** The cards and the game that lie ready: those of a remembered answer, or none yet. */
+function selection(a: Answer | undefined): { cards: Card[]; game: Game | null } {
+  if (a?.kind === 'play') return { cards: [a.card], game: null };
+  if (a?.kind === 'discard') return { cards: [...a.cards], game: a.game };
+  return { cards: [], game: null };
+}
+
+/** The answer in the making: what lies ready, what may be added, and what has been given. */
+function useAnswer(s: Scenario, g: GameState, before: Given | null, onGiven: (v: Verdict) => void) {
+  const [picked, setPicked] = useState(() => selection(before?.answer).cards);
+  const [game, setGame] = useState(() => selection(before?.answer).game);
+  const [given, setGiven] = useState(before);
+  /** Why something that was tapped is not possible. */
+  const [note, setNote] = useState('');
+  const givenAt = useRef(0);
+
+  const wanted = twoCards(s) ? 2 : 1;
+  const legal = allowed(s, g);
+  const give = (answer: Answer): void => {
+    if (given) return;
+    const judged = judge(s, g, answer);
+    const right = judged.verdict !== 'bad';
+    const { done, missed } = progress();
+    givenAt.current = Date.now();
+    keepAnswer({ id: s.id, answer });
+    setGiven({ answer, judged, stroke: right && (!done[s.id] || !!missed[s.id]) });
+    setNote('');
+    if (right) markDone(s.id);
+    else markMissed(s.id);
+    onGiven(judged.verdict);
+  };
+  const confirm = (): void => {
+    if (s.kind === 'play') give({ kind: 'play', card: picked[0]! });
+    else give({ kind: 'discard', cards: [picked[0]!, picked[1]!], game });
+  };
+  const pick = (c: Card): void => {
+    setNote(legal.includes(c) ? '' : whyNot(s, g, c));
+    if (!legal.includes(c)) return;
+    if (s.kind === 'play' && picked[0] === c) confirm();
+    else if (picked.includes(c)) setPicked(picked.filter((x) => x !== c));
+    else setPicked([...picked, c].slice(-wanted));
+  };
+  const name = (x: Game): void => {
+    setNote('');
+    setGame(x);
+  };
+  const ready = picked.length === wanted && (!asksForGame(s) || game !== null);
+  return { picked, legal, game, given, note, ready, givenAt, give, confirm, pick, name, setNote };
+}
+
 function Round({ s, next, onJudged, afresh, again }: PuzzlePlayerProps & { again: () => void }) {
   const g = useMemo(() => positionOf(s), [s]);
+  const frames = useMemo(() => framesOf(s, g), [s, g]);
+  const options = useMemo(() => optionOrder(s), [s]);
   // Only what was there when the puzzle came up counts, not the answer given in the meantime.
-  const before = useMemo(() => (afresh ? null : restore(s, g)), [s, g]);
-  const frames = useMemo(() => {
-    try {
-      return framesAfter(s, g);
-    } catch {
-      return []; // the question stands without the rest of the deal
-    }
-  }, [s, g]);
-  const was = before?.answer;
-  const [picked, setPicked] = useState<Card[]>(
-    was?.kind === 'play' ? [was.card] : was?.kind === 'discard' ? [...was.cards] : [],
-  );
-  const [game, setGame] = useState<Game | null>(was?.kind === 'discard' ? was.game : null);
-  const [said, setSaid] = useState<string | null>(was?.kind === 'say' ? was.pick : null);
-  const [judged, setJudged] = useState<Judged | null>(before?.judged ?? null);
-  const [note, setNote] = useState('');
+  const [before] = useState(() => (afresh ? null : restore(s, g)));
   /** The first thought of a good player, for whoever does not know where to start. */
   const [hint, setHint] = useState(false);
   const [open, setOpen] = useState(false);
   const [past, setPast] = useState(false);
   /** Step of the rest of the deal, or null while the question is on the table. */
   const [step, setStep] = useState<number | null>(null);
-  const [thoughts, setThoughts] = useState(1);
-  /** The stroke this answer has earned. */
-  const [fresh, setFresh] = useState(false);
-  const judgedAt = useRef(0);
   const table = useRef<HTMLDivElement>(null);
   const choices = useRef<HTMLDivElement>(null);
   const verdict = useRef<HTMLHeadingElement>(null);
-
-  const options = useMemo(() => optionOrder(s), [s]);
   const byCard = s.kind === 'play' || twoCards(s);
-  const wanted = twoCards(s) ? 2 : 1;
-  const needsGame = asksForGame(s);
-  const legal =
-    s.kind === 'play'
-      ? legalCards(g.hands[0], g.trick, g.contract!.game)
-      : g.hands[0].filter((c) => s.kind !== 'push' || !isJack(c));
-
-  const answer = (a: Answer): void => {
-    if (judged) return;
-    const j = judge(s, g, a);
-    const { done, missed } = progress();
-    judgedAt.current = Date.now();
-    keepAnswer({ id: s.id, answer: a });
-    setJudged(j);
-    setNote('');
+  const a = useAnswer(s, g, before, (v) => {
     // An open list of tricks would push the verdict off the screen.
     setPast(false);
-    setFresh(j.verdict !== 'bad' && (!done[s.id] || !!missed[s.id]));
-    if (j.verdict === 'bad') markMissed(s.id);
-    else markDone(s.id);
-    onJudged?.(j.verdict);
-  };
-  const confirm = (): void => {
-    if (s.kind === 'play') answer({ kind: 'play', card: picked[0]! });
-    else answer({ kind: 'discard', cards: [picked[0]!, picked[1]!], game });
-  };
-  const pick = (c: Card): void => {
-    if (!legal.includes(c)) {
-      setNote(
-        s.kind === 'push'
-          ? 'Jacks stay with you. That is the usual rule.'
-          : (whyIllegal(c, g.hands[0], g.trick, g.contract!.game) ?? ''),
-      );
-      return;
-    }
-    setNote('');
-    if (s.kind === 'play' && picked[0] === c) confirm();
-    else if (picked.includes(c)) setPicked(picked.filter((x) => x !== c));
-    else setPicked([...picked, c].slice(-wanted));
-  };
+    onJudged?.(v);
+  });
+  const { given, picked, game, note } = a;
 
   // The question has done its work: bring the table to the top, so that the reasons appear right below it. The button
   // that had the focus is gone, so the keyboard goes on from the verdict.
   useEffect(() => {
-    if (!judged || judged === before?.judged) return;
+    if (!given || given === before) return;
     reveal((byCard ? table : choices).current);
     verdict.current?.focus({ preventScroll: true });
-  }, [judged, byCard, before]);
+  }, [given, byCard, before]);
 
-  /** "Next" takes the place of "Play": the second tap of a double tap must not skip the reasons. */
-  const tooSoon = (): boolean => Date.now() - judgedAt.current < 500;
-
-  /** What the learner did, in plain words. */
-  const chosen = (): string => {
-    if (s.kind === 'play') return cardText(picked[0]!);
-    if (twoCards(s))
-      return `${picked.map((c) => cardText(c)).join(' ')} ${s.kind === 'push' ? 'handed on' : 'away'}${game === null ? '' : `, ${GAME_NAME_DE[game]}`}`;
-    return spoken(s) ? sayLabel(said ?? '', g).en : (said ?? '');
-  };
-
-  const frame = step === null ? null : frames[step]!;
-  const shown = frame?.state ?? g;
   const show = (n: number | null): void => {
     setStep(n);
     setPast(false);
     reveal(table.current);
   };
-  const bestCards = judged && byCard ? pickCards(judged.best.pick) : [];
-  const words = twoCards(s) && judged?.verdict === 'bad' ? NOT_LIKE_THIS : VERDICT[judged?.verdict ?? 'best'];
-  const ready = picked.length === wanted && (!needsGame || game !== null);
-  const prompt =
-    picked.length === 0
-      ? s.kind === 'play'
-        ? 'Tap the card you would play'
-        : `Tap two cards${s.kind === 'push' ? ' to hand on' : needsGame && game === null ? ' and choose a game' : ''}`
-      : picked.length < wanted
-        ? 'One more card'
-        : 'Now choose the game';
-  /** What to do next, why a card is not allowed, or the hint. */
+  const frame = step === null ? null : frames[step]!;
   const help = (
-    <>
-      {(byCard || hint) && (
-        <p aria-live="polite" class={note || hint ? 'pz-note' : undefined}>
-          {note ? (
-            text(note)
-          ) : hint ? (
-            <>
-              <b>
-                <Both en="First thought:" de="Erster Gedanke:" side />
-              </b>{' '}
-              {text(s.think[0]!)}
-            </>
-          ) : (
-            prompt
-          )}
-        </p>
-      )}
-      {!hint && s.think.length > 1 && (
-        <button type="button" class="pz-hint" onClick={() => setHint(true)}>
-          <Label en="Hint" />
-        </button>
-      )}
-    </>
+    <Help
+      thought={s.think.length > 1 ? s.think[0]! : null}
+      prompt={byCard ? promptFor(s, picked.length, game) : null}
+      note={note}
+      hint={hint}
+      onHint={() => setHint(true)}
+    />
   );
 
   return (
-    <Scope class={`pz${judged ? ' is-judged' : ''}`}>
+    <Scope class={`pz${given ? ' is-judged' : ''}`}>
       <div class="pz-ask">
         <p>{text(s.situation)}</p>
         <h2>{text(s.question)}</h2>
@@ -389,57 +251,36 @@ function Round({ s, next, onJudged, afresh, again }: PuzzlePlayerProps & { again
 
       <div class="pz-left" ref={table}>
         <PuzzleTable
-          g={shown}
+          g={frame?.state ?? g}
           trick={frame?.trick ?? null}
           open={open}
           past={past}
-          covered={s.level === 'ouvert' && !judged}
+          covered={s.level === 'ouvert' && !given}
           onPast={() => setPast(!past)}
           hand={
             frame ? (
-              shown.hands[0].length > 0 ? (
-                <Hand
-                  cards={sortHand(shown.hands[0], sortGame(shown))}
-                  size="var(--hand, 66px)"
-                  label="your hand"
-                />
-              ) : (
-                <p class="cap pz-empty">All cards are played.</p>
-              )
+              <Remaining g={frame.state} />
             ) : (
               <Hand
                 cards={sortHand(g.hands[0], sortGame(g))}
                 size="var(--hand, 66px)"
                 label="your hand"
-                onPick={byCard && !judged ? pick : undefined}
                 picked={picked}
-                win={bestCards}
-                dim={byCard && !judged ? g.hands[0].filter((c) => !legal.includes(c)) : []}
+                {...(byCard &&
+                  !given && { onPick: a.pick, dim: g.hands[0].filter((c) => !a.legal.includes(c)) })}
+                {...(byCard && given && { win: pickCards(given.judged.best.pick) })}
               />
             )
           }
           foot={
             frame && (
-              <div class="pz-steps">
-                <p aria-live="polite">{text(frame.text)}</p>
-                <div class="a-row">
-                  <button type="button" class="btn" onClick={() => setStep(step! > 0 ? step! - 1 : null)}>
-                    <Label en="Back" />
-                  </button>
-                  {step! < frames.length - 1 ? (
-                    <button type="button" class="btn primary" onClick={() => setStep(step! + 1)}>
-                      <Label en="Next trick" />
-                    </button>
-                  ) : (
-                    <button type="button" class="btn primary" onClick={() => show(null)}>
-                      <Label en="Back to the question" />
-                    </button>
-                  )}
-                  <span class="num">
-                    {step! + 1} of {frames.length}
-                  </span>
-                </div>
-              </div>
+              <Steps
+                words={frame.text}
+                at={step!}
+                of={frames.length}
+                onStep={setStep}
+                onLeave={() => show(null)}
+              />
             )
           }
         />
@@ -447,189 +288,221 @@ function Round({ s, next, onJudged, afresh, again }: PuzzlePlayerProps & { again
 
       <div class="pz-right">
         {!byCard && (
-          <div class="opts" ref={choices}>
-            {options.map((o) => {
-              const mark = !judged
-                ? null
-                : o.verdict === 'best'
-                  ? 'right'
-                  : o.pick === said
-                    ? o.verdict === 'fine'
-                      ? 'okay'
-                      : 'wrong'
-                    : 'off';
-              return (
-                <button
-                  key={o.pick}
-                  type="button"
-                  class={`opt${mark ? ` ${mark}` : ''}`}
-                  data-pick={o.pick}
-                  aria-disabled={judged ? 'true' : undefined}
-                  onClick={() => {
-                    if (judged) return;
-                    setSaid(o.pick);
-                    answer({ kind: 'say', pick: o.pick });
-                  }}
-                >
-                  {spoken(s) ? <BidText pick={o.pick} g={g} /> : <span>{text(o.pick)}</span>}
-                  {mark && mark !== 'off' && <AnswerMark is={mark} />}
-                </button>
-              );
-            })}
-          </div>
-        )}
-        {!byCard && !judged && <div class="pz-prompt">{help}</div>}
-        {needsGame && !judged && (
-          <GamePicker
+          <Choices
+            s={s}
             g={g}
-            value={game}
-            onPick={(x) => {
-              setNote('');
-              setGame(x);
-            }}
-            onRefuse={setNote}
+            options={options}
+            given={given}
+            onSay={(pick) => a.give({ kind: 'say', pick })}
+            box={choices}
           />
         )}
-
+        {!byCard && !given && help}
+        {asksForGame(s) && !given && <GamePicker g={g} value={game} onPick={a.name} onRefuse={a.setNote} />}
         <div class="pz-verdict" aria-live="polite">
-          {judged && (
-            <>
-              {fresh && <Stroke s={s} />}
-              <h2 class={`is-${judged.verdict}`} ref={verdict} tabIndex={-1}>
-                <Both en={words[0]} de={words[1]} side />
-              </h2>
-              <p>{text(judged.why)}</p>
-              {judged.verdict !== 'best' && (
-                <p>
-                  <b>
-                    <Both en="Better:" de="Besser:" side /> <PickText s={s} o={judged.best} g={g} />
-                    {/[.?]$/.test(judged.best.pick) ? '' : '.'}
-                  </b>{' '}
-                  {text(judged.best.why)}
-                </p>
-              )}
-            </>
-          )}
+          {given && <VerdictText s={s} g={g} given={given} heading={verdict} />}
         </div>
-
-        {judged && (
-          <>
-            <Others s={s} g={g} judged={judged} />
-            <div class="think">
-              <h3>
-                <Both en="How a player gets there" de="So denkt ein Spieler" side />
-              </h3>
-              <ol aria-live="polite">
-                {s.think.slice(0, thoughts).map((t) => (
-                  <li key={t}>{text(t)}</li>
-                ))}
-              </ol>
-              {thoughts < s.think.length && (
-                <button type="button" class="btn" onClick={() => setThoughts(thoughts + 1)}>
-                  <Label en="Next thought" />
-                </button>
-              )}
-            </div>
-            <p class="keep pz-keep">{text(s.takeaway)}</p>
-            {s.say && <Say id={s.say} />}
-            <section class="pz-more">
-              <h3>
-                <Both en="Look behind the cards" de="Hinter die Karten schauen" side />
-              </h3>
-              <div class="a-row">
-                <button
-                  type="button"
-                  class="btn"
-                  aria-pressed={open}
-                  onClick={() => {
-                    setOpen(!open);
-                    if (!open) reveal(table.current);
-                  }}
-                >
-                  <Label en={open ? 'Hide their cards' : 'Show all cards'} />
-                </button>
-                {frames.length > 0 && step === null && (
-                  <button type="button" class="btn" onClick={() => show(0)}>
-                    <Label en="Watch the rest" />
-                  </button>
-                )}
-                <a class="btn" href={`#play-${s.id}`}>
-                  <Label en="Play it out" />
-                </a>
-                <button type="button" class="btn" onClick={again}>
-                  <Label en="Solve it again" />
-                </button>
-              </div>
-            </section>
-            <Ask
-              key={s.id}
-              facts={() =>
-                [
-                  describePosition(viewOf(g, 0)),
-                  `The question of the puzzle: ${s.question}`,
-                  `The learner chose: ${chosen()} (${judged.verdict === 'best' ? 'right' : judged.verdict === 'fine' ? 'playable' : 'wrong'}).`,
-                  `Best choice: ${plainPick(s, judged.best, g)}. Why: ${judged.best.why}`,
-                  `Takeaway: ${s.takeaway}`,
-                ].join('\n')
-              }
-            />
-          </>
+        {given && (
+          <Reasons
+            s={s}
+            g={g}
+            given={given}
+            open={open}
+            onOpen={() => {
+              setOpen(!open);
+              if (!open) reveal(table.current);
+            }}
+            onWatch={frames.length > 0 && step === null ? () => show(0) : null}
+            again={again}
+          >
+            {text(s.takeaway)}
+          </Reasons>
         )}
       </div>
 
-      {judged ? (
+      {given && <Onward next={next} since={a.givenAt} />}
+      {!given && byCard && (
         <div class="pz-bar">
-          {'href' in next ? (
-            <a
-              class="btn primary"
-              href={next.href}
-              onClick={(e) => {
-                if (tooSoon()) e.preventDefault();
-              }}
-            >
-              {next.label}
-            </a>
-          ) : (
-            <button
-              type="button"
-              class="btn primary"
-              onClick={() => {
-                if (!tooSoon()) next.onClick();
-              }}
-            >
-              {next.label}
+          {(!a.ready || note) && help}
+          {a.ready && (
+            <button type="button" class="btn primary" onClick={a.confirm}>
+              <ConfirmText s={s} cards={picked} game={game} />
             </button>
           )}
         </div>
-      ) : (
-        byCard && (
-          <div class="pz-bar">
-            {(!ready || note) && <div class="pz-prompt">{help}</div>}
-            {ready && (
-              <button type="button" class="btn primary" onClick={confirm}>
-                <ConfirmText s={s} cards={picked} game={game} />
-              </button>
-            )}
-          </div>
-        )
       )}
     </Scope>
   );
 }
 
-const BidText = ({ pick, g }: { pick: string; g: GameState }): ComponentChildren => {
-  const { en, de } = sayLabel(pick, g);
+/** What to do next, why a card is not allowed, or a first thought for whoever asks for it. */
+function Help({
+  thought,
+  prompt,
+  note,
+  hint,
+  onHint,
+}: {
+  /** Null if the puzzle has only one, because that would be the whole solution. */
+  thought: string | null;
+  prompt: string | null;
+  note: string;
+  hint: boolean;
+  onHint: () => void;
+}) {
+  let words: ComponentChildren = prompt;
+  if (note) words = text(note);
+  else if (hint && thought)
+    words = (
+      <>
+        <b>
+          <Both en="First thought:" de="Erster Gedanke:" side />
+        </b>{' '}
+        {text(thought)}
+      </>
+    );
   return (
-    <>
-      <b>{en}</b>
-      {de && (
-        <span class="opt-de" lang="de">
-          {de}
-        </span>
+    <div class="pz-prompt">
+      {words && (
+        <p aria-live="polite" class={note || hint ? 'pz-note' : undefined}>
+          {words}
+        </p>
       )}
-    </>
+      {!hint && thought && (
+        <button type="button" class="pz-hint" onClick={onHint}>
+          <Label en="Hint" />
+        </button>
+      )}
+    </div>
   );
-};
+}
+
+/** Your cards in the rest of the deal: to look at, not to play. */
+const Remaining = ({ g }: { g: GameState }) =>
+  g.hands[0].length > 0 ? (
+    <Hand cards={sortHand(g.hands[0], sortGame(g))} size="var(--hand, 66px)" label="your hand" />
+  ) : (
+    <p class="cap pz-empty">All cards are played.</p>
+  );
+
+/** The way through the rest of the deal, trick by trick. */
+function Steps({
+  words,
+  at,
+  of,
+  onStep,
+  onLeave,
+}: {
+  words: string;
+  at: number;
+  of: number;
+  /** Null leads back to the question. */
+  onStep: (n: number | null) => void;
+  /** The same after the last step, and the table comes into view again. */
+  onLeave: () => void;
+}) {
+  return (
+    <div class="pz-steps">
+      <p aria-live="polite">{text(words)}</p>
+      <div class="a-row">
+        <button type="button" class="btn" onClick={() => onStep(at > 0 ? at - 1 : null)}>
+          <Label en="Back" />
+        </button>
+        {at < of - 1 ? (
+          <button type="button" class="btn primary" onClick={() => onStep(at + 1)}>
+            <Label en="Next trick" />
+          </button>
+        ) : (
+          <button type="button" class="btn primary" onClick={onLeave}>
+            <Label en="Back to the question" />
+          </button>
+        )}
+        <span class="num">
+          {at + 1} of {of}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+/** After the answer the best option and the learner's own get a mark; the others step back. */
+function markOf(o: ScenarioOption, given: Given | null): 'right' | 'okay' | 'wrong' | 'off' | null {
+  if (!given) return null;
+  if (o.verdict === 'best') return 'right';
+  if (given.answer.kind !== 'say' || given.answer.pick !== o.pick) return 'off';
+  return o.verdict === 'fine' ? 'okay' : 'wrong';
+}
+
+/** Bids, words and written options, one button each. */
+function Choices({
+  s,
+  g,
+  options,
+  given,
+  onSay,
+  box,
+}: {
+  s: Scenario;
+  g: GameState;
+  options: readonly ScenarioOption[];
+  given: Given | null;
+  onSay: (pick: string) => void;
+  box: Ref<HTMLDivElement>;
+}) {
+  return (
+    <div class="opts" ref={box}>
+      {options.map((o) => {
+        const mark = markOf(o, given);
+        return (
+          <button
+            key={o.pick}
+            type="button"
+            class={`opt${mark ? ` ${mark}` : ''}`}
+            data-pick={o.pick}
+            aria-disabled={given ? 'true' : undefined}
+            onClick={() => onSay(o.pick)}
+          >
+            {spoken(s) ? <BidText pick={o.pick} g={g} /> : <span>{text(o.pick)}</span>}
+            {mark && mark !== 'off' && <AnswerMark is={mark} />}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/**
+ * The way on. It takes the place of the button that gave the answer, and the second tap of a double tap must not skip
+ * the reasons.
+ */
+function Onward({ next, since }: { next: PuzzlePlayerProps['next']; since: { readonly current: number } }) {
+  const tooSoon = (): boolean => Date.now() - since.current < 500;
+  return (
+    <div class="pz-bar">
+      {'href' in next ? (
+        <a
+          class="btn primary"
+          href={next.href}
+          onClick={(e) => {
+            if (tooSoon()) e.preventDefault();
+          }}
+        >
+          {next.label}
+        </a>
+      ) : (
+        <button
+          type="button"
+          class="btn primary"
+          onClick={() => {
+            if (!tooSoon()) next.onClick();
+          }}
+        >
+          {next.label}
+        </button>
+      )}
+    </div>
+  );
+}
 
 /** The six games to choose from after picking up the skat. */
 const GAME_CHOICES = [0, 1, 2, 3, GRAND, NULL] as const;
@@ -669,53 +542,6 @@ function GamePicker({
         );
       })}
     </fieldset>
-  );
-}
-
-/** The mat of the level, with one stroke more than before. */
-function Stroke({ s }: { s: Scenario }) {
-  const steps = levelSteps(s.level, useProgress(), CONTENT);
-  const done = steps.filter((x) => x.state === 'done').length;
-  return (
-    <LevelMat
-      id={s.level}
-      steps={steps}
-      fresh={s.id}
-      label={`One more stroke on the mat: ${done} of ${steps.length} in level ${level(s.level).n}.`}
-    />
-  );
-}
-
-/** What speaks against the choices the learner did not make. */
-function Others({ s, g, judged }: { s: Scenario; g: GameState; judged: Judged }) {
-  const rest = s.options.filter((o) => o !== judged.option && o !== judged.best);
-  if (!rest.length) return null;
-  return (
-    <details class="pz-others">
-      <summary>
-        <Both en="What about the others?" de="Und die anderen?" side />
-        <Icon name="next" />
-      </summary>
-      <dl>
-        {rest.map((o) => (
-          <div key={o.pick}>
-            <dt>
-              <PickText s={s} o={o} g={g} />
-              {o.verdict !== 'bad' && (
-                <span class="pz-tag">
-                  {o.verdict === 'best' ? (
-                    <Both en="as good" de="genauso gut" side />
-                  ) : (
-                    <Both en="playable" de="geht auch" side />
-                  )}
-                </span>
-              )}
-            </dt>
-            <dd>{text(o.why)}</dd>
-          </div>
-        ))}
-      </dl>
-    </details>
   );
 }
 

@@ -55,6 +55,21 @@
   min-height: 6.2em;
   line-height: 1.45;
 }
+/* On a phone the numbers stand right under the buttons that change them. */
+@media (max-width: 559px) {
+  .tr > .seg {
+    order: -2;
+  }
+  .tr-facts {
+    order: -1;
+    padding-block: 0 12px;
+    border-top: 0;
+    border-bottom: 1.5px solid #ffffff47;
+  }
+  .tr-says {
+    min-height: 4.4em;
+  }
+}
 .tr .suit,
 .tr .cardref {
   color: inherit;
@@ -118,6 +133,15 @@
 .lv-note {
   min-height: 4.6em;
   line-height: 1.45;
+}
+/* score, cards and buttons on one screen of a small phone */
+@media (max-width: 420px) {
+  .lv {
+    gap: 8px;
+  }
+  .lv-mine {
+    min-height: 86px;
+  }
 }
 .lv-nav,
 .rf-ask,
