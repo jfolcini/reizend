@@ -2,7 +2,7 @@ import { KONTRA_SPOTS, SEVENS_LINES, SHARP_LINES, SIXTY_GAME } from '../content/
 import { GameStepper } from '../ui/GameStepper.tsx';
 import { rich } from '../ui/rich.tsx';
 import { DeadSuit } from '../ui/widgets/DeadSuit.tsx';
-import { outOf, rule, wins } from '../ui/widgets/defense-lab.ts';
+import { outOf, per100, rule, wins } from '../ui/widgets/defense-lab.ts';
 import { FirstCards, type Holding } from '../ui/widgets/FirstCards.tsx';
 import { LeadBySeat } from '../ui/widgets/LeadBySeat.tsx';
 import { BothWays, SpotPick } from '../ui/widgets/Spot.tsx';
@@ -20,8 +20,8 @@ export const page = {
 export const HOLDINGS: readonly Holding[] = [
   {
     lead: 'single card',
-    what: 'A single card',
-    why: 'Your partner may have the ace, and next time you trump.',
+    what: 'A single card, an ace included',
+    why: 'Next time you trump. And if it is a small one, your partner may have the ace.',
   },
   {
     lead: 'small from a long suit',
@@ -29,19 +29,19 @@ export const HOLDINGS: readonly Holding[] = [
     why: 'The standard when he plays next. A king or queen without the ten asks the same question and gives points away.',
   },
   {
-    lead: 'king with the ten',
-    what: 'The king from king and ten',
-    why: 'It drives out the ace, and your ten becomes the best card.',
-  },
-  {
-    lead: 'ace from one or two cards',
-    what: 'An ace, alone or with one small card',
-    why: 'For when he plays last. If he has none of the suit, it costs him a trump.',
-  },
-  {
     lead: 'small from two',
     what: 'A small card from two',
     why: 'You are soon out of the suit and can trump.',
+  },
+  {
+    lead: 'king with the ten',
+    what: 'The king from king and ten',
+    why: 'It drives out the ace, and your ten becomes the best card. Better than the small one beside it.',
+  },
+  {
+    lead: 'ace from two',
+    what: 'An ace with one small card',
+    why: 'It wins only if he still has some of the suit. If he has none, it costs him a trump.',
   },
   {
     lead: 'ace from three or four',
@@ -162,7 +162,7 @@ export const QUESTIONS: Question[] = [
     cards: 'CK S9 DQ H8',
     options: ['♠9, back to my partner', '♣K, it is the highest club', '♦Q, something new', '♥8'],
     answer: 0,
-    why: 'When you know nothing better, bring your partner’s suit back. ♣K is a present for a declarer in last seat: he trumps it or throws a loser on it. A new suit helps somebody and you do not know whom, and a trump helps the declarer.',
+    why: 'When you know nothing better, bring your partner’s suit back. ♣K is a present for a declarer who plays last: he trumps it or throws a loser on it. A new suit helps somebody and you do not know whom, and a trump helps the declarer.',
   },
   {
     q: 'You two have 39 points. All the declarer holds are high trumps and one diamond. You lead and hold ♦10 ♦8. Which one?',
@@ -184,7 +184,7 @@ export const QUESTIONS: Question[] = [
       'Trumps, while I still have some',
     ],
     answer: 0,
-    why: 'He has to decide before your partner does. If he trumps, your partner can trump higher. If he throws something away, the trick is yours. In last seat he would like your spades much better.',
+    why: 'He has to decide before your partner does. If he trumps, your partner can trump higher. If he throws something away, the trick is yours. If he played last, he would like your spades much better.',
   },
   WORD_QUESTION,
 ];
@@ -223,11 +223,11 @@ export default function Kontra() {
         <p>Nobody has shown anything yet. Go through your hand in this order:</p>
         <ol>
           <li>
-            <b>A single card.</b> Look for it first, wherever the declarer sits.
+            <b>A single card</b>, an ace included. Look for it first, wherever the declarer sits.
           </li>
           <li>
             <b>None? Then his seat decides.</b> He plays next: a small card from your long suit. He plays
-            last: your short suit, and if you hold its ace, the ace.
+            last: your short suit.
           </li>
           <li>
             <b>Leave alone what helps him:</b> a trump, a ten without its ace, the small card beside an ace or
@@ -238,7 +238,8 @@ export default function Kontra() {
         <p>
           <b>An ace is played early or not at all.</b> Declarers get rid of the suits in which they miss the
           ace. With up to three cards of the suit in your hand, he had none of it in {outOf('trick 1')} of a
-          hundred first tricks, and in {outOf('trick 3 or later')} from the third trick on.
+          hundred first tricks, and in {outOf('trick 3 or later')} from the third trick on. An ace you hold
+          back is for a safe trick of your partner.
         </p>
         <Say id="neun-aufmachen">
           Do not open a suit only because you do not know what else to do. A single nine is different, as you
@@ -448,13 +449,14 @@ export default function Kontra() {
           With ace and ten gone there are few points left in the suit, and he throws a loser on it for
           nothing. True above all when he plays last.
         </Say>
-        <p>Play the same cards twice, once with him in last seat and once with him next:</p>
+        <p>Play the same cards twice. First he plays last, then he plays next:</p>
         <DeadSuit />
         <p class="cap">
           After your first card everybody plays as well as possible. In {LEFT_ALONE.n.toLocaleString('en-US')}{' '}
-          positions of our simulation his empty suit cost you two {wins(LEFT_ALONE.diff)} games of a hundred
-          when he played last. When he played next, it brought {wins(PARTNER_OUT.diff)} if your partner was
-          out of it as well, and cost {wins(PARTNER_FOLLOWS.diff)} if not.
+          positions of our simulation you two won {per100(LEFT_ALONE.first)} of a hundred with his empty suit
+          and {per100(LEFT_ALONE.second)} with another one when he played last. When he played next, it was{' '}
+          {per100(PARTNER_OUT.first)} against {per100(PARTNER_OUT.second)} if your partner was out of the suit
+          as well, and {per100(PARTNER_FOLLOWS.first)} against {per100(PARTNER_FOLLOWS.second)} if not.
         </p>
       </Section>
 
@@ -578,7 +580,8 @@ export default function Kontra() {
         en="Kontra, the two of you"
         lines={[
           'First a single card. Never a trump or a ten without its ace',
-          'None? He plays next: **long** suit. He plays last: **short** suit, its ace early',
+          'None? He plays next: **long** suit. He plays last: **short** suit',
+          'An ace early or not at all',
           'Smear only when the declarer has played or cannot beat it',
           'Bare ten first, then the ace from ace-ten. A ten whose ace is gone: can it still win?',
           'Your partner’s trick is your trick. Leave it alone and put points on it',

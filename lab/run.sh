@@ -135,8 +135,11 @@ tables() {
     --weights lab/weights.txt --out "$out/kontra.csv"
   python3 lab/fit_defense.py
   node scripts/lab-kontra.ts
-  # one thread; to share the work, run parts of it with --from and put the lines together
-  [ -f "$out/defense.csv" ] || "${quietly[@]}" lab/bin/defense --n 12000 --played 4000 --seed 61 --weights lab/weights.txt > "$out/defense.csv"
+  if [ ! -f "$out/defense.csv" ]; then # about a quarter of an hour on one core
+    "${quietly[@]}" lab/bin/defense --n 1000 --played 1000 --seed 61 --weights lab/weights.txt > "$out/defense.part"
+    "${quietly[@]}" lab/bin/defense --from 4000 --n 8000 --seed 61 --weights lab/weights.txt >> "$out/defense.part"
+    mv "$out/defense.part" "$out/defense.csv"
+  fi
   python3 lab/defense.py "$out/defense.csv"
   python3 lab/tables.py
   python3 lab/report.py
