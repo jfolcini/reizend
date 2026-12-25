@@ -155,7 +155,7 @@ export function read(v: View, names: Names | null = null): Pos {
     return {
       suit,
       mine: isSide ? v.hand.filter((c) => leadOf(c, game) === suit).sort(down(game)) : [],
-      out: [...k.suitOut[suit]!].sort(down(game)),
+      out: [...k.suitOut[suit]].sort(down(game)),
       rounds: rounds[suit]!,
       opener: opener[suit]!,
       dead: isSide && game !== NULL && played.has(suit * 8 + RA) && played.has(suit * 8 + R10),

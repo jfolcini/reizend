@@ -12,8 +12,23 @@
 /* a label: English first, German below it, or beside it where a line is all there is */
 .duo {
   display: inline-grid;
+  /* never narrower than its longest word, so that columns of a table leave room for it */
+  grid-template-columns: minmax(min-content, auto);
   line-height: 1.15;
 }
 .duo.is-side {
   display: inline;
+}
+.duo.is-side .duo-de {
+  display: inline-block;
+}
+.btn .duo {
+  text-align: center;
+}
+/* two lines where there was one: the button grows as little as possible */
+.seg button:has(.duo:not(.is-side)),
+.btn:has(.duo:not(.is-side)),
+.opt:has(.duo:not(.is-side)),
+.chip:has(.duo:not(.is-side)) {
+  padding-block: 5px;
 }

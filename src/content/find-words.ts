@@ -23,7 +23,7 @@ interface Form {
 }
 
 /** `(!before) words (!after)`; both brackets may be missing. */
-const SHAPE = /^(?:\((!?)([^)]+)\) )?([^(]+?)(?: \((!?)([^)]+)\))?$/;
+const SHAPE = /^(?:\((!)?([^)]+)\) )?([^(]+?)(?: \((!)?([^)]+)\))?$/;
 /** Between two words: a space, and the stars of the tiny markup. */
 const GAP = '[ *]+';
 /** What "…" stands for: a few words of the same clause, or none. */
@@ -42,8 +42,8 @@ const once = <T>(make: () => T): (() => T) => {
 function read(key: string, german: string, word: Word): Form {
   const [, notBefore, before, words, notAfter, after] = SHAPE.exec(key)!;
   const pattern = once(() => {
-    const ahead = before ? `(?<${notBefore || '='}${NO_LETTER_BEFORE}(?:${before})${GAP})` : '';
-    const behind = after ? `(?${notAfter || '='}(?:${GAP})?(?:${after})${NO_LETTER_AFTER})` : '';
+    const ahead = before ? `(?<${notBefore ?? '='}${NO_LETTER_BEFORE}(?:${before})${GAP})` : '';
+    const behind = after ? `(?${notAfter ?? '='}(?:${GAP})?(?:${after})${NO_LETTER_AFTER})` : '';
     const inside = words!
       .split(' … ')
       .map((part) => part.replaceAll(' ', GAP))
@@ -96,13 +96,16 @@ export function findWords(text: string): Found[] {
 
 const bare = (german: string): string =>
   ` ${german
+    .replaceAll('\u00ad', '') // a soft hyphen
     .toLowerCase()
     .replace(/[^\p{L}\p{N}]+/gu, ' ')
     .trim()} `;
 const ARTICLE = /^(der|die|das) /;
 /** Every German form with the words it stands for. */
 const GERMAN: readonly (readonly [string, Word])[] = WORDS.flatMap((word) =>
-  [word.de.replace(ARTICLE, ''), ...Object.values(word.forms)].map((form) => [bare(form), word] as const),
+  [word.de.replace(ARTICLE, ''), ...Object.values(word.forms), ...(word.also ?? [])].map(
+    (form) => [bare(form), word] as const,
+  ),
 );
 
 /** The words whose German is said in a German text. */

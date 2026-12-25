@@ -1,4 +1,6 @@
 /** Level 7: what a bid gives away, which cards must be where, and the last three tricks. */
+
+import { SEAT_NAME } from '../../../content/labels.ts';
 import {
   apply,
   BASE_VALUE,
@@ -31,7 +33,7 @@ import {
 } from '../../../engine/index.ts';
 import { cap, chance, gameWord, int, list, mixed, pick, type Random, stream, word } from './common.ts';
 import { gamesWorth } from './herz.ts';
-import { leadName, leadsOf, SEAT_NAME } from './kontra.ts';
+import { leadName, leadsOf } from './kontra.ts';
 import { nextDeal, playTricks } from './sim.ts';
 
 // ----------------------------------------------------------------------------------- what the bid gives away

@@ -1,5 +1,6 @@
 /** Level 7: the last three tricks. One card reaches the target, and the reason is told in words. */
 import { load, moveValues } from '../../../ai/solver.ts';
+import { SEAT_NAME } from '../../../content/labels.ts';
 import {
   type Card,
   cardText,
@@ -18,7 +19,7 @@ import {
 } from '../../../engine/index.ts';
 import { chance, int, list, mixed, pick, type Random, stream } from './common.ts';
 import { after, type Ending, linesOf, modest, type PlayedTrick, toPlay, tricksOf } from './endgame.ts';
-import { leadName, SEAT_NAME } from './kontra.ts';
+import { leadName } from './kontra.ts';
 import { nextDeal, playTricks } from './sim.ts';
 
 /** "Left has no hearts." */

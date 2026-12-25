@@ -1,18 +1,21 @@
 /** Building blocks shared by all lessons. Text inside is plain JSX; strings from data go through <T>. */
 import '../ui/styles.css';
-import { type ComponentChildren, createContext } from 'preact';
+import { type ComponentChildren, createContext, type Ref } from 'preact';
 import { useContext, useEffect, useMemo, useState } from 'preact/hooks';
+import type { CountedThing } from '../content/labels.ts';
+import { inlineTitle, LEVELS, type LevelId, level } from '../content/levels.ts';
 import { saying } from '../content/sayings.ts';
-import { type Card, parseCards, type Suit } from '../engine/cards.ts';
+import { parseCards, type Suit } from '../engine/cards.ts';
+import { Both, Label, Nth } from '../ui/both.tsx';
 import { GermanLetters, Hand, SUIT_PATH } from '../ui/cards.tsx';
 import { useFocusOn } from '../ui/focus.ts';
 import { ControlsOnTop } from '../ui/GameStepper.tsx';
-import { Glossed, Plain, Scope } from '../ui/gloss.tsx';
+import { GermanWords, Glossed, Plain, Scope } from '../ui/gloss.tsx';
 import { AnswerMark } from '../ui/mark.tsx';
 import { quizOrder } from '../ui/mixed.ts';
 import { rich, T } from '../ui/rich.tsx';
 import { SpeakButton } from '../ui/speak.tsx';
-import { inlineTitle, LEVELS, type LevelId, level } from './levels.ts';
+import { LevelWords, wordsOf } from './level-words.tsx';
 import { type Contents, Where } from './place.ts';
 
 const SUIT_OF_LEVEL: Partial<Record<LevelId, Suit>> = { karo: 0, herz: 1, pik: 2, kreuz: 3 };
@@ -27,46 +30,92 @@ export const LevelMark = ({ id }: { id: LevelId }) => {
   );
 };
 
-/** Changes the letters on all cards. The trainer brings its own setting, a page of its own keeps one here. */
-export const SetLetters = createContext<(german: boolean) => void>(() => {});
-const LETTERS = 'reizend-letters';
+/** Whoever keeps a choice of the reader. Where nobody does, there is no switch for it. */
+type Keeper = ((x: boolean) => void) | null;
+/** Changes the letters on all cards, or shows and hides the German words. The trainer brings its own settings for both. */
+export const SetLetters = createContext<Keeper>(null);
+export const SetGermanWords = createContext<Keeper>(null);
 
-/** The letters on all cards of the page. The choice is kept in this browser, if it lets us. */
-function useLetters(): [boolean, (german: boolean) => void] {
-  const [german, setGerman] = useState(false);
+/** A choice that is kept in this browser, if it lets us. `yes` and `no` are what is written down. */
+function useKept(key: string, yes: string, no: string, first: boolean): [boolean, (x: boolean) => void] {
+  const [value, setValue] = useState(first);
   useEffect(() => {
     try {
-      if (localStorage.getItem(LETTERS) === 'de') setGerman(true);
+      const kept = localStorage.getItem(key);
+      if (kept === yes || kept === no) setValue(kept === yes);
     } catch {
       /* no storage here: the switch still works for this visit */
     }
-  }, []);
+  }, [key, yes, no]);
   const set = (x: boolean): void => {
-    setGerman(x);
+    setValue(x);
     try {
-      localStorage.setItem(LETTERS, x ? 'de' : 'en');
+      localStorage.setItem(key, x ? yes : no);
     } catch {
       /* see above */
     }
   };
-  return [german, set];
+  return [value, set];
 }
 
-/** J Q K A or B D K A, for every card on the page. */
-export function LettersSwitch() {
-  const german = useContext(GermanLetters);
-  const set = useContext(SetLetters);
+/** What a lesson on a page of its own asks and remembers by itself. */
+function OwnChoices({ children }: { children: ComponentChildren }) {
+  const [letters, setLetters] = useKept('reizend-letters', 'de', 'en', false);
+  const [words, setWords] = useKept('reizend-words', 'shown', 'hidden', true);
   return (
-    <fieldset class="seg letters" aria-label="Letters on the cards">
-      <button type="button" aria-pressed={!german} onClick={() => set(false)}>
-        J Q K A
-      </button>
-      <button type="button" aria-pressed={german} onClick={() => set(true)}>
-        B D K A
-      </button>
-    </fieldset>
+    <GermanLetters.Provider value={letters}>
+      <SetLetters.Provider value={setLetters}>
+        <GermanWords.Provider value={words}>
+          <SetGermanWords.Provider value={setWords}>{children}</SetGermanWords.Provider>
+        </GermanWords.Provider>
+      </SetLetters.Provider>
+    </GermanLetters.Provider>
   );
 }
+
+interface TwoWaysProps {
+  label: string;
+  value: boolean;
+  set: Keeper;
+  choices: readonly { is: boolean; text: ComponentChildren }[];
+}
+
+const TwoWays = ({ label, value, set, choices }: TwoWaysProps) =>
+  set && (
+    <fieldset class="seg two-ways" aria-label={label}>
+      {choices.map(({ is, text }) => (
+        <button key={String(is)} type="button" aria-pressed={value === is} onClick={() => set(is)}>
+          {text}
+        </button>
+      ))}
+    </fieldset>
+  );
+
+/** J Q K A or B D K A, for every card on the page. */
+export const LettersSwitch = () => (
+  <TwoWays
+    label="Letters on the cards"
+    value={useContext(GermanLetters)}
+    set={useContext(SetLetters)}
+    choices={[
+      { is: false, text: 'J Q K A' },
+      { is: true, text: 'B D K A' },
+    ]}
+  />
+);
+
+/** The German words in the texts, for whoever knows them by now. */
+export const WordsSwitch = () => (
+  <TwoWays
+    label="German words in the text"
+    value={useContext(GermanWords)}
+    set={useContext(SetGermanWords)}
+    choices={[
+      { is: true, text: <Label en="Shown" /> },
+      { is: false, text: <Label en="Hidden" /> },
+    ]}
+  />
+);
 
 export interface LessonProps {
   id: LevelId;
@@ -78,27 +127,26 @@ export interface LessonProps {
   children: ComponentChildren;
 }
 
+/** Which lesson this is and what it contains, for the parts of it. */
+const Around = createContext<{ id: LevelId; toc: Contents }>({ id: 'karo', toc: [] });
+
+/** The words of the level stand before the beer mat. */
+const withWords = (id: LevelId, toc: Contents): Contents =>
+  toc.flatMap((entry) =>
+    entry[0] === 'mat' && wordsOf(id).length > 0 ? [['words', 'New words', 'Neue Wörter'], entry] : [entry],
+  );
+
 export function Lesson(props: LessonProps) {
   const inTrainer = !!useContext(Where).Head;
+  const { id } = props;
+  const toc = useMemo(() => withWords(id, props.toc), [id, props.toc]);
+  const frame = <Frame {...props} toc={toc} />;
   return (
     <ControlsOnTop.Provider value={true}>
-      {inTrainer ? (
-        <Frame {...props} />
-      ) : (
-        <OwnLetters>
-          <Frame {...props} />
-        </OwnLetters>
-      )}
+      <Around.Provider value={{ id, toc }}>
+        {inTrainer ? frame : <OwnChoices>{frame}</OwnChoices>}
+      </Around.Provider>
     </ControlsOnTop.Provider>
-  );
-}
-
-function OwnLetters({ children }: { children: ComponentChildren }) {
-  const [german, setGerman] = useLetters();
-  return (
-    <GermanLetters.Provider value={german}>
-      <SetLetters.Provider value={setGerman}>{children}</SetLetters.Provider>
-    </GermanLetters.Provider>
   );
 }
 
@@ -153,8 +201,14 @@ export function SectionLink({ to, children }: { to: string; children: ComponentC
 }
 
 /** A link to a screen of the trainer; plain text as long as there is no trainer. */
-export function TrainerLink({ to, children }: { to: string; children: string }) {
+export function TrainerLink({ to, children }: { to: string; children: ComponentChildren }) {
   const href = useContext(Where).trainer(to);
+  return href ? <a href={href}>{children}</a> : children;
+}
+
+/** A link to another lesson; plain text as long as that one is not published. */
+export function LevelLink({ to, children }: { to: LevelId; children: string }) {
+  const href = useContext(Where).lesson(to);
   return href ? <a href={href}>{children}</a> : children;
 }
 
@@ -169,7 +223,10 @@ function Frame({ id, lead, hero, toc, children }: LessonProps) {
           <div>
             <h1 lang="de">{l.de}</h1>
             <p class="title">
-              Level {l.n} of {LEVELS.length}: {inlineTitle(l)}
+              <Both
+                en={`Level ${l.n} of ${LEVELS.length}: ${inlineTitle(l)}`}
+                de={`Stufe ${l.n} von ${LEVELS.length}: ${l.titleDe}`}
+              />
             </p>
             <p class="lead">{lead}</p>
           </div>
@@ -178,9 +235,9 @@ function Frame({ id, lead, hero, toc, children }: LessonProps) {
       </Scope>
       <nav class="toc" aria-label="Sections">
         <div class="wrap">
-          {toc.map(([a, label]) => (
+          {toc.map(([a, label, de = label]) => (
             <SectionLink key={a} to={a}>
-              {label}
+              <Both en={label} de={de} />
             </SectionLink>
           ))}
         </div>
@@ -198,9 +255,11 @@ function Onward({ id }: { id: LevelId }) {
   const practice = place.trainer(`train-${id}`);
   return (
     <footer class="onward" id="onward">
-      <div class="wrap">
+      <Scope class="wrap">
         <div>
-          <h2>Now play it</h2>
+          <h2>
+            <Both en="Now play it" de="Jetzt wird gespielt" side />
+          </h2>
           <p>
             {!practice
               ? 'The trainer with drills, puzzles and computer opponents is being built. This page will link to it.'
@@ -212,21 +271,41 @@ function Onward({ id }: { id: LevelId }) {
         <div class="row">
           {practice && (
             <a class="btn primary" href={practice}>
-              Practice level {l.n}
+              <PracticeLevel n={l.n} />
             </a>
           )}
           {next && place.lesson(next.id) && (
             <a class="btn" href={place.lesson(next.id)}>
-              Next: {next.de}, {inlineTitle(next)}
+              <Both
+                en={`Next: ${next.de}, ${inlineTitle(next)}`}
+                de={`Weiter: ${next.de}, ${next.titleDe}`}
+              />
             </a>
           )}
         </div>
-        <div class="onward-letters">
+        <div class="onward-choice">
           <p>Your friends’ cards say B and D where these say J and Q? Change all cards here:</p>
           <LettersSwitch />
         </div>
-      </div>
+        <div class="onward-choice">
+          <p>The German words in the text can go when you know them. The ones on buttons stay.</p>
+          <WordsSwitch />
+        </div>
+      </Scope>
     </footer>
+  );
+}
+
+const PracticeLevel = ({ n }: { n: number }) => <Both en={`Practice level ${n}`} de={`Stufe ${n} üben`} />;
+
+/** What the section is about, in the two words that the contents have for it. */
+function Topic({ of }: { of: string }) {
+  const [, en, de = en] = useContext(Around).toc.find(([anchor]) => anchor === of) ?? [];
+  if (!en || !de) return null;
+  return (
+    <p class="topic">
+      <Both en={en} de={de} side />
+    </p>
   );
 }
 
@@ -243,6 +322,7 @@ export const Section = ({
   <Scope as="section" class="sec" id={id}>
     <div class="wrap">
       <div class="col">
+        <Topic of={id} />
         <h2>{title}</h2>
         {children}
       </div>
@@ -288,10 +368,10 @@ export function Say({ id, children }: { id: string; children?: ComponentChildren
 
 /** First-person thoughts of a good player. */
 export const Think = ({
-  title = 'How a player thinks',
+  title = <Both en="How a player thinks" de="So denkt ein Spieler" side />,
   children,
 }: {
-  title?: string;
+  title?: ComponentChildren;
   children: ComponentChildren;
 }) => (
   <div class="think">
@@ -309,7 +389,7 @@ export const Keep = ({ title, children }: { title: string; children: ComponentCh
 );
 
 /** Extra material that most readers may skip: closed until somebody wants it. */
-export const Fold = ({ title, children }: { title: string; children: ComponentChildren }) => (
+export const Fold = ({ title, children }: { title: ComponentChildren; children: ComponentChildren }) => (
   <details class="fold">
     <summary>{title}</summary>
     <div>
@@ -337,25 +417,39 @@ export const Pause = ({
       </p>
       {practice && (
         <a class="btn" href={practice}>
-          Practice level {level(id).n}
+          <PracticeLevel n={level(id).n} />
         </a>
       )}
     </aside>
   );
 };
 
-/** The whole level on one beer mat, with its title in English under it. Strings use the tiny markup of <T>. */
-export const Mat = ({
-  title,
-  en,
-  sub,
-  lines,
-}: {
+export interface MatProps {
   title: string;
   en?: string;
   sub?: string;
-  lines: string[];
-}) => (
+  lines: readonly string[];
+}
+
+/**
+ * The end of a level: the words it has added, then all of it on one beer mat, with its title in English under it. Strings use
+ * the tiny markup of <T>.
+ */
+export const Mat = (props: MatProps) => {
+  const { id } = useContext(Around);
+  return (
+    <>
+      {wordsOf(id).length > 0 && (
+        <Section id="words" title="How you say it at the table">
+          <LevelWords id={id} />
+        </Section>
+      )}
+      <OnTheMat {...props} />
+    </>
+  );
+};
+
+const OnTheMat = ({ title, en, sub, lines }: MatProps) => (
   <Scope class="matband" id="mat">
     <div class="wrap">
       <div class="mat">
@@ -386,14 +480,68 @@ export interface Question {
   why: string;
 }
 
+/** What comes after a round. An exercise in the middle of the page sends its reader on, the quiz at the end to the table. */
+export function afterwards(right: number, asked: number, again: boolean, midway: boolean): string {
+  if (right === asked) {
+    if (again) return 'Now you have all of them.';
+    return midway ? 'All right. Read on.' : 'Nothing to add. Go and play.';
+  }
+  if (right >= asked * 0.7)
+    return midway
+      ? 'Good enough to read on.'
+      : 'Good enough to sit down at a table. The ones you missed will come up there.';
+  return midway
+    ? 'Read the explanations once more, then try again.'
+    : 'Read the beer mat once more, then try again. It is quicker the second time.';
+}
+
+interface ScoreProps {
+  asked: number;
+  missed: readonly number[];
+  all: readonly number[];
+  midway: boolean;
+  start: (which: readonly number[]) => void;
+  head: Ref<HTMLParagraphElement>;
+}
+
+/** How a round has gone, and what can be asked again. */
+function Score({ asked, missed, all, midway, start, head }: ScoreProps) {
+  const right = asked - missed.length;
+  return (
+    <Scope class="quiz">
+      <div aria-live="polite">
+        <p class="q" ref={head} tabIndex={-1}>
+          <Both en={`${right} of ${asked} right.`} de={`${right} von ${asked} richtig.`} side />
+        </p>
+        <p class="fb">{afterwards(right, asked, asked < all.length, midway)}</p>
+      </div>
+      <div class="next">
+        {missed.length > 0 && right > 0 && (
+          <button type="button" class="btn primary" onClick={() => start(missed)}>
+            {missed.length === 1 ? (
+              <Both en="Ask me that one again" de="Diese Frage noch einmal" />
+            ) : (
+              <Both en={`Ask me those ${missed.length} again`} de={`Diese ${missed.length} noch einmal`} />
+            )}
+          </button>
+        )}
+        <button type="button" class="btn" onClick={() => start(all)}>
+          {missed.length > 0 ? <Both en="All again" de="Alle noch einmal" /> : <Label en="Again" />}
+        </button>
+      </div>
+    </Scope>
+  );
+}
+
 /**
  * Multiple choice, one at a time, with the reason after every answer. Exercises in the middle of a page bring a title
  * of their own; without one it is the quiz at the end.
  */
-export function Quiz({ questions, title }: { questions: readonly Question[]; title?: string }) {
+export function Quiz({ questions, title }: { questions: readonly Question[]; title?: CountedThing }) {
   const orders = useMemo(() => quizOrder(questions), [questions]);
+  const all = useMemo(() => questions.map((_, k) => k), [questions]);
   /** What is asked in this round: everything, or only what was missed before. */
-  const [round, setRound] = useState<readonly number[]>(() => questions.map((_, k) => k));
+  const [round, setRound] = useState<readonly number[]>(all);
   const [i, setI] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
   const [missed, setMissed] = useState<readonly number[]>([]);
@@ -406,50 +554,20 @@ export function Quiz({ questions, title }: { questions: readonly Question[]; tit
     setPicked(null);
     setMissed([]);
   };
-  if (i >= round.length) {
-    const again = round.length < questions.length;
-    const score = round.length - missed.length;
+  const n = round[i];
+  if (n === undefined)
     return (
-      <div class="quiz">
-        <div aria-live="polite">
-          <p class="q" ref={head} tabIndex={-1}>
-            {score} of {round.length} right.
-          </p>
-          <p class="fb">
-            {missed.length === 0
-              ? again
-                ? 'Now you have all of them.'
-                : title
-                  ? 'All right. Read on.'
-                  : 'Nothing to add. Go and play.'
-              : score >= round.length * 0.7
-                ? title
-                  ? 'Good enough to read on.'
-                  : 'Good enough to sit down at a table. The ones you missed will come up there.'
-                : title
-                  ? 'Read the explanations once more, then try again.'
-                  : 'Read the beer mat once more, then try again. It is quicker the second time.'}
-          </p>
-        </div>
-        <div class="next">
-          {missed.length > 0 && missed.length < round.length && (
-            <button type="button" class="btn primary" onClick={() => start(missed)}>
-              {missed.length === 1 ? 'Ask me that one again' : `Ask me those ${missed.length} again`}
-            </button>
-          )}
-          <button type="button" class="btn" onClick={() => start(questions.map((_, k) => k))}>
-            {missed.length > 0 ? 'All again' : 'Again'}
-          </button>
-        </div>
-      </div>
+      <Score asked={round.length} missed={missed} all={all} midway={!!title} start={start} head={head} />
     );
-  }
-  const n = round[i]!;
   const q = questions[n]!;
+  const pick = (k: number): void => {
+    setPicked(k);
+    if (k !== q.answer) setMissed([...missed, n]);
+  };
   return (
     <Scope class="quiz" page={`${round.join()}/${i}`}>
       <p class="count num">
-        {title ?? 'Question'} {i + 1} of {round.length}
+        <Nth what={title ?? 'Question'} n={i + 1} of={round.length} side />
       </p>
       <p class="q" ref={head} tabIndex={-1}>
         {rich(q.q)}
@@ -468,10 +586,7 @@ export function Quiz({ questions, title }: { questions: readonly Question[]; tit
               key={`${n}-${k}`}
               class={`opt${mark ? ` ${mark}` : ''}`}
               disabled={done}
-              onClick={() => {
-                setPicked(k);
-                if (k !== q.answer) setMissed([...missed, n]);
-              }}
+              onClick={() => pick(k)}
             >
               <span>{rich(q.options[k]!)}</span>
               {mark && <AnswerMark is={mark} />}
@@ -482,7 +597,9 @@ export function Quiz({ questions, title }: { questions: readonly Question[]; tit
       <div aria-live="polite">
         {done && (
           <p class="fb">
-            <b class={picked === q.answer ? '' : 'no'}>{picked === q.answer ? 'Right.' : 'Not quite.'}</b>{' '}
+            <b class={picked === q.answer ? '' : 'no'}>
+              <Label en={picked === q.answer ? 'Right.' : 'Not quite.'} side />
+            </b>{' '}
             {rich(q.why)}
           </p>
         )}
@@ -497,64 +614,9 @@ export function Quiz({ questions, title }: { questions: readonly Question[]; tit
             setPicked(null);
           }}
         >
-          {i + 1 < round.length ? 'Next question' : 'See result'}
+          <Label en={i + 1 < round.length ? 'Next question' : 'See the result'} />
         </button>
       )}
-    </Scope>
-  );
-}
-
-export interface PickCardProps {
-  /** What the reader should decide. */
-  prompt: ComponentChildren;
-  hand: string;
-  /** Card code → what a good player says about that choice. `best` marks the answer(s), `fine` a card that also works. */
-  answers: Record<string, { best?: boolean; fine?: boolean; text: string }>;
-  /** Said for any card without an entry. */
-  otherwise: string;
-  size?: number;
-}
-
-/** "What would you play?" – tap a card of the hand and read why (or why not). */
-export function PickCard({ prompt, hand, answers, otherwise, size = 66 }: PickCardProps) {
-  const cards = parseCards(hand);
-  const [c, setC] = useState<Card | null>(null);
-  const byCard = new Map(Object.entries(answers).map(([k, v]) => [parseCards(k)[0]!, v]));
-  const a: PickCardProps['answers'][string] | null =
-    c === null ? null : (byCard.get(c) ?? { text: otherwise });
-  // Ten cards in one row leave a thumb 27 pixels on a phone, so big hands lie in two.
-  const half = Math.ceil(cards.length / 2);
-  const rows = cards.length > 7 ? [cards.slice(0, half), cards.slice(half)] : [cards];
-  return (
-    <Scope class="quiz">
-      <div class="q">{prompt}</div>
-      <div class={`cards${rows.length > 1 ? ' two-rows' : ''}`}>
-        {rows.map((row, k) => (
-          <Hand
-            key={k}
-            cards={row}
-            size={size}
-            onPick={setC}
-            picked={row.filter((x) => x === c)}
-            align="left"
-            {...(rows.length > 1
-              ? { label: k === 0 ? 'your cards, first row' : 'your cards, second row' }
-              : {})}
-          />
-        ))}
-      </div>
-      <div aria-live="polite">
-        {a ? (
-          <p class="fb">
-            <b class={a.best ? '' : a.fine ? 'okay' : 'no'}>
-              {a.best ? 'Yes.' : a.fine ? 'Playable.' : 'Think again.'}
-            </b>{' '}
-            {rich(a.text)}
-          </p>
-        ) : (
-          <p class="fb cap">Tap the card you would play.</p>
-        )}
-      </div>
     </Scope>
   );
 }

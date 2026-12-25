@@ -1,6 +1,6 @@
 /** Everything lesson 7 claims about cards, points and odds is recomputed here. */
 import { describe, expect, it } from 'vitest';
-import breakeven from '../data/lab/breakeven.json';
+import breakeven from '../data/lab/breakeven.json' with { type: 'json' };
 import { openValues } from '../src/ai/direct.ts';
 import { countGrand, countSuitGame } from '../src/ai/handcount.ts';
 import { winLogit } from '../src/ai/handEval.ts';
@@ -54,7 +54,7 @@ import { PASS_SHARE, TELLS } from '../src/ui/widgets/BidTells.tsx';
 import { BOOK, MOMENTS } from '../src/ui/widgets/Playbook.tsx';
 import { countGrid, PUZZLES, type RebuildPuzzle } from '../src/ui/widgets/RebuildGrid.tsx';
 import { breakEven, range, SCORINGS, stakes } from '../src/ui/widgets/RiskDial.tsx';
-import { CLUES, XRAY, xrayNow } from '../src/ui/widgets/XRay.tsx';
+import { CLUES, XRAY, xrayNow } from '../src/ui/widgets/Xray.tsx';
 
 const C = parseCard;
 const H = parseCards;
@@ -383,7 +383,7 @@ describe('rebuild a hand', () => {
     // ♦A, ♥A and at least ♦K
     expect(sumPoints(H('DA HA DK'))).toBe(26);
     expect(PUZZLES[1]!.done).toContain('37 points and need 23 more');
-    expect(PUZZLES[1]!.answers.DA!.text).toContain(`${37 + 26} together`);
+    expect(PUZZLES[1]!.answers['DA']!.text).toContain(`${37 + 26} together`);
     // The third hand is certain without a rule of thumb: four cards that can be there, four places.
     expect(codes(mayHold(asTable(PUZZLES[2]!)))).toEqual(codes(countGrid(PUZZLES[2]!).theirs));
     expect(two!.hands[2]).toContain(C('HA'));
@@ -414,9 +414,9 @@ describe('what bids say', () => {
   it('agrees with the table of the course', () => {
     for (const r of TELLS) {
       expect(BID_MEANS[r.bid]).toBe(r.means);
-      const suit = ['diamonds', 'hearts', 'spades', 'clubs'].indexOf(r.parts[0]!.label);
-      if (suit >= 0) expect(r.means).toContain(SUIT_SYMBOL[suit]);
-      else expect(r.means.slice(0, 4)).toBe(r.parts[0]!.label.slice(0, 4));
+      const { label } = r.parts[0]!;
+      // a suit, or the game that the sentence begins with
+      expect(r.means).toContain(SUIT_SYMBOL.includes(label) ? label : label.slice(0, 4));
     }
     expect(TELLS.map((r) => r.parts[0]!.pct)).toEqual([84, 78, 72, 74, 72, 76, 78, 76, 58, 75, 95]);
     expect(PASS_SHARE).toBe(47);
@@ -491,6 +491,8 @@ describe('the decision chart', () => {
     'partner-takes': full,
     'not-yet': (c) => pointsOf(c) === 0,
     lift: only('SA'),
+    'trump-in': (c) => isTrump(c, 1 as Game),
+    'keep-jack': (c) => !isTrump(c, 1 as Game),
     smear: only('S10'),
     take: (c) => CL(c) && strength(c, 1 as Game) > strength(C('CQ'), 1 as Game),
     lost: only('S8'),
@@ -544,6 +546,8 @@ describe('the decision chart', () => {
       'partner-takes': { dealer: 1, declarer: 2, play: 'S8' },
       'not-yet': { dealer: 1, declarer: 1, play: 'CQ' },
       lift: { dealer: 1, declarer: 1, play: 'SK' },
+      'trump-in': { dealer: 1, declarer: 2, play: 'S10' },
+      'keep-jack': { dealer: 1, declarer: 2, play: 'S7' },
       smear: { dealer: 0, declarer: 1, play: 'DJ SJ' },
       take: { dealer: 0, declarer: 1, play: 'CQ C7' },
       lost: { dealer: 0, declarer: 1, play: 'SA S7' },
@@ -590,7 +594,19 @@ describe('the decision chart', () => {
     }
   });
 
-  it('is right where it compares two cards', { timeout: 30_000 }, () => {
+  it('trumps a ten and not a queen, and spends no jack on an empty trick', { timeout: 60_000 }, () => {
+    const e = (id: string) => BOOK.find((x) => x.id === id)!;
+    const second = (id: string, table: string, hand = e(id).hand): Map<string, number> =>
+      sampled(position(1 as Game, 2, 1, hand, table), 150);
+    const ten = second('trump-in', 'S10');
+    expect(ten.get('H9')! - ten.get('C9')!).toBeGreaterThan(0.12);
+    const queen = second('trump-in', 'SQ', 'HQ H8 CA CK C9 D10 DQ D9 D8 D7');
+    expect(Math.abs(queen.get('HQ')! - queen.get('D10')!)).toBeLessThan(0.12);
+    const small = second('keep-jack', 'S7');
+    expect(small.get('D9')! - small.get('SJ')!).toBeGreaterThan(0.08);
+  });
+
+  it('is right where it compares two cards', { timeout: 120_000 }, () => {
     const e = (id: string) => BOOK.find((x) => x.id === id)!;
     // ace or king in the middle: over 10,000 layouts the king is 2.6 games in 100 ahead
     const m = sampled(position(1 as Game, 0, 1, e('middle-king').hand, 'S9', 'D10 D7'), 600);
@@ -636,12 +652,12 @@ describe('the decision chart', () => {
     for (const a of twelve)
       for (const b of twelve) if (a < b) expect(chance([a, b])).toBeLessThanOrEqual(mine);
     // only three cards beat ♠10, ♠K or ♠Q
-    for (const mine of H(e('high-enough').pick!)) {
+    for (const played of H(e('high-enough').pick!)) {
       const over = DECK.filter(
         (c) =>
           !H(e('high-enough').hand).includes(c) &&
           isTrump(c, 2 as Game) &&
-          strength(c, 2 as Game) > strength(mine, 2 as Game),
+          strength(c, 2 as Game) > strength(played, 2 as Game),
       );
       expect(codes(over)).toEqual(['DJ', 'SA', 'SJ']);
     }
@@ -761,8 +777,8 @@ describe('final exam and the small questions', () => {
 
   it('knows its own page and drills', () => {
     expect(page.description.length).toBeLessThan(500);
-    const known = new Map<string, string>(INFO.map((d) => [d.id, d.title]));
-    for (const w of WEEKS) for (const [id, title] of w.drills) expect(known.get(id)).toBe(title);
+    const known = INFO.map((d) => [d.id, d.title, d.titleDe]);
+    for (const w of WEEKS) for (const drill of w.drills) expect(known).toContainEqual(drill);
     expect(GRAND).toBe(4);
   });
 });

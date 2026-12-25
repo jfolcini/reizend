@@ -14,7 +14,7 @@
  * file. A word whose sense its neighbors do not settle has no business here: leave it out, or write the German into the text
  * by hand (*Stich*).
  */
-import type { LevelId } from '../lessons/levels.ts';
+import type { LevelId } from './levels.ts';
 
 export interface Word {
   /** The word as a list shows it: "trick", "to trump". No two entries have the same. */
@@ -26,6 +26,8 @@ export interface Word {
   /** The first lesson that uses it. */
   level: LevelId;
   forms: Readonly<Record<string, string>>;
+  /** More German that says the same, for labels and texts that choose their own words. */
+  also?: readonly string[];
   /** Too plain to interrupt a sentence for, or the same in both languages: such words are in the lists only. */
   plain?: boolean;
 }
@@ -41,7 +43,10 @@ const THE =
 const SUIT = 'clubs|spades|hearts|diamonds';
 /** What is counted and makes "ten" a number: ten tricks. */
 const COUNTED =
-  'more|dealt|unknown|other|cards?|tricks?|points?|trumps?|games?|hands?|deals?|fulls?|hearts|spades|clubs|diamonds|seconds|minutes|percent|of|out|times|in|a';
+  'more|dealt|unknown|other|cards?|tricks?|points?|trumps?|games?|hands?|deals?|fulls?|hearts|spades|clubs|diamonds|seconds|minutes|percent|of|out|times|in|a|on one side';
+/** Words after which "trumps" is a number of cards, not what somebody does. */
+const HAVE =
+  "the|your|my|his|her|their|its|our|these|those|all|both|no|more|few|fewer|many|other|last|sure|small|high|highest|two|three|four|five|six|seven|eight|nine|ten|eleven|\\w+[’']s";
 
 /** What may follow "with two" when jacks are counted: no jacks, no cards, no suits. */
 const COUNT_ENDS = '$|[,.:;?”]|and|are|cannot|cover|do|is|it|no|or without|takes|would|makes';
@@ -61,18 +66,18 @@ const pip = (en: string, de: string): Record<string, string> => ({
   [`bare ${en}`]: `blanke ${de}`,
   [`trump ${en}`]: `Trumpf-${de}`,
   [`${en} of trumps`]: `Trumpf-${de}`,
-  [`${en}s`]: `${de}en`,
+  [`(!by) ${en}s`]: `${de}en`,
   ...inSuits(en, de),
 });
 
-export const WORDS: readonly Word[] = [
-  // Who sits at the table
+const PLAYERS: readonly Word[] = [
   {
     en: 'declarer',
     de: 'der Alleinspieler',
     sound: 'uh-LINE-shpee-ler',
     level: 'karo',
     forms: { declarer: 'Alleinspieler' },
+    also: ['des Alleinspielers'],
   },
   {
     en: 'to play alone',
@@ -85,6 +90,7 @@ export const WORDS: readonly Word[] = [
       'playing … alone': 'allein spielen',
       'played … alone': 'allein gespielt',
     },
+    also: ['spiele allein', 'spielst allein'],
   },
   {
     en: 'defenders',
@@ -94,6 +100,7 @@ export const WORDS: readonly Word[] = [
     forms: {
       defender: 'Gegenspieler',
       defenders: 'Gegenspieler',
+      '(I) defend': 'bin Gegenspieler',
       '(you) defend': 'bist Gegenspieler',
       defend: 'Gegenspieler sein',
       defending: 'Gegenspiel',
@@ -139,8 +146,9 @@ export const WORDS: readonly Word[] = [
     level: 'karo',
     forms: { rearhand: 'Hinterhand' },
   },
+];
 
-  // The cards
+const CARDS: readonly Word[] = [
   {
     en: 'card',
     de: 'die Karte',
@@ -167,7 +175,7 @@ export const WORDS: readonly Word[] = [
       'in his hand': 'auf der Hand',
       '(the|a|this|your|my|his|that|whole|weak|good|sound|single|ten-card|trump|first|third|open|half) hand (!game|games|over|high|\\d)':
         'Blatt',
-      'hands (!the|them|him|you)': 'Blätter',
+      '(!off your) hands (!the|them|him|you)': 'Blätter',
     },
   },
   {
@@ -298,7 +306,7 @@ export const WORDS: readonly Word[] = [
     sound: 'OW-gen',
     level: 'karo',
     forms: {
-      points: 'Augen',
+      '(!that|it) points': 'Augen',
       'card points': 'Augen',
       '(one|a|another|every|each|no|single) point': 'Auge',
     },
@@ -351,8 +359,9 @@ export const WORDS: readonly Word[] = [
     forms: { 'the skat': 'der Skat' },
     plain: true,
   },
+];
 
-  // The auction, and what is announced
+const AUCTION: readonly Word[] = [
   {
     en: 'auction',
     de: 'das Reizen',
@@ -377,9 +386,12 @@ export const WORDS: readonly Word[] = [
     sound: 'RITES-vairt',
     level: 'herz',
     forms: {
+      '(a) bid (of)': 'Reizwert',
+      '(a) bid': 'Gebot',
       [`(${THE}|lowest|highest|legal|sound) bid`]: 'Reizwert',
       [`(${THE}|legal) bids`]: 'Reizwerte',
     },
+    also: ['das Reizen'],
   },
   {
     en: 'to pass',
@@ -387,6 +399,7 @@ export const WORDS: readonly Word[] = [
     sound: 'PAHSS-en',
     level: 'karo',
     forms: { pass: 'passen', '(I) pass': 'passe', 'passes (!over)': 'passt', passed: 'gepasst' },
+    also: ['weg'],
   },
   {
     en: 'to listen',
@@ -449,7 +462,7 @@ export const WORDS: readonly Word[] = [
       [`with one (${COUNT_ENDS})`]: 'mit einem',
       [`with two (${COUNT_ENDS})`]: 'mit zwei',
       [`with three (${COUNT_ENDS})`]: 'mit drei',
-      [`with five (${COUNT_ENDS})`]: 'mit fünf',
+      [`(!even) with five (${COUNT_ENDS})`]: 'mit fünf',
       [`without one (${COUNT_ENDS})`]: 'ohne einen',
       [`without two (${COUNT_ENDS})`]: 'ohne zwei',
       [`without three (${COUNT_ENDS})`]: 'ohne drei',
@@ -512,8 +525,9 @@ export const WORDS: readonly Word[] = [
     level: 'herz',
     forms: { value: 'Spielwert', values: 'Spielwerte' },
   },
+];
 
-  // Playing
+const PLAYING: readonly Word[] = [
   {
     en: 'game',
     de: 'das Spiel',
@@ -608,12 +622,13 @@ export const WORDS: readonly Word[] = [
     sound: 'OWSS-shpee-len',
     level: 'karo',
     forms: {
-      lead: 'ausspielen',
+      [`(!${THE}|quiet) lead`]: 'ausspielen',
       leads: 'spielt aus',
       led: 'ausgespielt',
       leading: 'ausspielen',
       'opens with': 'spielt aus',
     },
+    also: ['spielst aus', 'spiele aus', 'kommt raus', 'kommst raus', 'rauskommen'],
   },
   {
     en: 'lead',
@@ -621,7 +636,7 @@ export const WORDS: readonly Word[] = [
     sound: 'OWSS-shpeel',
     level: 'pik',
     forms: {
-      [`(${THE}|opening|trump) lead (!shrinks)`]: 'Ausspiel',
+      [`(${THE}|opening|trump|quiet) lead (!shrinks)`]: 'Ausspiel',
       '(two|four|both) leads': 'Ausspiele',
     },
   },
@@ -639,7 +654,7 @@ export const WORDS: readonly Word[] = [
     level: 'karo',
     forms: {
       'follow suit': 'bedienen',
-      'follow (!a game|what|one suit)': 'bedienen',
+      '(!exchanges) follow (!a game|what|one suit|each other)': 'bedienen',
       'follows (!them)': 'bedient',
       followed: 'bedient',
     },
@@ -650,10 +665,10 @@ export const WORDS: readonly Word[] = [
     sound: 'SHTECH-en',
     level: 'karo',
     forms: {
-      [`(${DOES}|and|by) trump`]: 'stechen',
-      'trump (it|the trick|fat|with)': 'stechen',
+      [`(${DOES}|and|by|declarer|me|still) trump`]: 'stechen',
+      '(!a|an|the|your|my|his|their|one|no) trump (it|the|a trick|fat|what|with|every)': 'stechen',
       [`(${WHO}) trumps`]: 'sticht',
-      [`trumps (it|them|my|your|one|or|${CARD})`]: 'sticht',
+      [`(!${HAVE}) trumps (it|them|my|your|${CARD})`]: 'sticht',
       trumped: 'gestochen',
       '(by|lives on|on) trumping': 'stechen',
     },
@@ -727,14 +742,15 @@ export const WORDS: readonly Word[] = [
     level: 'herz',
     forms: { 'counts double': 'zählt doppelt', 'count double': 'doppelt zählen' },
   },
+];
 
-  // Afterwards
+const AFTERWARDS: readonly Word[] = [
   {
     en: 'score sheet',
-    de: 'die Liste',
-    sound: 'LISS-tuh',
+    de: 'die Spielliste',
+    sound: 'SHPEEL-liss-tuh',
     level: 'karo',
-    forms: { 'score sheet': 'Liste', '(the) sheet': 'Liste' },
+    forms: { 'score sheet': 'Spielliste', '(the) sheet': 'Liste' },
   },
   {
     en: 'tournament',
@@ -768,3 +784,14 @@ export const WORDS: readonly Word[] = [
     plain: true,
   },
 ];
+
+/** All words, in the order of a deal. */
+export const WORD_GROUPS: readonly { en: string; de: string; words: readonly Word[] }[] = [
+  { en: 'Who sits at the table', de: 'Wer am Tisch sitzt', words: PLAYERS },
+  { en: 'The cards', de: 'Die Karten', words: CARDS },
+  { en: 'The auction', de: 'Das Reizen', words: AUCTION },
+  { en: 'Playing', de: 'Das Spielen', words: PLAYING },
+  { en: 'After the deal', de: 'Nach dem Spiel', words: AFTERWARDS },
+];
+
+export const WORDS: readonly Word[] = WORD_GROUPS.flatMap((g) => g.words);

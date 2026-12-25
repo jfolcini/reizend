@@ -10,16 +10,16 @@ import { countdownQuestion, planQuestion, planVerdict, whyCountdown } from '../s
 import { factText, lastQuestion, whyLast } from '../src/app/drills/gen/last.ts';
 import { rebuildQuestion, stopQuestion, whyRebuild, whyStop } from '../src/app/drills/gen/ouvert.ts';
 import { DRILLS } from '../src/app/drills/index.tsx';
+import { LEVELS } from '../src/content/levels.ts';
 import { saying } from '../src/content/sayings.ts';
 import { suitOf } from '../src/engine/index.ts';
-import { LEVELS } from '../src/lessons/levels.ts';
 
 // These screens are looked at before the computer player has made up its mind, so it may as well stay out of it.
 vi.mock('../src/ai/index.ts', async (original) => {
   const silent = (): Promise<never> => new Promise(() => {});
   return {
     ...(await original<typeof import('../src/ai/index.ts')>()),
-    createAi: () => ({ bid: silent, declare: silent, play: silent }),
+    createAi: () => ({ bid: silent, declare: silent, kontra: silent, play: silent }),
   };
 });
 
@@ -28,7 +28,7 @@ const BROKEN = /undefined|null|NaN|\[object|\s{2,}|\s[,.:;]|\.\.|, \.|!/;
 const clean = (text: string): void => expect(text).not.toMatch(BROKEN);
 
 describe('registry', () => {
-  it('has the twenty exercises in course order with complete descriptions', () => {
+  it('has all exercises in course order with complete descriptions', () => {
     expect(DRILLS.map((d) => d.id)).toEqual([
       'who-takes-it',
       'legal-cards',
@@ -50,6 +50,8 @@ describe('registry', () => {
       'stops-at',
       'rebuild-the-hand',
       'last-three',
+      'kontra-or-not',
+      'which-card-is-the-danger',
     ]);
     const order = LEVELS.map((l) => l.id as string);
     const levels = DRILLS.map((d) => order.indexOf(d.level));

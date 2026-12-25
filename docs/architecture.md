@@ -4,7 +4,7 @@ Reizend is a set of static, self-contained HTML pages: seven lessons and one tra
 account, no framework beyond Preact. Everything that knows about Skat is plain TypeScript without DOM access,
 so it runs the same in the page, in a web worker, in tests and in scripts.
 
-```
+```text
 src/
   engine/     Rules. Cards, tricks, matadors, values, auction, game state, what a player can know.
   ai/         Computer players. Open-card solver, sampling, bidding and discards, worker client.
@@ -33,7 +33,7 @@ tests/        Vitest.
 
 ## Pages and links
 
-`scripts/build.mjs` bundles every page into one HTML file with inline CSS and JS. The same files serve as a
+`scripts/build.ts` bundles every page into one HTML file with inline CSS and JS. The same files serve as a
 website (relative links) and as claude.ai artifacts (`--links=artifacts`, absolute links from
 `artifacts.json`). Pages are pre-rendered so that the text is there before any script runs.
 

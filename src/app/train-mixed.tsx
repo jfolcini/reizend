@@ -1,7 +1,9 @@
 /** Ten puzzles across the levels, the missed ones first, and a mat with the result. */
 import { useState } from 'preact/hooks';
+import { LABELS } from '../content/labels.ts';
+import { level } from '../content/levels.ts';
 import type { Scenario } from '../content/scenario.ts';
-import { level } from '../lessons/levels.ts';
+import { Both, Label } from '../ui/both.tsx';
 import { countWord } from './learn-next.ts';
 import { progress } from './progress.ts';
 import { lastAnswer, PuzzlePlayer, VerdictIcon } from './scenario.tsx';
@@ -9,6 +11,7 @@ import { CONTENT, InnerHead, scenarioById } from './shell.tsx';
 import { Coaster, Tally } from './shell-tally.tsx';
 import { loadRun, mixedTen, type Run, saveRun, type Verdict } from './train-select.ts';
 
+const MIXED = { title: 'Mixed set', titleDe: LABELS['Mixed set'] };
 const known = (id: string): boolean => scenarioById(id) !== undefined;
 const fresh = (): Run => ({ ids: mixedTen(progress(), CONTENT, Date.now()), results: [] });
 
@@ -34,12 +37,12 @@ export function MixedScreen() {
   if (!run.ids.length)
     return (
       <div class="ipage">
-        <InnerHead back="#train" backLabel="Back to practice" title="Mixed set" />
+        <InnerHead back="#train" backLabel="Back to practice" {...MIXED} />
         <div class="a-note">
           <p>No puzzles have been written yet. Until then, play a deal: every card you play is a question.</p>
           <p class="a-row">
             <a class="btn primary" href="#play">
-              Play a deal
+              <Label en="Play a deal" />
             </a>
           </p>
         </div>
@@ -62,7 +65,7 @@ export function MixedScreen() {
   const last = at === run.ids.length - 1;
   return (
     <div class={`ipage lv-${s.level}`}>
-      <InnerHead back="#train" backLabel="Back to practice" title="Mixed set">
+      <InnerHead back="#train" backLabel="Back to practice" {...MIXED}>
         {right > 0 && <Tally n={right} fresh={run.results.length > at && run.results[at] !== 'bad'} />}
         <span>
           {at + 1} of {run.ids.length}
@@ -76,7 +79,7 @@ export function MixedScreen() {
           // The first answer counts, however often the puzzle is solved again.
           if (run.results.length <= at) change({ ...run, results: [...run.results, v] });
         }}
-        next={{ label: last ? 'See the result' : 'Next puzzle', onClick: () => setAt(at + 1) }}
+        next={{ label: <Label en={last ? 'See the result' : 'Next puzzle'} />, onClick: () => setAt(at + 1) }}
       />
     </div>
   );
@@ -101,11 +104,11 @@ function Result({ run, again }: { run: Run; again: () => void }) {
   const right = run.results.filter((v) => v !== 'bad').length;
   return (
     <div class="ipage mx-result">
-      <InnerHead back="#train" backLabel="Back to practice" title="Mixed set" />
+      <InnerHead back="#train" backLabel="Back to practice" {...MIXED} />
       <div class="mx-top">
         <Coaster ring="all">
           <p class="mx-n num">
-            {right} of {run.ids.length}
+            <Both en={`${right} of ${run.ids.length}`} de={`${right} von ${run.ids.length}`} />
           </p>
           <Tally n={right} label={`${right} strokes`} />
           <p>{resultText(run.results)}</p>
@@ -132,10 +135,10 @@ function Result({ run, again }: { run: Run; again: () => void }) {
         </ul>
         <p class="lvl-end">
           <button type="button" class="btn primary" onClick={again}>
-            Another set
+            <Both en="Another set" de="Noch eine Runde" />
           </button>
           <a class="btn" href="#train">
-            Back to practice
+            <Label en="Back to practice" />
           </a>
         </p>
       </div>

@@ -12,12 +12,13 @@ import {
   parseCards,
   RA,
   rankOf,
-  SUIT_NAME,
   type Suit,
   sortHand,
   suitOf,
 } from '../../engine/index.ts';
-import { Hand, SuitIcon } from '../cards.tsx';
+import { Both, SuitName } from '../both.tsx';
+import { Hand } from '../cards.tsx';
+import { glossed } from '../gloss.tsx';
 import { rich } from '../rich.tsx';
 
 export interface Group {
@@ -134,20 +135,12 @@ export function ThreeReadings() {
   const game = games[tab]!;
   const o = r.results[tab]!;
   const value = gameValue(hand, contract(game)).value;
-  return (
+  return glossed(
     <div class="table tr">
       <fieldset class="seg tr-tabs" aria-label="Read the hand as">
         {games.map((g, i) => (
           <button type="button" key={g} aria-pressed={i === tab} onClick={() => setTab(i)}>
-            {g === GRAND ? (
-              'Grand'
-            ) : g === NULL ? (
-              'Null'
-            ) : (
-              <>
-                <SuitIcon suit={g as Suit} plain /> {SUIT_NAME[g]}
-              </>
-            )}
+            {g === GRAND ? 'Grand' : g === NULL ? 'Null' : <SuitName suit={g as Suit} plain />}
           </button>
         ))}
       </fieldset>
@@ -188,8 +181,8 @@ export function ThreeReadings() {
           setTab(0);
         }}
       >
-        Another hand
+        <Both en="Another hand" de="Ein anderes Blatt" />
       </button>
-    </div>
+    </div>,
   );
 }

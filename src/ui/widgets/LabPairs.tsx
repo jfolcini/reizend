@@ -1,6 +1,8 @@
 /** Two ways to play the same deals, as measured by the lab: win rates side by side. */
 import type { ComponentChildren } from 'preact';
-import data from '../../../data/lab/sayings.json';
+import data from '../../../data/lab/sayings.json' with { type: 'json' };
+import { Both } from '../both.tsx';
+import { glossed } from '../gloss.tsx';
 
 export interface LabGroup {
   group: string;
@@ -41,8 +43,14 @@ export function labGroup(mode: LabMode, start: string): LabGroup {
 /** 0.635 -> 64 */
 export const pct = (p: number): number => Math.round(p * 100);
 
+/** Something with a German name. */
+interface Named {
+  en: string;
+  de: string;
+}
+
 export interface PairRow {
-  title: string;
+  title: Named;
   first: number;
   second: number;
 }
@@ -54,24 +62,28 @@ export function LabPairs({
   children,
 }: {
   rows: readonly PairRow[];
-  first: string;
-  second: string;
+  first: Named;
+  second: Named;
   children: ComponentChildren;
 }) {
-  const bar = (label: string, value: number, better: boolean) => (
+  const bar = (label: Named, value: number, better: boolean) => (
     <div class={`pair${better ? ' better' : ''}`}>
-      <dt>{label}</dt>
+      <dt>
+        <Both {...label} />
+      </dt>
       <dd>
         <span style={{ width: `${pct(value) * 0.86}%` }} />
         <b>{pct(value)}</b>
       </dd>
     </div>
   );
-  return (
+  return glossed(
     <figure class="pairs num">
       {rows.map((r) => (
-        <div key={r.title}>
-          <p class="pairs-t">{r.title}</p>
+        <div key={r.title.en}>
+          <p class="pairs-t">
+            <Both {...r.title} side />
+          </p>
           <dl>
             {bar(first, r.first, pct(r.first) >= pct(r.second))}
             {bar(second, r.second, pct(r.second) >= pct(r.first))}
@@ -79,6 +91,6 @@ export function LabPairs({
         </div>
       ))}
       <figcaption>{children}</figcaption>
-    </figure>
+    </figure>,
   );
 }

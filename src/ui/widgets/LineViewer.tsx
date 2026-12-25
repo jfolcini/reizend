@@ -1,5 +1,6 @@
 /** Plays short, commented lines of one deal with all cards open, so that two ways of playing it can be compared. */
 import { useMemo, useState } from 'preact/hooks';
+import { SEAT_NAME } from '../../content/labels.ts';
 import {
   apply,
   type Card,
@@ -14,9 +15,11 @@ import {
   sortHand,
   sumPoints,
 } from '../../engine/index.ts';
+import { Both, Count, Label } from '../both.tsx';
 import { Hand } from '../cards.tsx';
+import { glossed } from '../gloss.tsx';
 import { rich } from '../rich.tsx';
-import { TrickTable } from '../TrickTable.tsx';
+import { Player, perSeat, TrickTable } from '../TrickTable.tsx';
 
 export interface DealtHands {
   /** Seat 0 is you, 1 sits to your left, 2 to your right. */
@@ -28,6 +31,7 @@ export interface DealtHands {
 
 export interface PlayedLine {
   label: string;
+  de: string;
   /** Who leads to the first trick. */
   leader: Seat;
   /** The cards in the order played. */
@@ -63,8 +67,6 @@ export function count(g: GameState): { declarer: number; defenders: number } {
   return { declarer: p.declarer + sumPoints(g.skat), defenders: p.defenders };
 }
 
-const NAMES = ['You', 'Left', 'Right'] as const;
-
 export function LineViewer({ deal, lines }: { deal: DealtHands; lines: readonly PlayedLine[] }) {
   const [tab, setTab] = useState(0);
   const [n, setN] = useState(0);
@@ -81,14 +83,13 @@ export function LineViewer({ deal, lines }: { deal: DealtHands; lines: readonly 
   const theirs = deal.declarer === 0 ? p.defenders : p.declarer;
   const goal = deal.declarer === 0 ? 61 : 60;
   const leader = last ? last.leader : line.leader;
-  const names = ([0, 1, 2] as Seat[]).map((s) => (
-    <>
-      {NAMES[s]}
-      {deal.declarer === s && s !== 0 && <span class="tt-decl">declarer</span>}
-      {leader === s && <span class="tt-lead">{s === 0 ? 'lead' : 'leads'}</span>}
-    </>
-  )) as unknown as [string, string, string];
-  return (
+  const names = perSeat((s) => (
+    <Player
+      seat={s}
+      tags={[deal.declarer === s && s !== 0 && 'declarer', leader === s && (s === 0 ? 'lead' : 'leads')]}
+    />
+  ));
+  return glossed(
     <div class="table lv">
       <fieldset class="seg" aria-label="Choose a line">
         {lines.map((l, i) => (
@@ -101,19 +102,15 @@ export function LineViewer({ deal, lines }: { deal: DealtHands; lines: readonly 
               setN(0);
             }}
           >
-            {l.label}
+            <Both en={l.label} de={l.de} />
           </button>
         ))}
       </fieldset>
       {deal.game !== NULL && (
         <div class="lv-count num">
           <p>
-            <span>
-              You <b>{mine}</b>
-            </span>
-            <span>
-              They <b>{theirs}</b>
-            </span>
+            <Count of="You" n={mine} side />
+            <Count of="They" n={theirs} side />
           </p>
           <div class="lv-bar" aria-hidden="true">
             <span class="me" style={{ width: `${(mine / 120) * 100}%` }} />
@@ -129,7 +126,7 @@ export function LineViewer({ deal, lines }: { deal: DealtHands; lines: readonly 
             cards={sortHand(g.hands[s], deal.game)}
             size={44}
             align="left"
-            label={`${NAMES[s]} holds`}
+            label={`${SEAT_NAME[s]} holds`}
           />
         ))}
       </div>
@@ -146,7 +143,7 @@ export function LineViewer({ deal, lines }: { deal: DealtHands; lines: readonly 
       </p>
       <div class="lv-nav">
         <button type="button" class="btn" disabled={n === 0} onClick={() => setN(n - 1)}>
-          Back
+          <Label en="Back" />
         </button>
         <button
           type="button"
@@ -154,9 +151,9 @@ export function LineViewer({ deal, lines }: { deal: DealtHands; lines: readonly 
           disabled={n === states.length - 1}
           onClick={() => setN(n + 1)}
         >
-          Next trick
+          <Label en="Next trick" />
         </button>
       </div>
-    </div>
+    </div>,
   );
 }

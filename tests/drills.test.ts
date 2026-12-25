@@ -742,8 +742,8 @@ describe('level 7', () => {
     const hand = e.hands[seat];
     if (!hand.length) return 0;
     const lead = e.trick.length ? leadOf(e.trick[0]!, e.game) : null;
-    const follow = hand.filter((c) => lead === null || leadOf(c, e.game) === lead);
-    const values = (follow.length ? follow : hand).map((c) => {
+    const same = hand.filter((c) => lead === null || leadOf(c, e.game) === lead);
+    const values = (same.length ? same : hand).map((c) => {
       const hands = e.hands.map((h, i) =>
         i === seat ? h.filter((x) => x !== c) : h,
       ) as unknown as Ending['hands'];
@@ -798,7 +798,7 @@ describe('level 7', () => {
         expect(q.declarer).toBe(0);
         const { unseen, facts } = q.closed!;
         // Only one way to deal the unseen cards agrees with the facts, and it is the real one.
-        const ways = [];
+        const ways: Card[][] = [];
         for (let m = 0; m < 1 << unseen.length; m++) {
           const left = unseen.filter((_, i) => (m >> i) & 1);
           const right = unseen.filter((_, i) => !((m >> i) & 1));

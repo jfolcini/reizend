@@ -64,7 +64,7 @@ function countText(c: HandCount): string {
   return list(
     c.lines.map((l) => {
       const n = half(l.points);
-      const side = l.label.match(/^side strength in (\w+)/);
+      const side = /^side strength in (\w+)/.exec(l.label);
       if (side) return `${n} for ${side[1]}`;
       if (l.label.startsWith('trump ace')) return `${n} more for the trump ace`;
       if (l.label.startsWith('trump ten')) return `${n} more for the trump ten`;
@@ -85,9 +85,9 @@ type Stand = 'sound' | 'thin' | 'pass';
 /** Tens and kings that win tricks because everything above them is in the same hand. The rule of five leaves them out. */
 const behindAces = (hand: readonly Card[]): Card[] =>
   ([3, 2, 1, 0] as Suit[]).flatMap((s) => {
-    const has = (r: number): boolean => hand.includes((s * 8 + r) as Card);
+    const has = (r: number): boolean => hand.includes(s * 8 + r);
     if (!has(RA) || !has(R10)) return [];
-    return [R10, ...(has(RK) ? [RK] : [])].map((r) => (s * 8 + r) as Card);
+    return [R10, ...(has(RK) ? [RK] : [])].map((r) => s * 8 + r);
   });
 
 const LESS_THAN_PROMISED = 'this one wins less often than the rule promises.';
@@ -419,7 +419,7 @@ export function explainBid(v: View, advice: BidAdvice, names?: Names): CoachNote
 }
 
 const bestLength = (hand: readonly Card[]): number =>
-  Math.max(...([0, 1, 2, 3] as Suit[]).map((s) => suitIn(hand, 0 === s ? 1 : 0, s).length));
+  Math.max(...([0, 1, 2, 3] as Suit[]).map((s) => suitIn(hand, s === 0 ? 1 : 0, s).length));
 
 /** "Six trumps in clubs with ♣J ♠J, and ♥A outside." */
 function shape(hand: readonly Card[], game: Game): string {

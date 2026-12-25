@@ -7,7 +7,23 @@ const src = path.resolve(import.meta.dirname, '../src');
 const sheets = readdirSync(src, { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.css'));
 const css = (file: string): string =>
   readFileSync(path.join(src, file), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-/** Selectors of all rules, also of those inside media queries. */
+/** Without the blocks that only change something for certain sizes of the screen: those may stand in a file of their own. */
+function forEverySize(text: string): string {
+  let out = '';
+  let rest = text;
+  for (let at = rest.search(/@(media|container)/); at >= 0; at = rest.search(/@(media|container)/)) {
+    out += rest.slice(0, at);
+    let depth = 0;
+    let end = rest.indexOf('{', at);
+    do {
+      if (rest[end] === '{') depth++;
+      if (rest[end] === '}') depth--;
+      end++;
+    } while (depth > 0);
+    rest = rest.slice(end);
+  }
+  return out + rest;
+}
 const selectors = (text: string): string[] =>
   [...text.matchAll(/([^{};]+)\{/g)]
     .map((m) => m[1]!.trim())
@@ -18,7 +34,7 @@ describe('stylesheets', () => {
   it('define every class in one place', () => {
     const owners = new Map<string, Set<string>>();
     for (const file of sheets)
-      for (const s of selectors(css(file)))
+      for (const s of selectors(forEverySize(css(file))))
         if (/^\.[\w-]+$/.test(s)) owners.set(s, (owners.get(s) ?? new Set()).add(file));
     const shared = [...owners].filter(([, files]) => files.size > 1).map(([s, files]) => [s, ...files]);
     expect(shared).toEqual([]);

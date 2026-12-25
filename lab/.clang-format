@@ -1,0 +1,7 @@
+# LLVM with longer lines and short things on one line.
+BasedOnStyle: LLVM
+ColumnLimit: 120
+AlignEscapedNewlines: Left
+AllowShortFunctionsOnASingleLine: All
+AllowShortIfStatementsOnASingleLine: WithoutElse
+AllowShortLoopsOnASingleLine: true

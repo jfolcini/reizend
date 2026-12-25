@@ -12,7 +12,7 @@ import {
 import { DEFAULTS, type Progress } from '../src/app/progress.ts';
 import { hashOf, isInner, PARTS, parseRoute, type Route, tabOf } from '../src/app/shell-route.ts';
 import { MIXED_SIZE, mixedTen } from '../src/app/train-select.ts';
-import { LEVELS } from '../src/lessons/levels.ts';
+import { LEVELS } from '../src/content/levels.ts';
 
 const NOW = 1_800_000_000_000;
 const HOUR = 3600_000;
@@ -25,6 +25,7 @@ const content: Content = {
       id: `${l.id}-drill-${x}`,
       level: l.id,
       title: `Drill ${x}`,
+      titleDe: `Übung ${x}`,
       blurb: 'Trains something.',
     })),
   ) satisfies Omit<Drill, 'Component'>[],
@@ -132,12 +133,12 @@ describe('what a level offers', () => {
     const p = blank();
     const lesson = () => levelSteps('herz', p, content)[0]!.state;
     expect(lesson()).toBe('new');
-    p.reading.herz = { part: 'auction', at: NOW };
+    p.reading['herz'] = { part: 'auction', at: NOW };
     expect(lesson()).toBe('begun');
-    p.reading.herz = { part: '', at: NOW + 1 };
+    p.reading['herz'] = { part: '', at: NOW + 1 };
     expect(lesson()).toBe('new');
     p.done[lessonKey('herz')] = NOW;
-    p.reading.herz = { part: 'auction', at: NOW + 2 };
+    p.reading['herz'] = { part: 'auction', at: NOW + 2 };
     expect(lesson()).toBe('done');
   });
 });
@@ -150,7 +151,7 @@ describe('the next step', () => {
   });
   it('leads back to the bookmark in a lesson that has been put down', () => {
     const p = blank();
-    p.reading.karo = { part: 'tricks', at: NOW };
+    p.reading['karo'] = { part: 'tricks', at: NOW };
     expect(next(p)).toMatchObject({
       kind: 'lesson',
       href: '#lesson-karo',
@@ -158,7 +159,7 @@ describe('the next step', () => {
       action: 'Go on reading',
     });
     const q = finished(['karo']);
-    q.reading.herz = { part: 'auction', at: NOW };
+    q.reading['herz'] = { part: 'auction', at: NOW };
     expect(next(q)).toMatchObject({ level: 'herz', title: 'Go on with bidding' });
   });
   it('goes lesson, game, drill, puzzle', () => {

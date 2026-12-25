@@ -5,8 +5,8 @@ import { auctionText } from '../src/app/play/Auction.tsx';
 import { legalNow, MyHand, OpenHand } from '../src/app/play/Board.tsx';
 import { CoachBody, factsFor, rowsFor, suggestion } from '../src/app/play/Coach.tsx';
 import { handRows, heldInPlay, splitAt } from '../src/app/play/cards-in-hand.ts';
+import { MoveDetail } from '../src/app/play/MoveDetail.tsx';
 import { LastTrickBody, PlayerBody, ScoreSheet } from '../src/app/play/Panels.tsx';
-import { MoveDetail } from '../src/app/play/Result.tsx';
 import { reviewBid } from '../src/app/play/review.ts';
 import { declarerGoal, goalOf } from '../src/app/play/state.ts';
 import { TableView } from '../src/app/play/TableView.tsx';
@@ -46,6 +46,7 @@ function newTable(seed: number, wish: 'any' | 'alone' = 'any'): Table {
       auction: 'bid',
       coach: 'always',
       house: OFFICIAL_RULES,
+      suitsOnly: false,
     }),
     random: rng(seed),
     pace: () => ({ word: 0, card: 0, trick: 0, sweep: 0 }),

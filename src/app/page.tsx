@@ -2,9 +2,10 @@
 import '../ui/styles.css';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { GAMES } from '../content/games/index.ts';
+import { inlineTitle, level } from '../content/levels.ts';
 import { positionOf } from '../content/scenario.ts';
-import { inlineTitle, level } from '../lessons/levels.ts';
 import { GermanLetters } from '../ui/cards.tsx';
+import { GermanWords } from '../ui/gloss.tsx';
 import { DRILLS } from './drills/index.tsx';
 import { PathScreen } from './learn.tsx';
 import { lessonKey } from './learn-next.ts';
@@ -34,7 +35,12 @@ function DrillScreen({ id }: { id: string }) {
   const l = level(d.level);
   return (
     <div class={`ipage lv-${d.level}`}>
-      <InnerHead back={`#train-${d.level}`} backLabel={`Back to level ${l.n}`} title={d.title} />
+      <InnerHead
+        back={`#train-${d.level}`}
+        backLabel={`Back to level ${l.n}`}
+        title={d.title}
+        titleDe={d.titleDe}
+      />
       <div class="drillbox">
         <d.Component key={id} />
       </div>
@@ -72,7 +78,11 @@ function Screen({ route: r }: { route: Route }) {
     case 'drill':
       return <DrillScreen id={r.id} />;
     case 'play':
-      return r.from ? <PuzzleTable key={r.from} id={r.from} /> : <PlayScreen key="table" onLeave={toPath} />;
+      return r.from ? (
+        <PuzzleTable key={r.from} id={r.from} />
+      ) : (
+        <PlayScreen key="table" wish={r.wish} onLeave={toPath} />
+      );
     case 'phrases':
       return <PhrasesScreen part={r.part} />;
     case 'options':
@@ -117,11 +127,13 @@ export default function App() {
   }, []);
   return (
     <GermanLetters.Provider value={settings.germanLetters}>
-      <Shell route={route}>
-        <Net name={hashOf(route)}>
-          <Screen route={route} />
-        </Net>
-      </Shell>
+      <GermanWords.Provider value={settings.germanWords}>
+        <Shell route={route}>
+          <Net name={hashOf(route)}>
+            <Screen route={route} />
+          </Net>
+        </Shell>
+      </GermanWords.Provider>
     </GermanLetters.Provider>
   );
 }

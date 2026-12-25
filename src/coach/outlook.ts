@@ -65,7 +65,7 @@ export function outlook(p: Pos, mine: Card): Outlook {
       const r = go(w, i + 1, up ? c : top, up ? s : seat, pot + pointsOf(c));
       // A card's own points count half: kept back, it would still score about every other time.
       const own = pointsOf(c) / 2 + price(c, game);
-      const v = r[0] + (us ? -own : own) * 1;
+      const v = r[0] + (us ? -own : own);
       if (!best || (us ? v > best[0] : v < best[0])) best = [v, r[1], r[2]];
     }
     return best ?? go(w, i + 1, top, seat, pot);

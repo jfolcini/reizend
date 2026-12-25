@@ -1,0 +1,12 @@
+{
+  // Tests, scripts and configuration files. They run in Node.js and import the pages.
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": ["node"],
+    "jsx": "react-jsx",
+    "jsxImportSource": "preact",
+    "tsBuildInfoFile": "node_modules/.cache/tsc/node.tsbuildinfo"
+  },
+  "include": ["tests", "scripts", "*.config.ts", "src/globals.d.ts"]
+}

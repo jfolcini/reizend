@@ -14,6 +14,7 @@ import {
   spokenBid,
 } from '../../engine/index.ts';
 import { SuitIcon } from '../cards.tsx';
+import { glossed } from '../gloss.tsx';
 import { rich } from '../rich.tsx';
 import { SpeakButton } from '../speak.tsx';
 
@@ -71,7 +72,7 @@ export function BidLadder({ start = 24 }: { start?: number }) {
   );
   const next = nextBid(n);
   const last = floorBid(n);
-  return (
+  return glossed(
     <div class="table ladder">
       <div>
         <p class="cap">
@@ -130,6 +131,6 @@ export function BidLadder({ start = 24 }: { start?: number }) {
           {NULLS.map(([small, name, v]) => cell(v, name, small === 'Null' ? 'plain' : small))}
         </div>
       </div>
-    </div>
+    </div>,
   );
 }

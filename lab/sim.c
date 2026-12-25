@@ -2,6 +2,7 @@
  * Whole deals with an auction.
  *
  *   sim deals --n N   three players bid, the winner picks up the skat, declares and the hand is played out
+ *   sim kontra --n N  the same deals; every line also says what the defenders held and whether they refused 18
  *   sim tells --n N   how far does a hand bid, and what was behind it (no card play)
  *
  * Bidding model: for every possible skat (or a sample) the player looks up the best discard for every game with
@@ -17,9 +18,8 @@ static void init_bids(void) {
   u8 is[400] = {0};
   is[23] = is[35] = is[46] = is[59] = 1;
   for (int g = 0; g < 4; g++)
-    for (int m = 2; m <= 18; m++)
-      if (BASE[g] * m <= 144) is[BASE[g] * m] = 1;
-  for (int m = 2; m <= 6; m++) is[24 * m] = 1;
+    for (int v = 2 * BASE[g]; v <= 18 * BASE[g] && v <= 144; v += BASE[g]) is[v] = 1;
+  for (int v = 48; v <= 144; v += 24) is[v] = 1;
   for (int v = 18; v < 400; v++)
     if (is[v]) BID[BIDS++] = v;
 }
@@ -41,7 +41,7 @@ static int matadors(u32 twelve, int game) {
 }
 
 typedef struct {
-  int game;   /* 0..6 */
+  int game; /* 0..6 */
   int value;
   double p, score;
   u32 skat;
@@ -85,9 +85,9 @@ static int options(u32 twelve, int fore, Option out[7]) {
 }
 
 typedef struct {
-  int limit;        /* highest bid worth saying, 0 = pass */
-  double suit[4];   /* average chance per suit game */
-  double use[7];    /* how often each game would be chosen at the limit */
+  int limit;      /* highest bid worth saying, 0 = pass */
+  double suit[4]; /* average chance per suit game */
+  double use[7];  /* how often each game would be chosen at the limit */
 } Plan;
 
 #define PASS_VALUE 5.0 /* what passing is worth: now and then the others lose and one gets 40 */
@@ -117,7 +117,7 @@ static Plan make_plan(Rng *r, u32 ten, int fore, int skats) {
     double at[64];
     for (int b = 0; b < BIDS; b++) at[b] = -1e9;
     for (int k = 0; k < cnt[i]; k++) {
-      Option *o = &opt[i][k];
+      const Option *o = &opt[i][k];
       int b = bid_index(o->value);
       if (o->score > at[b]) at[b] = o->score;
       if (o->game < 4) pl.suit[o->game] += o->p / m;
@@ -156,7 +156,8 @@ typedef struct {
   u64 seed;
   int skats;
   Skill skill;
-  Solver *s[16];
+  Solver *s[MAX_THREADS];
+  int defenders; /* also write down what the defenders held */
   FILE *out;
   pthread_mutex_t lock;
 } Sim;
@@ -201,7 +202,7 @@ static void item_deal(void *ctx, int th, long i) {
   if (over)
     for (int k = 0; k < n; k++)
       if (pick < 0 || o[k].score > o[pick].score) pick = k;
-  Option *c = &o[pick];
+  const Option *c = &o[pick];
   int g = rule_game(c->game);
   /* players in order of play after the declarer */
   u32 hands[3] = {twelve & ~c->skat, h[(who + 1) % 3], h[(who + 2) % 3]};
@@ -209,8 +210,15 @@ static void item_deal(void *ctx, int th, long i) {
   table_init(&t, g, hands, c->skat, (3 - who) % 3);
   t.open = c->game == OPEN_NULL;
   int win = over ? 0 : play_out(e->s[th], &t, &e->skill, e->seed * 1000003ull + i);
-  snprintf(line, sizeof line, "deal,%ld,%d,%d,%d,%d,%.4f,%d,%d,%d,%d,%d,%u,%u,%d\n", i, who, c->game, c->value, bid,
-           c->p, win, over, lim[0], lim[1], lim[2], twelve & ~c->skat, c->skat, t.first);
+  int len = snprintf(line, sizeof line, "deal,%ld,%d,%d,%d,%d,%.4f,%d,%d,%d,%d,%d,%u,%u,%d", i, who, c->game, c->value,
+                     bid, c->p, win, over, lim[0], lim[1], lim[2], twelve & ~c->skat, c->skat, t.first);
+  if (e->defenders) {
+    /* Forehand and middlehand speak about 18 first. Rearhand does so only if middlehand has passed. */
+    int refused[3] = {lim[0] < 18, lim[1] < 18, lim[2] < 18 && lim[1] < 18};
+    int a = (who + 1) % 3, b = (who + 2) % 3;
+    len += snprintf(line + len, sizeof line - (size_t)len, ",%u,%d,%u,%d", h[a], refused[a], h[b], refused[b]);
+  }
+  snprintf(line + len, sizeof line - (size_t)len, "\n");
   pthread_mutex_lock(&e->lock);
   fputs(line, e->out);
   pthread_mutex_unlock(&e->lock);
@@ -234,16 +242,16 @@ static void item_tell(void *ctx, int th, long i) {
     int k = POP(ten >> (8 * s) & 0x7F);
     if (k >= len) len = k, longest = s;
   }
-  snprintf(line, sizeof line, "tell,%ld,%d,%d,%d,%d,%d,%.3f,%.3f,%d,%.3f\n", i, seat, p.limit, suit, p.limit ? game : -1,
-           longest, p.suit[suit], p.limit ? p.use[game] : 0, POP(ten & 0x80808080u), p.use[suit]);
+  snprintf(line, sizeof line, "tell,%ld,%d,%d,%d,%d,%d,%.3f,%.3f,%d,%.3f\n", i, seat, p.limit, suit,
+           p.limit ? game : -1, longest, p.suit[suit], p.limit ? p.use[game] : 0, POP(ten & 0x80808080u), p.use[suit]);
   pthread_mutex_lock(&e->lock);
   fputs(line, e->out);
   pthread_mutex_unlock(&e->lock);
 }
 
 int main(int argc, char **argv) {
-  if (argc < 2) return fprintf(stderr, "usage: sim deals|tells --n N --out file.csv\n"), 1;
-  int threads = (int)arg_int(argc, argv, "--threads", 2);
+  if (argc < 2) return fprintf(stderr, "usage: sim deals|kontra|tells --n N --out file.csv\n"), 1;
+  int threads = arg_threads(argc, argv, 2);
   Sim e = {0};
   init_bids();
   e.seed = arg_int(argc, argv, "--seed", 9);
@@ -253,12 +261,14 @@ int main(int argc, char **argv) {
   pthread_mutex_init(&e.lock, NULL);
   if (weights_load(arg_str(argc, argv, "--weights", "lab/weights.txt"))) return fprintf(stderr, "no weights\n"), 1;
   const char *out = arg_str(argc, argv, "--out", NULL);
-  if (out && !(e.out = fopen(out, "w"))) return 1;
+  if (out) e.out = fopen(out, "w");
+  if (!e.out) return fprintf(stderr, "cannot write %s\n", out), 1;
   setvbuf(e.out, NULL, _IOLBF, 0);
   for (int i = 0; i < threads; i++) e.s[i] = solver_new(14);
   long n = arg_int(argc, argv, "--n", 100);
   double t0 = now(), c0 = cpu();
-  int deals = !strcmp(argv[1], "deals");
+  e.defenders = !strcmp(argv[1], "kontra");
+  int deals = e.defenders || !strcmp(argv[1], "deals");
   parallel(n, threads, deals ? 2 : 32, deals ? item_deal : item_tell, &e);
   fprintf(stderr, "%s: %ld items, %.0f s, %.0f s CPU\n", argv[1], n, now() - t0, cpu() - c0);
   if (out) fclose(e.out);

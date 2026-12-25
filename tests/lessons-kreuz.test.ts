@@ -437,7 +437,7 @@ describe('the quiz', () => {
   });
 });
 
-it('reproduces the first-trump table roughly (slow, set SLOW=1)', { skip: !process.env.SLOW }, () => {
+it('reproduces the first-trump table roughly (slow, set SLOW=1)', { skip: !process.env['SLOW'] }, () => {
   for (const t of TRUMP_STARTS) {
     const hand = [...H(t.trumps), ...H(START_SIDE)];
     const skat = H(START_SKAT);

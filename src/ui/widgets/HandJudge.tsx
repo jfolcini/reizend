@@ -1,5 +1,4 @@
 /** Is this a game? Decide first, then watch the club count being made on the cards themselves. */
-import type { CSSProperties } from 'preact';
 import { useState } from 'preact/hooks';
 import {
   type Card,
@@ -19,8 +18,10 @@ import {
   sortHand,
   suitOf,
 } from '../../engine/index.ts';
+import { Both, Label, Nth } from '../both.tsx';
 import { Hand, SuitIcon } from '../cards.tsx';
 import { useFocusOn } from '../focus.ts';
+import { glossed } from '../gloss.tsx';
 import { rich } from '../rich.tsx';
 
 /** 8.5 -> "8½" */
@@ -32,6 +33,39 @@ export interface CountStep {
   cards: Card[];
 }
 
+/** What a card adds to one line of the count. */
+type Share = readonly [card: Card, points: number];
+const oneEach = (cards: readonly Card[]): Share[] => cards.map((c) => [c, 1]);
+
+/** Going down from ♣J, every jack the others hold costs you one of yours to force it out. */
+function sureJacks(hand: readonly Card[]): Card[] {
+  let debt = 0;
+  return [3, 2, 1, 0]
+    .map((s) => s * 8 + RJ)
+    .filter((jack) => {
+      if (!hand.includes(jack)) debt++;
+      else if (debt > 0) debt--;
+      else return true;
+      return false;
+    });
+}
+
+/**
+ * An ace is worth one, and so is the ten beside it; without the ace a ten is worth half. A king is worth half beside the
+ * ten, and without ace and ten if the queen and a small card stand guard.
+ */
+function sideStrength(hand: readonly Card[], suit: Suit): Share[] {
+  const ranks = hand.filter((c) => suitOf(c) === suit && !isJack(c)).map(rankOf);
+  const [ace, ten] = [ranks.includes(RA), ranks.includes(R10)];
+  const guarded = ranks.includes(RQ) && ranks.some((r) => r <= R9);
+  const king: Share[] = ranks.includes(RK) && (ten || (!ace && guarded)) ? [[suit * 8 + RK, 0.5]] : [];
+  return [
+    ...(ace ? [[suit * 8 + RA, 1] as const] : []),
+    ...(ten ? [[suit * 8 + R10, ace ? 1 : 0.5] as const] : []),
+    ...king,
+  ];
+}
+
 /**
  * The club count, line by line with the cards behind it, and what every single card is worth. The total is the one
  * of `countSuitGame`; a test compares the two on thousands of hands.
@@ -41,67 +75,38 @@ export function countOnCards(
   game: Game,
   forehand: boolean,
 ): { steps: CountStep[]; perCard: Map<Card, number>; total: number } {
-  const perCard = new Map<Card, number>();
-  const add = (c: Card, p: number): void => void perCard.set(c, (perCard.get(c) ?? 0) + p);
-  const steps: CountStep[] = [];
   const trumps = hand.filter((c) => isTrump(c, game));
-  for (const c of trumps) add(c, 1);
-  steps.push({ text: `${trumps.length} trumps, one each`, points: trumps.length, cards: trumps });
-
-  const big = trumps.filter((c) => !isJack(c) && (rankOf(c) === RA || rankOf(c) === R10));
-  for (const c of big) add(c, 1);
-  if (big.length)
-    steps.push({
+  const high = trumps.filter((c) => !isJack(c) && (rankOf(c) === RA || rankOf(c) === R10));
+  const jacks = sureJacks(hand);
+  const side = ([0, 1, 2, 3] as const).filter((s) => s !== game).flatMap((s) => sideStrength(hand, s));
+  const lines: readonly { text: string; shares: readonly Share[] }[] = [
+    { text: trumps.length === 1 ? '1 trump' : `${trumps.length} trumps, one each`, shares: oneEach(trumps) },
+    {
       text:
-        big.length === 2
+        high.length === 2
           ? 'Ace and ten of trumps count double'
-          : `The ${rankOf(big[0]!) === RA ? 'ace' : 'ten'} of trumps counts double`,
-      points: big.length,
-      cards: big,
-    });
+          : `The ${high.some((c) => rankOf(c) === RA) ? 'ace' : 'ten'} of trumps counts double`,
+      shares: oneEach(high),
+    },
+    {
+      text: `${jacks.length} jack trick${jacks.length > 1 ? 's' : ''} nobody can take from you`,
+      shares: oneEach(jacks),
+    },
+    { text: 'Strength outside the trump suit', shares: side },
+  ];
 
-  // Going down from ♣J, every jack the others hold costs you one of yours to force it out.
-  let debt = 0;
-  const sure: Card[] = [];
-  for (let s = 3; s >= 0; s--) {
-    const j = s * 8 + RJ;
-    if (!hand.includes(j)) debt++;
-    else if (debt > 0) debt--;
-    else sure.push(j);
-  }
-  for (const c of sure) add(c, 1);
-  if (sure.length)
-    steps.push({
-      text: `${sure.length} jack trick${sure.length > 1 ? 's' : ''} nobody can take from you`,
-      points: sure.length,
-      cards: sure,
-    });
-
-  const outside: Card[] = [];
-  let side = 0;
-  for (let s = 0; s < 4; s++) {
-    if (s === game) continue;
-    const cards = hand.filter((c) => suitOf(c) === s && !isJack(c));
-    const get = (r: number): Card | undefined => cards.find((c) => rankOf(c) === r);
-    const [a, t, k, q] = [get(RA), get(R10), get(RK), get(RQ)];
-    const give = (c: Card | undefined, p: number): void => {
-      if (c === undefined) return;
-      add(c, p);
-      outside.push(c);
-      side += p;
-    };
-    if (a !== undefined) {
-      give(a, 1);
-      give(t, 1);
-      if (t !== undefined) give(k, 0.5);
-    } else if (t !== undefined) {
-      give(t, 0.5);
-      give(k, 0.5);
-    } else if (q !== undefined && cards.some((c) => rankOf(c) <= R9)) give(k, 0.5);
-  }
-  if (side > 0) steps.push({ text: 'Strength outside the trump suit', points: side, cards: outside });
+  const perCard = new Map<Card, number>();
+  for (const [c, points] of lines.flatMap(({ shares }) => shares))
+    perCard.set(c, (perCard.get(c) ?? 0) + points);
+  const steps: CountStep[] = lines
+    .filter(({ shares }, i) => i === 0 || shares.length > 0)
+    .map(({ text, shares }) => ({
+      text,
+      points: shares.reduce((sum, [, points]) => sum + points, 0),
+      cards: shares.map(([c]) => c),
+    }));
   if (forehand) steps.push({ text: 'You are forehand and lead', points: 0.5, cards: [] });
-  return { steps, perCard, total: steps.reduce((n, s) => n + s.points, 0) };
+  return { steps, perCard, total: steps.reduce((sum, { points }) => sum + points, 0) };
 }
 
 /** A hand with the worth of every card written under it. */
@@ -123,12 +128,12 @@ export function CountedHand({
 }) {
   const cards = sortHand(hand, game);
   const { perCard } = countOnCards(hand, game, forehand);
-  return (
+  return glossed(
     <div>
       <Hand cards={cards} size={size} align="left" dim={only ? cards.filter((c) => !only.includes(c)) : []} />
       <div
         class={`hand flat left tags num${show ? '' : ' hidden'}`}
-        style={{ '--n': cards.length, '--cw': size } as CSSProperties}
+        style={{ '--n': cards.length, '--cw': size }}
         aria-hidden="true"
       >
         {cards.map((c) => {
@@ -140,7 +145,7 @@ export function CountedHand({
           );
         })}
       </div>
-    </div>
+    </div>,
   );
 }
 
@@ -186,12 +191,12 @@ export function HandJudge({ hands }: { hands: readonly JudgeHand[] }) {
   const done = said !== null;
   const head = useFocusOn<HTMLParagraphElement>(i, true, true);
   const onward = useFocusOn<HTMLButtonElement>(`${i}/${done}`, done);
-  return (
+  return glossed(
     <div class="table judge">
       <p class="judge-head" ref={head} tabIndex={-1}>
         <span>{h.forehand ? 'You are forehand.' : 'You are not on lead.'}</span>
         <span class="num">
-          Hand {i + 1} of {hands.length}
+          <Nth what="Hand" n={i + 1} of={hands.length} />
         </span>
       </p>
       <CountedHand
@@ -208,10 +213,10 @@ export function HandJudge({ hands }: { hands: readonly JudgeHand[] }) {
           </p>
           <div class="judge-say">
             <button type="button" class="btn primary" onClick={() => setSaid(true)}>
-              Play
+              <Label en="Play" />
             </button>
             <button type="button" class="btn" onClick={() => setSaid(false)}>
-              Pass
+              <Both en="Pass" de="Passen" />
             </button>
           </div>
         </div>
@@ -251,10 +256,10 @@ export function HandJudge({ hands }: { hands: readonly JudgeHand[] }) {
               setLine(null);
             }}
           >
-            {i + 1 < hands.length ? 'Next hand' : 'From the start'}
+            <Label en={i + 1 < hands.length ? 'Next hand' : 'From the start'} />
           </button>
         </div>
       )}
-    </div>
+    </div>,
   );
 }

@@ -3,6 +3,7 @@ import type { ComponentChildren, CSSProperties } from 'preact';
 import type { GameState, RamschResult, Seat } from '../../engine/index.ts';
 import { Both } from '../../ui/both.tsx';
 import { Scope } from '../../ui/gloss.tsx';
+import { rich } from '../../ui/rich.tsx';
 import { nameOf } from './people.ts';
 import { list, signed } from './words.ts';
 
@@ -42,7 +43,6 @@ export function RamschMat({
   faces,
   talk,
   note,
-  T,
 }: {
   g: GameState;
   r: RamschResult;
@@ -50,7 +50,6 @@ export function RamschMat({
   talk: ComponentChildren;
   /** Why this deal is not written down, if it is not. */
   note: string | null;
-  T: (s: string) => ComponentChildren;
 }) {
   const why = reasons(g, r);
   const most = Math.max(...r.points);
@@ -85,7 +84,7 @@ export function RamschMat({
               : 'nothing'}
             {r.factor > 1 && (
               <small>
-                Counts ×{r.factor}: {T(list(why))}.
+                Counts ×{r.factor}: {rich(list(why))}.
               </small>
             )}
             {note && <small>{note}</small>}

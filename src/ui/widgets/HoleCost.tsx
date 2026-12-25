@@ -1,5 +1,7 @@
 /** Null: how often a hand with exactly one hole goes down when somebody else leads. */
 import { parseCards } from '../../engine/index.ts';
+import { Ranks } from '../cards.tsx';
+import { glossed } from '../gloss.tsx';
 
 export interface HoleRow {
   label: string;
@@ -25,22 +27,25 @@ export const HOLE_ROWS: readonly HoleRow[] = [
 export const HOLE_SKAT = 'SK HA';
 export const holeCards = (r: HoleRow): number[] => parseCards(r.cards);
 
-export const HoleCost = () => (
-  <figure>
-    <ul class="bars" aria-label="Lost Null games out of 100 by kind of hole">
-      {HOLE_ROWS.map((r) => (
-        <li key={r.label}>
-          <span>{r.label}</span>
-          <span class="track">
-            <span class="fill" style={{ width: `${r.played * 0.86}%` }} />
-            <span class="val num">{r.played}</span>
-          </span>
-        </li>
-      ))}
-    </ul>
-    <figcaption style={{ marginTop: '12px' }}>
-      Lost games out of 100 when the other cards are watertight and somebody else leads. Simulation: 4,000
-      deals per row, three computer players who do not see each other’s cards. The error is about one.
-    </figcaption>
-  </figure>
-);
+export const HoleCost = () =>
+  glossed(
+    <figure>
+      <ul class="bars" aria-label="Lost Null games out of 100 by kind of hole">
+        {HOLE_ROWS.map((r) => (
+          <li key={r.label}>
+            <span>
+              <Ranks>{r.label}</Ranks>
+            </span>
+            <span class="track">
+              <span class="fill" style={{ width: `${r.played * 0.86}%` }} />
+              <span class="val num">{r.played}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+      <figcaption style={{ marginTop: '12px' }}>
+        Lost games out of 100 when the other cards are watertight and somebody else leads. Simulation: 4,000
+        deals per row, three computer players who do not see each other’s cards. The error is about one.
+      </figcaption>
+    </figure>,
+  );

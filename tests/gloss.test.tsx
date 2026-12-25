@@ -2,8 +2,9 @@
 import type { ComponentChild } from 'preact';
 import { renderToString } from 'preact-render-to-string';
 import { describe, expect, it } from 'vitest';
-import { PAGES } from '../src/app/lesson.tsx';
-import { LEVELS } from '../src/lessons/levels.ts';
+import { inTrainer, PAGES } from '../src/app/lesson.tsx';
+import { LEVELS } from '../src/content/levels.ts';
+import { Where } from '../src/lessons/place.ts';
 import { GermanWords, Gloss, Glossed, Plain, Scope } from '../src/ui/gloss.tsx';
 import { type Claims, claimWords, giveBack } from '../src/ui/gloss-claims.ts';
 import { rich } from '../src/ui/rich.tsx';
@@ -14,6 +15,14 @@ const read = (node: ComponentChild): string =>
     .replace(/<span class="gl" lang="de">\u00a0([^<]*)<\/span>/g, ' [$1]')
     .replace(/<[^>]+>/g, '')
     .replaceAll('\u00a0', ' ');
+
+/** Two components with a text: one that asks for its German, and one that does not. */
+const Note = () => (
+  <Glossed>
+    <p>A trick.</p>
+  </Glossed>
+);
+const Bare = () => <p>A trump.</p>;
 
 describe('a scope', () => {
   it('says each word once, where it comes up first', () => {
@@ -48,7 +57,7 @@ describe('a scope', () => {
         <button type="button">Next trick</button>
         <a href="#tricks">Tricks</a>
         <svg>
-          <text>trick</text>
+          <title>trick</title>
         </svg>
         <p>A trick.</p>
       </Scope>
@@ -84,12 +93,6 @@ describe('a scope', () => {
   });
 
   it('reaches into components that say so, and stays out of <Plain>', () => {
-    const Note = () => (
-      <Glossed>
-        <p>A trick.</p>
-      </Glossed>
-    );
-    const Bare = () => <p>A trump.</p>;
     expect(
       read(
         <Scope>
@@ -142,13 +145,17 @@ describe('claims', () => {
 describe('every lesson', () => {
   it.each(LEVELS.map((l) => l.id))('%s reads the same without the German', async (id) => {
     const { default: Page } = await PAGES[id]();
-    const without = renderToString(
-      <GermanWords.Provider value={false}>
-        <Page />
-      </GermanWords.Provider>,
-    );
-    const html = renderToString(<Page />);
-    expect(html.replace(/<span class="gl" lang="de">\u00a0[^<]*<\/span>/g, '')).toBe(without);
+    const place = inTrainer(id, () => {});
+    const page = (shown: boolean): string =>
+      renderToString(
+        <Where.Provider value={place}>
+          <GermanWords.Provider value={shown}>
+            <Page />
+          </GermanWords.Provider>
+        </Where.Provider>,
+      ).replace(/ aria-pressed="[a-z]+"/g, ''); // the switch at the foot of the page
+    const html = page(true);
+    expect(html.replace(/<span class="gl" lang="de">\u00a0[^<]*<\/span>/g, '')).toBe(page(false));
     expect(html.match(/class="gl"/g)?.length ?? 0).toBeGreaterThan(id === 'ramsch' ? 0 : 40);
   });
 });

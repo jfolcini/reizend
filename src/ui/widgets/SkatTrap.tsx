@@ -1,13 +1,15 @@
 /** A hand "without two", bid to its limit: what happens when a black jack turns up in the skat? */
 import { useState } from 'preact/hooks';
 import { contract, gameValue, matadors, parseCards, SPADES, sortHand } from '../../engine/index.ts';
+import { Both } from '../both.tsx';
 import { Hand } from '../cards.tsx';
+import { glossed } from '../gloss.tsx';
 import { rich } from '../rich.tsx';
 
 export const TRAP_HAND = 'HJ SA S10 SK S9 S8 S7 CA C9 D8';
 /** What could be lying in the skat. The odds are exact: 231 possible skats, two black jacks among 22 unseen cards. */
 export const TRAP_SKATS = [
-  { id: 'none', label: 'Two other cards', cards: 'HQ D7' },
+  { id: 'none', label: 'Two other cards', de: 'Zwei andere Karten', cards: 'HQ D7' },
   { id: 'SJ', label: '♠J', cards: 'SJ D7' },
   { id: 'CJ', label: '♣J', cards: 'CJ D7' },
   { id: 'both', label: '♣J and ♠J', cards: 'CJ SJ' },
@@ -33,7 +35,7 @@ export function SkatTrap() {
   const v = trapValues(skat.cards);
   const short = v.plain < bid;
   const steps = v.plain / 11;
-  return (
+  return glossed(
     <div class="table trap">
       <Hand cards={sortHand(parseCards(TRAP_HAND), g)} size="clamp(58px, 17vw, 84px)" align="left" />
       <fieldset class="seg" aria-label="Your bid">
@@ -48,7 +50,7 @@ export function SkatTrap() {
         <legend class="cap">You pick up the skat and find</legend>
         {TRAP_SKATS.map((s) => (
           <button type="button" key={s.id} aria-pressed={skat.id === s.id} onClick={() => setSkat(s)}>
-            <span>{rich(s.label)}</span>
+            {'de' in s ? <Both en={s.label} de={s.de} /> : <span>{rich(s.label)}</span>}
           </button>
         ))}
       </fieldset>
@@ -76,7 +78,7 @@ export function SkatTrap() {
               ? `Nothing changed, and ${bid} is covered.`
               : `The game shrank by a step, but nobody drove you above ${bid}. You are safe.`}
       </p>
-    </div>
+    </div>,
   );
 }
 

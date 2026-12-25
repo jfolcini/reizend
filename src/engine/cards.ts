@@ -32,6 +32,16 @@ export const RANK_LABEL: readonly string[] = ['7', '8', '9', 'Q', 'K', '10', 'A'
 /** What is printed on a German deck: Bube, Dame, König, Ass. */
 export const RANK_LABEL_DE: readonly string[] = ['7', '8', '9', 'D', 'K', '10', 'A', 'B'];
 export const RANK_NAME: readonly string[] = ['seven', 'eight', 'nine', 'queen', 'king', 'ten', 'ace', 'jack'];
+export const RANK_NAME_DE: readonly string[] = [
+  'Sieben',
+  'Acht',
+  'Neun',
+  'Dame',
+  'König',
+  'Zehn',
+  'Ass',
+  'Bube',
+];
 
 export const SUIT_SYMBOL: readonly string[] = ['♦', '♥', '♠', '♣'];
 export const SUIT_LETTER: readonly string[] = ['D', 'H', 'S', 'C'];
@@ -89,6 +99,8 @@ export const cardText = (c: Card, german = false): string =>
 
 /** "jack of clubs" */
 export const cardName = (c: Card): string => `${RANK_NAME[rankOf(c)]} of ${SUIT_NAME[suitOf(c)]}`;
+/** "Kreuz-Bube" */
+export const cardNameDe = (c: Card): string => `${SUIT_NAME_DE[suitOf(c)]}-${RANK_NAME_DE[rankOf(c)]}`;
 /** Round-trips through `parseCard`: "CJ", "H10". */
 export const cardCode = (c: Card): string => SUIT_LETTER[suitOf(c)]! + RANK_LABEL[rankOf(c)]!;
 export const cardsCode = (cards: readonly Card[]): string => cards.map(cardCode).join(' ');

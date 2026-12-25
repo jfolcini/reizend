@@ -9,7 +9,7 @@ import {
   type Seat,
   toAct,
 } from '../engine/index.ts';
-import type { LevelId } from '../lessons/levels.ts';
+import type { LevelId } from './levels.ts';
 import { parseActions, startOf } from './walkthrough.ts';
 
 export interface ScenarioOption {
@@ -63,7 +63,7 @@ export function positionOf(s: Scenario): GameState {
   try {
     for (const a of s.before ? parseActions(s.before) : []) g = apply(g, a);
   } catch (e) {
-    throw new Error(`${s.id}: ${(e as Error).message}`);
+    throw new Error(`${s.id}: ${(e as Error).message}`, { cause: e });
   }
   // Kontra is the one word that may be said out of turn.
   const asked = s.kind === 'kontra' ? yourWord(g) !== null : toAct(g) === 0;

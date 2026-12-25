@@ -2,18 +2,11 @@
 import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import type { Strength } from '../../ai/types.ts';
-import {
-  forehand,
-  type HouseRules,
-  middlehand,
-  POSITION_DE,
-  type Position,
-  positionOf,
-  type Seat,
-} from '../../engine/index.ts';
+import type { HouseRules } from '../../engine/index.ts';
 import { Both } from '../../ui/both.tsx';
 import { playsPubRules, skipsAuction, strengthOf } from '../learn-next.ts';
 import { type Settings, setSettings, useProgress } from '../progress.ts';
+import { readDealNumber } from './deal-number.ts';
 import { Portrait } from './Face.tsx';
 import { Icon } from './icons.tsx';
 import { PEOPLE, type Regular } from './people.ts';
@@ -47,7 +40,7 @@ export function Choose<V extends string>({
       <legend>
         <Both side en={title} de={de} />
       </legend>
-      <div class="pl-seg">
+      <div class={`pl-seg${options.length > 4 ? ' two' : ''}`}>
         {options.map((o) => (
           <button
             type="button"
@@ -64,7 +57,7 @@ export function Choose<V extends string>({
   );
 }
 
-const WISHES: Choice<Wish>[] = [
+const CARDS: Choice<Wish>[] = [
   { value: 'any', label: 'Any', de: 'egal', about: 'As they come. One deal in three is usually yours.' },
   { value: 'alone', label: 'Alone', de: 'allein', about: 'Dealt until you hold the best hand at the table.' },
   {
@@ -73,6 +66,8 @@ const WISHES: Choice<Wish>[] = [
     de: 'Gegenspiel',
     about: 'Dealt until somebody else has the better hand.',
   },
+  { value: 'grand', label: 'Grand', about: 'Dealt until your best game is a Grand.' },
+  { value: 'null', label: 'Null', about: 'Dealt until your best game is a Null.' },
   { value: 'ramsch', label: 'Ramsch', about: 'Dealt until nobody wants to play: everybody for himself.' },
 ];
 export const RULES: Choice<'official' | 'pub'>[] = [
@@ -225,11 +220,6 @@ export function setAid(table: Table, a: Aid): void {
   table.setPrefs({ test: a === 'test' });
 }
 
-const dealerFor = (p: Position): Seat =>
-  ([0, 1, 2] as Seat[]).find(
-    (d) => (p === 'forehand' ? forehand(d) : p === 'middlehand' ? middlehand(d) : d) === 0,
-  )!;
-
 const SHORT = {
   strength: { beginner: 'Against beginners', club: 'Against club players', master: 'Against masters' },
   coach: { always: 'coach after every card', mistakes: 'coach after mistakes', asked: 'coach when asked' },
@@ -246,15 +236,13 @@ export function Setup({ table, children }: { table: Table; children?: ComponentC
   const p = useProgress();
   const { settings } = p;
   const strength = strengthOf(p);
-  const { prefs, dealer, sheet } = table.state;
+  const { prefs, sheet } = table.state;
   const aid = aidOf(settings.tracker, prefs.test);
   const [more, setMore] = useState(() => unfolded ?? wide());
   const [text, setText] = useState('');
-  const [seat, setSeat] = useState<Position | null>(null);
-  const seed = /^\d{1,9}$/.test(text.trim()) && Number(text) > 0 ? Number(text) : undefined;
-  const mine = seat ?? positionOf(0, dealer);
+  const typed = readDealNumber(text);
   const start = (): void => {
-    void table.next(seed === undefined ? {} : { seed, dealer: dealerFor(mine) });
+    void table.next(typed ?? {});
   };
   return (
     <div class="pl-setup">
@@ -276,7 +264,7 @@ export function Setup({ table, children }: { table: Table; children?: ComponentC
           <Choose
             title="Your cards"
             de="deine Karten"
-            options={WISHES}
+            options={CARDS}
             value={prefs.wish}
             onChange={(wish) => table.setPrefs({ wish })}
           />
@@ -337,7 +325,7 @@ export function Setup({ table, children }: { table: Table; children?: ComponentC
                 id="pl-deal"
                 inputMode="numeric"
                 pattern="[0-9]*"
-                maxLength={9}
+                maxLength={10}
                 autocomplete="off"
                 placeholder="any"
                 value={text}
@@ -345,19 +333,10 @@ export function Setup({ table, children }: { table: Table; children?: ComponentC
                 onKeyDown={(e) => e.key === 'Enter' && start()}
               />
               <p>
-                {seed === undefined
-                  ? 'The same number always gives the same cards, so friends can play your deal.'
-                  : 'You sit in:'}
+                {text && !typed
+                  ? 'The last digit is the seat: 1 for forehand, 2 for middlehand, 3 for rearhand.'
+                  : 'The same number always gives the same cards in the same seat, so friends can play your deal.'}
               </p>
-              {seed !== undefined && (
-                <div class="pl-seg">
-                  {(['forehand', 'middlehand', 'rearhand'] as Position[]).map((p) => (
-                    <button type="button" key={p} aria-pressed={mine === p} onClick={() => setSeat(p)}>
-                      <Both en={p} de={POSITION_DE[p]!} />
-                    </button>
-                  ))}
-                </div>
-              )}
             </div>
           </details>
         </div>
