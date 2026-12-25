@@ -16,7 +16,7 @@ from cards import ACES, JACKS, Bools, Floats, Ints, Masks
 from fit import DEAL, predict, sigmoid
 from handcount import count_grand, count_suit
 from output import CAVEAT, MODEL, OUT, PLAYED, ROOT, TODAY, Row, about, numbers, pct, r3, write
-from refine import from_auction
+from refine import from_auction, good_rows
 from samples import Played, clubs_features, comb, grand_features, grand_sample, suit_sample
 from scipy.optimize import minimize
 from weightsio import Weights, load
@@ -83,11 +83,12 @@ def after_skat(s: Played) -> list[Row]:
 
 
 def grand_hands(w: Weights) -> tuple[list[Row], int]:
+    """How often a Grand wins by jacks, aces and lead, and the number of games."""
     g = grand_sample(w)
     j, a = grand_features(g.dealt)
     j_l, a_l = grand_features(g.dealt_l)
     lead, lead_l = g.d["leader"] == 0, g.d_l["leader"] == 0
-    return [
+    found = [
         {"jacks": jacks, "aces": aces, "forehand": fore, **m}
         for jacks in range(1, 5)
         for aces in range(5)
@@ -98,7 +99,20 @@ def grand_hands(w: Weights) -> tuple[list[Row], int]:
                 (j_l == jacks) & (a_l == aces) & (lead_l == fore),
             )
         )
-    ], len(g.won)
+    ]
+    return sorted(found + weak_grands(), key=lambda r: (r["jacks"], r["aces"], not r["forehand"])), len(g.won)
+
+
+def weak_grands() -> list[Row]:
+    """Grands with only three jacks and aces, which the sample above leaves out: `exp weakgrands` played 1,000 deals of
+    each kind."""
+    played = np.array(good_rows(OUT / "a_weakgrands.csv"))
+    kind, lead, won = played[:, 0] // 1000, played[:, 6] == 0, played[:, 7]
+    return [
+        {"jacks": jacks, "aces": aces, "forehand": fore, **rate(won[(kind == k) & (lead == fore)])}
+        for k, (jacks, aces) in enumerate(((3, 0), (2, 1), (1, 2)))
+        for fore in (True, False)
+    ]
 
 
 def read_hands(suit: Row, grand: list[Row]) -> list[str]:
