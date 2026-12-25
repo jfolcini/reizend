@@ -1,0 +1,352 @@
+{
+ "about": {
+  "method": "Whole deals with an auction between three simulated players who do not see each other’s cards (lab/sim.c). Each row: the games in which a defender held this hand. earns: points on the sheet that doubling adds for the defenders on average, if nobody plays differently because of it.",
+  "n": 14987,
+  "even": 0.667,
+  "date": "2026-12-25",
+  "caveat": "Simulated players of club level, not people. Hand games, open Nulls and overbid games are left out. In reality the Kontra also helps the declarer and may be answered with Re."
+ },
+ "suit": {
+  "all": [
+   {
+    "hand": "any hand",
+    "n": 12968,
+    "share": 1,
+    "declarerWins": 0.784,
+    "se": 0.004,
+    "earns": -10.8
+   }
+  ],
+  "byTrumps": [
+   {
+    "hand": "0 trumps",
+    "n": 164,
+    "share": 0.013,
+    "declarerWins": 0.585,
+    "se": 0.038,
+    "earns": 4.4
+   },
+   {
+    "hand": "1 trump",
+    "n": 1566,
+    "share": 0.121,
+    "declarerWins": 0.73,
+    "se": 0.011,
+    "earns": -6.5
+   },
+   {
+    "hand": "2 trumps",
+    "n": 4490,
+    "share": 0.346,
+    "declarerWins": 0.844,
+    "se": 0.005,
+    "earns": -15.9
+   },
+   {
+    "hand": "3 trumps",
+    "n": 4607,
+    "share": 0.355,
+    "declarerWins": 0.847,
+    "se": 0.005,
+    "earns": -15.9
+   },
+   {
+    "hand": "4 trumps",
+    "n": 1896,
+    "share": 0.146,
+    "declarerWins": 0.613,
+    "se": 0.011,
+    "earns": 3.7
+   },
+   {
+    "hand": "5 or more trumps",
+    "n": 245,
+    "share": 0.019,
+    "declarerWins": 0.306,
+    "se": 0.029,
+    "earns": 32.2
+   }
+  ],
+  "fourTrumpsByTops": [
+   {
+    "hand": "4 trumps, at most 1 top one",
+    "n": 168,
+    "share": 0.013,
+    "declarerWins": 0.696,
+    "se": 0.035,
+    "earns": -3
+   },
+   {
+    "hand": "4 trumps, 2 top ones",
+    "n": 1132,
+    "share": 0.087,
+    "declarerWins": 0.626,
+    "se": 0.014,
+    "earns": 2.7
+   },
+   {
+    "hand": "4 trumps, 3 or more top ones",
+    "n": 596,
+    "share": 0.046,
+    "declarerWins": 0.565,
+    "se": 0.02,
+    "earns": 7.3
+   }
+  ],
+  "fourTrumpsAndMore": [
+   {
+    "hand": "4 trumps, refused 18",
+    "n": 950,
+    "share": 0.073,
+    "declarerWins": 0.639,
+    "se": 0.016,
+    "earns": 1.6
+   },
+   {
+    "hand": "4 trumps, did not refuse 18",
+    "n": 946,
+    "share": 0.073,
+    "declarerWins": 0.588,
+    "se": 0.016,
+    "earns": 5.7
+   },
+   {
+    "hand": "4 trumps and an empty side suit",
+    "n": 178,
+    "share": 0.014,
+    "declarerWins": 0.522,
+    "se": 0.037,
+    "earns": 12
+   },
+   {
+    "hand": "4 trumps, no empty side suit",
+    "n": 1718,
+    "share": 0.132,
+    "declarerWins": 0.623,
+    "se": 0.012,
+    "earns": 2.8
+   }
+  ],
+  "threeTrumps": [
+   {
+    "hand": "3 trumps with a black jack",
+    "n": 2532,
+    "share": 0.195,
+    "declarerWins": 0.822,
+    "se": 0.008,
+    "earns": -12.9
+   },
+   {
+    "hand": "3 trumps without a black jack",
+    "n": 2075,
+    "share": 0.16,
+    "declarerWins": 0.878,
+    "se": 0.007,
+    "earns": -19.5
+   }
+  ],
+  "byAces": [
+   {
+    "hand": "0 aces outside",
+    "n": 3660,
+    "share": 0.282,
+    "declarerWins": 0.801,
+    "se": 0.007,
+    "earns": -11.8
+   },
+   {
+    "hand": "1 ace outside",
+    "n": 6427,
+    "share": 0.496,
+    "declarerWins": 0.783,
+    "se": 0.005,
+    "earns": -10.6
+   },
+   {
+    "hand": "2 aces outside",
+    "n": 2650,
+    "share": 0.204,
+    "declarerWins": 0.772,
+    "se": 0.008,
+    "earns": -10.2
+   },
+   {
+    "hand": "3 aces outside",
+    "n": 231,
+    "share": 0.018,
+    "declarerWins": 0.684,
+    "se": 0.031,
+    "earns": -5.1
+   }
+  ]
+ },
+ "grand": {
+  "all": [
+   {
+    "hand": "any hand",
+    "n": 16230,
+    "share": 1,
+    "declarerWins": 0.859,
+    "se": 0.003,
+    "earns": -40.3
+   }
+  ],
+  "byJacks": [
+   {
+    "hand": "0 jacks",
+    "n": 6240,
+    "share": 0.384,
+    "declarerWins": 0.867,
+    "se": 0.004,
+    "earns": -48.5
+   },
+   {
+    "hand": "1 jack",
+    "n": 7765,
+    "share": 0.478,
+    "declarerWins": 0.907,
+    "se": 0.003,
+    "earns": -44.8
+   },
+   {
+    "hand": "2 jacks",
+    "n": 2141,
+    "share": 0.132,
+    "declarerWins": 0.671,
+    "se": 0.01,
+    "earns": -1.9
+   }
+  ],
+  "twoJacksByAces": [
+   {
+    "hand": "2 jacks, no ace",
+    "n": 932,
+    "share": 0.057,
+    "declarerWins": 0.758,
+    "se": 0.014,
+    "earns": -15.7
+   },
+   {
+    "hand": "2 jacks and an ace",
+    "n": 965,
+    "share": 0.059,
+    "declarerWins": 0.65,
+    "se": 0.015,
+    "earns": 1.3
+   },
+   {
+    "hand": "2 jacks and two or more aces",
+    "n": 244,
+    "share": 0.015,
+    "declarerWins": 0.426,
+    "se": 0.032,
+    "earns": 38.5
+   }
+  ],
+  "byAces": [
+   {
+    "hand": "0 aces",
+    "n": 4979,
+    "share": 0.307,
+    "declarerWins": 0.88,
+    "se": 0.005,
+    "earns": -41.1
+   },
+   {
+    "hand": "1 ace",
+    "n": 7513,
+    "share": 0.463,
+    "declarerWins": 0.859,
+    "se": 0.004,
+    "earns": -40.5
+   },
+   {
+    "hand": "2 aces",
+    "n": 3272,
+    "share": 0.202,
+    "declarerWins": 0.836,
+    "se": 0.006,
+    "earns": -39.4
+   },
+   {
+    "hand": "3 aces",
+    "n": 453,
+    "share": 0.028,
+    "declarerWins": 0.806,
+    "se": 0.019,
+    "earns": -37.7
+   }
+  ]
+ },
+ "null": {
+  "all": [
+   {
+    "hand": "any hand",
+    "n": 776,
+    "share": 1,
+    "declarerWins": 0.5,
+    "se": 0.018,
+    "earns": 11.5
+   }
+  ],
+  "byLowCards": [
+   {
+    "hand": "no seven or eight",
+    "n": 69,
+    "share": 0.089,
+    "declarerWins": 0.754,
+    "se": 0.052,
+    "earns": -6
+   },
+   {
+    "hand": "1 or 2 sevens and eights",
+    "n": 520,
+    "share": 0.67,
+    "declarerWins": 0.494,
+    "se": 0.022,
+    "earns": 11.9
+   },
+   {
+    "hand": "3 or more sevens and eights",
+    "n": 187,
+    "share": 0.241,
+    "declarerWins": 0.422,
+    "se": 0.036,
+    "earns": 16.9
+   }
+  ]
+ },
+ "ours": {
+  "line": 0.55,
+  "suit": [
+   {
+    "hand": "says Kontra",
+    "n": 255,
+    "share": 0.02,
+    "declarerWins": 0.369,
+    "se": 0.03,
+    "earns": 26.6
+   }
+  ],
+  "grand": [
+   {
+    "hand": "says Kontra",
+    "n": 136,
+    "share": 0.008,
+    "declarerWins": 0.368,
+    "se": 0.041,
+    "earns": 46.6
+   }
+  ],
+  "null": [
+   {
+    "hand": "says Kontra",
+    "n": 380,
+    "share": 0.49,
+    "declarerWins": 0.466,
+    "se": 0.026,
+    "earns": 13.9
+   }
+  ]
+ }
+}
