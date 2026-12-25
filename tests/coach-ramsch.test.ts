@@ -18,6 +18,7 @@ import {
   type RamschPos,
   readRamsch,
   sameCard,
+  worlds,
 } from '../src/coach/ramschRead.ts';
 import { RAMSCH_MAXIMS } from '../src/coach/ramschRules.ts';
 import {
@@ -121,12 +122,27 @@ const SITUATION: Claim<RamschPos>[] = [
   ),
 ];
 
+/** In how many of the possible deals does somebody hold higher jacks only, and so has to go over this one? */
+const forced = (p: RamschPos, text: string): number => {
+  const jack = first(text);
+  const deals = worlds(p);
+  const mustGo = (hand: readonly Card[]): boolean => {
+    const jacks = hand.filter(isJack);
+    return jacks.length > 0 && jacks.every((c) => c > jack);
+  };
+  return deals.filter((w) => p.others.some((s) => mustGo(w[s]))).length / deals.length;
+};
 /** Sentences of the rules and comparisons. What they say about a card has to hold for that card. */
 const PLAY: Claim<RamschPos>[] = [
   // The lead.
   fact('^Nobody else has a jack any more', (_, p) => !p.jacksOut.length),
-  fact(`^${C} is a jack that somebody else has to go over`, (m, p) => over(p, m[1]!) > 0 && !below(p, m[1]!)),
-  fact(`^Whoever has a lower jack stays under ${C}`, (m, p) => over(p, m[1]!) > 0 && below(p, m[1]!) > 0),
+  fact(
+    `^Somebody nearly always has to go over ${C}`,
+    (m, p) => over(p, m[1]!) > 0 && forced(p, m[1]!) >= 0.9,
+  ),
+  fact(`^Usually somebody has to go over ${C}`, (m, p) => over(p, m[1]!) > 0 && forced(p, m[1]!) >= 0.6),
+  // The jacks alone "win the trick" in these words. The extremes have sentences of their own.
+  fact(`^${C} wins the trick about`, (m, p) => forced(p, m[1]!) > 0.05 && forced(p, m[1]!) < 0.65),
   fact(`^${C} takes every trick it is led to`, (m, p) => !over(p, m[1]!)),
   fact(`${C} is your only ${S}`, (m, p) => held(p, m[1]!) && alone(p, first(m[1]!))),
   fact(`^${LIST} may (?:have to|even) take it`, (m, p) => hidden(p, m[1]!)),
@@ -435,9 +451,15 @@ describe('the rules of a Ramsch', () => {
     const middle = rule(position('HJ C10 CK CQ S9 S8 H9 H7 D9 D7'), 'ramsch-keep-the-jack');
     expect(middle?.pro).toEqual([]);
     expect(middle?.con).toEqual([card('HJ')]);
-    expect(middle?.but?.(card('HJ'))).toMatch(/Wait until a higher jack is on the table/);
-    const lowest = rule(position('DJ C10 CK CQ S9 S8 H9 H7 D9 D7'), 'ramsch-keep-the-jack');
-    expect(lowest?.but?.(card('DJ'))).toMatch(/way off lead/);
+    // The usual case comes first: ♣J always wins, ♠J often, and over the red ones somebody nearly always has to go.
+    const warning = (jack: string): string | undefined =>
+      rule(position(`${jack} C10 CK CQ S9 S8 H9 H7 D9 D7`), 'ramsch-keep-the-jack')?.but?.(card(jack));
+    expect(warning('CJ')).toMatch(/^♣J takes every trick it is led to/);
+    expect(warning('SJ')).toMatch(/^♠J wins the trick about .* Wait until a higher jack is on the table/);
+    expect(warning('HJ')).toMatch(
+      /^Usually somebody has to go over ♥J, and that way off lead you need at the end/,
+    );
+    expect(warning('DJ')).toMatch(/^Somebody nearly always has to go over ♦J/);
   });
 
   it('stay under with the highest card that fits', () => {

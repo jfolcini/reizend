@@ -120,8 +120,8 @@ export const CardOdds = () =>
         })}
       </ul>
       <figcaption>
-        How often you pay, out of 100, if this card is among your ten. The line in the middle is the average.
-        To the left a card helps, to the right it hurts.
+        How often you pay, out of 100, if you hold this card. The line in the middle is the average. To the
+        left a card helps, to the right it hurts.
       </figcaption>
     </figure>,
   );
@@ -148,7 +148,8 @@ export const HotPotato = () =>
         ))}
       </ol>
       <figcaption>
-        Whoever leads to this trick pays in the end so often, out of 100. Below: the number of the trick.
+        How often the player who leads to this trick pays in the end, out of 100. Below: the number of the
+        trick.
       </figcaption>
     </figure>,
   );

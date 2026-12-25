@@ -141,12 +141,6 @@ export function deciding(p: Pos, a: PlayAdvice, best: Card, other: Card): Though
   const [x, y] = [optionOf(a, best), optionOf(a, other)];
   if (!x || !y || x.win - y.win < 0.05) return null;
   const key = keyCard(p, best, other);
-  return (
-    key && {
-      id: 'layout-decides',
-      text: keyText(p, key, best, other),
-      weight: 0.45,
-      think: keyThoughts(p, key, best),
-    }
-  );
+  const text = key && keyText(p, key, best, other);
+  return text ? { id: 'layout-decides', text, weight: 0.45, think: keyThoughts(p, key, best) } : null;
 }

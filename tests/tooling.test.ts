@@ -45,7 +45,7 @@ describe('security policy', () => {
 
 describe('a built page', () => {
   const links = Object.fromEntries(Object.keys(PAGES).map((id) => [id, `./${id}.html`]));
-  const options: PageOptions = { links, policy: true, minify: false };
+  const options: PageOptions = { links, policy: true, minify: true };
   const pages = new Set(Object.keys(PAGES));
   let html = '';
   beforeAll(async () => {
