@@ -187,7 +187,6 @@ export function ValueCalculator({ game: startGame = 1 }: { game?: Game }) {
             type="button"
             key={g}
             aria-pressed={game === g}
-            aria-label={`${GAME_NAME[g]}, base value ${BASE[g]}`}
             onClick={() => setGame(g)}
           >
             {g !== GRAND && <SuitIcon suit={g as Suit} plain />}
