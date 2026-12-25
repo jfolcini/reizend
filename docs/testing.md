@@ -21,7 +21,7 @@ lessons say true, and does the table survive whatever people and browsers do to 
 
 How long they take depends on the machine. On two busy cores with one worker the whole suite with coverage, 1,530 tests, took 13 and a
 half minutes; the lesson about open cards alone took almost three of them, because its solver works with every step counted. The files
-in `tests/properties` took 75 seconds of it. In the whole suite there are 172 properties, which try 32,565 values. The fuzzer takes four
+in `tests/properties` took 75 seconds of it. In the whole suite there are 172 properties, which try 32,565 values. The fuzzer takes two
 minutes for each of its seven targets.
 
 ## Properties
@@ -69,7 +69,7 @@ table, addresses, deal numbers, cards, the actions of annotated games, and the m
 changes the texts and keeps those that reach new code.
 
 ```sh
-npm run test:fuzz                          # four minutes for each target
+npm run test:fuzz                          # two minutes for each target
 npm run test:fuzz -- --seconds=20 markup   # one of them, for a moment
 npm run test:fuzz -- --keep                # adds what reaches a new branch to tests/fuzz/corpus
 ```
@@ -84,7 +84,8 @@ and looks whether a test fails. A change that nobody notices is a *survivor*. It
 use, and if so, why has no test an opinion on it?
 
 ```sh
-npm run test:mutation                                      # the rules and the state of the table, best left to the weekly job
+npm run test:mutation                                      # the rules and the state of the table: hours
+npm run test:mutation -- --mutate "$(node scripts/mutate-in-turn.ts)"   # what the weekly job does: a fifth of it, in turn
 npm run test:mutation -- --mutate src/engine/value.ts      # one file
 npm run test:mutation -- --mutate src/engine/house.ts:40-83 --testFiles tests/rules.test.ts,tests/engine-house.test.ts
 ```
@@ -109,7 +110,7 @@ These are Stryker's own mutants, but they were tried by a script outside of this
 gives each property a tenth of its values. Stryker itself starts a worker for every mutant, and that was too slow on the busy machine
 this was written on. It has tried the conditions for Kontra and Re (`src/engine/house.ts:40-83`, 79 mutants) with two test files, in
 six and a half minutes, and noticed 93.7 %. The five survivors have tests since then. A complete run of `npm run test:mutation` has not
-been made yet; the weekly job will make the first.
+been made yet; after five weeks the weekly job will have been through all files.
 
 ### Survivors that are harmless
 
