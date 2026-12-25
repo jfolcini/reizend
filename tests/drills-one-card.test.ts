@@ -163,17 +163,30 @@ describe('the stacks', () => {
 
   it('are gone through from the first question to the last before one comes back, and then it has other suits', () => {
     const written = (q: CardQuestion): string => toLine(q.state, q.best, q.behind);
-    for (const [id, looks] of [
+    for (const [id, most] of [
       ['first-lead', 6],
       ['lead-no-trump', 24],
     ] as const) {
       const [lines] = STACKS[id].steps as [readonly string[]];
       const n = lines.length;
-      const all = Array.from({ length: looks * n }, (_, i) => written(drawn(lines, 1000 * n + i)));
-      expect(new Set(all).size).toBe(looks * n);
-      expect(new Set(all.map((x) => x.split(' ')[0])).size).toBe(n);
-      expect(new Set(all.slice(0, n).map((x) => x.split(' ')[0])).size).toBe(n);
-      expect(written(drawn(lines, 1000 * n + looks * n))).toBe(all[0]);
+      const all = Array.from({ length: most * n }, (_, i) => written(drawn(lines, 1000 * n + i)));
+      const deals = (from: number): Set<unknown> =>
+        new Set(all.slice(from, from + n).map((x) => x.split(' ')[0]));
+      expect(deals(0).size).toBe(n);
+      expect(deals(n)).toEqual(deals(0));
+      // Every question in each of its looks, and most of them have more than one.
+      const looks = lines.map(looksOf);
+      expect(new Set(all).size).toBe(looks.reduce((x, y) => x + y, 0));
+      expect(looks.filter((x) => x === most).length).toBeGreaterThan(n / 2);
+    }
+  });
+
+  it('keep their suits if a bid points to one: nobody goes to 22 without spades', () => {
+    for (const { line, q, at } of cases) {
+      const { history } = q.state.bidding;
+      const highest = Math.max(...history.flatMap((x) => ('value' in x && x.value ? [x.value] : [])), 0);
+      if (highest > 18) expect(looksOf(line), at).toBe(1);
+      else expect(looksOf(line), at).toBeGreaterThan(1);
     }
   });
 
@@ -191,7 +204,7 @@ describe('the stacks', () => {
         bid: [view.bid, state.bidding.value],
         worth: [...behind].map(([c, n]) => [c % 8, n]),
       });
-      for (let look = 0; look < looksOf(game); look++)
+      for (let look = 0; look < looksOf(line); look++)
         expect(problem(fromLine(line, look)), `${at}, look ${look}`).toEqual(problem(q));
       expect(fromLine(line).view, at).toEqual(q.view);
     }
