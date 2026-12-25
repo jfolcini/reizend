@@ -383,7 +383,7 @@ describe('rebuild a hand', () => {
     // ♦A, ♥A and at least ♦K
     expect(sumPoints(H('DA HA DK'))).toBe(26);
     expect(PUZZLES[1]!.done).toContain('37 points and need 23 more');
-    expect(PUZZLES[1]!.answers.DA!.text).toContain(`${37 + 26} together`);
+    expect(PUZZLES[1]!.answers['DA']!.text).toContain(`${37 + 26} together`);
     // The third hand is certain without a rule of thumb: four cards that can be there, four places.
     expect(codes(mayHold(asTable(PUZZLES[2]!)))).toEqual(codes(countGrid(PUZZLES[2]!).theirs));
     expect(two!.hands[2]).toContain(C('HA'));

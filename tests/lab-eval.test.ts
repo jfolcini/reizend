@@ -18,7 +18,7 @@ describe('hand evaluation', () => {
       const p = estimateWin(H(ten), game, {
         forehand: fore === 1,
         skatPoints: points,
-        skat: known ? H(skat) : undefined,
+        ...(known ? { skat: H(skat) } : {}),
         open,
       });
       expect(p).toBeCloseTo(1 / (1 + Math.exp(-got)), 10);

@@ -278,11 +278,11 @@ function stand(p: Pos): string {
 
 export function explainPlay(v: View, advice: PlayAdvice, names?: Names): CoachNote {
   const p = read(v, names);
-  let best = advice.options[0]?.card;
-  if (best === undefined) return { headline: 'Nothing to decide', reasons: [], thinking: [] };
+  const top = advice.options[0]?.card;
+  if (top === undefined) return { headline: 'Nothing to decide', reasons: [], thinking: [] };
   if (p.legal.length === 1)
-    return { headline: `${t(best)}, your only legal card`, reasons: [], thinking: [] };
-  if (p.legal.every((c) => sameCard(p, c, best)))
+    return { headline: `${t(top)}, your only legal card`, reasons: [], thinking: [] };
+  if (p.legal.every((c) => sameCard(p, c, top)))
     return {
       headline: `${cards(p.legal, 'or')}, it is the same card here`,
       reasons: [
@@ -296,9 +296,9 @@ export function explainPlay(v: View, advice: PlayAdvice, names?: Names): CoachNo
     };
   const found = consult(p);
   // Of two cards that do the same job, talk about the one the rule would name.
-  const first = found.find((f) => f.hit.pro.includes(best!) && f.hit.why(best!));
-  const twin = first?.named.find((c) => sameCard(p, c, best!));
-  if (first && twin !== undefined && !first.named.includes(best)) best = twin;
+  const first = found.find((f) => f.hit.pro.includes(top) && f.hit.why(top));
+  const twin = first?.named.find((c) => sameCard(p, c, top));
+  const best = first && twin !== undefined && !first.named.includes(top) ? twin : top;
   return note(p, best, advice, found);
 }
 
