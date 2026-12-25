@@ -2,8 +2,9 @@
 import type { ComponentChildren, CSSProperties } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { Ai, OpenValue } from '../../ai/types.ts';
-import { type Verdict as Judgment, type MoveReview, summarize } from '../../coach/index.ts';
+import { type Verdict as Judgment, type MoveReview, reviewKontra, summarize } from '../../coach/index.ts';
 import {
+  type Action,
   type Card,
   cardText,
   type GameState,
@@ -25,14 +26,24 @@ import { useProgress } from '../progress.ts';
 import { Verdict } from './Board.tsx';
 import { Bars, factsFor, Note, noteFor, playRows, QUESTIONS, rowsFor, SayingLine } from './Coach.tsx';
 import { Face } from './Face.tsx';
-import { nameOf, PEOPLE, type Regular } from './people.ts';
-import { Bust } from './Regulars.tsx';
+import { NAMES, nameOf, PEOPLE, type Regular } from './people.ts';
+import { RamschMat } from './RamschMat.tsx';
+import { Bust, type Mood } from './Regulars.tsx';
 import { wordFor } from './review.ts';
-import { type Deal, declarerGoal, goalOf, type Move, positionBefore, type TableState } from './state.ts';
+import {
+  type Deal,
+  declarerGoal,
+  goalOf,
+  type Move,
+  positionBefore,
+  replayLog,
+  type TableState,
+} from './state.ts';
 import type { Table } from './table.ts';
 import { chantEn, gameEn, list, signed } from './words.ts';
 
-const FIELD = ['#f39a00', '#c8102e', '#00713a', '#17130f', '#5b2a6e', '#1c4f9c'];
+/** The color of each game, as on the mats of the levels. */
+const FIELD = ['#f39a00', '#c8102e', '#00713a', '#17130f', '#5b2a6e', '#1c4f9c', '#00696f'];
 
 /** Points of both sides on one bar with the numbers that matter. */
 function PointBar({ mine, goal }: { mine: number; goal: number | null }) {
@@ -53,16 +64,17 @@ const NOT_COUNTED: Record<NonNullable<Deal['practice']>, string> = {
 
 /** How the two regulars take the result. */
 function Faces({ g }: { g: GameState }) {
-  const r = g.result;
+  const mood = (x: Regular): Mood => {
+    const ramsch = g.ramsch?.result;
+    if (ramsch)
+      return ramsch.scores[x] < 0 || (ramsch.march !== null && ramsch.march !== x) ? 'sour' : 'glad';
+    if (!g.result || g.declarer === null) return 'calm';
+    return (x === g.declarer) === g.result.won ? 'glad' : 'sour';
+  };
   return (
     <div class="pl-faces" aria-hidden="true">
       {([1, 2] as Regular[]).map((x) => (
-        <Bust
-          key={x}
-          seat={x}
-          label={false}
-          mood={!r || g.declarer === null ? 'calm' : (x === g.declarer) === r.won ? 'glad' : 'sour'}
-        />
+        <Bust key={x} seat={x} label={false} mood={mood(x)} />
       ))}
     </div>
   );
@@ -77,6 +89,17 @@ function ResultMat({ s, g }: { s: TableState; g: GameState }) {
       <SayingLine id={b!.say!} />
     </p>
   ));
+  if (g.ramsch?.result)
+    return (
+      <RamschMat
+        g={g}
+        r={g.ramsch.result}
+        faces={<Faces g={g} />}
+        talk={talk}
+        note={s.deal?.practice ? NOT_COUNTED[s.deal.practice] : null}
+        T={rich}
+      />
+    );
   if (!r || g.declarer === null)
     return (
       <div class="pl-mat" style={{ '--field': '#1c4f9c' } as CSSProperties}>
@@ -142,6 +165,15 @@ function ResultMat({ s, g }: { s: TableState; g: GameState }) {
           {r.overbid ? `. That does not cover the bid of ${g.bid}, so it counts as ${r.value.value}.` : ''}
         </small>
       </p>
+      {g.kontra && (
+        <p class="pl-chantline">
+          <b lang="de">{g.kontra.re ? `Kontra, Re: mal ${r.factor}` : `Kontra: mal ${r.factor}`}</b>
+          <small>
+            {nameOf(g.kontra.by)} said Kontra{g.kontra.re ? `, ${nameOf(g.declarer)} answered Re` : ''}:
+            counts ×{r.factor}
+          </small>
+        </p>
+      )}
       <dl class="pl-value num">
         <div>
           <dt>Score sheet</dt>
@@ -150,12 +182,17 @@ function ResultMat({ s, g }: { s: TableState; g: GameState }) {
             {s.deal?.practice ? (
               <small>{NOT_COUNTED[s.deal.practice]}</small>
             ) : (
-              !r.won && <small>A lost game counts double.</small>
+              !r.won && (
+                <small>
+                  A lost game counts double{g.kontra ? `, and that times ${r.factor}` : ''}: {r.value.value} ×
+                  2{r.factor > 1 ? ` × ${r.factor}` : ''}.
+                </small>
+              )
             )}
           </dd>
         </div>
         <div>
-          <dt>Tournament</dt>
+          <dt>{g.kontra ? 'Tournament, without Kontra' : 'Tournament'}</dt>
           <dd>
             {([0, 1, 2] as Seat[])
               .filter((x) => t[x] !== 0)
@@ -300,15 +337,14 @@ export function MoveDetail({
   const game = g.contract?.game ?? 4;
   const played = a.type === 'play' ? a.card : null;
   const better = r?.better !== undefined && r.better !== played ? r.better : null;
-  const gone: readonly Card[] = a.type === 'declare' && a.discard ? a.discard : [];
+  const gone: readonly Card[] =
+    a.type === 'push' ? a.cards : a.type === 'declare' && a.discard ? a.discard : [];
   const note = useMemo(() => (m.advice ? noteFor(g, m.advice) : null), [g, m.advice]);
   const v = viewOf(g, 0);
   const advice = m.advice;
+  const chances = advice && rowsFor(advice, g.ramsch !== null);
   const bars =
-    advice &&
-    (advice.kind === 'play'
-      ? { ...rowsFor(advice), rows: playRows(advice, played ?? undefined) }
-      : rowsFor(advice));
+    chances && advice.kind === 'play' ? { ...chances, rows: playRows(advice, played ?? undefined) } : chances;
   // The verdict often quotes its first reason; once is enough.
   const reasons = (r?.reasons ?? []).filter((x) => !bare(r!.text).includes(bare(x.text)));
   const said = r?.saying ?? r?.reasons.find((x) => x.saying)?.saying;
@@ -342,7 +378,9 @@ export function MoveDetail({
         </div>
         {(better !== null || played !== null || gone.length > 0) && (
           <p class="pl-legend">
-            <span class="yours">{gone.length ? 'you put away' : 'you played'}</span>
+            <span class="yours">
+              {a.type === 'push' ? 'you handed on' : gone.length ? 'you put away' : 'you played'}
+            </span>
             {better !== null && <span class="better">better</span>}
           </p>
         )}
@@ -388,12 +426,7 @@ export function MoveDetail({
       <Ask
         key={`${d.base.seed}/${m.id}`}
         facts={() => {
-          const did =
-            a.type === 'play'
-              ? `The learner played ${cardText(a.card)}.`
-              : a.type === 'declare'
-                ? `The learner announced ${gameEn(a.contract)}${a.discard ? ` and put away ${a.discard.map((c) => cardText(c)).join(' ')}` : ''}.`
-                : `The learner's word: ${a.type}${a.type === 'bid' ? ` ${a.value}` : ''}.`;
+          const did = whatHappened(a);
           return `${factsFor(g, m.advice)}\n${did}${r ? ` The coach's verdict: ${wordFor(r)}. ${r.text}` : ''}`;
         }}
         suggestions={
@@ -408,6 +441,23 @@ export function MoveDetail({
       />
     </div>
   );
+}
+
+/** The learner's decision for a question to Claude. */
+function whatHappened(a: Action): string {
+  const cards = (list: readonly Card[]): string => list.map((c) => cardText(c)).join(' ');
+  switch (a.type) {
+    case 'play':
+      return `The learner played ${cardText(a.card)}.`;
+    case 'declare':
+      return `The learner announced ${gameEn(a.contract)}${a.discard ? ` and put away ${cards(a.discard)}` : ''}.`;
+    case 'push':
+      return `The learner handed on ${cards(a.cards)}.`;
+    case 'bid':
+      return `The learner said ${a.value}.`;
+    default:
+      return `The learner's word: ${a.type}.`;
+  }
 }
 
 /** Word, declaration or card in a few words, for the list of decisions before the first trick. */
@@ -431,6 +481,18 @@ function moveText(m: Move, g: GameState): ComponentChildren {
       ) : (
         `You played ${gameEn(a.contract)}`
       );
+    case 'push':
+      return (
+        <>
+          You handed on <CardRef c={a.cards[0]} /> <CardRef c={a.cards[1]} />
+        </>
+      );
+    case 'shove':
+      return 'You handed the skat on unseen';
+    case 'kontra':
+      return 'You said Kontra';
+    case 're':
+      return 'You answered Re';
     case 'concede':
       return 'You gave up';
     default:
@@ -457,7 +519,7 @@ function TrickList({
       {g.tricks.map((t, i) => {
         const at = (s: Seat): Card => t.cards[(s - t.leader + 3) % 3]!;
         const m = d.moves.find((x) => x.action.type === 'play' && x.action.card === at(0)) ?? null;
-        const mine = (t.winner === g.declarer) === (g.declarer === 0);
+        const mine = g.ramsch ? t.winner === 0 : (t.winner === g.declarer) === (g.declarer === 0);
         const on = m !== null && open === m.id;
         return (
           <li key={i} class={on ? 'on' : ''}>
@@ -486,6 +548,32 @@ function TrickList({
         );
       })}
     </ol>
+  );
+}
+
+/** The coach's word on a Kontra or a Re that the learner did not say, if it would have paid. */
+function MissedChance({ d, g }: { d: Deal; g: GameState }) {
+  const { chance } = d;
+  const review = useMemo(() => {
+    if (!chance || (g.kontra && (g.kontra.by === 0 || g.kontra.re))) return null;
+    const before = replayLog(d.base, d.log.slice(0, chance.at));
+    return reviewKontra(viewOf(before, 0), false, chance.data, NAMES);
+  }, [chance, d.base, d.log, g.kontra]);
+  if (!review || review.verdict === 'best' || review.verdict === 'good') return null;
+  return (
+    <section>
+      <h2>{g.declarer === 0 ? 'Re' : 'Kontra'}</h2>
+      <p class={`pl-verdict ${TONE[review.verdict]}`}>
+        <Verdict r={review} /> {rich(review.text)}
+      </p>
+      {review.reasons.length > 0 && (
+        <ul class="pl-reasons">
+          {review.reasons.map((x) => (
+            <li key={x.id}>{rich(x.text)}</li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
 
@@ -620,6 +708,7 @@ export function Result({
               </p>
             </section>
           )}
+          <MissedChance d={d} g={g} />
           {others.length > 0 && (
             <section>
               <h2>Before the first card</h2>

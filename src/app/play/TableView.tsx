@@ -2,7 +2,8 @@
 import type { ComponentChildren, Ref } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { saying } from '../../content/sayings.ts';
-import { type Action, type Card, type Seat, viewOf } from '../../engine/index.ts';
+import { type Action, type Card, type GameState, isJack, type Seat, viewOf } from '../../engine/index.ts';
+import { Both } from '../../ui/both.tsx';
 import { GermanLetters } from '../../ui/cards.tsx';
 import { rich } from '../../ui/rich.tsx';
 import { speakGerman } from '../../ui/speak.tsx';
@@ -27,7 +28,7 @@ import {
 import { CoachBody, TakeOver, useReveal } from './Coach.tsx';
 import { DeclareButton, DeclareMiddle, SkatBacks, useDeclaration } from './Declare.tsx';
 import { Icon } from './icons.tsx';
-import { openingText } from './opening.ts';
+import { kontraText, openingText, pushText } from './opening.ts';
 import { Panel } from './Panel.tsx';
 import {
   LastTrickBody,
@@ -38,11 +39,12 @@ import {
   StripHelp,
   YouBody,
 } from './Panels.tsx';
+import { justLifted, PushButton, PushMiddle } from './Push.tsx';
 import { nameOf, PEOPLE, type Regular } from './people.ts';
 import { Quiz } from './Quiz.tsx';
 import { MoveDetail, Result } from './Result.tsx';
 import { Setup } from './Setup.tsx';
-import { actionCode, type Bubble, goalOf, skipping } from './state.ts';
+import { type Advice, actionCode, type Bubble, goalOf, mayKontra, owesAnswer, skipping } from './state.ts';
 import { ai } from './store.ts';
 import type { Table } from './table.ts';
 
@@ -168,21 +170,28 @@ export function TableView({ table, onLeave }: { table: Table; onLeave?: (() => v
 
   const v = viewOf(g, 0);
   const mineNow = myTurn && !s.quiz;
+  /** A Kontra waits for an answer. */
+  const answering = owesAnswer(s) && !s.quiz;
   const legal = mineNow ? legalNow(g) : null;
   const aid = settings.tracker ? (s.prefs.test ? 'test' : 'shown') : 'hidden';
   const covered = aid === 'test' && !(s.quiz && s.quiz.picked !== null);
-  const declaring = mineNow && (g.phase === 'declare' || (g.phase === 'skat' && d.hand));
+  const pushing = mineNow && g.phase === 'push';
+  /** Two cards of the hand are being chosen. */
+  const choosing = pushing && g.skat.length === 0;
+  const declaring = mineNow && (g.phase === 'declare' || (g.phase === 'skat' && d.hand) || choosing);
   const last = s.deal.moves.at(-1) ?? null;
   const review = last?.review ?? null;
   // A word about a bid has to be readable, so criticism stays until your first card or the end of the first trick.
   const criticism = !!review && review.verdict !== 'best' && review.verdict !== 'good';
   const fresh =
     g.phase === 'bidding' ||
-    last?.action.type === 'play' ||
-    last?.action.type === 'declare' ||
+    ['play', 'declare', 'push', 'shove', 'kontra', 're'].includes(last?.action.type ?? '') ||
     (criticism && g.tricks.length === 0);
   const speaks =
     !!review && fresh && (settings.coach === 'always' || (settings.coach === 'mistakes' && isBad(review)));
+
+  // While a Kontra waits for an answer, the question is Re; which card to lead comes afterwards.
+  const advice: Advice | null = answering ? s.doubling && { kind: 'kontra', data: s.doubling } : s.advice;
 
   // A saying needs the whole width, so the other regular's word steps aside; naming a game needs the whole middle.
   const wide = s.bubbles.find((b) => b?.say && b.seat !== 0);
@@ -200,7 +209,8 @@ export function TableView({ table, onLeave }: { table: Table; onLeave?: (() => v
     const now = Date.now();
     if (now - lastTap.current < 280) return;
     lastTap.current = now;
-    if (declaring) {
+    if (choosing && isJack(c)) refuse(c);
+    else if (declaring) {
       // In a hand game nothing is put away, so a tap on a card means nothing.
       if (!d.hand) d.toggle(c);
     } else if (g.phase !== 'play') return;
@@ -209,24 +219,10 @@ export function TableView({ table, onLeave }: { table: Table; onLeave?: (() => v
     else act({ type: 'play', card: c });
   };
 
-  const prompt = refused
-    ? rich(refused)
-    : g.phase === 'bidding'
-      ? rich(auctionText(g))
-      : g.phase === 'skat'
-        ? g.declarer === 0
-          ? `The game is yours at ${g.bid}. Take the two cards, or play from the hand?`
-          : `${nameOf(g.declarer!)} gets the game at ${g.bid}.`
-        : g.phase === 'declare'
-          ? g.declarer === 0
-            ? null
-            : `${nameOf(g.declarer!)} is putting two cards away.`
-          : g.tricks.length === 0
-            ? rich(openingText(g))
-            : null;
+  const prompt = refused ? rich(refused) : answering ? rich(kontraText(g.kontra!.by)) : rich(promptFor(g));
 
   const slip =
-    speaks && last && !refused ? (
+    speaks && last && !refused && !answering ? (
       <Slip review={review} onWhy={() => setOpen({ what: 'why', move: last.id })} />
     ) : (
       <Slip text={prompt} />
@@ -242,7 +238,7 @@ export function TableView({ table, onLeave }: { table: Table; onLeave?: (() => v
             s={s}
             seat={1}
             mood={moodOf(s, 1)}
-            voids={aid === 'shown' || (aid === 'test' && !covered)}
+            aid={aid === 'shown' || (aid === 'test' && !covered)}
             onOpen={() => setOpen({ what: 'player', seat: 1 })}
           />
           <Contract g={g} />
@@ -250,7 +246,7 @@ export function TableView({ table, onLeave }: { table: Table; onLeave?: (() => v
             s={s}
             seat={2}
             mood={moodOf(s, 2)}
-            voids={aid === 'shown' || (aid === 'test' && !covered)}
+            aid={aid === 'shown' || (aid === 'test' && !covered)}
             onOpen={() => setOpen({ what: 'player', seat: 2 })}
           />
         </div>
@@ -267,7 +263,9 @@ export function TableView({ table, onLeave }: { table: Table; onLeave?: (() => v
               onOpen={(id) => setOpen({ what: 'saying', id, seat: b.seat })}
             />
           ))}
-          {declaring ? (
+          {choosing ? (
+            <PushMiddle g={g} put={d.put} onTake={d.toggle} />
+          ) : declaring ? (
             <DeclareMiddle g={g} d={d} T={rich} />
           ) : g.phase === 'play' || g.phase === 'done' ? (
             <>
@@ -289,7 +287,7 @@ export function TableView({ table, onLeave }: { table: Table; onLeave?: (() => v
         {(g.phase === 'play' || g.phase === 'done') && aid !== 'hidden' && (
           <Strip v={v} goal={goalOf(g)} covered={covered} onOpen={() => setOpen({ what: 'strip' })} />
         )}
-        {!declaring && slip}
+        {(!declaring || refused) && slip}
 
         {g.phase === 'bidding' && <AuctionButtons g={g} onAct={act} />}
         {mineNow && g.phase === 'skat' && !d.hand && (
@@ -298,7 +296,24 @@ export function TableView({ table, onLeave }: { table: Table; onLeave?: (() => v
             <BigButton de="Aufnehmen" en="pick up the skat" yes onClick={() => act({ type: 'pickup' })} />
           </div>
         )}
-        {declaring && (
+        {answering && (
+          <div class="pl-bigs">
+            <BigButton de="Weiter" en="play on" onClick={() => table.playOn()} />
+            <BigButton de="Re" en="double again" yes onClick={() => act({ type: 're' })} />
+          </div>
+        )}
+        {pushing && !choosing && (
+          <div class="pl-bigs">
+            <BigButton de="Schieben" en="unseen, counts double" onClick={() => act({ type: 'shove' })} />
+            <BigButton de="Aufnehmen" en="look at the skat" yes onClick={() => act({ type: 'pickup' })} />
+          </div>
+        )}
+        {choosing && (
+          <div class="pl-bigs">
+            <PushButton g={g} put={d.put} onGo={(cards) => act({ type: 'push', cards })} />
+          </div>
+        )}
+        {declaring && !choosing && (
           <div class="pl-bigs">
             {d.hand && (
               <BigButton
@@ -329,22 +344,28 @@ export function TableView({ table, onLeave }: { table: Table; onLeave?: (() => v
             <Icon name="back" />
             Take back
           </button>
-          {g.phase === 'play' && (
-            <button
-              type="button"
-              class="pl-act last"
-              disabled={g.tricks.length === 0}
-              aria-label="Last trick"
-              onClick={() => setOpen({ what: 'last' })}
-            >
-              <Icon name="trick" />
-              <span>Last trick</span>
+          {mayKontra(g) && !s.quiz ? (
+            <button type="button" class="pl-act kontra" onClick={() => act({ type: 'kontra', seat: 0 })}>
+              <Both en="Double" de="Kontra" />
             </button>
+          ) : (
+            g.phase === 'play' && (
+              <button
+                type="button"
+                class="pl-act last"
+                disabled={g.tricks.length === 0}
+                aria-label="Last trick"
+                onClick={() => setOpen({ what: 'last' })}
+              >
+                <Icon name="trick" />
+                <span>Last trick</span>
+              </button>
+            )
           )}
           <button
             type="button"
             class="pl-act coach"
-            disabled={!mineNow}
+            disabled={!mineNow && !answering}
             onClick={() => setOpen({ what: 'coach' })}
           >
             Coach
@@ -356,10 +377,10 @@ export function TableView({ table, onLeave }: { table: Table; onLeave?: (() => v
           label="Your cards"
           {...(declaring && d.game !== null ? { game: d.game } : {})}
           onPick={pick}
-          legal={legal}
+          legal={choosing ? g.hands[0].filter((c) => !isJack(c)) : legal}
           dealing={s.deal.log.length === 0 && s.deal.base.phase === 'bidding'}
           without={declaring ? d.put : []}
-          fresh={g.phase === 'declare' && g.declarer === 0 ? g.dealt.skat : []}
+          fresh={g.phase === 'declare' && g.declarer === 0 ? g.dealt.skat : justLifted(g)}
         />
       </div>
 
@@ -367,9 +388,16 @@ export function TableView({ table, onLeave }: { table: Table; onLeave?: (() => v
         <Panel
           title="Coach"
           onClose={close}
-          foot={revealed && s.advice && <TakeOver g={g} advice={s.advice} onAct={act} />}
+          foot={revealed && advice && <TakeOver g={g} advice={advice} onAct={act} />}
         >
-          <CoachBody g={g} position={key} advice={s.advice} open={revealed} onOpen={reveal} />
+          <CoachBody
+            g={g}
+            position={key}
+            advice={advice}
+            doubling={s.doubling}
+            open={revealed}
+            onOpen={reveal}
+          />
         </Panel>
       )}
       {open?.what === 'why' && why && (
@@ -435,6 +463,25 @@ export function TableView({ table, onLeave }: { table: Table; onLeave?: (() => v
       )}
     </Frame>
   );
+}
+
+/** What happens next, in one or two sentences. */
+function promptFor(g: GameState): string {
+  const who = g.declarer === null ? '' : nameOf(g.declarer);
+  switch (g.phase) {
+    case 'bidding':
+      return auctionText(g);
+    case 'push':
+      return g.ramsch?.turn === 0 && g.skat.length === 0 ? '' : pushText(g);
+    case 'skat':
+      return g.declarer === 0
+        ? `The game is yours at ${g.bid}. Take the two cards, or play from the hand?`
+        : `${who} gets the game at ${g.bid}.`;
+    case 'declare':
+      return g.declarer === 0 ? '' : `${who} is putting two cards away.`;
+    default:
+      return g.tricks.length === 0 ? openingText(g) : '';
+  }
 }
 
 function Frame({

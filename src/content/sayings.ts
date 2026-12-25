@@ -36,7 +36,14 @@ export type Cue =
   | 'schneider'
   | 'just-made-it'
   | 'lost'
-  | 'score';
+  | 'score'
+  // House rules: somebody doubles, everybody has passed, a fat trick in a Ramsch, who pays, all ten tricks.
+  | 'kontra'
+  | 're'
+  | 'ramsch'
+  | 'ramsch-trick'
+  | 'ramsch-lost'
+  | 'march';
 
 export interface Saying {
   id: string;

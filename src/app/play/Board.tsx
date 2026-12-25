@@ -13,21 +13,25 @@ import {
   GRAND,
   isVoid,
   knowledge,
+  kontraFactor,
   type Lead,
   leadOf,
   legalCards,
   mySideHas,
   NULL,
+  onlyJacks,
   POSITION_DE,
   pointsOf,
   positionOf,
   R10,
   RA,
+  RAMSCH,
   RANK_LABEL,
   type Seat,
   SUIT_NAME,
   SUITS,
   type Suit,
+  seatTally,
   sortHand,
   TRUMP,
   toAct,
@@ -67,17 +71,30 @@ function Voids({ v, seat }: { v: View; seat: Seat }) {
   );
 }
 
+/** In a Ramsch everybody counts for himself, so the points stand beside the names. */
+function OwnPoints({ g, seat }: { g: GameState; seat: Seat }) {
+  if (!g.ramsch || g.phase === 'push') return null;
+  const { points } = seatTally(g.tricks);
+  const most = points[seat] > 0 && points[seat] === Math.max(...points);
+  return (
+    <span class={`pl-own num${most ? ' most' : ''}`} role="img" aria-label={`${points[seat]} points`}>
+      {points[seat]}
+    </span>
+  );
+}
+
 export function Plate({
   s,
   seat,
   mood,
-  voids,
+  aid,
   onOpen,
 }: {
   s: TableState;
   seat: Regular;
   mood: Mood;
-  voids: boolean;
+  /** Show what the memory aid knows about this player. */
+  aid: boolean;
   onOpen: () => void;
 }) {
   const g = s.game!;
@@ -85,6 +102,7 @@ export function Plate({
   const settled = g.declarer !== null && g.phase !== 'bidding';
   const alone = settled && g.declarer === seat;
   const partner = settled && !alone && g.declarer !== 0;
+  const doubled = g.kontra?.by === seat ? 'Kontra' : alone && g.kontra?.re ? 'Re' : null;
   const seatDe = POSITION_DE[positionOf(seat, g.dealer)];
   return (
     <button
@@ -97,12 +115,13 @@ export function Plate({
         <Portrait seat={seat} mood={mood} />
         {alone && <span class="pl-alone">alone</span>}
         {partner && <span class="pl-alone with">with you</span>}
+        {aid && <OwnPoints g={g} seat={seat} />}
         {turn && <span class="pl-dots" aria-hidden="true" />}
       </span>
       <span class="pl-who">
         <b>{PEOPLE[seat].name}</b>
-        <span lang="de">{seatDe}</span>
-        {voids && <Voids v={viewOf(g, 0)} seat={seat} />}
+        <span lang="de">{doubled ?? seatDe}</span>
+        {aid && <Voids v={viewOf(g, 0)} seat={seat} />}
       </span>
     </button>
   );
@@ -113,11 +132,10 @@ export function moodOf(s: TableState, seat: Regular): Mood {
   if (b?.say) return 'talk';
   const t = s.done;
   const g = s.game!;
-  if (t && g.declarer !== null) {
-    const side = (x: Seat): boolean => x === g.declarer;
-    if (t.points >= 15) return side(t.winner) === side(seat) ? 'glad' : 'sour';
-  }
-  return 'calm';
+  if (!t || t.points < 15) return 'calm';
+  // In a Ramsch nobody wants a fat trick.
+  if (g.ramsch) return t.winner === seat ? 'sour' : 'glad';
+  return (t.winner === g.declarer) === (seat === g.declarer) ? 'glad' : 'sour';
 }
 
 export function SpeechBubble({
@@ -165,6 +183,17 @@ export function SpeechBubble({
 /** What is played, by whom, for what bid. */
 export function Contract({ g }: { g: GameState }) {
   const c = g.contract;
+  if (g.ramsch) {
+    const n = 2 ** g.ramsch.shoved.length;
+    return (
+      <div class="pl-contract">
+        <span class="pl-chip on-card">
+          <b lang="de">Ramsch</b>
+        </span>
+        <small>{n > 1 ? `counts ×${n}` : 'everybody alone'}</small>
+      </div>
+    );
+  }
   if (!c) {
     const n = g.phase === 'bidding' ? g.bidding.value : g.bid;
     return (
@@ -178,13 +207,16 @@ export function Contract({ g }: { g: GameState }) {
   const extras = c.ouvert
     ? [c.game === NULL && c.hand && 'hand', 'open']
     : [c.hand && 'hand', c.schwarzAnnounced ? 'Schwarz' : c.schneiderAnnounced && 'Schneider'];
+  const doubled = g.kontra && `${g.kontra.re ? 'Re' : 'Kontra'} ×${kontraFactor(g.kontra)}`;
   return (
     <div class="pl-contract">
       <span class="pl-chip on-card" role="img" aria-label={`${gameEn(c)}, bid ${g.bid}`}>
         {c.game < 4 && <SuitIcon suit={c.game as Suit} />}
         <b lang="de">{GAME_NAME_DE[c.game]}</b>
       </span>
-      <small>{[...extras, `bid ${g.bid}`].filter(Boolean).join(', ')}</small>
+      <small class={doubled ? 'doubled' : ''}>
+        {[...extras, doubled ?? `bid ${g.bid}`].filter(Boolean).join(', ')}
+      </small>
     </div>
   );
 }
@@ -217,6 +249,7 @@ export function Corners({ s, points, onOpen }: { s: TableState; points: boolean;
         <b>You</b>
         <span lang="de">{POSITION_DE[positionOf(0, g.dealer)]}</span>
         {g.declarer === 0 && g.phase !== 'bidding' && <span class="pl-alone">alone</span>}
+        {points && <OwnPoints g={g} seat={0} />}
       </button>
       {points && !isNull && g.phase === 'play' && cards.length > 0 && (
         <p class="pl-pot num">
@@ -312,13 +345,13 @@ export function Strip({
       aria-label={
         covered
           ? 'Memory aid, covered for the memory test'
-          : `Memory aid: ${k.trumpsOut.length} trumps out, your side has ${mine} points, ${k.fullsOut.length} fulls out`
+          : `Memory aid: ${k.trumpsOut.length} trumps out, ${k.game === RAMSCH ? 'you have' : 'your side has'} ${mine} points, ${k.fullsOut.length} fulls out`
       }
     >
       <span class="pl-cell num">
         <b>{covered ? q : k.trumpsOut.length}</b>
         <span class="pl-lab">
-          trumps
+          {onlyJacks(k.game) ? 'jacks' : 'trumps'}
           <br />
           out
         </span>
@@ -326,11 +359,11 @@ export function Strip({
       <span class="pl-cell num">
         <b class={!covered && goal !== null && mine >= goal ? 'made' : ''}>{covered ? q : mine}</b>
         <span class="pl-lab">
-          points
-          {goal !== null && (
+          {k.game === RAMSCH ? 'your' : 'points'}
+          {(goal !== null || k.game === RAMSCH) && (
             <>
               <br />
-              of {goal}
+              {k.game === RAMSCH ? 'points' : `of ${goal}`}
             </>
           )}
         </span>
@@ -492,7 +525,8 @@ export function useRefusal(g: GameState | null): [string | null, (c: Card) => vo
   return [
     why,
     (c) => {
-      if (g?.contract) setWhy(whyIllegal(c, g.hands[0], g.trick, g.contract.game));
+      if (g?.phase === 'push') setWhy('Jacks stay with you. Choose another card to hand on.');
+      else if (g?.contract) setWhy(whyIllegal(c, g.hands[0], g.trick, g.contract.game));
     },
   ];
 }

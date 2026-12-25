@@ -53,10 +53,13 @@ export interface Declaring extends Declaration {
   action(): Action | null;
 }
 
+/** Phases in which the learner has something to choose before the first card. */
+const CHOOSING: readonly GameState['phase'][] = ['skat', 'declare', 'push'];
+
 /** The learner's unfinished declaration. Starts over with every new position before the first card. */
 export function useDeclaration(g: GameState | null): Declaring {
   const [d, setD] = useState<Declaration>(EMPTY);
-  const key = g && (g.phase === 'skat' || g.phase === 'declare') ? `${g.phase}${g.hands[0].join()}` : '';
+  const key = g && CHOOSING.includes(g.phase) ? `${g.phase}${g.hands[0].join()}` : '';
   useEffect(() => setD(EMPTY), [key]);
   const c =
     d.game === null

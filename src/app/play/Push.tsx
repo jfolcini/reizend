@@ -1,0 +1,87 @@
+/** Before a Schieberamsch: look at the skat or hand it on unseen, and choose the two cards that go on. */
+import { type Card, cardName, type GameState, nextSeat, sumPoints, whyNotPush } from '../../engine/index.ts';
+import { Both } from '../../ui/both.tsx';
+import { Face } from './Face.tsx';
+import { nameOf } from './people.ts';
+
+/** The two cards just taken from the skat: whatever has not been dealt to the learner. */
+export const justLifted = (g: GameState): Card[] =>
+  g.phase === 'push' && g.skat.length === 0 ? g.hands[0].filter((c) => !g.dealt.hands[0].includes(c)) : [];
+
+/** Who gets the two cards. */
+const receiver = (g: GameState): string => (g.dealer === 0 ? 'the skat' : nameOf(nextSeat(0)));
+
+export function PushMiddle({
+  g,
+  put,
+  onTake,
+}: {
+  g: GameState;
+  put: readonly Card[];
+  onTake: (c: Card) => void;
+}) {
+  return (
+    <div class="pl-declare">
+      <div class="pl-put">
+        {[0, 1].map((i) => {
+          const c = put[i];
+          return c === undefined ? (
+            <span key={i} class="pl-empty" />
+          ) : (
+            <button
+              type="button"
+              key={c}
+              class="card pl-in0"
+              aria-label={`Take the ${cardName(c)} back into your hand`}
+              onClick={() => onTake(c)}
+            >
+              <Face c={c} />
+            </button>
+          );
+        })}
+        <p>
+          {put.length === 0 ? (
+            <>
+              Tap two cards for {receiver(g)}.<small>Not the jacks: they stay with you.</small>
+            </>
+          ) : (
+            <>
+              <b class="num">{sumPoints(put)}</b> points for {receiver(g)}
+              {put.length === 1 && <small>One more card.</small>}
+              {put.length === 2 && g.dealer === 0 && (
+                <small>The last trick brings them back to somebody.</small>
+              )}
+            </>
+          )}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+export function PushButton({
+  g,
+  put,
+  onGo,
+}: {
+  g: GameState;
+  put: readonly Card[];
+  onGo: (cards: [Card, Card]) => void;
+}) {
+  const [a, b] = put;
+  const missing = whyNotPush(g.hands[0], put);
+  return (
+    <button
+      type="button"
+      class="pl-big yes full"
+      disabled={missing !== null}
+      onClick={() => a !== undefined && b !== undefined && onGo([a, b])}
+    >
+      {missing === null ? (
+        <Both de={g.dealer === 0 ? 'Drücken' : 'Weitergeben'} en={`hand them on`} />
+      ) : (
+        <span>{put.length === 1 ? 'One more card' : 'Two cards'}</span>
+      )}
+    </button>
+  );
+}

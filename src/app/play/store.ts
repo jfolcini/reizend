@@ -1,7 +1,7 @@
 /** Keeps the table across reloads. Every step may fail: private mode, a full store, no store at all. */
 import { type Ai, createAi } from '../../ai/index.ts';
 import type { GameState } from '../../engine/index.ts';
-import { skipsAuction, strengthOf } from '../learn-next.ts';
+import { rulesOf, skipsAuction, strengthOf } from '../learn-next.ts';
 import { progress, recordDrill, recordGame } from '../progress.ts';
 import { PACE, type Saved } from './state.ts';
 import { type Deps, Table } from './table.ts';
@@ -80,7 +80,12 @@ const deps: Deps = {
   ai,
   settings: () => {
     const p = progress();
-    return { ...p.settings, strength: strengthOf(p), auction: skipsAuction(p) ? 'skip' : 'bid' };
+    return {
+      ...p.settings,
+      strength: strengthOf(p),
+      auction: skipsAuction(p) ? 'skip' : 'bid',
+      house: rulesOf(p),
+    };
   },
   random: Math.random,
   pace: (s) => PACE[s],

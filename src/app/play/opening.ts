@@ -8,13 +8,34 @@ import {
   type GameState,
   GRAND,
   NULL,
+  nextSeat,
+  type Seat,
   SUIT_SYMBOL,
   sortHand,
 } from '../../engine/index.ts';
-import { PEOPLE, type Regular } from './people.ts';
+import { nameOf, PEOPLE, type Regular } from './people.ts';
+
+/** Before a Schieberamsch, while the skat goes round. */
+export function pushText(g: GameState): string {
+  const seat = g.ramsch?.turn ?? null;
+  if (seat === null) return '';
+  if (seat !== 0) return `Everybody has passed: *Ramsch*. ${nameOf(seat)} has the skat now.`;
+  const next = seat === g.dealer ? 'put two cards back' : `pass two cards to ${nameOf(nextSeat(seat))}`;
+  return `Everybody has passed: *Ramsch*. Look at the skat and ${next}, or hand it on unseen and double the deal?`;
+}
+
+/** Somebody has doubled the learner's game. */
+export const kontraText = (by: Seat): string =>
+  `${nameOf(by)} says *Kontra*: the game counts double. Answer *Re* only if you still expect to win two times out of three.`;
 
 export function openingText(g: GameState): string {
   const c = g.contract;
+  if (g.ramsch) {
+    const n = 2 ** g.ramsch.shoved.length;
+    return `Everybody has passed: *Ramsch*. Everybody plays alone, only the jacks are trumps, and the most points lose${
+      n > 1 ? `, **${n}** times over` : ''
+    }.`;
+  }
   if (!c || g.declarer === null) return '';
   const { game } = c;
   const what = game < 4 ? `${SUIT_SYMBOL[game]} ${GAME_NAME[game]}` : game === GRAND ? 'Grand' : 'Null';
