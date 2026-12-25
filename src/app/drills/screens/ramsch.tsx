@@ -153,9 +153,11 @@ function Double({ run, q }: Props<KontraQuestion, KontraAdvice>) {
   const [said, setSaid] = useState<boolean | null>(null);
   const advice = run.judged;
   const judged = said !== null && advice ? doubling(said, advice) : null;
+  const outcome = judged?.outcome;
   useEffect(() => {
-    if (judged && !run.outcome) run.answer(judged.outcome);
-  }, [judged !== null, run.outcome]);
+    // The computer may have made up its mind long before the learner has, or only afterwards.
+    if (outcome && !run.outcome) run.answer(outcome);
+  }, [outcome, run]);
   const { contract: c, bid } = q.state;
   const won = Math.round(100 * (advice?.declarerWins ?? 0));
   const even = Math.round(100 * (advice?.even ?? 2 / 3));
