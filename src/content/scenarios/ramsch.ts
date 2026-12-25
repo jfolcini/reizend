@@ -297,6 +297,52 @@ export const RAMSCH_SCENARIOS: Scenario[] = [
     after: 'D7 S9 D10; SK H10 H8; CA C9 H9',
   },
   {
+    id: 'nothing-in-it',
+    level: 'ramsch',
+    title: 'Nothing in it',
+    titleDe: 'Nichts drin',
+    kind: 'play',
+    rules: PUB_RULES,
+    dealer: 0,
+    hands: [
+      'CJ CA S10 S8 S7 HK H9 H7 DK D8',
+      'HJ DJ CK C9 SA SK SQ H10 H8 D7',
+      'SJ CQ C8 C7 S9 HQ DA D10 DQ D9',
+    ],
+    skat: 'HA C10',
+    before: 'pass; pass; pass; SQ S9 S8; D7 D10 DK; D9 D8 DJ; CK CQ CA; H9 H10 HQ; C9 C7',
+    situation:
+      'A Ramsch, the sixth trick. Left has led ♣9, and Right has given ♣7. You play last, and you have no club. The points so far: you 18, Left 18, Right 14. Of the jacks only ♦J is gone.',
+    question: 'You hold ♣J, ♠10 ♠7 and ♥K ♥7. Which card?',
+    options: [
+      {
+        pick: 'CJ',
+        verdict: 'best',
+        why: 'It takes a trick in any case, and a cheaper one will not come: no points, and nobody plays after you. Then ♥7 gets you off lead, because ♥8 and ♥A are both higher.',
+      },
+      {
+        pick: 'S10',
+        verdict: 'bad',
+        why: 'On most tricks that is right. But ♠10 has ♠7 under it and can wait. ♣J cannot: it takes one of the last four tricks, with whatever the others throw on it.',
+      },
+      {
+        pick: 'HK',
+        verdict: 'bad',
+        why: 'With ♥7 beside it the king is not in danger yet. ♣J is.',
+      },
+    ],
+    otherwise: 'The sevens are your two ways out. You need them after ♣J, not before.',
+    think: [
+      'An empty trick, and I may throw what I like. What do I want to be rid of?',
+      '♠10 has ♠7 beside it, and ♥K has ♥7. In both suits I can stay under once more. ♣J has nothing beside it. It wins every trick it goes on.',
+      'So which trick shall it be? One without points, and here it is. That costs me the two points of the jack.',
+    ],
+    say: 'einer-muss',
+    takeaway:
+      'The highest jack takes a trick in any case. Let it be an empty one, as long as you keep a small card to get out afterwards.',
+    after: 'CJ; H7 H8 DA; SK SJ S7; C8 HK SA; DQ S10 HJ',
+  },
+  {
     id: 'fifty-three-points',
     level: 'ramsch',
     title: 'Fifty-three points',
