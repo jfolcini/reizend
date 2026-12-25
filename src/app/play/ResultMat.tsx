@@ -4,6 +4,7 @@ import {
   type Contract,
   type GameState,
   NULL,
+  reasonOf,
   type Seat,
   type Settlement,
   sumPoints,
@@ -65,7 +66,8 @@ function Faces({ g }: { g: GameState }) {
 /** Who has won against whom. */
 function outcome({ g, r, declarer, me, gaveUp }: Finished): string {
   if (gaveUp) return `You gave up in trick ${g.tricks.length + 1}. The game counts as lost.`;
-  if (me) return `You played alone and ${r.won ? 'won' : 'lost'}. ${r.reason}`;
+  if (me)
+    return `You played alone and ${r.won ? 'won' : 'lost'}. ${g.contract ? reasonOf(r, g.contract, g.bid, 'You') : r.reason}`;
   const alone = nameOf(declarer);
   if (r.won) return `${alone} got away with it. ${r.reason}`;
   return `You and ${nameOf(partnerOf(declarer))} beat ${alone}. ${r.reason}`;
