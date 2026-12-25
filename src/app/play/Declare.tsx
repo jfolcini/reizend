@@ -6,6 +6,7 @@ import {
   type Card,
   type Contract,
   cardName,
+  cardText,
   contract,
   GAME_NAME,
   type Game,
@@ -14,14 +15,17 @@ import {
   gameValue,
   matadors,
   NULL,
+  nullHoles,
   nullValue,
   type Suit,
+  sortHand,
   sumPoints,
   whyNotDeclare,
 } from '../../engine/index.ts';
 import { Both } from '../../ui/both.tsx';
 import { PlayingCard, SuitIcon } from '../../ui/cards.tsx';
 import { Glossed, Scope } from '../../ui/gloss.tsx';
+import { rich } from '../../ui/rich.tsx';
 import { Face } from './Face.tsx';
 import { chantEn, gameDe, gameEn } from './words.ts';
 
@@ -232,6 +236,54 @@ function Extras({ g, d }: { g: GameState; d: Declaring }) {
   );
 }
 
+/** What the two cards are good for. In a Null points mean nothing, there the question is what can still be caught. */
+function PutText({ g, d }: { g: GameState; d: Declaring }) {
+  const { put } = d;
+  const oneMore = put.length === 1 && <small>One more card.</small>;
+  if (d.game === NULL) {
+    const rest = g.hands[0].filter((c) => !put.includes(c));
+    const caught = nullHoles(rest, put);
+    return (
+      <Scope as="p" page={put.length === 0}>
+        <Glossed>
+          {put.length === 0 ? 'Put away what can be caught.' : ''}
+          <small>
+            {caught.length ? (
+              <>
+                Can be caught:{' '}
+                {rich(
+                  sortHand(caught, NULL)
+                    .map((c) => cardText(c))
+                    .join(' '),
+                )}
+              </>
+            ) : (
+              'Nothing can be caught: this hand is watertight.'
+            )}
+          </small>
+          {oneMore}
+        </Glossed>
+      </Scope>
+    );
+  }
+  const points = sumPoints(put);
+  return (
+    <Scope as="p" page={put.length === 0}>
+      {put.length === 0 ? (
+        <Glossed>
+          Tap two cards to put them away.
+          <small>They count for you, and nobody can catch them there.</small>
+        </Glossed>
+      ) : (
+        <Glossed>
+          <b class="num">{points}</b> {points === 1 ? 'point' : 'points'} safe in the skat
+          {oneMore}
+        </Glossed>
+      )}
+    </Scope>
+  );
+}
+
 export function DeclareMiddle({
   g,
   d,
@@ -241,7 +293,6 @@ export function DeclareMiddle({
   d: Declaring;
   T: (s: string) => ComponentChildren;
 }) {
-  const points = sumPoints(d.put);
   const value = d.contract && gameValue(g.hands[0], d.contract);
   const warn = d.contract && warning(g, d.contract);
   return (
@@ -264,19 +315,7 @@ export function DeclareMiddle({
               </button>
             );
           })}
-          <Scope as="p" page={d.put.length === 0}>
-            {d.put.length === 0 ? (
-              <Glossed>
-                Tap two cards to put them away.
-                <small>They count for you, and nobody can catch them there.</small>
-              </Glossed>
-            ) : (
-              <Glossed>
-                <b class="num">{points}</b> {points === 1 ? 'point' : 'points'} safe in the skat
-                {d.put.length === 1 && <small>One more card.</small>}
-              </Glossed>
-            )}
-          </Scope>
+          <PutText g={g} d={d} />
         </div>
       )}
       <GameChips g={g} d={d} />

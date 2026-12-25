@@ -215,7 +215,7 @@ export function nextStep(p: Progress, c: Content, now: number): Suggestion {
       return {
         kind: 'deal',
         level: l.id,
-        href: '#play',
+        href: PLAY_AFTER[l.id]?.[0]?.href ?? '#play',
         title: `Now play ${countWord(n)} ${n === 1 ? 'deal' : 'deals'}`,
         text: `Level ${l.n} is done on paper. At the table nobody tells you which question is being asked.`,
         action: 'Sit down',
@@ -253,3 +253,21 @@ export function nextStep(p: Progress, c: Content, now: number): Suggestion {
     action: 'Sit down',
   };
 }
+
+export interface TableOffer {
+  href: string;
+  en: string;
+  de: string;
+}
+const ANY_DEAL: TableOffer = { href: '#play', en: 'Play a deal', de: 'eine Runde spielen' };
+/** What to practice at the table after a level. Without an entry any cards will do. */
+const PLAY_AFTER: Partial<Record<LevelId, readonly TableOffer[]>> = {
+  kreuz: [{ href: '#play-alone', en: 'Play alone', de: 'allein spielen' }],
+  kontra: [{ href: '#play-defend', en: 'Play as a defender', de: 'Gegenspiel üben' }],
+  grand: [
+    { href: '#play-grand', en: 'Play a Grand', de: 'einen Grand spielen' },
+    { href: '#play-null', en: 'Play a Null', de: 'einen Null spielen' },
+  ],
+  ramsch: [{ href: '#play-ramsch', en: 'Play a Ramsch', de: 'einen Ramsch spielen' }],
+};
+export const tableOffers = (id: LevelId): readonly TableOffer[] => PLAY_AFTER[id] ?? [ANY_DEAL];

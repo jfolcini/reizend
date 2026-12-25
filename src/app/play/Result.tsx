@@ -13,6 +13,7 @@ import {
   positionOf,
   type Seat,
   sortHand,
+  sumPoints,
   toAct,
   tournamentScores,
   viewOf,
@@ -28,6 +29,7 @@ import { useProgress } from '../progress.ts';
 import { Verdict } from './Board.tsx';
 import { Bars, factsFor, Note, noteFor, playRows, QUESTIONS, rowsFor, SayingLine } from './Coach.tsx';
 import { Face } from './Face.tsx';
+import { Icon } from './icons.tsx';
 import { NAMES, nameOf, PEOPLE, type Regular } from './people.ts';
 import { RamschMat } from './RamschMat.tsx';
 import { Bust, type Mood } from './Regulars.tsx';
@@ -82,7 +84,17 @@ function Faces({ g }: { g: GameState }) {
   );
 }
 
-function ResultMat({ s, g }: { s: TableState; g: GameState }) {
+/** What the learner's cards add up to, and the way down to them: on a phone the review lies below the edge of the screen. */
+const Jump = ({ sum, onJump }: { sum: string; onJump: () => void }) => (
+  <button type="button" class="pl-jump" onClick={onJump}>
+    <span>
+      <Both side en="Your cards" de="deine Karten" />: {sum}
+    </span>
+    <Icon name="next" />
+  </button>
+);
+
+function ResultMat({ s, g, jump }: { s: TableState; g: GameState; jump: ComponentChildren }) {
   const r = g.result;
   const says = s.bubbles.filter((b) => b?.say);
   const talk = says.map((b) => (
@@ -97,7 +109,12 @@ function ResultMat({ s, g }: { s: TableState; g: GameState }) {
         g={g}
         r={g.ramsch.result}
         faces={<Faces g={g} />}
-        talk={talk}
+        talk={
+          <>
+            {jump}
+            {talk}
+          </>
+        }
         note={s.deal?.practice ? NOT_COUNTED[s.deal.practice] : null}
         T={rich}
       />
@@ -155,6 +172,11 @@ function ResultMat({ s, g }: { s: TableState; g: GameState }) {
             </span>
           </p>
           <PointBar mine={mine} goal={goalOf(g)} />
+          {me && !g.pickedUp && (
+            <p class="pl-small num">
+              {mine - sumPoints(g.skat)} in tricks, {sumPoints(g.skat)} in the skat that nobody has seen.
+            </p>
+          )}
         </>
       )}
       <p class="pl-chantline">
@@ -210,6 +232,7 @@ function ResultMat({ s, g }: { s: TableState; g: GameState }) {
           </dd>
         </div>
       </dl>
+      {jump}
       {talk}
     </Scope>
   );
@@ -647,6 +670,10 @@ export function Result({
     slip && `${slip} ${slip === 1 ? 'slip' : 'slips'}`,
     mistake && `${mistake} ${mistake === 1 ? 'mistake' : 'mistakes'}`,
   ].filter((x): x is string => !!x);
+  /** The number of the trick in which a card was played. */
+  const trickOf = (m: Move): number => positionBefore(d, m).tricks.length + 1;
+  const look = useRef<HTMLDivElement>(null);
+  const toReview = (): void => look.current?.scrollIntoView({ block: 'start' });
   // The cards are gone, and the focus with them: put it on the result instead of nowhere.
   const top = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -656,8 +683,13 @@ export function Result({
     <div class="pl-result" ref={top}>
       <div class="pl-scroll">
         <div class="pl-resulttop">
-          <ResultMat s={s} g={g} />
+          <ResultMat s={s} g={g} jump={sum.length > 0 && <Jump sum={list(sum)} onJump={toReview} />} />
           <div class="pl-again">
+            {first && (
+              <button type="button" onClick={() => table.rewind(first.id)}>
+                <Both en={`Try trick ${trickOf(first)} again`} de={`Stich ${trickOf(first)} noch einmal`} />
+              </button>
+            )}
             <button type="button" onClick={() => table.again()}>
               <Both en="Same cards again" de="dieselben Karten" />
             </button>
@@ -683,7 +715,7 @@ export function Result({
             </p>
           )}
         </div>
-        <div class="pl-look">
+        <div class="pl-look" ref={look}>
           {plays.length > 0 && (
             <section>
               <h2>

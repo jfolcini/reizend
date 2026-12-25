@@ -15,11 +15,12 @@ import {
   positionOf as seatOf,
 } from '../engine/index.ts';
 import { LevelMark } from '../lessons/kit.tsx';
+import { Both } from '../ui/both.tsx';
 import { CardFace } from '../ui/cards.tsx';
 import { rich } from '../ui/rich.tsx';
 import { DRILLS, type Drill } from './drills/index.tsx';
 import { progressText, promise } from './learn.tsx';
-import { countWord, DRILL_GOAL, lessonHref, levelSteps, type Step } from './learn-next.ts';
+import { countWord, DRILL_GOAL, lessonHref, levelSteps, type Step, tableOffers } from './learn-next.ts';
 import { type Progress, useProgress } from './progress.ts';
 import { CONTENT, go, OptionsLink } from './shell.tsx';
 import { Icon } from './shell-icons.tsx';
@@ -336,9 +337,11 @@ function LevelEnd({ id, steps }: { id: LevelId; steps: readonly Step[] }) {
   const complete = steps.length > 0 && steps.every((s) => s.state === 'done');
   return (
     <p class="lvl-end">
-      <a class="btn" href="#play">
-        Play a deal
-      </a>
+      {tableOffers(id).map((x) => (
+        <a key={x.href} class="btn" href={x.href}>
+          <Both side en={x.en} de={x.de} />
+        </a>
+      ))}
       {next && (
         <a class={complete ? 'btn primary' : 'btn'} href={`#train-${next.id}`}>
           Level {next.n}: {inlineTitle(next)}

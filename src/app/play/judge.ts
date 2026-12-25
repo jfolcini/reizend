@@ -4,7 +4,7 @@
  * not enough to criticize anybody, so those cards are looked at again when there is time.
  */
 import { SimpleAi } from '../../ai/index.ts';
-import type { Ai, PlayAdvice } from '../../ai/types.ts';
+import type { Ai, BidAdvice, PlayAdvice } from '../../ai/types.ts';
 import { type MoveReview, reviewDeclare, reviewKontra, reviewPlay, reviewPush } from '../../coach/index.ts';
 import { type Action, apply, type GameState, viewOf } from '../../engine/index.ts';
 import { NAMES } from './people.ts';
@@ -50,10 +50,10 @@ export class Judge {
     this.rushed = [];
   }
 
-  /** How high the learner should go with these cards. */
-  async limitOf(g: GameState): Promise<number> {
+  /** What the learner's cards are worth, before the auction. */
+  async outlook(g: GameState): Promise<BidAdvice> {
     const advice = await this.consider(g);
-    return advice.kind === 'bid' ? advice.data.limit : 0;
+    return advice.kind === 'bid' ? advice.data : { limit: 0, games: [] };
   }
 
   /** What the coach thinks about a position in which the learner decides. */

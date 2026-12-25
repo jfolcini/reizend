@@ -72,7 +72,11 @@ function Screen({ route: r }: { route: Route }) {
     case 'drill':
       return <DrillScreen id={r.id} />;
     case 'play':
-      return r.from ? <PuzzleTable key={r.from} id={r.from} /> : <PlayScreen key="table" onLeave={toPath} />;
+      return r.from ? (
+        <PuzzleTable key={r.from} id={r.from} />
+      ) : (
+        <PlayScreen key="table" wish={r.wish} onLeave={toPath} />
+      );
     case 'phrases':
       return <PhrasesScreen part={r.part} />;
     case 'options':
