@@ -2,7 +2,8 @@
  * Puzzles with the rules of the pub, judged by machine: a card in a Ramsch and the two cards handed on before it. There are no
  * sides here, so choices are compared by what they bring on the sheet: the own score minus the average of the two others.
  */
-import { advisePush, adviseRamsch, type RamschSettings } from '../src/ai/ramschPlay.ts';
+import { adviseRamsch, type RamschSettings } from '../src/ai/ramschPlay.ts';
+import { advisePush } from '../src/ai/ramschPush.ts';
 import { pickCards, type Scenario } from '../src/content/scenario.ts';
 import {
   apply,
