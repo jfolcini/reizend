@@ -15,6 +15,11 @@ export interface Hit {
   con?: readonly Card[];
   /** How strongly the rule speaks here, 0..1. */
   weight: number;
+  /**
+   * Cards outside `pro` that do what the rule says all the same, only not as well as others. Whoever played one of them has
+   * not broken the rule, and its reason is no argument against that card.
+   */
+  also?: (c: Card) => boolean;
   /** Why a favored card is right. */
   why: (c: Card) => string;
   /** What is wrong with a card in `con` (or, if `con` is empty, with any card outside `pro`). */
