@@ -1181,6 +1181,27 @@
   color: #00713a;
 }
 
+/* what is still out, suit by suit */
+.d-out {
+  width: 100%;
+  border-collapse: collapse;
+}
+.d-out caption {
+  padding-bottom: 4px;
+  font-size: 15px;
+  text-align: left;
+}
+.d-out th {
+  width: 34px;
+  text-align: left;
+}
+.d-out td {
+  padding-block: 3px;
+}
+.d-out .d-tag {
+  min-width: 2.7em;
+  margin-right: 4px;
+
 /* a phone on its side: the table on the left from top to bottom, nothing to spare above and below */
 @media (max-height: 480px) and (min-width: 600px) {
   .drill {

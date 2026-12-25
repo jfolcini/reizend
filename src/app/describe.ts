@@ -58,8 +58,6 @@ export function describePosition(
     lines.push(
       'Game: Ramsch, a house rule. Everybody passed, so everybody plays alone; only jacks are trumps; whoever ends with the most card points pays them; the skat goes to the last trick.',
     );
-  for (const seat of v.shoved) lines.push(`${who(seat)} handed the skat on unseen, which doubles the deal.`);
-  if (v.passed) lines.push(`You handed on ${v.passed.map((c) => cardText(c)).join(' ')}.`);
   lines.push(
     `Your hand: ${sortHand(v.hand, game)
       .map((c) => cardText(c))
