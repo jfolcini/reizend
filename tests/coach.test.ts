@@ -288,7 +288,7 @@ describe('before the first card', () => {
     const note = explainBid(v, outlook(30, [0.8, 20], [0.4, 0]));
     expect(note.headline).toBe('Say 18, up to 20');
     expect(JSON.stringify(note)).not.toMatch(/30/);
-    expect(note.reasons.some((r) => r.text.includes('Hearts covers 20 and no more'))).toBe(true);
+    expect(note.reasons.some((r) => r.text.includes('Hearts cover 20 and no more'))).toBe(true);
     expect(note.saying).toBe('nicht-auf-den-skat');
   });
 
