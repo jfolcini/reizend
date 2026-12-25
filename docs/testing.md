@@ -170,6 +170,6 @@ to its cards, no game was worth exactly what had been bid, and nobody had read t
 
 ## What is not tested
 
-- The set of mixed puzzles and the last answer to a puzzle are stored as well, and only looked at from the outside when they are read.
+- The set of mixed puzzles and the last answer to a puzzle have properties for a damaged store, but no fuzz target.
 - The C programs in `lab` have tests and sanitizers, but no fuzzer yet.
 - The mutation tests know the engine and the state of the table, not the coach and not the players.
