@@ -19,6 +19,7 @@ import {
 } from '../../src/engine/index.ts';
 import { complaint, frozen, SEATS, seats } from './arbitraries.ts';
 import { forAll, forEvery, shown } from './property.ts';
+import { maySay, PASS, WORDS } from './rulebook.ts';
 
 interface Auction {
   dealer: Seat;
@@ -50,28 +51,8 @@ const auctions = (): fc.Arbitrary<Auction> =>
     });
 const over = (): fc.Arbitrary<Auction> => auctions().filter((a) => a.end.stage === 'done');
 
-const PASS: BidAction = { type: 'pass' };
-const HOLD: BidAction = { type: 'hold' };
-/** Every number somebody might come up with, the impossible ones included, and the two other words. */
-const WORDS: readonly BidAction[] = [
-  ...[-18, 0, 17.5, Number.NaN, ...Array.from({ length: 270 }, (_, i) => i + 1)].map(
-    (value): BidAction => ({ type: 'bid', value }),
-  ),
-  HOLD,
-  PASS,
-];
-
-/** The rules of the auction as they are explained to a beginner. */
-function may(b: BidState, a: BidAction, dealer: Seat): boolean {
-  if (b.stage === 'done') return false;
-  if (a.type === 'pass') return true;
-  const listening = b.stage !== 'fore-alone' && b.turn === b.listener;
-  if (a.type === 'hold') return listening;
-  // Both others have passed without a number: forehand may have the game, for 18 and nothing else.
-  if (b.stage === 'fore-alone') return b.turn === forehand(dealer) && a.value === 18;
-  return !listening && BIDS.includes(a.value) && a.value > b.value;
-}
-const everyWord = (b: BidState, dealer: Seat): BidAction[] => WORDS.filter((a) => may(b, a, dealer));
+/** All words that are allowed now, numbers from the bottom up. */
+const everyWord = (b: BidState, dealer: Seat): BidAction[] => WORDS.filter((a) => maySay(b, a, dealer));
 
 describe('the seats', () => {
   forEvery('go round the table: forehand, middlehand, rearhand', SEATS, (dealer) => {
@@ -104,8 +85,11 @@ describe('an auction', () => {
       for (const b of states) {
         frozen(b);
         for (const a of WORDS) {
-          const refused = complaint(() => applyBid(b, a, dealer)) !== null;
-          expect({ ...a, refused }).toEqual({ ...a, refused: !may(b, a, dealer) });
+          const why = complaint(() => applyBid(b, a, dealer));
+          if ((why === null) !== maySay(b, a, dealer))
+            throw new Error(
+              `${JSON.stringify(a)} at ${b.value}: ${why ?? 'accepted, but the rules forbid it'}`,
+            );
         }
       }
     },

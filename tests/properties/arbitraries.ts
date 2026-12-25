@@ -13,6 +13,7 @@ import {
   BIDS,
   type Card,
   type Contract,
+  canConcede,
   cardCode,
   cardsCode,
   contract,
@@ -125,7 +126,7 @@ export interface Course {
 }
 
 /** More than any deal needs, exchanging cards before a Ramsch included. */
-const LONGEST = 64;
+const LONGEST = 60;
 
 export function played({
   rules = houseRules(),
@@ -134,27 +135,38 @@ export function played({
   jumps = true,
   stop = 'anywhere',
 }: Course = {}): fc.Arbitrary<Played> {
-  const choices = fc.array(fc.nat({ max: 9999 }), { minLength: LONGEST, maxLength: LONGEST });
+  const numbers = (minLength: number): fc.Arbitrary<number[]> =>
+    fc.array(fc.nat({ max: 9999 }), { minLength, maxLength: LONGEST, size: 'max' });
+  // One number for every action. A complete deal needs most of them, and 0 for all that are missing.
+  const choices =
+    stop === 'end'
+      ? fc.oneof({ withCrossShrink: true }, numbers(0), { arbitrary: numbers(LONGEST), weight: 4 })
+      : numbers(0);
   return fc
-    .tuple(deals(), seats(), rules, choices, fc.nat({ max: 999 }))
-    .map(([dealt, dealer, house, numbers, cut]) => {
+    .tuple(deals(), seats(), rules, choices)
+    .map(([dealt, dealer, house, all]) => {
       const log: Action[] = [];
       const states = [newGame(1, dealer, dealt, house)];
-      for (const n of numbers) {
-        const g = states.at(-1)!;
-        if (g.phase === 'done') break;
-        const a = decide(g, n, { auction, games, jumps });
+      const now = (): GameState => states.at(-1)!;
+      const go = (n: number): void => {
+        const a = decide(now(), n, { auction, games, jumps });
         log.push(a);
-        states.push(apply(g, a));
+        states.push(apply(now(), a));
+      };
+      for (const n of all) if (now().phase !== 'done') go(n);
+      if (stop === 'end') while (now().phase !== 'done') go(0);
+      if (stop === 'play') {
+        while (now().phase !== 'play' && now().phase !== 'done') go(0);
+        // Too far: back to one of the moments at which a card was to be played.
+        const cards = states.flatMap((g, i) => (g.phase === 'play' ? [i] : []));
+        if (now().phase === 'done' && cards.length > 0) states.length = cards[all.length % cards.length]! + 1;
       }
-      const here = states.flatMap((g, i) => (stop === 'play' && g.phase !== 'play' ? [] : [i]));
-      const end = stop === 'end' ? log.length : here[cut % Math.max(1, here.length)]!;
-      return played_(log.slice(0, end), states.slice(0, end + 1));
+      return told(log.slice(0, states.length - 1), states);
     })
-    .filter((p) => stop !== 'play' || p.game?.phase === 'play');
+    .filter((p) => stop !== 'play' || p.game.phase === 'play');
 }
 
-const played_ = (log: readonly Action[], states: readonly GameState[]): Played =>
+const told = (log: readonly Action[], states: readonly GameState[]): Played =>
   shown({ log, states, game: states.at(-1)! }, tell);
 
 /** Turns a number into something that may be done now. 0 stands for the plainest thing: pass, pick up, the first card. */
@@ -162,6 +174,7 @@ function decide(g: GameState, n: number, o: Required<Pick<Course, 'auction' | 'g
   const pick = <T>(all: readonly T[], k = n): T => all[k % all.length]!;
   const words = announcements(g);
   if (words.length > 0 && n % 5 === 4) return pick(words);
+  if (canConcede(g) && n % 50 === 42) return { type: 'concede' };
   switch (g.phase) {
     case 'bidding': {
       const [say, pass] = legalBidActions(g.bidding) as [Action, Action | undefined];
@@ -314,7 +327,7 @@ function renamed({ states, log }: Played, a: Card, b: Card): Played | null {
   } catch {
     return null;
   }
-  return played_(story, out);
+  return told(story, out);
 }
 
 // -- documents from outside ---------------------------------------------------------------------------------
