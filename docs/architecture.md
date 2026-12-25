@@ -64,6 +64,8 @@ No English word of the game stands on a page without its German. There is one to
 - `<Scope>` for what is read in one go, such as a section, a puzzle or one step of a game. Inside it every word of the dictionary (`content/words.ts`)
   carries its German where it comes up first. Which text gets it is settled while drawing from top to bottom, so the server and the browser agree. A label or
   a phrase that the author has written in German counts as said. With `page` set to a new value a scope starts afresh.
+- `<LongText>` around a whole lesson, so that it can still be read. A word from an earlier level has its German once on the page, a word of this level once in
+  every section, whatever scopes there are inside. What is folded away in a `<details>` counts only for itself: nobody has to open it to learn a word.
 - `return glossed(<div>…</div>)` at the end of a component, because a scope does not look into components. Strings from data go through `rich()`.
 - `<Plain>` for text that is better off without: a word in another sense, or a list that brings its own translation.
 

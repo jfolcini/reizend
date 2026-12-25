@@ -466,6 +466,7 @@ const AUCTION: readonly Word[] = [
       'picked up': 'aufgenommen',
       'picking up': 'Aufnehmen',
     },
+    also: ['nimmst auf', 'nehme auf'],
   },
   {
     en: 'to put two cards away',

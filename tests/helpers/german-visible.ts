@@ -9,6 +9,7 @@ const SUITS: Readonly<Record<string, string>> = { clubs: '♣', spades: '♠', h
 
 const isGerman = (e: Element): boolean => e.attrs['lang'] === 'de';
 const isScope = (e: Element): boolean => e.attrs['data-scope'] !== undefined;
+const isFold = (e: Element): boolean => e.tag === 'details';
 /** Without German on purpose, or not for reading. */
 const isSilent = (e: Element): boolean =>
   e.attrs['data-plain'] !== undefined || e.attrs['aria-hidden'] === 'true';
@@ -24,19 +25,28 @@ interface Run {
   where: Element;
 }
 
-interface Region {
-  /** A scope, or the whole page for what stands outside of all scopes. */
-  element: Element;
-  english: Run[];
-  german: string[];
+/** German on the page. */
+interface Said {
+  words: ReadonlySet<Word>;
+  region: Region;
+  /** Put there by the machine: a gloss in a text, or the second line of a label. */
+  shown: 'gloss' | 'label' | 'text';
 }
 
-/** All scopes of a page with their texts. */
-function regions(root: Element): Region[] {
-  const all: Region[] = [];
-  const begin = (element: Element): Region => {
-    const region = { element, english: [], german: [] };
-    all.push(region);
+interface Region {
+  /** A scope, what is folded away in it, or the whole page for what stands outside of all scopes. */
+  element: Element;
+  around: Region | undefined;
+  english: Run[];
+}
+
+/** All scopes of a page with their English texts, and the German of the whole page from top to bottom. */
+function readPage(root: Element): { regions: Region[]; german: Said[] } {
+  const regions: Region[] = [];
+  const german: Said[] = [];
+  const begin = (element: Element, around?: Region): Region => {
+    const region = { element, around, english: [] };
+    regions.push(region);
     return region;
   };
   const read = (e: Element, region: Region): void => {
@@ -53,14 +63,15 @@ function regions(root: Element): Region[] {
         return;
       }
       if (isGerman(x)) {
-        region.german.push(textOf(x));
+        const shown = hasClass(x, 'gl') ? 'gloss' : hasClass(x, 'duo-de') ? 'label' : 'text';
+        german.push({ words: wordsIn(textOf(x)), region, shown });
         // A word that the author puts between English ones interrupts the sentence, a gloss does not.
-        if (!hasClass(x, 'gl')) run += ' ¤ ';
+        if (shown !== 'gloss') run += ' ¤ ';
         return;
       }
       if (isSilent(x)) return;
       if (x.tag === 'svg') run += SUITS[x.attrs['aria-label'] ?? ''] ?? '';
-      else if (isScope(x)) read(x, begin(x));
+      else if (isScope(x) || isFold(x)) read(x, begin(x, region));
       else if (INLINE.has(x.tag)) x.children.forEach(add);
       else {
         flush();
@@ -74,21 +85,56 @@ function regions(root: Element): Region[] {
     flush();
   };
   read(root, begin(root));
-  return all;
+  return { regions, german };
 }
 
-/** English words of the dictionary whose German is nowhere in the scope they stand in. */
-function lonelyWords(root: Element): string[] {
-  return regions(root).flatMap(({ element, english, german }) => {
-    const said = wordsIn(german.join(' · '));
-    return english.flatMap(({ text, where }) =>
+/** How far the German of a word reaches: to the end of the scope it is said in, of the section, or of the whole page. */
+export type Reach = (word: Word) => 'scope' | 'section' | 'page';
+const IN_ITS_SCOPE: Reach = () => 'scope';
+
+function* upwards(from: Region): Generator<Region> {
+  for (let at: Region | undefined = from; at; at = at.around) yield at;
+}
+/** The region that a word of this one belongs to: a section is a scope that no other one is around. */
+function homeOf(region: Region, far: ReturnType<Reach>): Region {
+  const above = [...upwards(region)];
+  if (far === 'page') return above.at(-1)!;
+  if (far === 'section') return above.at(-2) ?? region;
+  return above.find(({ element }) => !isFold(element))!;
+}
+/** What is folded away counts only for those who have opened it. */
+const isHeard = (said: Said, by: Region): boolean => {
+  const fold = [...upwards(said.region)].find(({ element }) => isFold(element));
+  return !fold || [...upwards(by)].includes(fold);
+};
+const reaches = (said: Said, word: Word, by: Region, reach: Reach): boolean =>
+  said.words.has(word) && isHeard(said, by) && homeOf(said.region, reach(word)) === homeOf(by, reach(word));
+
+/** English words of the dictionary whose German is nowhere within reach. */
+function lonelyWords(root: Element, reach: Reach): string[] {
+  const { regions, german } = readPage(root);
+  return regions.flatMap((region) =>
+    region.english.flatMap(({ text, where }) =>
       findWords(text)
-        .filter(({ word }) => !word.plain && !said.has(word))
+        .filter(({ word }) => !word.plain && !german.some((said) => reaches(said, word, region, reach)))
         .map(({ word, start, end }) => {
           const around = `${text.slice(Math.max(0, start - 40), start)}[${text.slice(start, end)}]${text.slice(end, end + 40)}`;
-          return `${word.en} (${word.de}) in “${around.trim()}”, ${nameOf(where)} of ${nameOf(element)}`;
+          return `${word.en} (${word.de}) in “${around.trim()}”, ${nameOf(where)} of ${nameOf(region.element)}`;
         }),
-    );
+    ),
+  );
+}
+
+/** German in the texts that says nothing new: a gloss or a label within reach has said all of it before. */
+export function repeats(html: string, reach = IN_ITS_SCOPE): string[] {
+  const { german } = readPage(parseHtml(html));
+  return german.flatMap(({ words, region, shown }, i) => {
+    // Outside of all scopes nobody listens: a list of contents may use every word there is.
+    const before = german.slice(0, i).filter((x) => x.shown !== 'text' && x.region.around);
+    const isOld = (word: Word): boolean => before.some((said) => reaches(said, word, region, reach));
+    return shown === 'gloss' && [...words].every(isOld)
+      ? [`${[...words].map((w) => w.en).join(', ')} again in ${nameOf(region.element)}`]
+      : [];
   });
 }
 
@@ -100,8 +146,8 @@ const isLabel = (e: Element): boolean =>
   isButton(e) ||
   e.tag === 'summary' ||
   e.tag === 'legend' ||
-  ['chip', 'count', 'tt-name'].some((c) => hasClass(e, c)) ||
-  (hasClass(e, 'cap') && englishOf(e).split(/\s+/).length <= 5);
+  ['chip', 'tt-name'].some((c) => hasClass(e, c)) ||
+  (['cap', 'count'].some((c) => hasClass(e, c)) && englishOf(e).split(/\s+/).length <= 5);
 
 function* elements(e: Element): Generator<Element> {
   yield e;
@@ -113,8 +159,10 @@ const englishOf = (e: Element | string): string => {
   if (e.tag === 'svg' || hasClass(e, 'vh')) return '';
   return isGerman(e) ? ' ¤ ' : e.children.map(englishOf).join('').trim();
 };
+/** What a label says by itself. A gloss is there by chance: another text may have it tomorrow. */
 const germanOf = (e: Element | string): string => {
   if (typeof e === 'string') return '';
+  if (hasClass(e, 'gl')) return '';
   return isGerman(e) ? textOf(e) : e.children.map(germanOf).join(' · ');
 };
 
@@ -143,13 +191,13 @@ function englishLabels(root: Element): string[] {
 /** The words of the dictionary that a page uses in its English. */
 export const wordsOn = (html: string): Set<Word> =>
   new Set(
-    regions(parseHtml(html)).flatMap(({ english }) =>
+    readPage(parseHtml(html)).regions.flatMap(({ english }) =>
       english.flatMap(({ text }) => findWords(text).map(({ word }) => word)),
     ),
   );
 
 /** Everything a reader would miss on a page, one line each. An empty list is what we want. */
-export function gaps(html: string): string[] {
+export function gaps(html: string, reach = IN_ITS_SCOPE): string[] {
   const root = parseHtml(html);
-  return [...new Set([...lonelyWords(root), ...englishLabels(root)])];
+  return [...new Set([...lonelyWords(root, reach), ...englishLabels(root)])];
 }
