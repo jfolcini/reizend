@@ -30,6 +30,7 @@ import {
   viewOf,
 } from '../../engine/index.ts';
 import { Both } from '../../ui/both.tsx';
+import { useFocusOn } from '../../ui/focus.ts';
 import { rich } from '../../ui/rich.tsx';
 import { SpeakButton } from '../../ui/speak.tsx';
 import { Ask } from '../ask.tsx';
@@ -407,6 +408,7 @@ const KIND_OF: Record<GameState['phase'], Advice['kind']> = {
 
 export function CoachBody({
   g,
+  game = null,
   position,
   advice,
   doubling = null,
@@ -414,6 +416,8 @@ export function CoachBody({
   onOpen,
 }: {
   g: GameState;
+  /** The game the learner has picked while naming it: in a Null other things count. */
+  game?: Game | null;
   /** Changes with every decision; a conversation about one position does not carry over to the next. */
   position: string;
   advice: Advice | null;
@@ -424,11 +428,11 @@ export function CoachBody({
 }) {
   const facts = useMemo(() => {
     try {
-      return situation(viewOf(g, 0), NAMES);
+      return situation(viewOf(g, 0), NAMES, game);
     } catch {
       return [];
     }
-  }, [g]);
+  }, [g, game]);
   const note = useMemo(() => advice && noteFor(g, advice), [g, advice]);
   const onKontra = useMemo(
     () => (doubling && advice?.kind !== 'kontra' ? noteFor(g, { kind: 'kontra', data: doubling }) : null),
@@ -436,6 +440,7 @@ export function CoachBody({
   );
   const bars = advice && rowsFor(g, advice);
   const kind = advice?.kind ?? KIND_OF[g.phase];
+  const answer = useFocusOn<HTMLDivElement>(open, open);
   return (
     <div class="pl-coach">
       {facts.length > 0 && (
@@ -458,23 +463,26 @@ export function CoachBody({
             <Both side en="Show me the answer" de="zeig mir die Antwort" />
           )}
         </button>
-      ) : !advice || !note ? (
-        <p class="pl-wait" aria-live="polite">
-          The coach is still counting.
-        </p>
       ) : (
-        <div class="pl-answer" aria-live="polite">
-          <Answer note={note} />
-          {onKontra && (
-            <Fold id="kontra" title="Kontra?">
-              <Note note={onKontra} />
-            </Fold>
-          )}
-          {bars && bars.rows.length > 0 && (
-            <Fold id="odds" title={bars.title} de="die Gewinnchancen">
-              <Bars rows={bars.rows} label={bars.title} />
-              {bars.small && <p class="pl-small">{bars.small}</p>}
-            </Fold>
+        // One element from the moment the button goes until the answer is there, or nobody would hear the change.
+        <div class="pl-answer" aria-live="polite" ref={answer} tabIndex={-1}>
+          {advice && note ? (
+            <>
+              <Answer note={note} />
+              {onKontra && (
+                <Fold id="kontra" title="Kontra?">
+                  <Note note={onKontra} />
+                </Fold>
+              )}
+              {bars && bars.rows.length > 0 && (
+                <Fold id="odds" title={bars.title} de="die Gewinnchancen">
+                  <Bars rows={bars.rows} label={bars.title} />
+                  {bars.small && <p class="pl-small">{bars.small}</p>}
+                </Fold>
+              )}
+            </>
+          ) : (
+            <p class="pl-wait">The coach is still counting.</p>
           )}
         </div>
       )}

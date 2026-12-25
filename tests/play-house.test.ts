@@ -4,6 +4,7 @@ import type { Ai } from '../src/ai/types.ts';
 import { rulesFor } from '../src/app/play/dealing.ts';
 import { endOf } from '../src/app/play/events.ts';
 import { justLifted } from '../src/app/play/Push.tsx';
+import { readSaved } from '../src/app/play/saved.ts';
 import {
   type Deal,
   hasPubScores,
@@ -384,7 +385,7 @@ describe('the sheet', () => {
     // Before there were house rules, none of this was stored.
     const { rules: _r, kontra: _k, ramsch: _m, ...base } = old.deal!.base;
     const { silent: _s, chance: _c, ...deal } = old.deal!;
-    const back = rig(40, {}, { ...old, deal: { ...deal, base } as unknown as Deal });
+    const back = rig(40, {}, readSaved({ ...old, deal: { ...deal, base } }));
     expect(back.table.state.game).not.toBeNull();
     expect(back.table.state.game!.rules).toEqual(OFFICIAL_RULES);
     back.table.wake();

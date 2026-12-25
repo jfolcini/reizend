@@ -62,6 +62,9 @@ function safeTrick(p: Pos): { pool: Card[]; declDone: boolean; stands: string } 
 /** Fulls that something could still happen to, most endangered first. */
 const endangered = (p: Pos, pool: readonly Card[]): Card[] =>
   byDanger(p, pool).filter((c) => danger(p, c) >= 2);
+/** The full to name when another card was wrong: the recommended one, or the one in most danger. */
+const fullToGive = (fulls: readonly Card[], instead?: Card): Card =>
+  instead !== undefined && fulls.includes(instead) ? instead : fulls[0]!;
 /** Kings and queens that may go without a loss. */
 const spare = (p: Pos, pool: readonly Card[]): Card[] =>
   pool.filter((c) => !isFull(c) && !isJack(c) && pointsOf(c) >= 3 && (p.mustFollow || !isTrumpCard(p, c)));
@@ -82,8 +85,8 @@ const smear: Maxim = {
       also: (c) => isFull(c) && safe.pool.includes(c),
       weight: first >= 4 ? 0.95 : 0.6,
       why: (c) => `${safe.stands}: put ${t(c)} on it.${whichFull(p, c)}`,
-      but: (c) =>
-        `The trick already belonged to your side, and ${t(c)} added ${pointsOf(c) ? `only ${pts(pointsOf(c))}` : 'nothing'}. ${t(order[0]!)} was waiting for exactly that.`,
+      but: (c, instead) =>
+        `The trick already belonged to your side, and ${t(c)} added ${pointsOf(c) ? `only ${pts(pointsOf(c))}` : 'nothing'}. ${t(fullToGive(order, instead))} was waiting for exactly that.`,
       head: () => 'smear it',
       think: (c) => [
         `Whose trick is this? My partner’s ${t(p.top!)} is on top, and the declarer ${safe.declDone ? 'has played' : 'cannot beat it'}. It is ours.`,
@@ -102,7 +105,8 @@ const endangeredFirst: Maxim = {
   level: 'kontra',
   look(p) {
     const safe = safeTrick(p);
-    const [first] = safe ? endangered(p, safe.pool) : [];
+    const order = safe ? endangered(p, safe.pool) : [];
+    const [first] = order;
     if (!safe || first === undefined) return null;
     const con = safe.pool.filter((c) => isFull(c) && danger(p, c) < danger(p, first) - 0.5);
     if (!con.length) return null;
@@ -111,8 +115,10 @@ const endangeredFirst: Maxim = {
       con,
       weight: 0.6,
       why: () => '',
-      but: (c) =>
-        `${isBoss(p, c) ? `${t(c)} may still win a trick itself` : `${t(c)} is in less danger`}. ${t(first)} was the one to give.${whichFull(p, first)}`,
+      but: (c, instead) => {
+        const full = fullToGive(order, instead);
+        return `${t(c)} ${isBoss(p, c) ? 'may still win a trick itself' : 'is in less danger'}. ${t(full)} was the one to give.${whichFull(p, full)}`;
+      },
     };
   },
 };

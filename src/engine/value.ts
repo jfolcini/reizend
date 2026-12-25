@@ -165,10 +165,11 @@ export function settle(
   factor = 1,
 ): Settlement {
   const defenderPoints = 120 - t.declarerPoints;
+  const told = (r: Omit<Settlement, 'reason'>): Settlement => ({ ...r, reason: reasonOf(r, c, bid) });
   if (c.game === NULL) {
     const won = t.declarerTricks === 0;
     const value = gameValue(cards12, c);
-    return {
+    return told({
       won,
       value,
       score: factor * (won ? value.value : -2 * value.value),
@@ -178,37 +179,22 @@ export function settle(
       defenderPoints,
       schneider: false,
       schwarz: false,
-      reason: won ? 'The declarer took no trick.' : 'The declarer had to take a trick.',
-    };
+    });
   }
   // A side with 30 points or fewer is Schneider; a side without a trick is Schwarz. Either way it counts.
   const schwarz = t.declarerTricks === 0 || t.defenderTricks === 0;
   const schneider = schwarz || t.declarerPoints <= 30 || defenderPoints <= 30;
   let value = gameValue(cards12, c, { schneider, schwarz });
-  const enoughPoints = t.declarerPoints >= 61;
   const keptAnnouncements =
     (!c.schneiderAnnounced || defenderPoints <= 30) && (!c.schwarzAnnounced || t.defenderTricks === 0);
   const overbid = value.value < bid;
-  const won = enoughPoints && keptAnnouncements && !overbid;
-  let reason: string;
+  const won = t.declarerPoints >= 61 && keptAnnouncements && !overbid;
   if (overbid) {
     // The loss is the smallest multiple of the base value that would have covered the bid.
     const multiplier = Math.ceil(bid / value.base);
     value = { ...value, multiplier, value: multiplier * value.base };
-    reason = `Overbid: the game was worth less than the ${bid} that was bid.`;
-  } else if (!enoughPoints) {
-    reason =
-      t.declarerPoints === 60
-        ? 'Sixty each. A tie loses for the declarer, who needs 61.'
-        : `The declarer took ${t.declarerPoints} points and needed 61.`;
-  } else if (!keptAnnouncements) {
-    reason = c.schwarzAnnounced
-      ? 'Schwarz was announced but the defenders took a trick.'
-      : 'Schneider was announced but the defenders got more than 30 points.';
-  } else if (schwarz) reason = 'The declarer took every trick: Schwarz.';
-  else if (schneider) reason = `The declarer took ${t.declarerPoints} points: the defenders are Schneider.`;
-  else reason = `The declarer took ${t.declarerPoints} points.`;
-  return {
+  }
+  return told({
     won,
     value,
     score: factor * (won ? value.value : -2 * value.value),
@@ -218,8 +204,29 @@ export function settle(
     defenderPoints,
     schneider,
     schwarz,
-    reason,
-  };
+  });
+}
+
+/** Why a game was won or lost, in one sentence about the declarer, or to the declarer in person. */
+export function reasonOf(
+  r: Omit<Settlement, 'reason'>,
+  c: Contract,
+  bid: number,
+  who: 'The declarer' | 'You' = 'The declarer',
+): string {
+  const you = who === 'You';
+  if (c.game === NULL)
+    return r.won ? `${who} took no trick.` : you ? 'You took a trick.' : 'The declarer had to take a trick.';
+  if (r.overbid) return `Overbid: the game was worth less than the ${bid} that was bid.`;
+  if (r.declarerPoints === 60)
+    return `Sixty each. A tie loses for ${you ? 'you, because you need 61' : 'the declarer, who needs 61'}.`;
+  if (r.declarerPoints < 61) return `${who} took ${r.declarerPoints} points and needed 61.`;
+  if (!r.won)
+    return c.schwarzAnnounced
+      ? 'Schwarz was announced but the defenders took a trick.'
+      : 'Schneider was announced but the defenders got more than 30 points.';
+  if (r.schwarz) return `${who} took every trick: Schwarz.`;
+  return `${who} took ${r.declarerPoints} points${r.schneider ? ': the defenders are Schneider' : ''}.`;
 }
 
 /**

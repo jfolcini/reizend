@@ -2,7 +2,7 @@
 import { expect } from 'vitest';
 import { SimpleAi } from '../../src/ai/index.ts';
 import type { Ai } from '../../src/ai/types.ts';
-import { type Saved, savedFrom } from '../../src/app/play/saved.ts';
+import type { Saved } from '../../src/app/play/saved.ts';
 import { owesAnswer } from '../../src/app/play/state.ts';
 import { type Deps, Table } from '../../src/app/play/table.ts';
 import { DEFAULTS, type GameRecord } from '../../src/app/progress.ts';
@@ -21,8 +21,7 @@ export interface Rig {
 export function rig(
   seed = 1,
   over: Partial<Deps> = {},
-  /** What the store holds. */
-  stored: unknown = null,
+  saved: Saved | null = null,
   set: Partial<Rig['settings']> = {},
 ): Rig {
   const games: GameRecord[] = [];
@@ -35,8 +34,7 @@ export function rig(
     suitsOnly: false,
     ...set,
   };
-  const kept = savedFrom(stored);
-  let last = kept;
+  let last = saved;
   const table = new Table(
     {
       ai: new SimpleAi(),
@@ -51,7 +49,7 @@ export function rig(
       recordDrill: (...x) => drills.push(x),
       ...over,
     },
-    kept,
+    saved,
   );
   return { table, games, drills, saved: () => last!, settings };
 }
@@ -89,6 +87,8 @@ export const ready = (t: Table): Promise<void> =>
 export async function playOut(t: Table, choose: (t: Table) => Action | null = () => null): Promise<void> {
   for (let guard = 0; guard < 80; guard++) {
     await ready(t);
+    // A question about the trick that has just ended comes before the next card.
+    await tick();
     if (t.over) return;
     if (t.state.quiz) {
       if (t.state.quiz.picked === null) t.answer(0);

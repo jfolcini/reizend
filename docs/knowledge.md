@@ -153,26 +153,38 @@ the lab): five losers are the most a plan can carry.
 You defend about two deals out of three, so this is where most of your skill shows. Two hands with one purpose: 60 points, or
 31 if the game is gone.
 
-- **Lead by seat** (suit games). *Declarer next to play* ("kurzer Weg", short way): lead your **long** suit. He is probably short in it and must
-  decide in the middle; your partner, playing last, can overtake, overtrump or smear. *Partner next, declarer last* ("langer Weg"): lead your **short** suit.
-  Partner is likely to have length and high cards there, and you become void quickly. A long suit would let the declarer trump at leisure with a full.
+- **First card** (suit games). First look for a **single card**, an ace included: the best lead from either seat. If there is none, the seat of the declarer decides.
+  *He plays next* ("kurzer Weg", short way): a small card from your **long** suit. He is probably short in it and must decide before your partner, who can then
+  overtake, overtrump or smear. *He plays last* ("langer Weg"): your **short** suit. Partner is likely to have length and high cards in
+  it, and you become void quickly. In our deals the first half of this rule was worth something and the second half nothing (`docs/lab.md`). In texts for readers the seats have
+  one name each: "he plays next", "he plays last".
+- **King from king and ten**: it drives out the ace, and the ten becomes the best card. Better than the small one beside it. Without the ten a king or queen only gives points away.
+- **An ace early or not at all.** Declarers get rid of the suits in which they miss the ace. In our deals he had none of it in about every second first trick, and in four
+  of five from the third trick on. As a first card an ace with others beside it was worse than a small card from a long suit, so an ace that is held back is for a safe trick of your
+  partner.
 - **What not to lead**: a small card from a suit whose ace you hold (the declarer wins the round cheaply and trumps your ace later; the costliest
-  habit in our deals, see `docs/coach.md`; the exception is a suit of five or more, in which he often has nothing and trumps the ace at once); a small card from ten-small into the declarer (it bares your ten); a queen when the declarer sits in
-  the middle; a nine for no reason; trump without a reason.
-- **Trump leads by defenders** do the declarer's work. Exceptions: the declarer is short of trumps and living off ruffs and side aces, or you
-  hold so many trumps that he will run out.
-- **Return your partner's suit** if you have no better idea. Every new suit you open is a gift to somebody; ask who. If the declarer trumped or discarded
-  on it, think again: switching is often better.
-- **Leave a suit once ace and ten are gone.** What is left is seven points at most, so the declarer throws a loser on it for next to nothing.
+  habit in our deals, see `docs/coach.md`; the exception is a suit of five or more, in which he often has nothing and trumps the ace at once); a small card from ten-small into the declarer (it bares your ten); a queen when the declarer plays
+  next; a nine for no reason; trump without a reason.
+- **Trump leads by defenders** do the declarer's work. People name two exceptions: the declarer is short of trumps and living off ruffs and side aces, or you
+  hold so many trumps that he will run out. In our deals a trump was worse in both cases too.
+- **Later leads.** The suit your partner can trump while the declarer has to follow: go back to it at once. Otherwise **return your partner's suit** if you have no better
+  idea. Every new suit you open is a gift to somebody; ask who. If the declarer trumped or discarded on it, think again: switching is often better. A **quiet** suit is one in which you
+  hold only sevens, eights and nines, so nothing of yours can be caught.
+- **A suit the declarer is out of: go on or leave it?** "Leave it once ace and ten are gone" and "make him trump" are two halves of one rule, and the question is where he
+  sits. *He plays last*: leave it. He sees both cards first and trumps, or throws a loser on it, whichever suits him. *He plays next*: a close call. Go on if a trump
+  hurts him more than a loser helps him, above all when your partner is out of the suit as well and can trump higher.
 - **If the declarer throws suit B on suit A, he is strong in suit C.** Do not open C for him.
-- **Second hand high** when the declarer leads something beatable: take it so that your partner can smear, or make the last player pay.
+- **Second hand high** when the declarer leads something beatable: take it so that your partner can smear, or make the last player pay. High in the suit, and only as high as
+  needed. If you have none of the suit: no jack on an empty trick. Your partner still plays, and if the declarer led a small card, he will probably win it, so put points on it in advance.
 - **Smear** (schmieren, buttern, wimmeln): put fulls on a trick your partner is sure to win. Sure means: the declarer has already played, or cannot beat it.
   Holding ace *and* ten of a suit, smear the ace: one point more, and the ten is now the boss. A bare ten whose ace is still out is the
-  first to go. Keep aces that will win a trick themselves.
+  first to go. Then the ace of a suit the declarer is out of: he would trump it later. A ten whose ace is gone is the best card of its suit, so ask whether it can still win a
+  trick itself; it can if the declarer has led the suit himself and has more of it. Keep aces that will win a trick themselves.
 - **Do not trump or overtake a trick your partner already owns**, unless you need the lead or can lift it over the declarer.
-- **Force the declarer to trump** with your long suit: each ruff shortens him until one of you has the longer trumps.
 - **Clear your short suits** when you cannot follow, so that you can trump or smear later. Order of duds: when partner leads, high to low (nine, then eight); when the declarer
-  leads, low to high. That is a club convention, not a rule.
+  leads, low to high. That is a club convention, not a rule, and no page teaches it.
+- **Keep the small card beside a ten or an ace** as long as the ace or the ten of that suit is out. A bare one has to fall on the next small card. If the seven is the last card
+  beside it, three points on his trick are cheaper.
 - **Count to 60 together.** "Sharp ten" (scharfe Zehn): when only two fulls in one trick can still win, lead the ten and hope partner has the ace.
 - **Play for what beats him.** If the game can only be beaten when a certain card lies well, play as if it does.
 - **Allowed talk**: none. No signals except the cards themselves.
@@ -208,7 +220,7 @@ Teach these in this order. Each is a small habit, not a feat of memory.
 3. **Eight cards: the fulls.** Which of the four aces and four tens are gone? If you know nothing else, know this.
 4. **Side suits by sevens**: each side suit has seven cards. One round where all follow leaves four. Two rounds leave one. So a third round is always trumped or
    discarded on by somebody.
-5. **Who is out of what.** One bit per player and suit; it is the most valuable information in the game and it is free.
+5. **Who is out of what.** One tick per player and suit; it is the most valuable information in the game and it is free.
 6. **Rebuild the hand.** Ten cards: trumps + suits. When you know trumps and one void, two or three questions finish the picture.
 
 - Sort your hand the same way every time. Look at the first trick a second longer than needed. After the deal, name the declarer's ten cards; that is the best training there is.
@@ -217,15 +229,15 @@ Teach these in this order. Each is a small habit, not a feat of memory.
 ## 10. "How you are supposed to play": what the table expects
 
 - Declarer in forehand: trump. With weak trumps and two or three side aces, or with 61 in sight: aces.
-- Defender, declarer next: long suit. Partner next: short suit. Against a Grand: ace.
+- Defender: a single card. Without one, long suit if the declarer plays next, short suit if he plays last. Against a Grand: ace.
 - Partner takes the trick for sure: fulls. Partner leads a suit and wins it: you bring it back later.
 - You throw away: the short suit, so you get void.
-- Declarer shows a void: do not feed it with cheap cards; feed it when he must spend good trumps.
+- Declarer shows a void: leave it if he plays last. If he plays next, feed it when he must spend good trumps.
 - Last to play and the trick is ours: put points on it. Last to play and it is his: give the smallest card, zero points.
 - A card that surprises the table should have a reason you can say in one sentence.
 
-Some of this is taught at every table and showed no effect in our simulated deals (`docs/coach.md`, `docs/lab.md`): no nine without a plan, no queen into
-the declarer, "B on A, so not C", keeping ♣J for the end, short to the friend and long to the foe. The simulated players judge layouts with open cards and send no
+Some of this is taught at every table and showed little or no effect in our simulated deals (`docs/coach.md`, `docs/lab.md`). Nothing measurable: no nine without a plan, keeping ♣J for the end,
+short to the friend. One or two wins of a hundred: no queen into the declarer, "B on A, so not C", long to the foe. The simulated players judge layouts with open cards and send no
 signals, so this does not refute a convention. Teach these as "this is what your partner expects", never as proven.
 
 ## 11. House rules you will meet

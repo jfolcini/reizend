@@ -442,8 +442,8 @@ const attackShort: Maxim = {
               `The lower you lead, the harder it is to duck. ${t(c)} is low and comes from a short suit.`,
             ])
           : `Look for the hole with a low card: ${t(c)}. You do not hold the seven there.`,
-      but: (c) =>
-        `${t(c)} is easy to duck. The declarer worries about low cards, like ${t(lowest(line(p, c)))}.`,
+      but: (c, instead = lowest(line(p, c))) =>
+        `${t(c)} is easy to duck.${nullRank(instead) <= LOW ? ` The declarer worries about low cards, like ${t(instead)}.` : ''}`,
       head: () => (short ? 'low, from the short suit' : 'low, where you do not hold the seven'),
       think: (c) => [
         short

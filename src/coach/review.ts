@@ -166,7 +166,7 @@ function complaint(x: Case): Complaint {
   const key = deciding(p, advice, best.card, chosen);
   // A strong warning says what was wrong with this card. A weak one steps back behind a better reason.
   if (warned && (warned.weight >= HABIT || (!key && warned.weight >= (missed?.weight ?? 0))))
-    return { text: warned.hit.but!(chosen), lesson: warned };
+    return { text: warned.hit.but!(chosen, best.card), lesson: warned };
   if (missed && (missed.weight >= HABIT || !key)) return { text: missed.hit.why(best.card), lesson: missed };
   if (key) return { text: key.text };
   const difference = compare(p, best.card, chosen);

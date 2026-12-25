@@ -25,6 +25,9 @@ import { cap, cards, gameName, list, num, pts, suitName } from './words.ts';
 const contractName = (c: Contract): string =>
   `${gameName(c.game)}${c.ouvert && c.game === NULL ? ' *ouvert*' : ''}${c.hand ? ' hand' : ''}`;
 
+const sameCards = (a: readonly Card[] | null, b: readonly Card[] | null): boolean =>
+  a === b || (!!a && !!b && a.length === b.length && a.every((c) => b.includes(c)));
+
 /** Does the game cover the bid, would Schneider make it cover, or not even that? */
 const cover = (known: readonly Card[], c: Contract, bid: number): 'yes' | 'schneider' | 'no' =>
   gameValue(known, c).value >= bid
@@ -66,6 +69,34 @@ function whyNotDearer(best: GameEstimate, options: readonly GameEstimate[]): Rea
     : null;
 }
 
+/** Null, open or hidden: with a hole in the hand the two numbers belong side by side. */
+function openOrHidden(v: View, best: GameEstimate, options: readonly GameEstimate[]): Reason | null {
+  const { contract: c, discard } = best;
+  if (c.game !== NULL) return null;
+  const reason = (text: string): Reason => ({ id: 'open-or-hidden', text, weight: 0.55 });
+  const put: readonly Card[] = discard ?? [];
+  const holes = nullHoles(
+    v.hand.filter((x) => !put.includes(x)),
+    put,
+  );
+  if (!holes.length)
+    return c.ouvert
+      ? reason('Nobody can catch this hand, so it may lie open: 46 instead of 23 for the same tricks.')
+      : null;
+  const others = options.filter((o) => o.contract.game === NULL && o.contract.ouvert !== c.ouvert);
+  const other = others.find((o) => sameCards(o.discard, discard)) ?? others[0];
+  if (!other) return null;
+  const [open, hidden] = c.ouvert ? [best, other] : [other, best];
+  // Nobody asks about open cards with a hand like that.
+  if (open.win < 0.5) return null;
+  const both = `With open cards it wins about ${percent(open.win)} of 100 and pays ${open.value}, hidden about ${percent(hidden.win)} and pays ${hidden.value}.`;
+  return reason(
+    c.ouvert
+      ? `${both} On average open brings clearly more.`
+      : `${both} The defenders would see ${cards(holes)} at once, and on average open is not clearly better.`,
+  );
+}
+
 /** Where a hand with trumps loses: in the suits without an ace, then behind the aces. */
 function whereItLoses(hand: readonly Card[], game: Game): string {
   const suits = ([3, 2, 1, 0] as Suit[]).filter((s) => s !== game && suitIn(hand, game, s).length > 0);
@@ -98,10 +129,12 @@ export function explainDeclare(v: View, advice: DeclareAdvice, _names?: Names): 
   const put = best.discard ?? [];
   const covers = cover(v.hand, best.contract, v.bid);
   const dearer = covers === 'yes' ? whyNotDearer(best, advice.options) : null;
+  const open = openOrHidden(v, best, advice.options);
   const reasons: Reason[] = [
     ...(put.length ? discardPoints(v.hand, game, put) : []),
     valueReason(v.hand, best.contract, enough(v, covers)),
     ...(dearer ? [dearer] : []),
+    ...(open ? [open] : []),
     {
       id: 'two-of-three',
       text: `It wins about ${pct(best.win)} of the time. ${best.win >= BREAK_EVEN ? 'Two out of three is the line.' : 'That is below two out of three, but the least bad choice.'}`,
@@ -132,8 +165,6 @@ interface Choice {
 }
 type Outlook = Pick<GameEstimate, 'win' | 'value'>;
 
-const sameCards = (a: readonly Card[] | null, b: readonly Card[] | null): boolean =>
-  a === b || (!!a && !!b && a.length === b.length && a.every((c) => b.includes(c)));
 const sameContract = (a: Contract, b: Contract): boolean =>
   a.game === b.game &&
   a.hand === b.hand &&
@@ -155,13 +186,23 @@ function guess(v: View, { contract: c, discard }: Choice): number {
   return c.schwarzAnnounced ? schneiderChance(schneiderChance(win)) : schneiderChance(win);
 }
 
+/** Moves a chance by the step that the quick estimate sees from one choice to another. In odds, because then it stays a chance. */
+function moved(win: number, from: number, to: number): number {
+  const odds = (x: number): number => {
+    const p = Math.min(0.99, Math.max(0.01, x));
+    return p / (1 - p);
+  };
+  const now = (odds(win) * odds(to)) / odds(from);
+  return now / (1 + now);
+}
+
 /** All choices on one scale: the numbers of the computer player, or its best number moved by what the quick estimate says. */
 function outlookOf(v: View, x: Choice, { options }: DeclareAdvice): Outlook {
   const { value } = gameValue(v.hand, x.contract);
   const listed = options.find((o) => sameContract(o.contract, x.contract) && sameCards(o.discard, x.discard));
   if (listed) return { win: listed.win, value };
   const best = options[0]!;
-  return { win: Math.min(best.win, best.win - guess(v, best) + guess(v, x)), value };
+  return { win: Math.min(best.win, moved(best.win, guess(v, best), guess(v, x))), value };
 }
 
 const worth = (g: Outlook): number => g.value * (3 * g.win - 2);

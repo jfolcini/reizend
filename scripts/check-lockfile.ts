@@ -16,7 +16,12 @@ export interface Lockfile {
   lockfileVersion?: number;
   packages?: Record<string, LockedPackage>;
 }
-export interface LockedPackage {
+/** package.json, as far as it matters here. */
+export interface Manifest {
+  dependencies?: Record<string, string>;
+  devDependencies?: Record<string, string>;
+}
+export interface LockedPackage extends Manifest {
   name?: string;
   version?: string;
   resolved?: string;
@@ -24,8 +29,6 @@ export interface LockedPackage {
   link?: boolean;
   /** Comes inside the tarball of another package and is covered by its checksum. */
   inBundle?: boolean;
-  dependencies?: Record<string, string>;
-  devDependencies?: Record<string, string>;
 }
 
 /** What npm calls the file of a package: the scope is only part of the folder. */
@@ -37,14 +40,9 @@ export function problems(lock: Lockfile): string[] {
   if (lock.lockfileVersion !== 3) return [`lockfile version ${lock.lockfileVersion}, expected 3`];
   const out: string[] = [];
   for (const [place, p] of Object.entries(lock.packages ?? {})) {
-    if (place === '') {
-      for (const [name, range] of Object.entries({ ...p.dependencies, ...p.devDependencies }))
-        if (!/^\d+\.\d+\.\d+$/.test(range))
-          out.push(`package.json asks for ${name} "${range}" instead of one exact version`);
-      continue;
-    }
+    // The first entry is the project itself, see `wishes`.
+    if (place === '' || p.inBundle) continue;
     const name = p.name ?? place.split('node_modules/').at(-1) ?? place;
-    if (p.inBundle) continue;
     if (p.link) out.push(`${name} is a link to a folder`);
     else if (p.resolved === undefined) out.push(`${name} does not say where it comes from`);
     else if (p.resolved !== tarball(name, p.version ?? ''))
@@ -55,11 +53,24 @@ export function problems(lock: Lockfile): string[] {
   return out;
 }
 
+const asked = (m: Manifest = {}): Record<string, string> => ({ ...m.dependencies, ...m.devDependencies });
+
+/** What package.json asks for has to be one exact version, and the one that the lockfile was made for: npm accepts less. */
+export function wishes(manifest: Manifest, lock: Lockfile): string[] {
+  const locked = asked(lock.packages?.['']);
+  return Object.entries(asked(manifest)).flatMap(([name, version]) => {
+    if (!/^\d+\.\d+\.\d+$/.test(version))
+      return [`package.json asks for ${name} "${version}" instead of one exact version`];
+    if (locked[name] === version) return [];
+    return [`package.json asks for ${name} ${version}, the lockfile for ${locked[name] ?? 'nothing'}`];
+  });
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const lock = JSON.parse(
-    readFileSync(path.resolve(import.meta.dirname, '..', 'package-lock.json'), 'utf8'),
-  ) as Lockfile;
-  const found = problems(lock);
+  const read = (name: string): unknown =>
+    JSON.parse(readFileSync(path.resolve(import.meta.dirname, '..', name), 'utf8'));
+  const lock = read('package-lock.json') as Lockfile;
+  const found = [...wishes(read('package.json') as Manifest, lock), ...problems(lock)];
   for (const f of found) console.error(f);
   if (found.length === 0)
     console.log(

@@ -400,8 +400,9 @@ enum { NRULES = sizeof RULES / sizeof RULES[0] };
 enum {
   K_SINGLE,         /* the only card of a suit: a small one, */
   K_SINGLE_PICTURE, /* king or queen, */
-  K_SINGLE_TEN,     /* or the ten */
-  K_ACE_SHORT,      /* ace from one or two cards, */
+  K_SINGLE_TEN,     /* the ten, */
+  K_SINGLE_ACE,     /* or the ace */
+  K_ACE_TWO,        /* ace from two cards, */
   K_ACE,            /* from three or four, */
   K_ACE_LONG,       /* from five or more */
   K_KING_TEN,       /* king with the ten */
@@ -424,11 +425,11 @@ static void kinds(u32 hand, u32 set[KINDS]) {
   for (int c = 0; c < 3; c++) {
     u32 m = hand & suit(c), dud = m & DUDS, picture = m & (M_K | M_Q), ten = m & M_T, ace = m & M_A;
     int n = POP(m);
-    if (n == 1 && !ace) {
-      set[dud ? K_SINGLE : ten ? K_SINGLE_TEN : K_SINGLE_PICTURE] |= m;
+    if (n == 1) {
+      set[ace ? K_SINGLE_ACE : ten ? K_SINGLE_TEN : picture ? K_SINGLE_PICTURE : K_SINGLE] |= m;
       continue;
     }
-    set[n <= 2 ? K_ACE_SHORT : n <= 4 ? K_ACE : K_ACE_LONG] |= ace;
+    set[n == 2 ? K_ACE_TWO : n <= 4 ? K_ACE : K_ACE_LONG] |= ace;
     if (ace) {
       set[n <= 4 ? K_UNDER_ACE : K_UNDER_ACE_LONG] |= dud;
       continue;

@@ -6,7 +6,7 @@
   "type": "module",
   "license": "MIT",
   "engines": {
-    "node": ">=22.18"
+    "node": ">=22.22"
   },
   "scripts": {
     "setup": "node scripts/setup.ts",
@@ -21,6 +21,7 @@
     "test": "vitest run",
     "test:long": "PROPERTY_TIMES=20 vitest run tests/properties",
     "test:fuzz": "node scripts/fuzz.ts --seconds=240",
+    "test:mutation": "PROPERTY_TIMES=0.3 stryker run",
     "test:coverage": "vitest run --coverage",
     "test:browser": "node scripts/check.ts browser"
   },

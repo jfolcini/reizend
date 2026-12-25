@@ -17,7 +17,7 @@ import {
 } from '../../src/ai/simple.ts';
 import type { Ai, BidAdvice } from '../../src/ai/types.ts';
 import { limitFor } from '../../src/app/play/people.ts';
-import { type Saved, savedFrom } from '../../src/app/play/saved.ts';
+import type { Saved } from '../../src/app/play/saved.ts';
 import {
   actionCode,
   type Deal,
@@ -141,7 +141,7 @@ export class Room {
   reload(): void {
     const { game } = this.table.state;
     const written = JSON.stringify(this.table.snapshot());
-    this.open(this.store === null ? null : savedFrom(JSON.parse(this.store)));
+    this.open(this.store === null ? null : (JSON.parse(this.store) as Saved));
     expect(this.table.state.game).toEqual(game);
     if (this.store !== null) expect(JSON.stringify(this.table.snapshot())).toBe(written);
     this.table.wake();
