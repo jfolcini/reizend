@@ -66,8 +66,8 @@ export function settle(v: View, advice: PlayAdvice): PlayAdvice {
 function stand(p: Pos): string {
   if (isNull(p))
     return p.solo
-      ? `Null: not a single trick for me. ${cap(count(p.left, 'more'))} to survive.`.replace('mores', 'more')
-      : `Null: the declarer must not take a trick. ${cap(num(p.left))} left to catch them.`;
+      ? `Null: not a single trick for me. ${cap(num(p.left))} more to survive.`
+      : `Null: one trick for the declarer and we have won. ${cap(num(p.left))} left to manage that.`;
   const state = decided(p);
   const we = p.solo ? 'I' : 'We';
   if (state === 'won') return `${we} have ${p.have}. The game is ${p.solo ? 'won' : 'ours'}.`;

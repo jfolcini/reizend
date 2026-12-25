@@ -163,6 +163,7 @@ const wayOut: Rule = {
   id: 'ramsch-way-out',
   rule: 'Near the end, lead a card that somebody else has to take: your way out, *eine Karte, mit der ich vom Spiel komme*.',
   level: 'ramsch',
+  saying: 'letzten-hunde',
   look(p) {
     if (!leads(p) || p.left > YOUNG) return null;
     const pro = p.legal.filter((c) => higherOut(p, c).length > 0 && keepsLead(p, c) <= 0.35);
@@ -444,16 +445,18 @@ const throwFull: Rule = {
     if (!fulls.length) return null;
     const pro = cheapest(fulls, (c) => throwCost(p, c), 1);
     const bare = free.filter((c) => !isFull(c) && !isDud(c) && lengthOf(p, c) === 1);
+    // Whether the trick is certain to go to the player who has the most points already.
+    const toTheLeader = !p.after.length && p.topSeat !== null && p.ahead.includes(p.topSeat);
     return {
       pro,
       con: free.filter(isDud),
       also: (c) => isFull(c) && lengthOf(p, c) <= lengthOf(p, pro[0]!),
       // From a long suit it is less urgent, and a bare king or queen may go first.
       weight: lengthOf(p, pro[0]!) <= 2 ? 0.85 : bare.length ? 0.4 : 0.6,
+      saying: toTheLeader ? 'wer-hat-dem' : undefined,
       why(c) {
         const s = many(kindOf(c));
-        const pays = !p.after.length && p.ahead.includes(p.topSeat!) ? ', who has the most already' : '';
-        const who = `${taker(p)}${pays}`;
+        const who = `${taker(p)}${toTheLeader ? ', who has the most already' : ''}`;
         if (p.left <= 2)
           return `${t(c)} brings ${who} ${pointsOf(c)} points. The card you keep goes into the last trick, and that may be yours.`;
         return lengthOf(p, c) === 1
@@ -611,6 +614,7 @@ const stopTheMarch: Rule = {
   id: 'ramsch-stop-the-march',
   rule: 'If one player has had every trick, somebody has to take one of the last three, even an expensive one.',
   level: 'ramsch',
+  saying: 'einer-muss',
   look(p) {
     if (p.sweeper === null || p.sweeper === p.me || p.left > 3 || !p.lead || p.legal.length < 2) return null;
     const [free, over] = [unders(p), overs(p)];
