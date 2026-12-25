@@ -24,10 +24,26 @@
     "@biomejs/biome": "^2.6.12",
     "@fontsource-variable/grenze-gotisch": "^5.3.1",
     "@fontsource/fira-sans": "^5.3.1",
+    "@jazzer.js/core": "^4.0.0",
+    "@stryker-mutator/core": "^10.2.0",
+    "@stryker-mutator/vitest-runner": "^10.2.0",
     "@types/node": "^26.6.12",
+    "@vitest/coverage-v8": "^5.1.2",
     "esbuild": "^0.28.2",
+    "fast-check": "^5.0.1",
     "preact-render-to-string": "^6.8.4",
     "typescript": "^7.1.2",
     "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "@stryker-mutator/core": {
+      "minimatch": "^11.0.23"
+    },
+    "cmake-js": {
+      "tar": "^8.2.1"
+    },
+    "typed-rest-client": {
+      "qs": "^6.17.2"
+    }
   }
 }
