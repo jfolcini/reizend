@@ -3,8 +3,8 @@
  * These wrappers keep a phone from comparing hundreds of lines on every move.
  */
 import { Component, type ComponentChildren, type JSX } from 'preact';
-import { type Card, cardName } from '../../engine/index.ts';
-import { CardFace } from '../../ui/cards.tsx';
+import type { Card } from '../../engine/index.ts';
+import { CardFace, useCardName } from '../../ui/cards.tsx';
 import type { Regular } from './people.ts';
 import { Bust, type Mood } from './Regulars.tsx';
 
@@ -38,7 +38,7 @@ export const StillCard = ({
   class?: string;
   children?: ComponentChildren;
 }) => (
-  <span class={`card${k ? ` ${k}` : ''}`} role="img" aria-label={cardName(c)}>
+  <span class={`card${k ? ` ${k}` : ''}`} role="img" aria-label={useCardName()(c)}>
     <Face c={c} />
     {children}
   </span>
