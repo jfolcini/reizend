@@ -13,6 +13,7 @@ import {
   fromLine,
   grandLead,
   laterLead,
+  looksOf,
   nullLead,
   outcomeOf,
   partnersTrick,
@@ -20,7 +21,7 @@ import {
 } from '../src/app/drills/gen/cards.ts';
 import { stream } from '../src/app/drills/gen/common.ts';
 import { DRILLS } from '../src/app/drills/index.tsx';
-import { type CardOpinion, opinionOn, whyUnfair } from '../src/app/drills/opinion.ts';
+import { type CardOpinion, firstThought, opinionOn, whyUnfair } from '../src/app/drills/opinion.ts';
 import { STACKS } from '../src/app/drills/stacks.ts';
 import { consult, maxim } from '../src/coach/play.ts';
 import { read, sameCard } from '../src/coach/read.ts';
@@ -32,12 +33,14 @@ import {
   type GameState,
   GRAND,
   isFull,
+  isTrump,
   leadOf,
   NULL,
   pointsOf,
   rng,
   type Seat,
   SUIT_NAME,
+  suitOf,
   TRUMP,
   toAct,
   viewOf,
@@ -158,14 +161,41 @@ describe('the stacks', () => {
     expect(new Set(lines).size).toBe(lines.length);
   });
 
-  it('are gone through from the first question to the last before one comes back', () => {
-    const { steps } = STACKS['first-lead'];
-    const n = steps[0]!.length;
-    const seen = new Set(Array.from({ length: n }, (_, i) => toLineOf(drawn(steps[0]!, 1000 + i))));
-    expect(seen.size).toBe(n);
-    expect(toLineOf(drawn(steps[0]!, 1000 + n))).toBe(toLineOf(drawn(steps[0]!, 1000)));
+  it('are gone through from the first question to the last before one comes back, and then it has other suits', () => {
+    const written = (q: CardQuestion): string => toLine(q.state, q.best, q.behind);
+    for (const [id, looks] of [
+      ['first-lead', 6],
+      ['lead-no-trump', 24],
+    ] as const) {
+      const [lines] = STACKS[id].steps as [readonly string[]];
+      const n = lines.length;
+      const all = Array.from({ length: looks * n }, (_, i) => written(drawn(lines, 1000 * n + i)));
+      expect(new Set(all).size).toBe(looks * n);
+      expect(new Set(all.map((x) => x.split(' ')[0])).size).toBe(n);
+      expect(new Set(all.slice(0, n).map((x) => x.split(' ')[0])).size).toBe(n);
+      expect(written(drawn(lines, 1000 * n + looks * n))).toBe(all[0]);
+    }
   });
-  const toLineOf = (q: CardQuestion): string => toLine(q.state, q.best, q.behind);
+
+  const sorted = (xs: readonly number[]): number[] => [...xs].sort((a, b) => a - b);
+  it('are the same problem in other suits: same trumps, same tricks, and every card worth the same', () => {
+    for (const { line, q, at } of cases) {
+      const { game } = q.state.contract!;
+      const problem = ({ state, view, hand, behind }: CardQuestion): unknown => ({
+        trumps: state.hands.map((ten) => sorted(ten.filter((c) => isTrump(c, game)))),
+        lengths: state.hands.map((ten) =>
+          sorted([0, 1, 2, 3].map((s) => ten.filter((c) => leadOf(c, game) === s).length)),
+        ),
+        tricks: state.tricks.map((t) => [t.leader, t.winner, t.points, t.cards.map((c) => c % 8)]),
+        points: sorted(hand.map(pointsOf)),
+        bid: [view.bid, state.bidding.value],
+        worth: [...behind].map(([c, n]) => [c % 8, n]),
+      });
+      for (let look = 0; look < looksOf(game); look++)
+        expect(problem(fromLine(line, look)), `${at}, look ${look}`).toEqual(problem(q));
+      expect(fromLine(line).view, at).toEqual(q.view);
+    }
+  });
 
   it('ask about suit games only in level 5, about Grand and Null only in level 6', () => {
     for (const { id, step, q, at } of cases) {
@@ -206,8 +236,36 @@ describe('the stacks', () => {
 });
 
 describe('no question without a reason', () => {
-  it('the first rule that comes to mind leads to the best card, and nothing that a rule praises is wrong without one', () => {
-    for (const { id, q, at } of cases) expect(whyUnfair(q, LEVEL[id]), at).toBeNull();
+  it('the first rule that comes to mind leads to the best card, and nothing that a rule praises is wrong without one, in any suit', () => {
+    for (const { id, q, line, at } of cases)
+      for (let look = 0; look < looksOf(q.state.contract!.game); look++)
+        expect(whyUnfair(fromLine(line, look), LEVEL[id]), `${at}, look ${look}`).toBeNull();
+  });
+
+  it('a rule speaks against a right card only if a stronger one names it, or if the best card is its twin', () => {
+    let twins = 0;
+    for (const { q, at } of cases) {
+      const rules = consult(read(q.view));
+      for (const c of q.legal) {
+        if (outcomeOf(q.behind.get(c)!) !== 'right') continue;
+        const pro = rules.find((f) => f.hit.pro.includes(c));
+        const against = rules.filter((f) => f.weight >= 0.25 && f.hit.con.includes(c) && f.hit.but);
+        const twin = suitOf(c) === suitOf(q.best) && Math.abs(pointsOf(c) - pointsOf(q.best)) === 1;
+        if (twin && against.length) twins++;
+        for (const f of against)
+          expect(twin || (pro && pro.weight > f.weight), `${at}, ${cardText(c)}: ${f.maxim.id}`).toBe(true);
+      }
+    }
+    // The ten beside its own ace, for example: the ace is a point better, and the ten is no mistake.
+    expect(twins).toBeGreaterThan(5);
+  });
+
+  it('of two good cards the one no rule speaks against is called the best', () => {
+    for (const { q, at } of cases) {
+      const { cards, clean } = firstThought(q.view)!;
+      expect(cards, at).toContain(q.best);
+      if (!clean.includes(q.best)) for (const c of clean) expect(q.behind.get(c), at).toBeGreaterThan(1);
+    }
   });
 
   it('is thrown out if there is nothing to choose, no rule, or a rule against the answer', () => {

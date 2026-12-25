@@ -1,7 +1,7 @@
 /** Full games against Renate and Jupp, with a coach. The logic is in table.ts, the picture in TableView.tsx. */
 import './styles.css';
 import { Component, type ComponentChildren, Fragment, type JSX } from 'preact';
-import { useEffect, useMemo, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { GameState } from '../../engine/index.ts';
 import type { Wish } from './state.ts';
 import { puzzleTable, theTable } from './store.ts';
@@ -13,6 +13,8 @@ export interface PlayScreenProps {
   from?: GameState;
   /** What the next deal should be good for. A deal that is still running is not put away for it. */
   wish?: Wish | undefined;
+  /** The wish has been taken down. Asked for a second time it would put away a result, or overrule a choice at the table. */
+  onWished?: () => void;
   /** Called when the learner leaves the table. */
   onLeave?: () => void;
 }
@@ -49,12 +51,15 @@ class Guard extends Component<{ table: Table; children: ComponentChildren }, { f
   }
 }
 
-export function PlayScreen({ from, wish, onLeave }: PlayScreenProps) {
+export function PlayScreen({ from, wish, onWished, onLeave }: PlayScreenProps) {
   const table = useTable(from);
+  const wished = useRef(onWished);
+  wished.current = onWished;
   useEffect(() => {
     if (!wish) return;
     table.setPrefs({ wish });
     if (table.over) table.leave();
+    wished.current?.();
   }, [table, wish]);
   return (
     <Guard table={table}>

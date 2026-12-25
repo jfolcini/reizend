@@ -74,7 +74,7 @@ describe('a word about a bid', () => {
 describe('hand games in the auction', () => {
   // Diamonds end at 18 with the skat and cover 27 from the hand. The question is a number in between.
   const at = (value: number): ReturnType<typeof viewOf> => {
-    const g = newGame(1, 1 as Seat, {
+    const g = newGame(1, 1, {
       hands: [
         parseCards('CJ HJ D10 DQ D9 D7 HA H10 S8 SK'),
         parseCards('SJ DJ H8 DA DK D8 HK HQ SA S7'),

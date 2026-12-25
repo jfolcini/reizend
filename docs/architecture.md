@@ -57,15 +57,23 @@ opened, because it replays its annotated game while loading.
 
 ## German words
 
-Three tools, one for each kind of text:
+No English word of the game stands on a page without its German. There is one tool for each kind of text:
 
-- `<Both en="Take back" de="zurück" />` for everything that is a name: buttons, headings, labels. Both languages are always there.
-- `<Scope>` for what is read in one go, such as a section or a puzzle. Inside it every word of the dictionary (`content/words.ts`) carries its German where
-  it comes up first. Which text gets it is settled while drawing from top to bottom, so the server and the browser agree.
-- `<Plain>` for text that is better off without, because the word means something else there.
+- `<Both en="Take back" de="zurück" />` for everything that is a name: buttons, headings, labels. Both languages are always there. What occurs in several
+  places is in `content/labels.ts` and drawn with `<Label>`, `<Count>` or `<Nth>`. Levels, exercises, puzzles and games have a `titleDe` next to their `title`.
+- `<Scope>` for what is read in one go, such as a section, a puzzle or one step of a game. Inside it every word of the dictionary (`content/words.ts`)
+  carries its German where it comes up first. Which text gets it is settled while drawing from top to bottom, so the server and the browser agree. A label or
+  a phrase that the author has written in German counts as said. With `page` set to a new value a scope starts afresh.
+- `return glossed(<div>…</div>)` at the end of a component, because a scope does not look into components. Strings from data go through `rich()`.
+- `<Plain>` for text that is better off without: a word in another sense, or a list that brings its own translation.
 
-Whatever the author has written in German himself counts as shown. Readers can switch the words in the texts off. Tests go through all pages, puzzles
-and the table and complain about buttons without German and about words that stand beside the wrong thing.
+The dictionary finds words by what stands beside them: "trumps" is *Trümpfe* after "three" and *sticht* after "the declarer". A new sentence can bring a sense
+nobody has thought of. Then sharpen the form in `words.ts`, or change the sentence, and add it to the cases in `tests/words.test.ts`. The same entries, sorted by
+their `level`, are the list of new words at the end of each lesson.
+
+Readers can switch the words in the texts off; labels stay as they are. Three kinds of tests watch over all this: `tests/german-*.test.tsx` read every lesson,
+puzzle, game, exercise and screen and name each word and each button without German, `tests/german-labels.test.ts` wants one German wording per English label, and
+the browser tests look again after every answer.
 
 ## Progress
 

@@ -73,7 +73,7 @@ describe('the bare table', () => {
           const { scores } = settleRamsch(tricks, [], 0);
           expect(
             SEATS.map((s) => T.scoreOf(T.sheet(), s)),
-            `${points.join(' ')} points in ${share.join(' ')} tricks`,
+            `${points.join('-')} points in ${share.join('-')} tricks`,
           ).toEqual(scores);
         }
   });

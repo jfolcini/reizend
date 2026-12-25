@@ -16,7 +16,7 @@ export interface Place {
   trainer: (screen: string) => string;
   /** Address of a section of this lesson. */
   section: (anchor: string) => string;
-  /** Goes to a section without leaving a trace in the history. On a page of its own the browser does it by itself. */
+  /** Goes to a section without a new address. On a page of its own the browser does it by itself. */
   jump?: (anchor: string) => void;
   /** The head of the screen, in place of the bar with the levels. */
   Head?: ComponentType<{ contents: Contents }>;

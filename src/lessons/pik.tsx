@@ -327,7 +327,7 @@ export const QUESTIONS: Question[] = [
     q: 'You need two good cards from the skat, and nine cards would help. Do you bid?',
     options: ['Yes, nine is a lot', '*Weg*', 'Only as rearhand'],
     answer: 1,
-    why: 'One of the nine turns up two times in three, but two of them only in one deal out of six. If you need two, you need another hand.',
+    why: 'One of those nine cards turns up two times in three, but two of them only in one deal out of six. If you need two, you need another hand.',
   },
   {
     q: 'You are rearhand and count eight. Both others have been bidding, and your clubs are worth 24. The next number would be 24. What do you say?',

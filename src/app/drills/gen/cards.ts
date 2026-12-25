@@ -12,12 +12,14 @@ import {
   apply,
   type Card,
   contract,
+  deal,
   fromMask,
   type Game,
   type GameState,
   GRAND,
   highestBidOf,
   isFull,
+  isJack,
   knowledge,
   legalBidActions,
   legalCards,
@@ -28,9 +30,12 @@ import {
   pointsOf,
   R10,
   RA,
+  rankOf,
   type Seat,
   SUITS,
+  type Suit,
   sortHand,
+  suitOf,
   sumPoints,
   toAct,
   toMask,
@@ -205,7 +210,28 @@ export function toLine(g: GameState, best: Card, behind: ReadonlyMap<Card, numbe
   return `${g.seed} ${g.dealer} ${limits} ${GAMES[g.contract!.game]}${letters(g.skat)} ${played || '-'} ${answers}`;
 }
 
-export function fromLine(line: string): CardQuestion {
+/** Where every suit goes: `[0, 2, 1, 3]` makes hearts of the spades, and spades of the hearts. */
+type Swap = readonly Suit[];
+
+const orders = <T>(xs: readonly T[]): T[][] =>
+  xs.length ? xs.flatMap((x, i) => orders(xs.filter((_, j) => j !== i)).map((rest) => [x, ...rest])) : [[]];
+const SWAPS: readonly Swap[] = orders<Suit>([0, 1, 2, 3]);
+
+/** The swaps that make no difference to a game: trumps have to stay, the other suits are all alike. The first one changes nothing. */
+const swapsOf = (game: Game): Swap[] => SWAPS.filter((s) => game >= GRAND || s[game] === game);
+
+/** Jacks stay as well, because they are trumps. Only in a Null do they belong to their suits. */
+const swapped = (c: Card, to: Swap, game: Game): Card =>
+  isJack(c) && game !== NULL ? c : to[suitOf(c)]! * 8 + rankOf(c);
+
+/** How many different looks a question about this game has. */
+export const looksOf = (game: Game): number => swapsOf(game).length;
+
+/**
+ * The question in this line. `look` swaps the side suits, so the same problem comes back with another face: what each card is worth
+ * stays the same. Look 0 is the deal as it was counted.
+ */
+export function fromLine(line: string, look = 0): CardQuestion {
   const [seed, dealer, limits, named, played, answers] = line.split(' ') as [
     string,
     string,
@@ -214,20 +240,33 @@ export function fromLine(line: string): CardQuestion {
     string,
     string,
   ];
-  const [a, b] = cardsIn(named.slice(1)) as [Card, Card];
+  const game = GAMES.indexOf(named[0]!) as Game;
+  const swaps = swapsOf(game);
+  // Five has no divisor in common with the number of looks (6 or 24), so all of them get their turn, and neighbors look different.
+  const to = swaps[(5 * look) % swaps.length]!;
+  const as = (c: Card): Card => swapped(c, to, game);
+
+  const [a, b] = cardsIn(named.slice(1)).map(as) as [Card, Card];
   const actions: Action[] = [
     { type: 'pickup' },
-    { type: 'declare', contract: contract(GAMES.indexOf(named[0]!) as Game), discard: [a, b] },
-    ...(played === '-' ? [] : cardsIn(played)).map((card): Action => ({ type: 'play', card })),
+    { type: 'declare', contract: contract(game), discard: [a, b] },
+    ...(played === '-' ? [] : cardsIn(played)).map((card): Action => ({ type: 'play', card: as(card) })),
   ];
-  const start = bidAgain(newGame(Number(seed), Number(dealer) as Seat), limits.split('/').map(Number));
-  const state = actions.reduce(apply, start);
+  const {
+    hands: [me, left, right],
+    skat: [x, y],
+  } = deal(Number(seed), Number(dealer) as Seat);
+  const start = newGame(Number(seed), Number(dealer) as Seat, {
+    hands: [me.map(as), left.map(as), right.map(as)],
+    skat: [as(x), as(y)],
+  });
+  const state = actions.reduce(apply, bidAgain(start, limits.split('/').map(Number)));
   const behind = new Map(
-    [...answers.matchAll(/([A-Za-f])(\d+)/g)].map((m) => [LETTERS.indexOf(m[1]!), Number(m[2])]),
+    [...answers.matchAll(/([A-Za-f])(\d+)/g)].map((m) => [as(LETTERS.indexOf(m[1]!)), Number(m[2])]),
   );
   return { ...positionOf(state), best: [...behind.keys()][0]!, behind };
 }
 
-/** The question with this number. Going on by one runs through the whole stack before a question comes back. */
+/** The question with this number. Going on by one runs through the whole stack before a question comes back, in other suits. */
 export const drawn = (stack: readonly string[], seed: number): CardQuestion =>
-  fromLine(stack[seed % stack.length]!);
+  fromLine(stack[seed % stack.length]!, Math.floor(seed / stack.length));

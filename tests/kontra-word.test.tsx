@@ -24,7 +24,7 @@ describe('Kontra in level 5', () => {
     expect(won('3')).toBeGreaterThan(EVEN);
   });
   it('asks a question whose answer quotes the table', () => {
-    expect(WORD_QUESTION.answer).toBe(1);
+    expect(WORD_QUESTION.options[WORD_QUESTION.answer]).toBe('No');
     expect(WORD_QUESTION.why).toContain(`the declarer wins ${won('2')} of 100`);
   });
 });

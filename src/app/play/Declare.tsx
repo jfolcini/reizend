@@ -201,7 +201,7 @@ function Extras({ g, d }: { g: GameState; d: Declaring }) {
         <Toggle on={!d.ouvert} onClick={() => d.set({ ouvert: false })}>
           <Both
             en={`closed ${shut}${shut < g.bid ? ', too little' : ''}`}
-            de={shut < g.bid ? 'zu, das reicht nicht' : 'zu'}
+            de={shut < g.bid ? 'einfach, das reicht nicht' : 'einfach'}
           />
         </Toggle>
         <Toggle on={d.ouvert} onClick={() => d.set({ ouvert: true })}>

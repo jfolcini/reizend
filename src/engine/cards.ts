@@ -32,7 +32,16 @@ export const RANK_LABEL: readonly string[] = ['7', '8', '9', 'Q', 'K', '10', 'A'
 /** What is printed on a German deck: Bube, Dame, König, Ass. */
 export const RANK_LABEL_DE: readonly string[] = ['7', '8', '9', 'D', 'K', '10', 'A', 'B'];
 export const RANK_NAME: readonly string[] = ['seven', 'eight', 'nine', 'queen', 'king', 'ten', 'ace', 'jack'];
-const RANK_NAME_DE: readonly string[] = ['Sieben', 'Acht', 'Neun', 'Dame', 'König', 'Zehn', 'Ass', 'Bube'];
+export const RANK_NAME_DE: readonly string[] = [
+  'Sieben',
+  'Acht',
+  'Neun',
+  'Dame',
+  'König',
+  'Zehn',
+  'Ass',
+  'Bube',
+];
 
 export const SUIT_SYMBOL: readonly string[] = ['♦', '♥', '♠', '♣'];
 export const SUIT_LETTER: readonly string[] = ['D', 'H', 'S', 'C'];

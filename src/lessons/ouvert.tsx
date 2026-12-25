@@ -264,7 +264,7 @@ export const WEEKS: readonly Week[] = [
   },
   {
     title: 'Fulls and empty suits',
-    de: 'Volle und leere Farben',
+    de: 'Die Vollen, und wem eine Farbe fehlt',
     text: 'Set the memory aid to “Test me”. Twice a deal the table asks what you remember.',
     drills: [['who-is-void', 'Who has none left?', 'Wer hat keine mehr?']],
   },

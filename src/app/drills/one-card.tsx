@@ -54,7 +54,10 @@ export function ChoiceHand({
   hand,
   legal,
   legend = (
-    <Both en="Wins in 100 deals, against the best card" de="Siege in 100 Spielen, gegen die beste Karte" />
+    <Both
+      en="Wins in 100 deals, against the best card"
+      de="Gewonnene Spiele von 100, verglichen mit der besten Karte"
+    />
   ),
 }: {
   choice: CardChoice;

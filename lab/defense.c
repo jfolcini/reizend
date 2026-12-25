@@ -1,7 +1,7 @@
 /*
  * What one card of a defender is worth. Lesson 5 (src/lessons/kontra.tsx) rests on these comparisons.
  *
- *   defense --n DEALS [--seed S] [--from I] [--played M] [--only first|rules] [--weights FILE]
+ *   defense --n DEALS [--seed S] [--from I] [--played M] [--weights FILE]
  *
  * Suit games that people would play (see `declared`), dealt at random and played by three sampling players who do not
  * see each other's cards. Whenever a defender is to move and one of the rules below has something to say, his cards
@@ -17,7 +17,11 @@
  * never a condition. Every deal counts once per rule, at the first position that fits. Where the seat of the declarer
  * is the question, the same position is judged a second time with the two defenders in each other's place.
  *
- * One line per comparison:
+ * The first line says which deals these are, so that several runs can be put together:
+ *
+ *   run, first deal, number of deals, how many of them were played to the end
+ *
+ * Then one line per comparison:
  *
  *   rule, deal, trick, declarer plays next, four facts, points with A, points with B
  *     and won with A, won with B if the deal was played to the end
@@ -492,8 +496,7 @@ static int played(Solver *s, const Table *start, int c, u64 seed) {
 typedef struct {
   Solver *play, *open;
   u64 seed;
-  long played;      /* deals below this number are also played to the end */
-  int first, rules; /* what is looked at: first cards, rules */
+  long played; /* deals below this number are also played to the end */
 } Lab;
 
 static void first_card(Lab *l, const Table *t, const View *v, long i, u64 seed) {
@@ -525,12 +528,12 @@ static void one_deal(Lab *l, long i) {
   Table t;
   declared(&r, -1, leader, LO, HI, h, &skat, &game);
   table_init(&t, game, h, skat, leader);
-  while (table_result(&t) < 0 && (l->rules || !t.played)) {
+  while (table_result(&t) < 0) {
     int me = pos_turn(&t.pos);
     View v = seat_of(&t, me ? mate_led[3 - me] : 0, third);
     if (me && (v.legal & (v.legal - 1))) {
-      if (l->first && t.played == 0) first_card(l, &t, &v, i, seed);
-      for (int k = 0; l->rules && k < NRULES; k++) {
+      if (t.played == 0) first_card(l, &t, &v, i, seed);
+      for (int k = 0; k < NRULES; k++) {
         Split s = {0};
         if (done[k] || !RULES[k].split(&v, &s) || !(s.a & v.legal) || !(s.b & v.legal)) continue;
         done[k] = 1;
@@ -552,14 +555,13 @@ static void one_deal(Lab *l, long i) {
 
 int main(int argc, char **argv) {
   long n = arg_int(argc, argv, "--n", 100), from = arg_int(argc, argv, "--from", 0);
-  const char *only = arg_str(argc, argv, "--only", "");
   Lab l = {.play = solver_new(14),
            .open = solver_new(17),
            .seed = arg_int(argc, argv, "--seed", 61),
-           .played = arg_int(argc, argv, "--played", 0),
-           .first = strcmp(only, "rules") != 0,
-           .rules = strcmp(only, "first") != 0};
+           .played = arg_int(argc, argv, "--played", 0)};
   if (weights_load(arg_str(argc, argv, "--weights", "lab/weights.txt"))) return fprintf(stderr, "no weights\n"), 1;
+  long to_the_end = l.played - from;
+  printf("run,%ld,%ld,%ld\n", from, n, to_the_end < 0 ? 0 : to_the_end > n ? n : to_the_end);
   double c0 = cpu();
   for (long i = from; i < from + n; i++) one_deal(&l, i);
   fprintf(stderr, "%ld deals, %.0f s CPU\n", n, cpu() - c0);
