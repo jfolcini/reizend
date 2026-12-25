@@ -83,8 +83,10 @@ export function levelSteps(id: LevelId, p: Progress, c: Content): Step[] {
   return steps;
 }
 
-const practiced = (steps: readonly Step[]): number =>
-  steps.filter((s) => s.kind !== 'lesson' && s.state !== 'new').length;
+/** So many things tried out in a level are work on it. Fewer are a look around. */
+const AT_WORK = 3;
+const isAtWork = (steps: readonly Step[]): boolean =>
+  steps.filter((s) => s.kind !== 'lesson' && s.state !== 'new').length >= AT_WORK;
 
 /**
  * The level the learner is working on: the highest one with real practice in it. Opening a lesson does not
@@ -92,7 +94,7 @@ const practiced = (steps: readonly Step[]): number =>
  */
 export function currentLevel(p: Progress, c: Content): Level {
   let found = LEVELS[0]!;
-  for (const l of LEVELS) if (practiced(levelSteps(l.id, p, c)) >= 3) found = l;
+  for (const l of LEVELS) if (isAtWork(levelSteps(l.id, p, c))) found = l;
   return found;
 }
 
@@ -257,8 +259,9 @@ const tryAgain = (s: Content['scenarios'][number]) => ({
 function nextInLevels(p: Progress, c: Content, cur: Level): Suggestion | null {
   for (const l of [...LEVELS.slice(cur.n - 1), ...LEVELS.slice(0, cur.n - 1)]) {
     const steps = levelSteps(l.id, p, c);
+    // Whoever is at work in a level without its lesson does not need to be sent there.
     const open = steps.find(
-      (s) => (s.state === 'new' || s.state === 'begun') && !(s.kind === 'lesson' && practiced(steps) > 0),
+      (s) => (s.state === 'new' || s.state === 'begun') && !(s.kind === 'lesson' && isAtWork(steps)),
     );
     if (open) return suggest(open, p, c);
     const wanted = DEALS_PER_LEVEL * (l.n - 1);

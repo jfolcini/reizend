@@ -1,6 +1,6 @@
 /** The programs that guard the project have to be guarded too: each of them must see what it is there to see. */
 import { createHash } from 'node:crypto';
-import { mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -18,6 +18,7 @@ import { newest } from '../scripts/check-pins.ts';
 import { checkScenario, choose, type Report, summary } from '../scripts/check-scenarios.ts';
 import { contentSecurityPolicy, styleAttributes } from '../scripts/csp.ts';
 import { isMain } from '../scripts/is-main.ts';
+import { TURNS, turnOf, weekOf } from '../scripts/mutate-in-turn.ts';
 import { once } from '../scripts/setup.ts';
 import { SCENARIOS } from '../src/content/scenarios/index.ts';
 
@@ -35,6 +36,26 @@ describe('a script', () => {
     expect(isMain(url, path.join(dir, 'link', 'scripts', 'check-lockfile.ts'))).toBe(true);
     expect(isMain(url, path.join(root, 'scripts', 'check.ts'))).toBe(false);
     expect(isMain(url)).toBe(false);
+  });
+});
+
+describe('mutation tests in turn', () => {
+  it('come round to every file that Stryker is allowed to change, and to each of them once', async () => {
+    // A string, because the configuration is no TypeScript and has no types.
+    const config: string = '../stryker.config.mjs';
+    const { default: stryker } = (await import(config)) as { default: { mutate: string[] } };
+    const [engine, , table] = stryker.mutate;
+    expect(engine).toBe('src/engine/*.ts');
+    const files = readdirSync(path.join(root, 'src', 'engine')).filter((f) => f !== 'index.ts');
+    expect(new Set(TURNS.flat())).toEqual(new Set([...files.map((f) => `src/engine/${f}`), table]));
+    expect(new Set(TURNS.flat()).size).toBe(TURNS.flat().length);
+  });
+
+  it('change on Mondays', () => {
+    const turn = (day: string): string => turnOf(weekOf(Date.parse(`${day}T04:00:00Z`)));
+    expect(turn('2026-12-28')).toBe(turn('2027-01-03'));
+    expect(turn('2027-01-04')).not.toBe(turn('2027-01-03'));
+    expect(new Set(['04', '11', '18', '25'].map((d) => turn(`2027-01-${d}`))).size).toBe(4);
   });
 });
 
