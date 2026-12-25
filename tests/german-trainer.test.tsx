@@ -13,7 +13,7 @@ import { PARTS } from '../src/app/shell-route.ts';
 import { LevelScreen, TrainScreen } from '../src/app/train.tsx';
 import { MixedScreen } from '../src/app/train-mixed.tsx';
 import { LEVELS } from '../src/content/levels.ts';
-import { gaps } from './helpers/german-visible.ts';
+import { complaints } from './helpers/german-visible.ts';
 
 // The exercises are looked at before the computer player has made up its mind.
 vi.mock('../src/ai/index.ts', async (original) => {
@@ -29,7 +29,7 @@ describe('every word of the game has its German', () => {
     for (const step of [1, 2, 3])
       for (let seed = 0; seed < 3; seed++) {
         const html = renderToString(h(d.Component, { seed: 100 * step + seed, step }));
-        expect(gaps(html), `step ${step}, question ${seed}`).toEqual([]);
+        expect(complaints(html), `step ${step}, question ${seed}`).toEqual([]);
       }
   });
 
@@ -42,6 +42,6 @@ describe('every word of the game has its German', () => {
     ...PARTS.map((part) => [`in the phrasebook, ${part}`, () => <PhrasesScreen part={part} />] as const),
   ];
   it.each(screens)('%s', (_, Screen) => {
-    expect(gaps(renderToString(<Screen />))).toEqual([]);
+    expect(complaints(renderToString(<Screen />))).toEqual([]);
   });
 });

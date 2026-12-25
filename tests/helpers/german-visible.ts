@@ -1,4 +1,4 @@
-/** Looks at a page like a reader who wants to know the German for everything, and lists what is missing. */
+/** Looks at a page like a reader who wants to know the German for everything, but also wants to read. */
 import { findWords, wordsIn } from '../../src/content/find-words.ts';
 import type { Word } from '../../src/content/words.ts';
 import { type Element, hasClass, parseHtml } from './html-tree.ts';
@@ -25,12 +25,14 @@ interface Run {
   where: Element;
 }
 
-/** German on the page. */
+/** German on the page: a gloss that the machine has put there, the second half of a label, or words of the author. */
 interface Said {
+  as: 'gloss' | 'label' | 'text';
+  german: string;
   words: ReadonlySet<Word>;
   region: Region;
-  /** Put there by the machine: a gloss in a text, or the second line of a label. */
-  shown: 'gloss' | 'label' | 'text';
+  /** How the line goes on. */
+  after: string;
 }
 
 interface Region {
@@ -53,9 +55,12 @@ function readPage(root: Element): { regions: Region[]; german: Said[] } {
     // Links side by side in a list of contents are labels of their own, a link in a sentence is part of it.
     const apart = e.children.every((x) => typeof x !== 'string' || !x.trim());
     let run = '';
+    let open: { said: Said; from: number }[] = [];
     const flush = (): void => {
       if (run.trim()) region.english.push({ text: run.replace(/\s+/g, ' '), where: e });
+      for (const { said, from } of open) said.after = run.slice(from).trimStart();
       run = '';
+      open = [];
     };
     const add = (x: Element | string): void => {
       if (typeof x === 'string') {
@@ -63,10 +68,13 @@ function readPage(root: Element): { regions: Region[]; german: Said[] } {
         return;
       }
       if (isGerman(x)) {
-        const shown = hasClass(x, 'gl') ? 'gloss' : hasClass(x, 'duo-de') ? 'label' : 'text';
-        german.push({ words: wordsIn(textOf(x)), region, shown });
+        const as = hasClass(x, 'gl') ? 'gloss' : hasClass(x, 'duo-de') ? 'label' : 'text';
+        const text = textOf(x).trim();
+        const said: Said = { as, german: text, words: wordsIn(text), region, after: '' };
+        german.push(said);
         // A word that the author puts between English ones interrupts the sentence, a gloss does not.
-        if (shown !== 'gloss') run += ' ¤ ';
+        if (as !== 'gloss') run += ' ¤ ';
+        open.push({ said, from: run.length });
         return;
       }
       if (isSilent(x)) return;
@@ -110,13 +118,16 @@ const isHeard = (said: Said, by: Region): boolean => {
 const reaches = (said: Said, word: Word, by: Region, reach: Reach): boolean =>
   said.words.has(word) && isHeard(said, by) && homeOf(said.region, reach(word)) === homeOf(by, reach(word));
 
-/** English words of the dictionary whose German is nowhere within reach. */
+/** English words of the dictionary whose German is nowhere within reach, although there is a good place for it. */
 function lonelyWords(root: Element, reach: Reach): string[] {
   const { regions, german } = readPage(root);
   return regions.flatMap((region) =>
     region.english.flatMap(({ text, where }) =>
       findWords(text)
-        .filter(({ word }) => !word.plain && !german.some((said) => reaches(said, word, region, reach)))
+        .filter(
+          ({ word, place }) =>
+            !word.plain && place !== undefined && !german.some((said) => reaches(said, word, region, reach)),
+        )
         .map(({ word, start, end }) => {
           const around = `${text.slice(Math.max(0, start - 40), start)}[${text.slice(start, end)}]${text.slice(end, end + 40)}`;
           return `${word.en} (${word.de}) in “${around.trim()}”, ${nameOf(where)} of ${nameOf(region.element)}`;
@@ -125,18 +136,30 @@ function lonelyWords(root: Element, reach: Reach): string[] {
   );
 }
 
-/** German in the texts that says nothing new: a gloss or a label within reach has said all of it before. */
-export function repeats(html: string, reach = IN_ITS_SCOPE): string[] {
-  const { german } = readPage(parseHtml(html));
-  return german.flatMap(({ words, region, shown }, i) => {
+/** Glosses that say nothing new: a gloss or a label within reach has said all of it before. */
+function repeats(root: Element, reach: Reach): string[] {
+  const { german } = readPage(root);
+  return german.flatMap(({ as, german: text, words, region }, i) => {
+    if (as !== 'gloss') return [];
     // Outside of all scopes nobody listens: a list of contents may use every word there is.
-    const before = german.slice(0, i).filter((x) => x.shown !== 'text' && x.region.around);
-    const isOld = (word: Word): boolean => before.some((said) => reaches(said, word, region, reach));
-    return shown === 'gloss' && [...words].every(isOld)
-      ? [`${[...words].map((w) => w.en).join(', ')} again in ${nameOf(region.element)}`]
+    const before = german.slice(0, i).filter((x) => x.as !== 'text' && x.region.around);
+    return [...words].every((word) => before.some((said) => reaches(said, word, region, reach)))
+      ? [`${text} once more in ${nameOf(region.element)}`]
       : [];
   });
 }
+
+/** A verb has to be over before its German comes. */
+const SENTENCE_GOES_ON = /^(?![.,;:!?()”…–])(?!(?:if|although|because|unless|when|while|but)\b)./;
+/** Glosses in the middle of a phrase: "lead ausspielen the ace", "the value Spielwert of it". */
+const tornPhrases = (root: Element): string[] =>
+  readPage(root)
+    .german.filter(
+      ({ as, german, after }) =>
+        as === 'gloss' &&
+        (/(?:^| )\p{Ll}+$/u.test(german) ? SENTENCE_GOES_ON : /^(?:of|per|\d+)\b/).test(after),
+    )
+    .map(({ german, after }) => `${german} stands before “${after.slice(0, 40)}”`);
 
 /** What can be tapped: a button or a link that looks like one. Cards and the answers of a question are something else. */
 const isButton = (e: Element): boolean =>
@@ -147,7 +170,7 @@ const isLabel = (e: Element): boolean =>
   e.tag === 'summary' ||
   e.tag === 'legend' ||
   ['chip', 'tt-name'].some((c) => hasClass(e, c)) ||
-  (['cap', 'count'].some((c) => hasClass(e, c)) && englishOf(e).split(/\s+/).length <= 5);
+  (['cap', 'count'].some((c) => hasClass(e, c)) && wordsOf(englishOf(e)).length <= 5);
 
 function* elements(e: Element): Generator<Element> {
   yield e;
@@ -166,24 +189,26 @@ const germanOf = (e: Element | string): string => {
   return isGerman(e) ? textOf(e) : e.children.map(germanOf).join(' · ');
 };
 
+const wordsOf = (text: string): string[] => text.match(/\p{L}+/gu) ?? [];
 /** Words that both languages share, or that are German already, and the one in "3 of 7". */
 const SHARED = new Set(
   'grand null hand schneider schwarz kontra re ramsch schieberamsch quiz partner normal tempo of'.split(' '),
 );
 /** Single letters are cards. */
 const isShared = (text: string): boolean =>
-  (text.toLowerCase().match(/\p{L}{2,}/gu) ?? []).every((w) => SHARED.has(w));
+  wordsOf(text.toLowerCase()).every((w) => w.length === 1 || SHARED.has(w));
 
 /** Labels have to say it themselves: nobody looks for the German of a button somewhere above it. */
 function englishLabels(root: Element): string[] {
   return [...elements(root)].filter(isLabel).flatMap((e) => {
     const [english, german] = [englishOf(e), germanOf(e)];
     const said = wordsIn(german);
+    const name = english.replace(/\s*¤\s*/g, ' ').trim();
     const missing = findWords(english).filter(({ word }) => !word.plain && !said.has(word));
     if (missing.length > 0)
-      return [`label “${english}” lacks ${missing.map(({ word }) => word.de).join(', ')}, ${nameOf(e)}`];
+      return [`label “${name}” lacks ${missing.map(({ word }) => word.de).join(', ')}, ${nameOf(e)}`];
     return isButton(e) && !/\p{L}/u.test(german) && !isShared(english)
-      ? [`button “${english}” is English only, ${nameOf(e)}`]
+      ? [`button “${name}” is English only, ${nameOf(e)}`]
       : [];
   });
 }
@@ -200,8 +225,15 @@ export const wordsOn = (html: string): Set<Word> =>
     ),
   );
 
-/** Everything a reader would miss on a page, one line each. An empty list is what we want. */
-export function gaps(html: string, reach = IN_ITS_SCOPE): string[] {
+/** Everything a reader would complain about, one line each: German that is missing, and German that is in the way. */
+export function complaints(html: string, reach = IN_ITS_SCOPE): string[] {
   const root = parseHtml(html);
-  return [...new Set([...lonelyWords(root, reach), ...englishLabels(root)])];
+  return [
+    ...new Set([
+      ...lonelyWords(root, reach),
+      ...englishLabels(root),
+      ...repeats(root, reach),
+      ...tornPhrases(root),
+    ]),
+  ];
 }

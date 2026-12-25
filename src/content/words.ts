@@ -92,6 +92,7 @@ const PLAYERS: readonly Word[] = [
     forms: {
       'play … alone': 'allein spielen',
       'plays … alone': 'spielt allein',
+      'plays alone against the other two': 'spielt allein gegen die beiden anderen',
       'playing … alone': 'allein spielen',
       'played … alone': 'allein gespielt',
     },
@@ -105,12 +106,21 @@ const PLAYERS: readonly Word[] = [
     forms: {
       defender: 'Gegenspieler',
       defenders: 'Gegenspieler',
-      '(I) defend': 'bin Gegenspieler',
-      '(you) defend': 'bist Gegenspieler',
-      defend: 'Gegenspieler sein',
       defending: 'Gegenspiel',
       defense: 'Gegenspiel',
     },
+  },
+  {
+    en: 'to defend',
+    de: 'Gegenspieler sein',
+    sound: 'GAY-gen-shpee-ler zyn',
+    level: 'kontra',
+    forms: {
+      defend: 'Gegenspieler sein',
+      '(I) defend': 'bin Gegenspieler',
+      '(you) defend': 'bist Gegenspieler',
+    },
+    also: ['Gegenspieler'],
   },
   {
     en: 'opponent',
@@ -195,7 +205,12 @@ const CARDS: readonly Word[] = [
     de: 'die lange Farbe',
     sound: 'LAHNG-uh FAR-buh',
     level: 'pik',
-    forms: { 'long suit': 'lange Farbe', 'long suits': 'lange Farben', 'longest suit': 'längste Farbe' },
+    forms: {
+      'long suit': 'lange Farbe',
+      'long suits': 'lange Farben',
+      'equally long suits': 'gleich lange Farben',
+      'longest suit': 'längste Farbe',
+    },
   },
   {
     en: 'short suit',
@@ -304,9 +319,10 @@ const CARDS: readonly Word[] = [
     sound: 'POONK-tuh',
     level: 'grand',
     forms: {
-      'points (per deal|on the sheet|on your own sheet)': 'Punkte',
+      'points (on the sheet|on your own sheet)': 'Punkte',
       '(win brings 50) points': 'Punkte',
       '(what a) point': 'Punkt',
+      'points per deal': 'Punkte pro Spiel',
     },
   },
   {
@@ -387,6 +403,7 @@ const AUCTION: readonly Word[] = [
       [`(${DOES}) bid`]: 'reizen',
       '(who|somebody|nobody|everybody|else|he|coach) bids': 'reizt',
       '(have|has|had) bid': 'gereizt',
+      'been bidding': 'gereizt',
     },
   },
   {
@@ -445,7 +462,9 @@ const AUCTION: readonly Word[] = [
       caller: 'wer sagt',
       '(middlehand|he|right|left|rearhand) calls': 'sagt',
       '(middlehand|he|right|left|rearhand) speaks': 'sagt',
-      '(you|to|and) speak (first|to)': 'sagen',
+      '(you|to|and) speak (to)': 'sagen',
+      'speak first': 'zuerst sagen',
+      'speaks first': 'sagt zuerst',
     },
   },
   {
@@ -465,6 +484,11 @@ const AUCTION: readonly Word[] = [
       'picks up (!their|them)': 'nimmt auf',
       'picked up': 'aufgenommen',
       'picking up': 'Aufnehmen',
+      'pick up the skat': 'den Skat aufnehmen',
+      'picks up the skat': 'nimmt den Skat auf',
+      'picks up the two cards': 'nimmt den Skat auf',
+      'picked up the skat': 'den Skat aufgenommen',
+      'picking up the skat': 'den Skat aufnehmen',
     },
     also: ['nimmst auf', 'nehme auf'],
   },
@@ -547,14 +571,18 @@ const AUCTION: readonly Word[] = [
     de: 'der Grundwert',
     sound: 'GROONT-vairt',
     level: 'herz',
-    forms: { 'base value': 'Grundwert', 'base values': 'Grundwerte' },
+    forms: {
+      'base value': 'Grundwert',
+      'base values': 'Grundwerte',
+      'base value of hearts': 'Grundwert von Herz',
+    },
   },
   {
     en: 'value of a game',
     de: 'der Spielwert',
     sound: 'SHPEEL-vairt',
     level: 'herz',
-    forms: { value: 'Spielwert', values: 'Spielwerte' },
+    forms: { value: 'Spielwert', values: 'Spielwerte', 'value of … game': 'Spielwert' },
   },
 ];
 
@@ -598,7 +626,7 @@ const PLAYING: readonly Word[] = [
     de: 'abheben',
     sound: 'AHP-hay-ben',
     level: 'karo',
-    forms: { '(right) cuts': 'hebt ab' },
+    forms: { '(right) cuts first': 'hebt ab' },
   },
   {
     en: 'clockwise',
@@ -612,7 +640,7 @@ const PLAYING: readonly Word[] = [
     de: 'verdeckt',
     sound: 'fair-DECKT',
     level: 'karo',
-    forms: { 'face down': 'verdeckt' },
+    forms: { 'face down': 'verdeckt', 'face down in the middle': 'verdeckt in der Mitte' },
     also: ['verdeckte'],
   },
   {
@@ -662,6 +690,10 @@ const PLAYING: readonly Word[] = [
       led: 'ausgespielt',
       leading: 'ausspielen',
       'opens with': 'spielt aus',
+      'lead to the first trick': 'zum ersten Stich ausspielen',
+      'leads to the first trick': 'spielt zum ersten Stich aus',
+      'leads to the first one': 'spielt zum ersten Stich aus',
+      'leads to the next trick': 'spielt zum nächsten Stich aus',
     },
     also: ['spielst aus', 'spiele aus', 'kommt raus', 'kommst raus', 'rauskommen'],
   },
@@ -723,6 +755,7 @@ const PLAYING: readonly Word[] = [
     level: 'karo',
     forms: {
       'beats (the|any|every|it|your|all|both|two|mine|my|that)': 'sticht',
+      'beats the king': 'sticht den König',
       '(can|could|cannot|never have to|to) beat (it|anything|the ace|the king|the ten|this|what|that)':
         'stechen',
     },
@@ -793,7 +826,7 @@ const AFTERWARDS: readonly Word[] = [
     de: 'das Turnier',
     sound: 'toor-NEER',
     level: 'karo',
-    forms: { tournament: 'Turnier', tournaments: 'Turniere' },
+    forms: { tournament: 'Turnier', tournaments: 'Turniere', 'tournament deck': 'Turnierbild' },
   },
   {
     en: 'to win',

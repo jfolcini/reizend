@@ -9,7 +9,7 @@ import { inTrainer, PAGES } from '../src/app/lesson.tsx';
 import { LEVELS, type LevelId, level } from '../src/content/levels.ts';
 import { Where } from '../src/lessons/place.ts';
 import { GermanWords } from '../src/ui/gloss.tsx';
-import { gaps, type Reach, repeats, wordsOn } from './helpers/german-visible.ts';
+import { complaints, type Reach, wordsOn } from './helpers/german-visible.ts';
 
 const insideTheTrainer = (id: LevelId, Page: ComponentType, words = true): string =>
   renderToString(
@@ -28,15 +28,10 @@ const reachIn =
     level(word.level).n < level(id).n ? 'page' : 'section';
 
 describe.each(LEVEL_IDS)('lesson %s', (id) => {
-  it('says every word of the game in German, too', async () => {
+  it('says every word of the game in German: a new one in each section, any other once on the page', async () => {
     const { default: Page } = await PAGES[id]();
-    expect(gaps(renderToString(<Page />), reachIn(id)), 'on a page of its own').toEqual([]);
-    expect(gaps(insideTheTrainer(id, Page), reachIn(id)), 'inside the trainer').toEqual([]);
-  });
-
-  it('says it once: a word of this level in every section, any other on the whole page', async () => {
-    const { default: Page } = await PAGES[id]();
-    expect(repeats(renderToString(<Page />), reachIn(id))).toEqual([]);
+    expect(complaints(renderToString(<Page />), reachIn(id)), 'on a page of its own').toEqual([]);
+    expect(complaints(insideTheTrainer(id, Page), reachIn(id)), 'inside the trainer').toEqual([]);
   });
 
   it('uses no word that stands only in the list of a later lesson', async () => {

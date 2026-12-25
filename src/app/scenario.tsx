@@ -22,7 +22,7 @@ import {
 import { Both, Label } from '../ui/both.tsx';
 import { CardLegend } from '../ui/CardLegend.tsx';
 import { Hand, SuitIcon } from '../ui/cards.tsx';
-import { Scope } from '../ui/gloss.tsx';
+import { Glossed, Scope } from '../ui/gloss.tsx';
 import { AnswerMark } from '../ui/mark.tsx';
 import { markDone, markMissed, type Progress, progress, useProgress } from './progress.ts';
 import {
@@ -351,7 +351,7 @@ function Help({
   hint: boolean;
   onHint: () => void;
 }) {
-  let words: ComponentChildren = prompt;
+  let words: ComponentChildren = prompt && <Glossed>{prompt}</Glossed>;
   if (note) words = text(note);
   else if (hint && thought)
     words = (

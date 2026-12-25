@@ -8,6 +8,8 @@ export interface Found {
   /** Where the English stands in the text; an "’s" belongs to it. */
   start: number;
   end: number;
+  /** Where the German can stand without tearing the sentence apart. Often enough there is no such place. */
+  place: number | undefined;
 }
 
 interface Form {
@@ -75,6 +77,26 @@ for (const forms of FORMS.values())
 const withoutGerman = (text: string): string =>
   text.replace(/\*\*|\*[^*]+\*/g, (part) => (part === '**' ? part : '¤'.repeat(part.length)));
 
+/** Nouns are the words with an article, and the four suits. */
+const isNoun = ({ de }: Word): boolean => /^(?:der|die|das) |^(?:Kreuz|Pik|Herz|Karo)$/.test(de);
+/** What goes on with a noun: "the ace of …", "ten points each", "trick 5", "a jack trick". */
+const GOES_ON = new RegExp(
+  `^${GAP}(?:(?:out )?of|each|per|½|\\d+|(?:trick|card|hand|deck|game|suit|ten|ace|king|queen|jack)s?|lead)${NO_LETTER_AFTER}`,
+  'iu',
+);
+/** Small words that belong to a verb, and what may come after its phrase: "to follow with.", "trump it if …" */
+const PHRASE_ENDS = new RegExp(
+  `^((?:${GAP}(?:it|them|with|in|on|to|from|by itself|(?:on|of) its own|\\d+(?!, \\d)))*)` +
+    `[ *]*(?:$|[.,;:!?()”…–]|(?:if|although|because|unless|when|while|but)${NO_LETTER_AFTER})`,
+  'iu',
+);
+
+/** Behind a noun, unless its phrase goes on. Behind the whole phrase of anything else, and only where that ends. */
+function placeOf(word: Word, letters: string, after: string): number | undefined {
+  if (isNoun(word)) return GOES_ON.test(after) || /[’']s?$/.test(letters) ? undefined : 0;
+  return PHRASE_ENDS.exec(after)?.[1]?.length;
+}
+
 /** The words of the dictionary in an English text, from left to right. They never overlap. */
 export function findWords(text: string): Found[] {
   const found: Found[] = [];
@@ -87,7 +109,8 @@ export function findWords(text: string): Found[] {
       re.lastIndex = start;
       if (!re.test(english)) continue;
       end = re.lastIndex;
-      found.push({ word, german, start, end });
+      const place = placeOf(word, english.slice(start, end), english.slice(end));
+      found.push({ word, german, start, end, place: place === undefined ? undefined : end + place });
       break;
     }
   }
