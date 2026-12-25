@@ -12,69 +12,22 @@ from pathlib import Path
 from typing import NamedTuple
 
 import numpy as np
-from cards import SURE, Floats
 from numpy.typing import NDArray
-from output import OUT, ROOT
 from scipy.optimize import minimize
+
+from cards import SURE, Floats
+from output import OUT, ROOT
 
 TARGET = ROOT.parent / "src" / "ai" / "defenseWeights.ts"
 GRAND, NULL = 4, 5
 # Every number that can be said, as far as anybody goes here.
+# fmt: off
 NUMBERS = (
-    18,
-    20,
-    22,
-    23,
-    24,
-    27,
-    30,
-    33,
-    35,
-    36,
-    40,
-    44,
-    45,
-    46,
-    48,
-    50,
-    54,
-    55,
-    59,
-    60,
-    63,
-    66,
-    70,
-    72,
-    77,
-    80,
-    81,
-    84,
-)
-NUMBERS += (
-    88,
-    90,
-    96,
-    99,
-    100,
-    108,
-    110,
-    117,
-    120,
-    121,
-    126,
-    130,
-    132,
-    135,
-    140,
-    143,
-    144,
-    150,
-    153,
-    154,
-    156,
-    160,
+    18, 20, 22, 23, 24, 27, 30, 33, 35, 36, 40, 44, 45, 46, 48, 50, 54, 55, 59, 60, 63, 66, 70, 72, 77, 80, 81,
+    84, 88, 90, 96, 99, 100, 108, 110, 117, 120, 121, 126, 130, 132, 135, 140, 143, 144, 150, 153, 154, 156, 160,
     162,
 )
+# fmt: on
 # The steps that numbers fall into: 18, up to 24, up to 46, and from 48, where somebody has a Grand in mind.
 STEPS = ((18, 20), (20, 27), (27, 48), (48, 999))
 JACK, ACE, TEN = 7, 6, 5

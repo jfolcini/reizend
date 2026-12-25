@@ -55,14 +55,20 @@ if (typeof document !== 'undefined') {
     if (document.hidden) outdated = true;
     else {
       const now = stored();
-      if (now) shared?.takeOver(now);
+      if (!now || !shared) return;
+      shared.takeOver(now);
+      // What is waiting to be written was noted before that.
+      if (unsaved) unsaved = shared.snapshot();
     }
   });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) return write();
     const now = outdated && stored();
     outdated = false;
-    if (now) shared?.reopen(now);
+    if (!now) return;
+    // A late verdict may still be waiting to be written, on a table that is out of date.
+    unsaved = null;
+    shared?.reopen(now);
   });
 }
 

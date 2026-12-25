@@ -60,6 +60,8 @@ export class App {
 
   /** The screen has nothing on it that is too wide, too small or cut off. */
   async fits(what: string): Promise<void> {
+    // What somebody has just said lies over the names for a moment.
+    await expect(this.page.locator('.pl-bubble.beside')).toHaveCount(0, { timeout: 15_000 });
     // Cards that are still on their way lie over other things.
     await this.page.evaluate(() =>
       Promise.allSettled(

@@ -8,6 +8,7 @@ import math
 
 import numpy as np
 import scipy.sparse as sp
+
 from cards import POP8, SURE, Bools, Floats, Ints, Masks, jacks, suit_bytes
 from fit import fit, sigmoid
 from output import CAVEAT, OUT, PLAYED, Row, about, pct, r3, write

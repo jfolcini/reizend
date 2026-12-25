@@ -4,6 +4,7 @@ import math
 from collections.abc import Callable
 
 import numpy as np
+
 from cards import POP8, Bools, Floats, Ints, Masks, Records, jacks, suit_bytes
 from fit import DEAL, predict, sigmoid
 from output import OUT, Row, r3

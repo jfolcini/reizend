@@ -47,7 +47,7 @@ export const CHECKS: Readonly<Record<string, readonly Check[]>> = {
   lab: [
     { name: 'Python format', run: 'ruff format --check lab', fix: 'ruff format lab' },
     { name: 'Python lint', run: 'ruff check lab', fix: 'ruff check --fix lab' },
-    { name: 'Python types', run: 'mypy --config-file lab/pyproject.toml' },
+    { name: 'Python types', run: 'mypy --config-file lab/pyproject.toml lab' },
     {
       name: 'C format',
       run: 'clang-format --dry-run --Werror lab/*.c lab/*.h',
