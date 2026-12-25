@@ -44,7 +44,6 @@ export const GameChoices = ({ onPick }: { onPick: (g: Game) => void }) => (
     label="Games"
     items={GAMES.map((g) => ({
       key: g,
-      name: gameWord(g),
       label: g < 4 ? <SuitName suit={g as Suit} /> : gameWord(g),
     }))}
     onPick={(i) => onPick(GAMES[i]!)}
