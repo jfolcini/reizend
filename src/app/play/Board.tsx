@@ -43,6 +43,7 @@ import { Both } from '../../ui/both.tsx';
 import { Hand, SuitIcon } from '../../ui/cards.tsx';
 import { Scope } from '../../ui/gloss.tsx';
 import { rich } from '../../ui/rich.tsx';
+import { useRoving } from '../../ui/roving.ts';
 import { handRows } from './cards-in-hand.ts';
 import { Face, Portrait, StillCard } from './Face.tsx';
 import { Icon } from './icons.tsx';
@@ -520,8 +521,14 @@ export function MyHand({
   const rows = handRows(g, game ?? g.contract?.game ?? GRAND, single)
     .map((r) => r.filter((c) => !without.includes(c)))
     .filter((r) => r.length > 0);
+  const roving = useRoving(rows.flat(), (c) => !legal || legal.includes(c));
   return (
-    <div class={`pl-hand rows${rows.length}${dealing ? ' dealing' : ''}`} role="group" aria-label={label}>
+    <div
+      class={`pl-hand rows${rows.length}${dealing ? ' dealing' : ''}`}
+      role="group"
+      aria-label={label}
+      onKeyDown={roving.onKeyDown}
+    >
       {rows.map((row, i) => (
         <div
           key={`${rows.length}-${i}`}
@@ -540,6 +547,7 @@ export function MyHand({
                 aria-disabled={no}
                 data-card={c}
                 onClick={() => onPick(c)}
+                {...roving.props(c)}
               >
                 <Face c={c} />
               </button>

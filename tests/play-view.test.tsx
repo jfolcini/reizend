@@ -46,6 +46,7 @@ function newTable(seed: number, wish: 'any' | 'alone' = 'any'): Table {
       auction: 'bid',
       coach: 'always',
       house: OFFICIAL_RULES,
+      suitsOnly: false,
     }),
     random: rng(seed),
     pace: () => ({ word: 0, card: 0, trick: 0, sweep: 0 }),

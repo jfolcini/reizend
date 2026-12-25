@@ -21,17 +21,19 @@
   font-weight: 600;
   line-height: 1.25;
 }
-.tt-lead,
-.tt-decl {
+.tt-tag {
   display: block;
   font-size: 13px;
   font-weight: 400;
   opacity: 0.85;
 }
-.tt-you .tt-lead,
-.tt-you .tt-decl {
+.tt-you .tt-tag {
   display: inline;
   margin-left: 8px;
+}
+/* beside the cards there is height, but no width */
+:is(.tt-left, .tt-right) .duo {
+  display: grid;
 }
 .tt-note {
   margin-top: 4px;
@@ -92,7 +94,7 @@
   gap: 4px 18px;
   font-size: 15px;
 }
-.gs-info span:first-child {
+.gs-info > span:first-child {
   margin-right: auto;
   font-weight: 600;
 }

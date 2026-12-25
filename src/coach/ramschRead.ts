@@ -6,6 +6,8 @@ import { dealLayouts } from '../ai/layouts.ts';
 import {
   beats,
   type Card,
+  isDud,
+  isFull,
   isJack,
   isVoid,
   type Knowledge,
@@ -186,12 +188,34 @@ export function keepsLead(p: RamschPos, c: Card): number {
 }
 
 /**
- * How much trouble a card means if I keep it: the more lower cards are out, the more likely it takes a trick one day, and the
- * more it is worth itself, the more that costs. Only the order matters.
+ * What parting with a card costs when I cannot follow, in points on the sheet: aces and tens least, small cards most, and
+ * in each group the cards of a short suit less than those of a long one. Read off 3,800 such positions; only the order matters.
  */
-export function danger(p: RamschPos, c: Card): number {
-  const risk = Math.min(1, 0.25 * lowerOut(p, c).length + (higherOut(p, c).length ? 0 : 0.3));
-  return risk * (pointsOf(c) + 8) + (mineOf(p, leadOf(c, RAMSCH)).length === 1 ? 2 : 0);
+export function throwCost(p: RamschPos, c: Card): number {
+  const more = mineOf(p, leadOf(c, RAMSCH)).length - 1;
+  const base = isFull(c) ? 3 + 3 * more : isDud(c) ? 11 + 6 * more : 5 + 5 * more;
+  return base - 0.6 * lowerOut(p, c).length;
 }
+
+/** A small card for later: everything that is still out in its suit is higher, so somebody else has to take it. */
+export const isWayOut = (p: RamschPos, c: Card): boolean =>
+  !isJack(c) && kin(p, c).length > 0 && lowerOut(p, c).length === 0;
+
+/** A jack that anybody else with a jack has to go over. */
+export const isLowJack = (p: RamschPos, c: Card): boolean =>
+  isJack(c) && higherOut(p, c).length > 0 && lowerOut(p, c).length === 0;
+
+/** A card that takes a trick in its suit whenever that is led, because nothing higher is out. */
+export const isStopper = (p: RamschPos, c: Card): boolean =>
+  kin(p, c).length > 0 && higherOut(p, c).length === 0;
+
+/** Cards of mine that may still lose a trick: more higher ones are out than my own winners above them can pull. */
+export const losers = (p: RamschPos): Card[] =>
+  p.v.hand.filter((c) => {
+    const winnersAbove = mineOf(p, leadOf(c, RAMSCH)).filter(
+      (x) => down(x, c) < 0 && !higherOut(p, x).length,
+    );
+    return higherOut(p, c).length > winnersAbove.length;
+  });
 
 export const outOfSuit = (p: RamschPos, seat: Seat, l: Lead): boolean => isVoid(p.k, seat, l);

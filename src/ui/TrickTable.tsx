@@ -1,6 +1,8 @@
 /** The middle of the table seen from your chair: left player, right player, you at the bottom. */
-import type { ComponentChildren, CSSProperties } from 'preact';
+import type { ComponentChildren, CSSProperties, JSX } from 'preact';
+import { type LabelText, SEAT_NAME } from '../content/labels.ts';
 import type { Card, Seat } from '../engine/index.ts';
+import { Label } from './both.tsx';
 import { PlayingCard } from './cards.tsx';
 
 export interface TrickTableProps {
@@ -14,9 +16,48 @@ export interface TrickTableProps {
   size?: number | string;
 }
 
+/** A player, and under the name what they are in this game or about to do: "Left", "declarer". */
+export const Player = ({
+  seat,
+  tags = [],
+}: {
+  seat: Seat;
+  /** Words from the common list, or a <Both> of their own. */
+  tags?: readonly (LabelText | JSX.Element | false)[];
+}) => (
+  <>
+    <Label en={SEAT_NAME[seat]} side />
+    {tags.map(
+      (tag, i) =>
+        tag && (
+          <span key={i} class="tt-tag">
+            {typeof tag === 'string' ? <Label en={tag} side /> : tag}
+          </span>
+        ),
+    )}
+  </>
+);
+
+/** What a player is for you: the declarer, or your partner against one. */
+export const roleOf = (seat: Seat, declarer: Seat | null): 'declarer' | 'partner' | false =>
+  seat === declarer ? 'declarer' : seat !== 0 && declarer !== null && declarer !== 0 && 'partner';
+
+/** The role in small print, for the heads of tables. */
+export const Role = ({ seat, declarer }: { seat: Seat; declarer: Seat | null }) => {
+  const role = roleOf(seat, declarer);
+  return role ? (
+    <small>
+      <Label en={role} />
+    </small>
+  ) : null;
+};
+
+/** Something for each of the three seats. */
+export const perSeat = <T,>(make: (seat: Seat) => T): [T, T, T] => [make(0), make(1), make(2)];
+
 export function TrickTable({
   cards,
-  names = ['You', 'Left', 'Right'],
+  names = perSeat((seat) => <Player seat={seat} />),
   notes,
   leader,
   winner,
@@ -26,7 +67,11 @@ export function TrickTable({
     <div class={`tt-${area}`}>
       <p class="tt-name">
         {names[s]}
-        {leader === s && <span class="tt-lead">{s === 0 ? 'on lead' : 'leads'}</span>}
+        {leader === s && (
+          <span class="tt-tag">
+            <Label en={s === 0 ? 'lead' : 'leads'} side />
+          </span>
+        )}
       </p>
       {notes?.[s] ? <p class="tt-note">{notes[s]}</p> : null}
     </div>

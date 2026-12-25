@@ -50,7 +50,7 @@
   top: 0;
   z-index: 5;
   display: grid;
-  grid-template-columns: repeat(4, auto);
+  grid-template-columns: repeat(5, auto);
   justify-content: space-between;
   padding-inline: var(--gut);
   border-bottom: 1px solid var(--line);
@@ -161,6 +161,41 @@
 }
 .ph-tags .is-coarse {
   color: var(--bad);
+}
+/* suits and ranks: the picture, the name, the sound */
+.ph.is-card {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr) auto;
+  gap: 14px;
+  align-items: center;
+}
+.ph-pic {
+  --cw: 46px;
+  font-size: 34px;
+  text-align: center;
+}
+.ph-en small {
+  margin-left: 6px;
+  font: 400 15px / 1.2 var(--sans);
+  color: var(--muted);
+}
+.any-card {
+  display: grid;
+  gap: 6px;
+  margin-top: 12px;
+}
+.any-card-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 12px;
+  min-height: 44px;
+}
+.any-card-name b {
+  font-size: 22px;
+}
+.any-card-name .iconbtn {
+  color: var(--accent);
 }
 .phr-go {
   margin-top: 14px;

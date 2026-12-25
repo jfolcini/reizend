@@ -3,11 +3,11 @@
  * address, so that the same text works in both places.
  */
 import { type ComponentType, createContext } from 'preact';
+import type { LevelId } from '../content/levels.ts';
 import { links } from '../ui/links.ts';
-import type { LevelId } from './levels.ts';
 
-/** Section links of a lesson: [anchor, label]. */
-export type Contents = readonly (readonly [string, string])[];
+/** Section links of a lesson: the anchor, and a label in both languages unless they share the word. */
+export type Contents = readonly (readonly [anchor: string, label: string, de?: string])[];
 
 export interface Place {
   /** Address of another lesson; empty if there is none yet. */

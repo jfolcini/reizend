@@ -777,8 +777,8 @@ describe('final exam and the small questions', () => {
 
   it('knows its own page and drills', () => {
     expect(page.description.length).toBeLessThan(500);
-    const known = new Map<string, string>(INFO.map((d) => [d.id, d.title]));
-    for (const w of WEEKS) for (const [id, title] of w.drills) expect(known.get(id)).toBe(title);
+    const known = INFO.map((d) => [d.id, d.title, d.titleDe]);
+    for (const w of WEEKS) for (const drill of w.drills) expect(known).toContainEqual(drill);
     expect(GRAND).toBe(4);
   });
 });

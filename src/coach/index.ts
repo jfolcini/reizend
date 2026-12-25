@@ -4,7 +4,7 @@
  */
 export { type BidPlan, bidPlan, explainBid, explainDeclare, explainSkat, reviewDeclare } from './bids.ts';
 export { explainKontra, reviewKontra } from './kontra.ts';
-export { explainPlay, reviewPlay } from './play.ts';
+export { explainPlay, reviewPlay, settle } from './play.ts';
 export { explainPush, reviewPush } from './push.ts';
 export { situation } from './situation.ts';
 export { type Counts, type Habit, type Summary, summarize } from './summary.ts';

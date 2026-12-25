@@ -2,6 +2,7 @@
 import { useState } from 'preact/hooks';
 import { type Card, cardText, nullRank, parseCards, type Suit } from '../../engine/index.ts';
 import { PlayingCard, Ranks } from '../cards.tsx';
+import { glossed } from '../gloss.tsx';
 import { rich } from '../rich.tsx';
 
 export interface SuitRound {
@@ -67,7 +68,7 @@ function verdict(held: readonly Card[], check: SuitCheck): string {
 export function SuitTester() {
   const [held, setHeld] = useState<Card[]>(() => parseCards('S7 S9 SJ'));
   const check = checkNullSuit(held, SPADES);
-  return (
+  return glossed(
     <div class="table st">
       <p class="cap">Tap cards to hold them or put them back. Null order, high to low.</p>
       <div class="st-cards" role="group" aria-label="Cards of the suit you hold">
@@ -119,6 +120,6 @@ export function SuitTester() {
           </ol>
         )}
       </div>
-    </div>
+    </div>,
   );
 }

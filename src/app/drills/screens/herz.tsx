@@ -1,9 +1,11 @@
 /** Level 2: matadors, values, the numbers of the auction, and how high a hand may go. */
 import { useEffect, useState } from 'preact/hooks';
 import { type Card, GRAND, matadors, NULL, trumpOrder } from '../../../engine/index.ts';
+import { Both, Label } from '../../../ui/both.tsx';
 import { CardRef } from '../../../ui/cards.tsx';
 import { rich } from '../../../ui/rich.tsx';
 import { SpeakButton, speakGerman, useSpeech } from '../../../ui/speak.tsx';
+import { gameDe } from '../../play/words.ts';
 import { Frame, NumberChoices } from '../frame.tsx';
 import { gameWord } from '../gen/common.ts';
 import {
@@ -43,9 +45,9 @@ export function WithOrWithout(p: DrillProps) {
 }
 
 const SIDES = [
-  { with: true, de: 'mit', en: 'with' },
-  { with: false, de: 'ohne', en: 'without' },
-];
+  { with: true, en: 'with' },
+  { with: false, en: 'without' },
+] as const;
 
 function Matadors({ run, q }: Props<MatadorQuestion>) {
   const done = run.outcome !== null;
@@ -59,9 +61,9 @@ function Matadors({ run, q }: Props<MatadorQuestion>) {
       panel={
         <div class="d-sides num">
           {SIDES.map((s) => (
-            <div key={s.de} role="group" aria-label={s.en}>
+            <div key={s.en} role="group" aria-label={s.en}>
               <p>
-                <i lang="de">{s.de}</i> {s.en}
+                <Label en={s.en} side />
               </p>
               <div class="d-choices big" style={{ '--cols': MAX_RUN }}>
                 {numbers.map((n) => (
@@ -118,6 +120,7 @@ function GameValue({ run, q }: Props<ValueQuestion>) {
     c.ouvert && 'cards open',
     c.schneiderAnnounced && 'Schneider announced',
   ].filter((x): x is string => typeof x === 'string');
+  const said = { en: `${gameWord(c.game)}, ${facts.join(', ')}`, de: gameDe(c) };
   const outcome = nul
     ? q.won
       ? 'You take no trick.'
@@ -157,7 +160,7 @@ function GameValue({ run, q }: Props<ValueQuestion>) {
       }
     >
       <p class="d-info">
-        <GameChip game={c.game}>{facts.length ? facts.join(', ') : undefined}</GameChip>
+        <GameChip game={c.game} said={facts.length ? said : undefined} />
       </p>
       {done && !nul ? (
         <Bill
@@ -269,7 +272,7 @@ function SpokenNumber({ run, q }: Props<NumberQuestion>) {
         {hidden ? (
           <button type="button" class="d-hear" onClick={() => void speakGerman(q.word)}>
             <Speaker />
-            Hear it
+            <Both en="Hear it" de="Anhören" />
           </button>
         ) : (
           <p class="d-wordline">
@@ -279,7 +282,11 @@ function SpokenNumber({ run, q }: Props<NumberQuestion>) {
         )}
         {canSpeak && !done && (
           <button type="button" class="d-link" onClick={toggle}>
-            {ear ? 'Show the word' : 'Hide the word, by ear only'}
+            {ear ? (
+              <Both en="Show the word" de="Wort zeigen" side />
+            ) : (
+              <Both en="Hide the word, by ear only" de="Nur hören" side />
+            )}
           </button>
         )}
       </div>

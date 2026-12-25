@@ -17,9 +17,9 @@ import {
   whyStop,
 } from '../src/app/drills/gen/ouvert.ts';
 import { DRILLS } from '../src/app/drills/index.tsx';
+import { LEVELS } from '../src/content/levels.ts';
 import { saying } from '../src/content/sayings.ts';
 import { suitOf } from '../src/engine/index.ts';
-import { LEVELS } from '../src/lessons/levels.ts';
 
 // These screens are looked at before the computer player has made up its mind, so it may as well stay out of it.
 vi.mock('../src/ai/index.ts', async (original) => {

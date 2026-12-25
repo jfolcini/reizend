@@ -9,12 +9,13 @@ import {
   GRAND,
   NULL,
   parseCards,
-  SUIT_NAME,
   type Suit,
   sortHand,
   whyIllegal,
 } from '../../engine/index.ts';
-import { Hand, SuitIcon } from '../cards.tsx';
+import { Both, Label, SuitName } from '../both.tsx';
+import { Hand } from '../cards.tsx';
+import { glossed } from '../gloss.tsx';
 import { rich } from '../rich.tsx';
 import { SpeakButton } from '../speak.tsx';
 import { Tags } from './TrickSheet.tsx';
@@ -22,18 +23,18 @@ import { Tags } from './TrickSheet.tsx';
 export type Role = 'alone' | 'defend';
 export type Moment = 'before' | 'lead' | 'middle' | 'last' | 'first' | 'later' | 'second' | 'fourth';
 
-export const MOMENTS: Record<Role, { id: Moment; label: string }[]> = {
+export const MOMENTS: Record<Role, { id: Moment; label: string; de: string }[]> = {
   alone: [
-    { id: 'before', label: 'Before the game' },
-    { id: 'lead', label: 'I lead' },
-    { id: 'middle', label: 'I play second' },
-    { id: 'last', label: 'I play last' },
+    { id: 'before', label: 'Before the game', de: 'Vor dem Spiel' },
+    { id: 'lead', label: 'I lead', de: 'Ich spiele aus' },
+    { id: 'middle', label: 'I play second', de: 'Ich sitze in der Mitte' },
+    { id: 'last', label: 'I play last', de: 'Ich sitze hinten' },
   ],
   defend: [
-    { id: 'first', label: 'The first lead' },
-    { id: 'later', label: 'I lead later' },
-    { id: 'second', label: 'I play second' },
-    { id: 'fourth', label: 'I play last' },
+    { id: 'first', label: 'The first lead', de: 'Das erste Ausspiel' },
+    { id: 'later', label: 'I lead later', de: 'Später ausspielen' },
+    { id: 'second', label: 'I play second', de: 'Ich sitze in der Mitte' },
+    { id: 'fourth', label: 'I play last', de: 'Ich sitze hinten' },
   ],
 };
 
@@ -503,6 +504,7 @@ export const BOOK: readonly Entry[] = [
 ];
 
 const NAMES: Record<Role, string> = { alone: 'I play alone', defend: 'I defend' };
+const NAMES_DE: Record<Role, string> = { alone: 'Ich spiele allein', defend: 'Ich bin Gegenspieler' };
 
 export function Playbook() {
   const [role, setRole] = useState<Role | 'all'>('defend');
@@ -516,24 +518,24 @@ export function Playbook() {
     MOMENTS[r].filter((m) => role === 'all' || m.id === at).map((m) => ({ role: r, ...m })),
   );
   const top = useRef<HTMLDivElement>(null);
-  return (
+  return glossed(
     <div class="pb" ref={top}>
       <div class="pb-bar">
         <div class="seg" role="group" aria-label="Your role">
           {(['alone', 'defend'] as const).map((r) => (
             <button type="button" key={r} aria-pressed={role === r} onClick={() => choose(r)}>
-              {NAMES[r]}
+              <Both en={NAMES[r]} de={NAMES_DE[r]} />
             </button>
           ))}
           <button type="button" aria-pressed={role === 'all'} onClick={() => choose('all')}>
-            All {BOOK.length}
+            <Both en={`All ${BOOK.length}`} de={`Alle ${BOOK.length}`} />
           </button>
         </div>
         {role !== 'all' && (
           <div class="seg" role="group" aria-label="Your place in the trick">
             {MOMENTS[role].map((m) => (
               <button type="button" key={m.id} aria-pressed={at === m.id} onClick={() => setAt(m.id)}>
-                {m.label}
+                <Both en={m.label} de={m.de} />
               </button>
             ))}
           </div>
@@ -571,20 +573,12 @@ export function Playbook() {
           </button>
         </p>
       )}
-    </div>
+    </div>,
   );
 }
 
 const Trump = ({ game }: { game: Game }) =>
-  game === GRAND ? (
-    <>Grand</>
-  ) : game === NULL ? (
-    <>Null</>
-  ) : (
-    <>
-      <SuitIcon suit={game as Suit} /> {SUIT_NAME[game]}
-    </>
-  );
+  game === GRAND ? <>Grand</> : game === NULL ? <>Null</> : <SuitName suit={game as Suit} side />;
 
 /** What the table expects, why, and what the simulation or a saying adds. */
 function Advice({
@@ -598,7 +592,11 @@ function Advice({
   return (
     <>
       <p class="pb-play">
-        {right !== null && <b class={right ? 'yes' : 'no'}>{right ? 'Yes.' : 'Not the expected card.'} </b>}
+        {right !== null && (
+          <b class={right ? 'yes' : 'no'}>
+            <Label en={right ? 'Yes.' : 'Not quite.'} side />{' '}
+          </b>
+        )}
         {rich(e.play)}
       </p>
       <p class="pb-why">{rich(e.why)}</p>
@@ -637,7 +635,7 @@ function Row({ e, hide }: { e: Entry; hide: boolean }) {
   // Ten cards in one row leave a thumb too little of each, so a hand to choose from lies in two.
   const half = Math.ceil(hand.length / 2);
   const rows = asking && hand.length > 7 ? [hand.slice(0, half), hand.slice(half)] : [hand];
-  return (
+  return glossed(
     <li class="pb-row">
       <p class="pb-when">{rich(e.when)}</p>
       <p class="pb-trump">
@@ -686,6 +684,6 @@ function Row({ e, hide }: { e: Entry; hide: boolean }) {
           </p>
         )}
       </div>
-    </li>
+    </li>,
   );
 }

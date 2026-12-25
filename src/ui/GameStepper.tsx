@@ -1,12 +1,14 @@
 /** Steps through an annotated game: table, hands, running count and the thoughts behind every card. */
 import { createContext } from 'preact';
 import { useContext, useMemo, useState } from 'preact/hooks';
+import { SEAT_NAME } from '../content/labels.ts';
 import { saying } from '../content/sayings.ts';
 import { parseActions, replay, type WalkStep, type Walkthrough } from '../content/walkthrough.ts';
 import {
   apply,
   type Card,
   cardText,
+  GAME_NAME,
   GAME_NAME_DE,
   type GameState,
   GRAND,
@@ -22,15 +24,15 @@ import {
   toAct,
   viewOf,
 } from '../engine/index.ts';
+import { Both, Count, Label, Nth } from './both.tsx';
 import { Hand } from './cards.tsx';
 import { useFocusOn } from './focus.ts';
+import { Scope } from './gloss.tsx';
 import { AnswerMark } from './mark.tsx';
 import { quizOrder } from './mixed.ts';
 import { rich } from './rich.tsx';
 import { SpeakButton } from './speak.tsx';
-import { TrickTable } from './TrickTable.tsx';
-
-const SEATS: readonly Seat[] = [0, 1, 2];
+import { Player, perSeat, TrickTable } from './TrickTable.tsx';
 
 const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -83,22 +85,22 @@ function wordNotes(g: GameState): [string, string, string] {
 /** The numbers over the table: both sides, or all three players when everybody plays alone. */
 function Counts({ g }: { g: GameState }) {
   const game = g.contract!.game;
-  const k = knowledge(viewOf(g, 0));
+  const out = knowledge(viewOf(g, 0)).trumpsOut.length;
   if (game === RAMSCH) {
     // At the end the skat is somebody's as well.
     const points = g.ramsch?.result?.points ?? seatTally(g.tricks).points;
     const most = Math.max(...points);
     return (
       <>
-        {SEATS.map((s) => (
-          <span key={s}>
-            {['You', 'Left', 'Right'][s]}{' '}
-            <b class={most > 0 && points[s] === most ? 'gs-most' : undefined}>{points[s]}</b>
-          </span>
+        {SEAT_NAME.map((name, s) => (
+          <Count
+            key={name}
+            of={name}
+            n={points[s]!}
+            {...(most > 0 && points[s] === most ? { mark: 'gs-most' } : {})}
+          />
         ))}
-        <span>
-          Jacks out <b>{k.trumpsOut.length}</b>
-        </span>
+        <Count of="Jacks out" n={out} />
       </>
     );
   }
@@ -107,33 +109,43 @@ function Counts({ g }: { g: GameState }) {
   const skat = g.phase === 'play' || g.phase === 'done' ? sumPoints(g.skat) : 0;
   return (
     <>
-      <span>
-        {alone ? 'You' : 'You two'} <b>{alone ? side.declarer + skat : side.defenders}</b>
-      </span>
-      <span>
-        {alone ? 'They' : 'Declarer'} <b>{alone ? side.defenders : side.declarer}</b>
-      </span>
-      <span>
-        Trumps out <b>{k.trumpsOut.length}</b>
-      </span>
+      <Count of={alone ? 'You' : 'You two'} n={alone ? side.declarer + skat : side.defenders} />
+      <Count of={alone ? 'They' : 'Declarer'} n={alone ? side.defenders : side.declarer} />
+      <Count of="Trumps out" n={out} />
     </>
   );
 }
 
-export function GameStepper({ game: w, onDone }: { game: Walkthrough; onDone?: () => void }) {
+/** "Clubs, Kontra", "Kreuz, Kontra" */
+function GameName({ g }: { g: GameState }) {
+  if (!g.contract) return <Label en="Before the game" />;
+  const doubled = g.kontra ? (g.kontra.re ? ', Kontra, Re' : ', Kontra') : '';
+  const { game } = g.contract;
+  return <Both en={`${cap(GAME_NAME[game]!)}${doubled}`} de={`${GAME_NAME_DE[game]}${doubled}`} />;
+}
+
+export interface GameStepperProps {
+  game: Walkthrough;
+  /** Called when the last step is reached. */
+  onDone?: () => void;
+  /** Where to begin: at a step, and with an answer to its question given. */
+  at?: number;
+  answered?: number | null;
+}
+
+export function GameStepper({ game: w, onDone, at = 0, answered = null }: GameStepperProps) {
   const states = useMemo(() => replay(w), [w]);
   const orders = useMemo(() => askOrders(w), [w]);
   const onTop = useContext(ControlsOnTop);
-  const [i, setI] = useState(0);
+  const [i, setI] = useState(at);
   const [open, setOpen] = useState(false);
-  const [answer, setAnswer] = useState<number | null>(null);
+  const [answer, setAnswer] = useState(answered);
   const step = w.steps[i]!;
   const asking = !!step.ask && answer === null;
   // While a question is open, the table still shows the position before the step.
   const g = states[asking ? i : i + 1]!;
   // Before the announcement, sort the way most people hold a new hand: jacks first, then the suits.
   const contractGame = g.contract?.game ?? GRAND;
-  const declared = g.contract !== null;
 
   const trick: { cards: [Card | null, Card | null, Card | null]; leader: Seat | null; winner: Seat | null } =
     {
@@ -151,13 +163,6 @@ export function GameStepper({ game: w, onDone }: { game: Walkthrough; onDone?: (
     if ('winner' in shown) trick.winner = (shown as { winner: Seat }).winner;
   }
 
-  const names = SEATS.map((s) => (
-    <>
-      {['You', 'Left', 'Right'][s]}
-      {g.declarer === s && <span class="tt-decl">declarer</span>}
-    </>
-  )) as unknown as [string, string, string];
-
   const go = (n: number): void => {
     setI(n);
     setAnswer(null);
@@ -172,7 +177,7 @@ export function GameStepper({ game: w, onDone }: { game: Walkthrough; onDone?: (
   const nav = (
     <div class="gs-nav">
       <button type="button" class="btn" disabled={i === 0} onClick={() => go(i - 1)}>
-        Back
+        <Label en="Back" />
       </button>
       <button
         type="button"
@@ -181,7 +186,7 @@ export function GameStepper({ game: w, onDone }: { game: Walkthrough; onDone?: (
         disabled={asking || i === w.steps.length - 1}
         onClick={() => go(i + 1)}
       >
-        Next
+        <Label en="Next" />
       </button>
       {onTop && (
         <span class="gs-step num">
@@ -191,33 +196,30 @@ export function GameStepper({ game: w, onDone }: { game: Walkthrough; onDone?: (
       )}
       <label class="gs-toggle">
         <input type="checkbox" checked={open} onChange={(e) => setOpen(e.currentTarget.checked)} />{' '}
-        {onTop ? (
-          <span>
-            <span class="vh">show </span>their cards
-          </span>
-        ) : (
-          'show their cards'
-        )}
+        <Both
+          en={onTop ? 'their cards' : 'show their cards'}
+          de={onTop ? 'ihre Karten' : 'ihre Karten zeigen'}
+        />
       </label>
     </div>
   );
 
   return (
-    <div class={`gs${onTop ? ' gs-ontop' : ''}`}>
+    <Scope class={`gs${onTop ? ' gs-ontop' : ''}`} page={i}>
       <div class="table gs-table">
         <div class="gs-info num">
           <span>
-            {declared
-              ? `${GAME_NAME_DE[contractGame]}${g.kontra ? (g.kontra.re ? ', Kontra, Re' : ', Kontra') : ''}`
-              : 'Before the game'}
+            <GameName g={g} />
           </span>
-          {declared && contractGame !== NULL && <Counts g={g} />}
+          {g.contract && contractGame !== NULL && <Counts g={g} />}
         </div>
         {open && (
           <div class="gs-open">
-            {([1, 2] as Seat[]).map((s) => (
+            {([1, 2] as const).map((s) => (
               <div key={s}>
-                <p class="cap">{s === 1 ? 'Left' : 'Right'}</p>
+                <p class="cap">
+                  <Label en={SEAT_NAME[s]} side />
+                </p>
                 <Hand cards={sortHand(g.hands[s], contractGame)} size={44} align="left" />
               </div>
             ))}
@@ -225,7 +227,7 @@ export function GameStepper({ game: w, onDone }: { game: Walkthrough; onDone?: (
         )}
         <TrickTable
           cards={trick.cards}
-          names={names}
+          names={perSeat((seat) => <Player seat={seat} tags={[g.declarer === seat && 'declarer']} />)}
           notes={wordNotes(g)}
           leader={trick.leader}
           winner={trick.winner}
@@ -243,7 +245,7 @@ export function GameStepper({ game: w, onDone }: { game: Walkthrough; onDone?: (
       <div class="gs-text" aria-live="polite">
         {!onTop && (
           <p class="gs-count num">
-            Step {i + 1} of {w.steps.length}
+            <Nth what="Step" n={i + 1} of={w.steps.length} side />
           </p>
         )}
         {step.ask && (
@@ -295,7 +297,7 @@ export function GameStepper({ game: w, onDone }: { game: Walkthrough; onDone?: (
         )}
         {!onTop && nav}
       </div>
-    </div>
+    </Scope>
   );
 }
 

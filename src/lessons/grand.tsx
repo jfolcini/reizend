@@ -143,15 +143,15 @@ export default function Grand() {
       }
       toc={[
         ['jacks', 'Tempo'],
-        ['five', 'Grand or not'],
-        ['play', 'Playing a Grand'],
-        ['aces', 'Against a Grand'],
+        ['five', 'Grand or not', 'Grand oder nicht'],
+        ['play', 'Playing a Grand', 'Einen Grand spielen'],
+        ['aces', 'Against a Grand', 'Gegen einen Grand'],
         ['null', 'Null'],
-        ['wall', 'Watertight'],
-        ['holes', 'Holes'],
-        ['attack', 'Against a Null'],
-        ['open', 'Open'],
-        ['mat', 'Beer mat'],
+        ['wall', 'Watertight', 'Sicher'],
+        ['holes', 'Holes', 'Lücken'],
+        ['attack', 'Against a Null', 'Gegen einen Null'],
+        ['open', 'Open', 'Ouvert'],
+        ['mat', 'Beer mat', 'Bierdeckel'],
         ['quiz', 'Quiz'],
       ]}
     >
@@ -280,7 +280,7 @@ export default function Grand() {
           cost about the same: somebody always has a full to add. Regulars reckon fourteen points each. Four
           of them make 56 and fit under 60. Five make 70 and do not.
         </p>
-        <Think title="On lead, with the skat put away">
+        <Think title="Thinking before the first card">
           <p>
             <T>
               Which cards bring me back in? ♣J, ♥A, and ♦J once the higher ones are gone. What do they lead
@@ -567,7 +567,7 @@ export default function Grand() {
         <div class="wide">
           <GameStepper game={SEVEN_OF_SPADES} />
         </div>
-        <Keep title="Two games, two other things to count">
+        <Keep title="Grand and Null: two other things to count">
           <p>
             <b>In a Grand</b> forget the eleven. Count the four jacks down, then follow one suit: the longest
             one in the declarer’s hand. It has seven cards. How many are still out, and who can follow?

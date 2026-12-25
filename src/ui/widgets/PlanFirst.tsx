@@ -1,9 +1,12 @@
 /** Four numbers before the first card: trumps out, points in the skat, losers, what they cost. Then: is there a 61? */
 import { useState } from 'preact/hooks';
 import { CLUBS, isTrump, parseCards, sumPoints } from '../../engine/index.ts';
-import { Hand, PlayingCard, SuitIcon } from '../cards.tsx';
+import { Both, Label } from '../both.tsx';
+import { Hand, PlayingCard } from '../cards.tsx';
 import { useFocusOn } from '../focus.ts';
+import { glossed } from '../gloss.tsx';
 import { rich } from '../rich.tsx';
+import { TrumpChip } from './Spot.tsx';
 
 export interface PlanHand {
   name: string;
@@ -67,7 +70,12 @@ export const PLAN_HANDS: readonly PlanHand[] = [
 ];
 
 type Step = 0 | 1 | 2 | 3 | 4;
-const LABELS = ['Trumps still out', 'Points in the skat', 'Tricks to give away', 'What they cost'] as const;
+const ROWS = [
+  ['Trumps still out', 'Trümpfe draußen'],
+  ['Points in the skat', 'Augen im Skat'],
+  ['Tricks to give away', 'Stiche abgeben'],
+  ['What they cost', 'Was sie kosten'],
+] as const;
 
 export const planNumbers = (h: PlanHand): [number, number, number, number] => {
   const cards = parseCards(h.hand);
@@ -117,21 +125,18 @@ export function PlanFirst() {
     setStep(0);
     setWrong(null);
   };
-  return (
+  return glossed(
     <div class="table plan">
       <p class="plan-head" ref={head} tabIndex={-1}>
-        <span>
-          Trump:{' '}
-          <strong class="chip on-card">
-            <SuitIcon suit={3} /> clubs
-          </strong>
-        </span>
+        <TrumpChip game={CLUBS} />
         <span>{h.lead}</span>
       </p>
       <Hand cards={cards} size="clamp(56px, 16.6vw, 80px)" align="left" dim={marked} label="your ten cards" />
       <div class="plan-body">
         <div class="plan-skat">
-          <p class="cap">Put away</p>
+          <p class="cap">
+            <Both en="Put away" de="Gedrückt" />
+          </p>
           <span style={{ '--cw': '44px' }}>
             {parseCards(h.skat).map((c) => (
               <PlayingCard key={c} c={c} />
@@ -139,9 +144,11 @@ export function PlanFirst() {
           </span>
         </div>
         <dl class="plan-rows num">
-          {LABELS.map((l, i) => (
-            <div key={l} class={i === step ? 'now' : i < step ? 'done' : ''}>
-              <dt>{l}</dt>
+          {ROWS.map(([en, de], i) => (
+            <div key={en} class={i === step ? 'now' : i < step ? 'done' : ''}>
+              <dt>
+                <Both en={en} de={de} />
+              </dt>
               <dd>{i < step ? numbers[i] : i === step ? '?' : ''}</dd>
             </div>
           ))}
@@ -204,12 +211,12 @@ export function PlanFirst() {
               ref={onward}
               onClick={() => next((k + 1) % PLAN_HANDS.length)}
             >
-              {k + 1 < PLAN_HANDS.length ? 'Next hand' : 'Start again'}
+              <Label en={k + 1 < PLAN_HANDS.length ? 'Next hand' : 'From the start'} />
             </button>
           </>
         )}
       </div>
-    </div>
+    </div>,
   );
 }
 
