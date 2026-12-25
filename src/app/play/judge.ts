@@ -42,6 +42,8 @@ export class Judge {
   private considered = new Set<string>();
   /** Decisions made while the coach was still counting. */
   private rushed: { id: number; game: GameState }[] = [];
+  /** Decisions that will get their verdict without being asked about once more. */
+  private pending = new Set<number>();
   private reviewing: Promise<void> | null = null;
 
   constructor(desk: Desk, ai: Ai, patience: Patience) {
@@ -55,6 +57,7 @@ export class Judge {
     this.opinions = new Map();
     this.considered = new Set();
     this.rushed = [];
+    this.pending = new Set();
   }
 
   /** What the learner's cards are worth, before the auction. */
@@ -131,6 +134,8 @@ export class Judge {
 
   /** Writes a verdict on this decision into the deal, now or when there is time for a full count. */
   async judge(move: Move, g: GameState, key: string): Promise<void> {
+    if (this.pending.has(move.id)) return;
+    this.pending.add(move.id);
     const base = this.desk.state.deal?.base;
     const doubling = isDoubling(move.action);
     const inHurry = !this.considered.has(doubling ? doublingKey(key) : key);
@@ -143,6 +148,7 @@ export class Judge {
   }
 
   private attach(id: number, g: GameState, advice: Advice): void {
+    this.pending.delete(id);
     const d = this.desk.state.deal;
     const move = d?.moves.find((m) => m.id === id);
     if (!d || !move) return;

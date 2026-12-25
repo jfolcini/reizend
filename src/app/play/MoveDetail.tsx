@@ -22,7 +22,7 @@ import { TONE } from './Dot.tsx';
 import { Face } from './Face.tsx';
 import { nameOf } from './people.ts';
 import { wordFor } from './review.ts';
-import { type Advice, type Deal, declarerGoal, type Move, positionBefore } from './state.ts';
+import { type Advice, type Deal, declarerGoal, type Move, replayLog } from './state.ts';
 import { gameEn } from './words.ts';
 
 /** With all cards open and nobody erring: what each card would have led to. */
@@ -200,7 +200,10 @@ export function MoveDetail({
   onReplay?: (() => void) | undefined;
 }) {
   const { review: r, action: a, advice } = m;
-  const g = useMemo(() => positionBefore(d, m), [d, m]);
+  // Verdicts that arrive later change the deal, but not this position: it is solved once.
+  const { base, log } = d;
+  const { at } = m;
+  const g = useMemo(() => replayLog(base, log.slice(0, at)), [base, log, at]);
   const note = useMemo(() => advice && noteFor(g, advice), [g, advice]);
   const played = a.type === 'play' ? a.card : null;
   const better = r?.better !== undefined && r.better !== played ? r.better : null;

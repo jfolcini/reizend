@@ -19,7 +19,7 @@ const inThePub = (g: GameState): number[] =>
 
 describe('the score sheet', () => {
   forAll('adds up to what every single deal brought, in the pub and in a tournament', [evening], (deals) => {
-    const sums = totals(deals.map((g) => sheetRow(g, 0)));
+    const sums = totals(deals.map((g) => sheetRow(g)));
     for (const s of SEATS) {
       expect(sums[s].plain).toBe(deals.reduce((n, g) => n + inThePub(g)[s]!, 0));
       expect(sums[s].tournament).toBe(
@@ -33,9 +33,8 @@ describe('the score sheet', () => {
 
   forAll('has the same columns in every row, whatever was played', [evening], (deals) => {
     for (const g of deals) {
-      const row = sheetRow(g, 3);
+      const row = sheetRow(g);
       expect(rowScores(row)).toEqual(inThePub(g));
-      expect([row.seed, row.dealer, row.takenBack]).toEqual([g.seed, g.dealer, 3]);
       expect(row.declarer).toBe(g.declarer);
       const c = g.contract;
       if (g.result && c && c.game !== NULL) {
@@ -47,7 +46,7 @@ describe('the score sheet', () => {
 
   forAll('says so if a rule of the pub has decided anything on it', [evening], (deals) => {
     const pub = deals.some((g) => g.kontra !== null || g.ramsch !== null);
-    expect(hasPubScores(deals.map((g) => sheetRow(g, 0)))).toBe(pub);
+    expect(hasPubScores(deals.map((g) => sheetRow(g)))).toBe(pub);
   });
 });
 
