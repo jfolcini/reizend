@@ -21,12 +21,14 @@ import {
   nextBid,
   nullRank,
   pointsOf,
+  refusedAtOnce,
   type Seat,
   strength,
   toMask,
   trumpMask,
   type View,
 } from '../engine/index.ts';
+import { doubles } from './defense.ts';
 import { winLogit } from './handEval.ts';
 
 export interface Layouts {
@@ -41,6 +43,7 @@ export interface Layouts {
 }
 
 const ANY_ORDER = 700;
+const SEATS: readonly Seat[] = [0, 1, 2];
 
 const choose = (n: number, k: number): number => {
   if (k < 0 || k > n) return 0;
@@ -54,7 +57,7 @@ const choose = (n: number, k: number): number => {
  * possible layouts it lists them all instead.
  */
 export function dealLayouts(v: View, k: Knowledge, want: number, random: () => number): Layouts {
-  const hidden = ([0, 1, 2] as Seat[]).filter((s) => s !== v.seat && !(v.open && s === v.declarer));
+  const hidden = SEATS.filter((s) => s !== v.seat && !(v.open && s === v.declarer));
   const a = hidden[0];
   const b = hidden[1];
   const sizeA = a === undefined ? 0 : k.cardsLeft[a];
@@ -315,6 +318,22 @@ export function playHints(v: View, k: Knowledge): Hint[] {
   return hints;
 }
 
+/**
+ * What Kontra gives away. Whoever has said it holds the cards for it; whoever could have said it and has played on does not.
+ * If one defender was quicker, the other's silence means nothing.
+ */
+function doubling(v: View): { seat: Seat; said: boolean; spoke: boolean }[] {
+  const { rules, contract, declarer, kontra } = v;
+  if (rules.kontra === 'off' || declarer === null || !contract || contract.ouvert) return [];
+  const spoke = (s: Seat): boolean => refusedAtOnce(v.bidding, s, v.dealer) !== 18;
+  if (kontra) return kontra.by === v.seat ? [] : [{ seat: kontra.by, said: true, spoke: spoke(kontra.by) }];
+  return SEATS.filter((s) => s !== v.seat && s !== declarer && hasPlayed(v, s))
+    .filter((s) => rules.kontra === 'anyone' || spoke(s))
+    .map((seat) => ({ seat, said: false, spoke: spoke(seat) }));
+}
+const hasPlayed = (v: View, seat: Seat): boolean =>
+  v.tricks.length > 0 || v.trick.some((_, i) => (v.leader + i) % 3 === seat);
+
 /** Multiplies the weight of every layout by how well it explains the auction, the discard and the play so far. */
 export function plausibility(v: View, k: Knowledge, l: Layouts): void {
   if (v.declarer === null || !v.contract) return;
@@ -329,12 +348,17 @@ export function plausibility(v: View, k: Knowledge, l: Layouts): void {
   see(v.leader, v.trick);
   const first = forehand(v.dealer);
   const hints = playHints(v, k);
-  const seats = ([0, 1, 2] as Seat[]).filter((s) => s !== v.seat);
+  const seats = SEATS.filter((s) => s !== v.seat);
   const said = seats.map((s) => bidRange(v.bidding, s));
+  const words = doubling(v);
 
   for (let i = 0; i < l.count; i++) {
     let w = 1;
     for (const h of hints) if (l.hands[h.seat][i]! & h.cards) w *= h.factor;
+    for (const { seat, said: loud, spoke } of words) {
+      const odds = doubles(l.hands[seat][i]! | played[seat]!, game, spoke);
+      w *= loud ? odds : 1 - odds;
+    }
     for (let q = 0; q < 2; q++) {
       const s = seats[q]!;
       const ten = l.hands[s][i]! | played[s]!;
