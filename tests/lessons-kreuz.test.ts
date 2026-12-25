@@ -6,7 +6,6 @@ import { advisePlay, type PlaySettings } from '../src/ai/play.ts';
 import { load, movesReaching, moveValues, solve } from '../src/ai/solver.ts';
 import { HELMSMAN_LINES, KREUZ_SPOTS, LIMIT_GAME, type Spot } from '../src/content/games/kreuz.ts';
 import { goesRound, splits } from '../src/content/odds.ts';
-import { saying } from '../src/content/sayings.ts';
 import { parseActions, replay } from '../src/content/walkthrough.ts';
 import {
   apply,
@@ -23,7 +22,6 @@ import {
   parseCards,
   pointsBySide,
   rng,
-  type Seat,
   shuffled,
   sumPoints,
   toAct,
@@ -39,6 +37,7 @@ import { labGroup, labTest, pct } from '../src/ui/widgets/LabPairs.tsx';
 import { PLAN_HANDS, planNumbers } from '../src/ui/widgets/PlanFirst.tsx';
 import { SEAT_HAND, SEAT_HAS, SEAT_OUT, SEAT_WINS } from '../src/ui/widgets/SeatSwitch.tsx';
 import { playLine, spotGame } from '../src/ui/widgets/Spot.tsx';
+import { expectQuestionsAboutCards } from './helpers/annotated.ts';
 
 const H = parseCards;
 const SAMPLES: PlaySettings = { layouts: 40, budget: 20_000, atLeast: 40, deals: 600, exact: 0 };
@@ -47,9 +46,9 @@ const SAMPLES: PlaySettings = { layouts: 40, budget: 20_000, atLeast: 40, deals:
 function openSpot(s: Spot, hands: readonly Card[][] = s.hands.map(H)): Map<string, number> {
   load({
     game: spotGame(s),
-    declarer: s.declarer as Seat,
+    declarer: s.declarer,
     hands: hands.map(toMask) as unknown as [number, number, number],
-    leader: s.leader as Seat,
+    leader: s.leader,
     trick: H(s.trick),
     points: s.declarerHas,
   });
@@ -134,15 +133,7 @@ describe('the annotated game', () => {
   });
 
   it('asks four times, and each time the card played is the right answer', () => {
-    const asks = LIMIT_GAME.steps.filter((s) => s.ask);
-    expect(asks).toHaveLength(4);
-    for (const s of asks) {
-      const right = s.ask!.options.filter((o) => o.right);
-      expect(right).toHaveLength(1);
-      const card = parseCard(s.do!.split(' ')[0]!);
-      expect(right[0]!.text).toContain(['♦', '♥', '♠', '♣'][card >> 3]! + cardCode(card).slice(1));
-    }
-    for (const s of LIMIT_GAME.steps) if (s.say) saying(s.say);
+    expectQuestionsAboutCards(LIMIT_GAME, 4);
   });
 
   it('gives away points against open cards only where the comments say so', () => {
@@ -289,7 +280,7 @@ describe('the plan', () => {
     }
     expect(PLAN_HANDS.map((h) => 120 - planNumbers(h)[3])).toEqual([90, 70, 60]);
     // The second hand is the one of the annotated game.
-    expect(H(PLAN_HANDS[1]!.hand).sort()).toEqual(replay(LIMIT_GAME)[4]!.hands[0].slice().sort());
+    expect(new Set(H(PLAN_HANDS[1]!.hand))).toEqual(new Set(replay(LIMIT_GAME)[4]!.hands[0]));
   });
 
   it('keeps the table of lost tricks consistent', () => {
@@ -389,7 +380,7 @@ describe('the counting drill', () => {
         const lead = leadOf(x.cards[0]!, t.game);
         x.cards.forEach((c, i) => {
           const seat = (x.leader + i) % 3;
-          expect((out[seat]! >> leadOf(c, t.game)) & 1, `${cardCode(c)}`).toBe(0);
+          expect((out[seat]! >> leadOf(c, t.game)) & 1, cardCode(c)).toBe(0);
           if (leadOf(c, t.game) !== lead) out[seat]! |= 1 << lead;
         });
       }

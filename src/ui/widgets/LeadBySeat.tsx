@@ -2,7 +2,7 @@
 import { useState } from 'preact/hooks';
 import { LEAD_CHOICES, LEAD_DEAL, type LeadLine } from '../../content/games/kontra.ts';
 import type { LabelText } from '../../content/labels.ts';
-import { type Card, HEARTS, leadOf, parseCards, trickPoints, winningIndex } from '../../engine/index.ts';
+import { type Card, cardText, HEARTS, parseCards, trickPoints, winningIndex } from '../../engine/index.ts';
 import { Both, Label } from '../both.tsx';
 import { Hand, PlayingCard } from '../cards.tsx';
 import { glossed } from '../gloss.tsx';
@@ -24,20 +24,16 @@ export interface LeadOutcome {
   ours: boolean;
 }
 
-export function leadOutcome(l: LeadLine, seat: LeadSeat): LeadOutcome {
-  const cards = parseCards(l.cards);
+export function leadOutcome(led: Card, l: LeadLine, seat: LeadSeat): LeadOutcome {
+  const cards = [led, ...parseCards(l.answers)];
   const winner = winningIndex(cards, HEARTS);
   return { cards, winner, points: trickPoints(cards), ours: ORDER[seat][winner] !== 'Declarer' };
 }
 
 const YOURS = parseCards(LEAD_DEAL.you);
-/** Which of the four choices a card of the hand belongs to. */
-const choiceOf = (c: Card): number =>
-  LEAD_CHOICES.findIndex((x) => leadOf(parseCards(x.next.cards)[0]!, HEARTS) === leadOf(c, HEARTS));
 
-function Panel({ seat, line }: { seat: LeadSeat; line: LeadLine | null }) {
-  const o = line && leadOutcome(line, seat);
-  const beaten = !!line && line.ours >= 60;
+function Panel({ seat, led, line }: { seat: LeadSeat; led: Card | null; line: LeadLine | undefined }) {
+  const o = led !== null && line ? leadOutcome(led, line, seat) : null;
   return glossed(
     <div class="lbs-panel">
       <h2>
@@ -69,8 +65,8 @@ function Panel({ seat, line }: { seat: LeadSeat; line: LeadLine | null }) {
             </strong>{' '}
             {rich(line.text)}
           </p>
-          <p class={`lbs-end num${beaten ? ' won' : ''}`}>
-            In the end <b>{line.ours}</b> for you two: {beaten ? 'he is beaten.' : 'he makes it.'}
+          <p class={`lbs-end num${line.ours >= 60 ? ' won' : ''}`}>
+            In the end <b>{line.ours}</b> for you two: {line.ours >= 60 ? 'he is beaten.' : 'he makes it.'}
           </p>
         </>
       )}
@@ -79,8 +75,8 @@ function Panel({ seat, line }: { seat: LeadSeat; line: LeadLine | null }) {
 }
 
 export function LeadBySeat() {
-  const [k, setK] = useState<number | null>(null);
-  const choice = k === null ? null : LEAD_CHOICES[k]!;
+  const [led, setLed] = useState<Card | null>(null);
+  const choice = LEAD_CHOICES.find((x) => led !== null && parseCards(x.cards).includes(led));
   return glossed(
     <div class="table lbs">
       <p class="lbs-head">
@@ -90,20 +86,20 @@ export function LeadBySeat() {
         cards={YOURS}
         size="clamp(54px, 16vw, 76px)"
         align="left"
-        onPick={(c) => setK(choiceOf(c))}
-        picked={k === null ? [] : YOURS.filter((c) => choiceOf(c) === k)}
-        label="your ten cards, tap the suit you would lead"
+        onPick={setLed}
+        picked={led === null ? [] : [led]}
+        label="your ten cards, tap the one you would lead"
       />
       <p class="lbs-ask">
-        {choice ? (
-          <>You lead {rich(choice.label)}. Same cards, two seats:</>
+        {led !== null && choice ? (
+          <>You lead {rich(`${cardText(led)}, ${choice.kind}`)}. Same cards, two seats:</>
         ) : (
-          <strong>You defend and lead. Tap the suit you would open.</strong>
+          <strong>You defend and lead. Tap the card you would play.</strong>
         )}
       </p>
       <div class="lbs-panels" aria-live="polite">
-        <Panel seat="next" line={choice?.next ?? null} />
-        <Panel seat="last" line={choice?.last ?? null} />
+        <Panel seat="next" led={led} line={choice?.next} />
+        <Panel seat="last" led={led} line={choice?.last} />
       </div>
     </div>,
   );

@@ -43,25 +43,27 @@ export const KONTRA_SPOTS = {
     trick: 'D8',
     declarerHas: 16,
   },
-  /** Partner is winning with the ten, and you hold the ace. */
-  takeOver: {
+  /**
+   * Ace and ten of diamonds are gone, and nobody but you has one left. Once more the king, or a spade? The same cards twice:
+   * everything depends on where the declarer sits.
+   */
+  deadLast: {
     game: 'H',
     declarer: 2,
-    hands: ['CA C9 DK D8', 'SQ D10 D9', 'H10 SA DA'],
-    skat: 'CQ S8',
-    leader: 1,
-    trick: 'C10 SK',
-    declarerHas: 22,
-  },
-  /** Ace and ten of spades are gone. Whom does another spade help? */
-  dead: {
-    game: 'H',
-    declarer: 1,
-    hands: ['SQ C9 D8', 'HA H10 CK', 'CA S7 D10'],
-    skat: 'DK DQ',
+    hands: ['DK S9 S8', 'SQ HA H10', 'S7 HJ HK'],
+    skat: 'DQ CQ',
     leader: 0,
     trick: '',
-    declarerHas: 26,
+    declarerHas: 46,
+  },
+  deadNext: {
+    game: 'H',
+    declarer: 1,
+    hands: ['DK S9 S8', 'S7 HJ HK', 'SQ HA H10'],
+    skat: 'DQ CQ',
+    leader: 0,
+    trick: '',
+    declarerHas: 46,
   },
   /** He leads a trump and you cannot follow. Two sevens, and it matters which one goes. */
   sevens: {
@@ -86,20 +88,36 @@ export const KONTRA_SPOTS = {
 } as const satisfies Record<string, Spot>;
 
 /** Lines from the open positions above, best play by everybody after the first card. */
-export const DEAD_LINES = [
-  {
-    label: '♠Q, it is the highest',
-    de: 'Pik-Dame, sie ist die höchste',
-    cards: 'SQ CK S7 D8 H10 D10 HA CA C9',
-    text: 'He has no spade and nothing to trump for, so ♣K goes away on it. That was his last loser. Your partner’s ace and ten both end under his trumps.',
-  },
-  {
-    label: '♣9, your partner’s suit',
-    de: 'Kreuz-Neun, die Farbe deines Partners',
-    cards: 'C9 CK CA S7 SQ H10 HA D10 D8',
-    text: 'Now he has to follow with ♣K, and your partner takes it with the ace. Fifteen points, exactly the ones that were missing.',
-  },
-] as const;
+export const DEAD_LINES = {
+  last: [
+    {
+      label: '♦K, the highest diamond',
+      de: 'Karo-König, das höchste Karo',
+      cards: 'DK HA S7 SQ HK S9 HJ S8 H10',
+      text: 'Your partner has to decide first and trumps. The declarer sees it, and ♠7, his only loser, goes away on it. Whatever your partner does, the last word is his.',
+    },
+    {
+      label: '♠9, another suit',
+      de: 'Pik-Neun, eine andere Farbe',
+      cards: 'S9 SQ S7 HA HJ S8 HK DK H10',
+      text: 'Now he has to follow with ♠7, and your partner takes it. ♦K goes on the last trick, which your partner wins with ♥10.',
+    },
+  ],
+  next: [
+    {
+      label: '♦K, the highest diamond',
+      de: 'Karo-König, das höchste Karo',
+      cards: 'DK HK HA SQ S9 S7 H10 S8 HJ',
+      text: 'Now he sits in the middle. He trumps with ♥K, and your partner goes over it with ♥A: 19 points. If he throws ♠7 away instead, he ends no better.',
+    },
+    {
+      label: '♠9, another suit',
+      de: 'Pik-Neun, eine andere Farbe',
+      cards: 'S9 S7 SQ HA S8 HK H10 DK HJ',
+      text: 'He follows with ♠7, which was a loser anyway. In the end ♦K falls under his jack, and you are two points short.',
+    },
+  ],
+} as const;
 
 export const SEVENS_LINES = [
   {
@@ -140,15 +158,18 @@ export const LEAD_DEAL = {
 } as const;
 
 export interface LeadLine {
-  /** First trick in the order played. */
-  cards: string;
+  /** What the other two play on your card, in the order of their seats. */
+  answers: string;
   /** What the defenders get in the end with best play from there. */
   ours: number;
   text: string;
 }
 export interface LeadChoice {
-  id: 'long' | 'short' | 'middle' | 'trump';
-  label: string;
+  id: 'long' | 'ace' | 'ten' | 'single' | 'middle' | 'queen' | 'trump' | 'high-trump';
+  /** The cards of the hand this is about. */
+  cards: string;
+  /** What kind of card that is, behind its name. */
+  kind: string;
   /** Declarer plays right after you. */
   next: LeadLine;
   /** Partner plays right after you, the declarer last. */
@@ -158,58 +179,122 @@ export interface LeadChoice {
 export const LEAD_CHOICES: readonly LeadChoice[] = [
   {
     id: 'long',
-    label: '♦7, from the long suit',
+    cards: 'D9 D8 D7',
+    kind: 'a small one from the long suit',
     next: {
-      cards: 'D7 H9 H10',
+      answers: 'H9 H10',
       ours: 73,
       text: 'He has no diamonds and must decide before your partner does. He trumps small, your partner trumps higher.',
     },
     last: {
-      cards: 'D7 C7 S9',
+      answers: 'C7 S9',
       ours: 57,
       text: 'Your partner has to commit himself first and throws a club. The declarer sees an empty trick and gets rid of ♠9 for nothing.',
     },
   },
   {
-    id: 'short',
-    label: '♣9, the single card',
+    id: 'ace',
+    cards: 'DA',
+    kind: 'the ace from five',
     next: {
-      cards: 'C9 CQ CA',
+      answers: 'SJ C7',
+      ours: 69,
+      text: 'With five of them in your own hand he often has none. Here he trumps your ace with ♠J, and your partner cannot go over that. ♦7 asks the same question for nothing.',
+    },
+    last: {
+      answers: 'C7 HK',
+      ours: 52,
+      text: 'With five of them in your own hand he often has none. He waits for your partner’s card, and then a small trump is enough for your ace.',
+    },
+  },
+  {
+    id: 'ten',
+    cards: 'D10',
+    kind: 'with the ace beside it',
+    next: {
+      answers: 'SJ C7',
+      ours: 70,
+      text: 'As good as the ace, and trumped like the ace: he has no diamonds.',
+    },
+    last: {
+      answers: 'C7 HK',
+      ours: 53,
+      text: 'As good as the ace, and trumped like the ace: he has no diamonds.',
+    },
+  },
+  {
+    id: 'single',
+    cards: 'C9',
+    kind: 'the single card',
+    next: {
+      answers: 'CQ CA',
       ours: 69,
       text: 'Your partner has the ace. He leads clubs again, the declarer has to follow, and you trump.',
     },
     last: {
-      cards: 'C9 CA CQ',
+      answers: 'CA CQ',
       ours: 63,
-      text: 'The same idea works from here: ace, clubs again, and you trump. Of these four leads it is the only one that beats him.',
+      text: 'The same idea works from here: ace, clubs again, and you trump. The single card beats him in both seats.',
     },
   },
   {
     id: 'middle',
-    label: '♠7, from queen and seven',
+    cards: 'S7',
+    kind: 'from queen and seven',
     next: {
-      cards: 'S7 SA S8',
+      answers: 'SA S8',
       ours: 64,
       text: 'He takes it with the ace. Nothing gained, and nothing ruined either.',
     },
     last: {
-      cards: 'S7 SK S9',
+      answers: 'SK S9',
       ours: 59,
       text: 'Four points for your partner’s king. In the end you are one point short.',
     },
   },
   {
-    id: 'trump',
-    label: '♥7, a trump',
+    id: 'queen',
+    cards: 'SQ',
+    kind: 'from queen and seven',
     next: {
-      cards: 'H7 SJ H8',
+      answers: 'SA S8',
+      ours: 61,
+      text: 'He takes it with the ace, and your queen goes with it. ♠7 would have been three points cheaper.',
+    },
+    last: {
+      answers: 'SK SA',
+      ours: 61,
+      text: 'Your partner puts the king on it, and only the ace beats that. It is a fat trick for him, but now your partner’s ♠10 is the highest spade.',
+    },
+  },
+  {
+    id: 'trump',
+    cards: 'H7',
+    kind: 'a trump',
+    next: {
+      answers: 'SJ H8',
       ours: 63,
       text: 'You draw trumps for him. It still beats him, but with ten points less than the long suit.',
     },
     last: {
-      cards: 'H7 H10 DJ',
+      answers: 'H10 DJ',
       ours: 56,
-      text: 'You draw trumps for him, and your partner’s ten falls to a jack.',
+      text: 'You draw trumps for him, and your partner has to choose: the ten costs him a jack, the eight would let him win with the nine.',
+    },
+  },
+  {
+    id: 'high-trump',
+    cards: 'HQ',
+    kind: 'a trump',
+    next: {
+      answers: 'SJ H8',
+      ours: 60,
+      text: 'You draw trumps for him, and he gets three points for it. It is just enough.',
+    },
+    last: {
+      answers: 'H10 DJ',
+      ours: 56,
+      text: 'You draw trumps for him, and your partner has to choose: the ten costs him a jack, the eight would leave the trick to his king.',
     },
   },
 ];
@@ -243,7 +328,7 @@ export const SIXTY_GAME: Walkthrough = {
     {
       do: 'pickup; declare H DQ D7',
       text: 'He takes the skat, puts two cards away and announces hearts. From now on it is the two of you against him.',
-      think: 'He sits right after me. The short way. That calls for my long suit.',
+      think: 'He plays next. That calls for my long suit.',
     },
     {
       ask: {
@@ -252,11 +337,12 @@ export const SIXTY_GAME: Walkthrough = {
           {
             text: '♠A, from the long suit',
             right: true,
-            why: 'Yes. He has to follow or trump in front of your partner, and you hold everything that is high in spades.',
+            why: 'Yes. He plays next, so it is your long suit, and you hold its four highest cards. Only a trump can take one of them from you.',
           },
           {
             text: '♦K, the single card',
-            why: 'A fair try, and the first choice if your partner played next. Here the declarer does, and he has no diamonds: he would trump your king.',
+            fine: true,
+            why: 'The first thing to look for, and from your ten cards alone about as good as ♠A. But a king is worth four points, and this time he has no diamonds and trumps it.',
           },
           {
             text: '♣7, away from the ten',
@@ -268,7 +354,6 @@ export const SIXTY_GAME: Walkthrough = {
       do: 'SA S8 S7',
       text: 'Everybody follows with a small one. Eleven points.',
       think: 'Seven spades in the suit. I hold four, two have fallen, one is still out.',
-      say: 'kurzer-weg',
     },
     {
       do: 'S10 S9 DA',
@@ -283,11 +368,11 @@ export const SIXTY_GAME: Walkthrough = {
           {
             text: '♠Q',
             right: true,
-            why: 'Yes. He must trump in front of your partner or leave you the trick. Either way he pays.',
+            why: 'Yes. Ace and ten are gone, but he plays next, and your partner is out of spades too. If he trumps, your partner can trump higher. If he throws something away, the trick is yours.',
           },
           {
             text: '♦K, because your partner threw a diamond',
-            why: 'He threw the ace because it was worth eleven, not to ask for the suit. The declarer plays next and trumps your king.',
+            why: 'He threw the ace because it was worth eleven, not to ask for the suit. You do not know whether the declarer has a diamond. That he has no spade you do.',
           },
           {
             text: '♥8, to take his trumps',
@@ -324,7 +409,7 @@ export const SIXTY_GAME: Walkthrough = {
         options: [
           {
             text: '♣10, ten points now',
-            why: 'Tempting, and against some hands it would work. But nobody has seen ♣K. If he holds it, your ten is the only card that catches it, and without the ten he wins the last three tricks.',
+            why: 'Tempting, and against some hands it would work. But ♣A is gone, so this ten is the highest club. Can it still win a trick? Yes, if he holds ♣K, which nobody has seen. Without the ten he wins the last three tricks.',
           },
           {
             text: '♦K',
@@ -361,8 +446,8 @@ export const SIXTY_GAME: Walkthrough = {
     },
   ],
   takeaways: [
-    'Declarer next: the long suit, and again, until he has to trump with something that hurts.',
-    'Your partner’s safe trick gets your points, except from a card that still has a job.',
+    'He plays next: the long suit. Once he and your partner are both out of it, the same suit again.',
+    'Your partner’s safe trick gets your points. A ten whose ace is gone stays in your hand if it can still win a trick.',
     'Sixty is enough. Count your points together from the first trick on.',
   ],
 };

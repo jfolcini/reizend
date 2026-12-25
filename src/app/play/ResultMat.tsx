@@ -1,5 +1,5 @@
 /** The result on a beer mat. */
-import type { ComponentChildren, CSSProperties } from 'preact';
+import type { ComponentChildren } from 'preact';
 import {
   type Contract,
   type GameState,
@@ -181,7 +181,7 @@ const Mat = ({
   title: string;
   children: ComponentChildren;
 }) => (
-  <Scope class="pl-mat" style={{ '--field': field } as CSSProperties}>
+  <Scope class="pl-mat" style={{ '--field': field }}>
     <Faces g={g} />
     <h2 lang="de" tabIndex={-1}>
       {title}

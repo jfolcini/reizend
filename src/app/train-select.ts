@@ -14,7 +14,8 @@ export const MIXED_SIZE = 10;
 export function mixedTen(p: Progress, c: Content, seed: number, size = MIXED_SIZE): string[] {
   const reached = currentLevel(p, c).n;
   const n = (id: string): number => LEVELS.find((l) => l.id === id)!.n;
-  const pool = c.scenarios.filter((s) => n(s.level) <= reached || p.done[s.id] || p.missed[s.id]);
+  const met = (id: string): boolean => Object.hasOwn(p.done, id) || Object.hasOwn(p.missed, id);
+  const pool = c.scenarios.filter((s) => n(s.level) <= reached || met(s.id));
   const random = rng(seed);
   const mix = (ids: string[]): string[] =>
     shuffled(

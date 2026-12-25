@@ -2,7 +2,7 @@
  * Single hands and decisions around a Ramsch that lesson 8 shows, written to data/lab/ramsch-hands.json.
  *
  *   node lab/ramsch-hands.ts                    everything, about half an hour on one core
- *   node lab/ramsch-hands.ts --part=push,rules  some parts only, the rest of the file stays (passing, price, push, rules)
+ *   node lab/ramsch-hands.ts --part=price,rules  some parts only, the rest of the file stays (passing, price, worth, rules)
  *   node lab/ramsch-hands.ts --scale=0.1        a tenth of the deals
  *
  * Every finished deal is a line in lab/out. An interrupted run goes on where it stopped, and a larger scale only adds deals. The files
@@ -10,7 +10,8 @@
  *
  * passing  Two hands that would pass, and how often each of them pays in a Ramsch when the two others have passed as well.
  * price    Forehand after two passes: a thin game for 18 against the Ramsch that starts with "weg".
- * push     Twelve cards of a Schieberamsch: every pair that may be handed on, played out on the same deals.
+ * worth    What it is worth to hand on a card of each rank, and to have a suit left with these cards in it, in points on the sheet. The
+ *          player's own table (src/ai/ramschTaste.ts), fitted on 124,000 pairs that were played out.
  * rules    Simple rules for handing on, and handing on unseen, against the computer's choice. By seat, by the duds in the hand and
  *          by what takes tricks in it, counted as the coach does.
  */
@@ -19,11 +20,11 @@ import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, write
 import { adviseBid, adviseSkat } from '../src/ai/bidding.ts';
 import { adviseRamsch, type RamschSettings } from '../src/ai/ramschPlay.ts';
 import { advisePush } from '../src/ai/ramschPush.ts';
+import { HANDED_ON, LEFT_BEHIND } from '../src/ai/ramschTaste.ts';
 import { dangerOf } from '../src/coach/push.ts';
 import {
   apply,
   type Card,
-  cardsCode,
   DECK,
   type Deal,
   type GameState,
@@ -34,6 +35,7 @@ import {
   type Pair,
   parseCards,
   pointsOf,
+  RANK_LABEL,
   type RamschResult,
   rankOf,
   rng,
@@ -81,8 +83,6 @@ const seedAt = (part: number, i: number): number => SEED + part * 10_000_000 + i
 
 /** The two hands at the top of the page. Both would pass at any table. */
 export const PASSING = ['HJ CK CQ S10 SK SQ HK HQ D10 DK', 'CA C9 C8 SA S9 S7 HA H9 H8 D9'];
-/** Ten cards that would pass and the two of the skat, for the exercise about handing on. */
-export const PUSHING = ['CJ C9 C7 S10 S8 HA H10 DQ D9 D7 HJ DA', 'CJ CA CK SA S9 S7 H10 HQ D8 D7 SK HK'];
 
 const dealOf = (a: Card[], b: Card[], c: Card[], skat: Card[]): Deal => ({
   hands: [a, b, c],
@@ -228,39 +228,6 @@ const pairOf = (cards: readonly Card[]): Pair => [cards[0]!, cards[1]!];
 const relative = (r: RamschResult, seat: Seat): number =>
   (3 * r.scores[seat] - r.scores[0] - r.scores[1] - r.scores[2]) / 2;
 
-function push() {
-  const deals = Math.round(200 * SCALE);
-  return PUSHING.map((cards, k) => {
-    const twelve = parseCards(cards);
-    const options = plain(twelve).flatMap((a, i, all) => all.slice(i + 1).map((b): Pair => [a, b]));
-    const rows = collect(`push${k}`, deals, (i) => {
-      for (let seed = seedAt(6 + k, i); ; seed++) {
-        const rest = shuffled(
-          DECK.filter((c) => !twelve.includes(c)),
-          rng(seed),
-        );
-        const g = newGame(
-          seed,
-          2,
-          dealOf(twelve.slice(0, 10), rest.slice(0, 10), rest.slice(10), twelve.slice(10)),
-          PUSH,
-        );
-        if (!wouldPass(g, 1) || !wouldPass(g, 2)) continue;
-        const pays = (pair: Pair): boolean =>
-          playOut(handRound(allPass(g), 0, () => pair)).ramsch!.result!.losers.includes(0);
-        return options.map((pair) => Number(pays(pair))).join('');
-      }
-    });
-    return {
-      cards,
-      deals,
-      pays: Object.fromEntries(
-        options.map((o, i) => [cardsCode(o), round(mean(rows.map((r) => Number(r[i]))), 2)]),
-      ),
-    };
-  });
-}
-
 interface Tried {
   seat: Seat;
   duds: number;
@@ -336,7 +303,16 @@ const ahead = (differences: readonly number[]) => {
   return { lookIsAhead: round(m, 1), se: round(Math.sqrt(variance / differences.length), 1) };
 };
 
-const PARTS = { passing, price, push, rules };
+function worth() {
+  const ranks = RANK_LABEL.slice(0, 7);
+  const named = (cards: number): string => ranks.filter((_, i) => (cards >> i) & 1).join(' ') || 'nothing';
+  return {
+    handedOn: Object.fromEntries(ranks.map((r, i) => [r, HANDED_ON[0]![i]!])),
+    leftBehind: Object.fromEntries(LEFT_BEHIND.map((points, cards) => [named(cards), points])),
+  };
+}
+
+const PARTS = { passing, price, worth, rules };
 type Part = keyof typeof PARTS;
 const FILE = 'data/lab/ramsch-hands.json';
 const about = {
@@ -350,7 +326,7 @@ const about = {
 // Each part is written as soon as it is done, and the others stay as they are.
 for (const folder of ['data/lab', RAW]) mkdirSync(folder, { recursive: true });
 for (const part of (ONLY ? ONLY.split(',') : Object.keys(PARTS)) as Part[]) {
-  const before = existsSync(FILE) ? JSON.parse(readFileSync(FILE, 'utf8')) : {};
+  const before = existsSync(FILE) ? (JSON.parse(readFileSync(FILE, 'utf8')) as object) : {};
   const next = { ...before, about: { ...about, n: Math.round(900 * SCALE) }, [part]: PARTS[part]() };
   writeFileSync(FILE, `${JSON.stringify(next, null, 2)}\n`);
   console.error(`${part} done`);

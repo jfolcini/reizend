@@ -3,8 +3,8 @@
  *
  *   sim deals --n N   three players bid, the winner picks up the skat, declares and the hand is played out
  *   sim kontra --n N  the same deals; every line also says what the defenders held and whether they refused 18
- *     --ten CJ,H9,... --game H   one hand is dealt again and again, to each seat in turn, and only the deals are played out in which
- *                                somebody else ends up with this game: what does the declarer make of it against these ten cards?
+ *     --ten CJ,H9,... --game H   one hand is dealt again and again, to each seat in turn, and only the deals are played
+ *                                out in which somebody else ends up with this game against these ten cards
  *   sim tells --n N   how far does a hand bid, and what was behind it (no card play)
  *
  * Bidding model: for every possible skat (or a sample) the player looks up the best discard for every game with

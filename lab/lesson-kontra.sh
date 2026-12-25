@@ -25,7 +25,7 @@ declarer() { # ten cards, skat
 
 echo "== Kontra: ten cards of a defender"
 defender "♣J, three trumps, two aces" CJ,HK,H8,SA,S10,DA,D9,D7,C9,C8 H 12000
-defender "five trumps, no ace" SJ,H10,H9,H8,H7,SQ,S8,D9,CQ,C8 H 150000
+defender "five trumps, no ace" HJ,DJ,H9,H8,H7,SQ,S8,D9,CQ,C8 H 40000
 defender "four trumps, every suit" SJ,HA,H9,H8,SK,S9,DQ,D8,C10,C8 H 12000
 defender "four trumps, no diamond" SJ,HA,H9,H8,SK,SQ,S9,S7,C10,C8 H 30000
 defender "Grand, three aces and no jack" CA,C9,SA,SK,S8,DA,D9,D7,H9,H8 G 4000

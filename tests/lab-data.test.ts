@@ -34,7 +34,7 @@ describe('data/lab', () => {
           expect(x, name + path).toBeGreaterThanOrEqual(0);
           expect(x, name + path).toBeLessThanOrEqual(1);
         }
-        if (/\.se$/.test(path)) expect(x, name + path).toBeLessThan(0.12);
+        if (path.endsWith('.se')) expect(x, name + path).toBeLessThan(0.12);
       }
   });
 

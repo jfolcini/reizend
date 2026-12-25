@@ -42,7 +42,7 @@ export function rig(
       pace: () => ({ word: 0, card: 0, trick: 0, sweep: 0 }),
       patience: 400,
       save: (s) => {
-        last = JSON.parse(JSON.stringify(s));
+        last = JSON.parse(JSON.stringify(s)) as Saved;
       },
       recordGame: (g) => games.push(g),
       recordDrill: (...x) => drills.push(x),

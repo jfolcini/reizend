@@ -12,11 +12,12 @@ import { gzipSync } from 'node:zlib';
 import { contentSecurityPolicy } from './csp.ts';
 
 /**
- * What a phone may have to download, in KB after gzip. About 15% above the size on the day the number was written; raise
+ * What a phone may have to download, in KB after gzip. A little above the size on the day the number was written; raise
  * one only together with the reason for it. Fonts are about 130 KB of every page.
  */
 const BUDGET: Readonly<Record<string, number>> = {
-  index: 660,
+  // All lessons are part of the trainer.
+  index: 700,
   karo: 215,
   herz: 225,
   pik: 245,

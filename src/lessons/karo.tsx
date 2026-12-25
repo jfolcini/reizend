@@ -6,9 +6,20 @@ import { GameStepper } from '../ui/GameStepper.tsx';
 import { glossed } from '../ui/gloss.tsx';
 import { PickCard } from '../ui/PickCard.tsx';
 import { rich } from '../ui/rich.tsx';
-import { SpeakButton } from '../ui/speak.tsx';
 import { ScoreBar, TrumpLadder, WhoTakesIt } from '../ui/widgets/index.ts';
-import { Keep, Lesson, LettersSwitch, Mat, type Question, Quiz, Say, Section, Table, Think } from './kit.tsx';
+import {
+  Keep,
+  Lesson,
+  LettersSwitch,
+  Mat,
+  type Question,
+  Quiz,
+  Say,
+  Section,
+  Sentences,
+  Table,
+  Think,
+} from './kit.tsx';
 
 export const page = {
   title: 'Skat level 1: the basics',
@@ -507,24 +518,7 @@ export default function Karo() {
           The line in grey is a crutch for English mouths. <i>kh</i> is the end of the Scottish <i>loch</i>,{' '}
           <i>ch</i> is softer, like the first sound in <i>huge</i>, and <i>rowss</i> rhymes with <i>house</i>.
         </p>
-        <table class="facts words">
-          <tbody>
-            {PHRASES.map(([de, en, sound]) => (
-              <tr key={de}>
-                <td lang="de">
-                  <b>{de}</b>
-                </td>
-                <td>
-                  {en}
-                  <small>{sound}</small>
-                </td>
-                <td class="r">
-                  <SpeakButton text={de} />
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <Sentences lines={PHRASES} />
         <Say id="was-liegt" />
       </Section>
 
