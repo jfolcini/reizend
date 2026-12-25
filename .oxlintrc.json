@@ -1,0 +1,71 @@
+{
+  // Rules that need to know types. They ask the TypeScript compiler (tsgolint), so they see through every call and every
+  // generic. Everything else is Biome's business, and off here, so that no two tools argue about the same line.
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript"],
+  "options": { "typeAware": true, "denyWarnings": true, "reportUnusedDisableDirectives": "error" },
+  "categories": { "correctness": "off" },
+  "ignorePatterns": ["lab", "data"],
+  "rules": {
+    // Promises: a lost one is an error nobody hears about, or an answer that comes too late.
+    "typescript/await-thenable": "error",
+    "typescript/no-floating-promises": "error",
+    "typescript/no-misused-promises": "error",
+    "typescript/only-throw-error": "error",
+    "typescript/prefer-promise-reject-errors": "error",
+    "typescript/return-await": "error",
+    "typescript/use-unknown-in-catch-callback-variable": "error",
+
+    // "any" may not spread, wherever it comes from (JSON.parse, a cast, a library).
+    "typescript/no-unsafe-argument": "error",
+    "typescript/no-unsafe-assignment": "error",
+    "typescript/no-unsafe-call": "error",
+    "typescript/no-unsafe-member-access": "error",
+    "typescript/no-unsafe-return": "error",
+
+    // Unions: every case is there, once.
+    "typescript/no-duplicate-type-constituents": "error",
+    "typescript/no-redundant-type-constituents": "error",
+    "typescript/no-unnecessary-boolean-literal-compare": "error",
+    "typescript/switch-exhaustiveness-check": ["error", { "considerDefaultExhaustiveForUnions": true }],
+
+    // Code that does something else than it seems to.
+    "typescript/no-array-delete": "error",
+    "typescript/no-base-to-string": "error",
+    "typescript/no-for-in-array": "error",
+    "typescript/no-implied-eval": "error",
+    "typescript/no-meaningless-void-operator": "error",
+    "typescript/no-misused-spread": ["error", { "allow": ["string"] }],
+    "typescript/no-unsafe-unary-minus": "error",
+    "typescript/require-array-sort-compare": ["error", { "ignoreStringArrays": true }],
+    "typescript/restrict-plus-operands": "error",
+    "typescript/restrict-template-expressions": ["error", { "allowNumber": true, "allowBoolean": true }],
+    "typescript/unbound-method": "error",
+
+    // Casts, "!" and conversions that change nothing hide the ones that do.
+    "typescript/no-unnecessary-template-expression": "error",
+    "typescript/no-unnecessary-type-arguments": "error",
+    "typescript/no-unnecessary-type-assertion": "error",
+    "typescript/no-unnecessary-type-conversion": "error",
+    "typescript/no-unnecessary-type-parameters": "error",
+    "typescript/non-nullable-type-assertion-style": "error",
+
+    // The simpler way to say it.
+    "typescript/no-deprecated": "error",
+    "typescript/prefer-find": "error",
+    "typescript/prefer-includes": "error",
+    "typescript/prefer-nullish-coalescing": "error",
+    "typescript/prefer-optional-chain": "error",
+    "typescript/prefer-readonly": "error",
+    "typescript/prefer-reduce-type-parameter": "error",
+    "typescript/prefer-regexp-exec": "error",
+    "typescript/prefer-string-starts-ends-with": "error"
+
+    // Off on purpose, with the number of places they complain about on 25 December 2026:
+    //   strict-boolean-expressions (321)  "if (list.length)" and "if (card)" are read as "if there is one".
+    //   no-unsafe-type-assertion (275)    Most are "(c >> 3) as Suit", where arithmetic guarantees what types cannot say.
+    //   no-confusing-void-expression (256) "onClick={() => go(back)}" confuses nobody.
+    //   promise-function-async (61), require-await (23)  The players answer with a promise, also when they know at once.
+    //   no-unnecessary-condition (12)     Half of them guard against old browsers and damaged storage, which types do not know.
+  }
+}

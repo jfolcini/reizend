@@ -1,0 +1,189 @@
+/** The programs that guard the project have to be guarded too: each of them must see what it is there to see. */
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { buildPage, PAGES, type PageOptions } from '../scripts/build.ts';
+import { CHECKS } from '../scripts/check.ts';
+import { type LockedPackage, type Lockfile, problems as lockProblems } from '../scripts/check-lockfile.ts';
+import { problems as pageProblems, takeApart } from '../scripts/check-pages.ts';
+import { newest } from '../scripts/check-pins.ts';
+import { contentSecurityPolicy, styleAttributes } from '../scripts/csp.ts';
+
+const root = path.resolve(import.meta.dirname, '..');
+const sha256 = (s: string): string => `'sha256-${createHash('sha256').update(s).digest('base64')}'`;
+
+describe('security policy', () => {
+  const parts = { script: '\nrun()\n', style: '\nb{}\n', markup: '<i>x</i>' };
+
+  it('allows exactly the script and the style of the page', () => {
+    const policy = contentSecurityPolicy(parts);
+    expect(policy).toContain(`script-src ${sha256(parts.script)};`);
+    expect(policy).toContain(`style-src ${sha256(parts.style)};`);
+    expect(policy).toMatch(/^default-src 'none';/);
+  });
+
+  it('never falls back to allowing everything inline', () => {
+    expect(contentSecurityPolicy({ ...parts, markup: '<i style="color:red">x</i>' })).not.toContain(
+      'unsafe-inline',
+    );
+  });
+
+  it('knows a style attribute by the text the browser sees', () => {
+    const markup = `<i style="--a:&quot;x&quot;">1</i><b style="left:1px">2</b><b style="left:1px">3</b>`;
+    expect(styleAttributes(markup)).toEqual(['--a:"x"', 'left:1px']);
+    expect(contentSecurityPolicy({ ...parts, markup })).toContain(
+      `'unsafe-hashes' ${sha256('--a:"x"')} ${sha256('left:1px')}`,
+    );
+  });
+});
+
+describe('a built page', () => {
+  const links = Object.fromEntries(Object.keys(PAGES).map((id) => [id, `./${id}.html`]));
+  const options: PageOptions = { links, policy: true, minify: false };
+  const pages = new Set(Object.keys(PAGES));
+  let html = '';
+  beforeAll(async () => {
+    html = await buildPage('ramsch', options);
+  });
+  const found = (change: (html: string) => string): string[] => pageProblems('ramsch', change(html), pages);
+
+  it('passes its own check', () => {
+    expect(found((h) => h)).toEqual([]);
+    expect(takeApart(html)?.script).toContain('getElementById("root")');
+  });
+
+  it('has no policy as an artifact, because the host adds scripts', async () => {
+    expect(await buildPage('ramsch', { ...options, policy: false })).not.toContain('Content-Security-Policy');
+  });
+
+  it.each<[string, (html: string) => string, RegExp]>([
+    [
+      'a changed script',
+      (h) => h.replace('<script type="module">', '<script type="module">alert(1);'),
+      /Policy that does not fit/,
+    ],
+    ['a changed style', (h) => h.replace('<style>\n', '<style>\n\n'), /Policy that does not fit/],
+    ['a missing policy', (h) => h.replace(/<meta http-equiv[^>]*>/, ''), /no Content-Security-Policy/],
+    [
+      'a script from elsewhere',
+      (h) => h.replace('<div id="root">', '<div id="root"><script src="https://a.b/c.js"></script>'),
+      /loads https:\/\/a\.b\/c\.js/,
+    ],
+    [
+      'a font from elsewhere',
+      (h) => h.replace('<style>', '<style>@import "https://a.b/f.css";'),
+      /loads https:\/\/a\.b\/f\.css in a style/,
+    ],
+    [
+      'an inline handler',
+      (h) => h.replace('<div id="root">', '<div id="root"><b onclick="x()">x</b>'),
+      /inline onclick/,
+    ],
+    [
+      'a link to a section that is not there',
+      (h) => h.replace('<div id="root">', '<div id="root"><a href="#nowhere">x</a>'),
+      /#nowhere, which is not on the page/,
+    ],
+    [
+      'a link to a page that is not there',
+      (h) => h.replace('<div id="root">', '<div id="root"><a href="./bauer.html">x</a>'),
+      /bauer\.html, which is not one of the pages/,
+    ],
+    [
+      'a page that has grown',
+      (h) =>
+        h.replace(
+          '<style>',
+          `<!--${Array.from({ length: 40_000 }, (_, i) => sha256(String(i))).join('')}--><style>`,
+        ),
+      /weighs \d+ KB/,
+    ],
+  ])('is caught with %s', (_, change, complaint) => {
+    expect(found(change).join('\n')).toMatch(complaint);
+  });
+
+  it('is not built for a name that does not exist', async () => {
+    await expect(buildPage('bauer', options)).rejects.toThrow('There is no page "bauer"');
+  });
+});
+
+describe('lockfile check', () => {
+  const good: LockedPackage = {
+    version: '1.2.3',
+    resolved: 'https://registry.npmjs.org/@a/b/-/b-1.2.3.tgz',
+    integrity: `sha512-${'A'.repeat(86)}==`,
+  };
+  const lock = (p: LockedPackage, top: LockedPackage = {}): Lockfile => ({
+    lockfileVersion: 3,
+    packages: { '': top, 'node_modules/@a/b': p },
+  });
+
+  it('accepts packages from the registry with a checksum', () => {
+    expect(lockProblems(lock(good))).toEqual([]);
+    expect(
+      lockProblems(lock({ ...good, name: 'c', resolved: 'https://registry.npmjs.org/c/-/c-1.2.3.tgz' })),
+    ).toEqual([]);
+    expect(lockProblems(lock({ version: '1.2.3', inBundle: true }))).toEqual([]);
+  });
+
+  it.each<[string, LockedPackage, RegExp]>([
+    [
+      'another server',
+      { ...good, resolved: 'https://registry.npmjs.com/@a/b/-/b-1.2.3.tgz' },
+      /comes from https:\/\/registry\.npmjs\.com/,
+    ],
+    ['plain http', { ...good, resolved: 'http://registry.npmjs.org/@a/b/-/b-1.2.3.tgz' }, /comes from http:/],
+    [
+      'another package under the same name',
+      { ...good, resolved: 'https://registry.npmjs.org/evil/-/evil-1.2.3.tgz' },
+      /comes from .*evil/,
+    ],
+    [
+      'another version than it says',
+      { ...good, resolved: 'https://registry.npmjs.org/@a/b/-/b-1.2.4.tgz' },
+      /comes from .*1\.2\.4/,
+    ],
+    ['a git address', { ...good, resolved: 'git+ssh://git@github.com/a/b.git#1' }, /comes from git/],
+    ['no address', { version: '1.2.3', integrity: good.integrity ?? '' }, /does not say where/],
+    ['no checksum', { version: '1.2.3', resolved: good.resolved ?? '' }, /no SHA-512/],
+    ['an old checksum', { ...good, integrity: 'sha1-2jmj7l5rSw0yVb/vlWAYkK/YBwk=' }, /no SHA-512/],
+    ['a link to a folder', { link: true, resolved: '../b' }, /link to a folder/],
+  ])('complains about %s', (_, p, complaint) => {
+    expect(lockProblems(lock(p)).join('\n')).toMatch(complaint);
+  });
+
+  it('wants exact versions in package.json', () => {
+    expect(lockProblems(lock(good, { devDependencies: { '@a/b': '^1.2.3' } }))).toEqual([
+      'package.json asks for @a/b "^1.2.3" instead of one exact version',
+    ]);
+  });
+});
+
+describe('comparison of old pins', () => {
+  const tags = (...names: string[]): string => names.map((n) => `0123abcd\trefs/tags/${n}\n`).join('');
+
+  it('finds the newest release by number, not by alphabet', () => {
+    expect(newest(tags('v1.9.0', 'v1.10.0', 'v1.2.30'), 'v')).toBe('1.10.0');
+    expect(newest(tags('v22.9.0', 'v22.24.0', 'v22.3.0'), 'v')).toBe('22.24.0');
+  });
+
+  it('skips release candidates and tags of other parts of the project', () => {
+    const list = tags('lychee-v0.24.2', 'lychee-v0.25.0-rc.1', 'lychee-lib-v0.26.0', 'v9.9.9', 'nightly');
+    expect(newest(list, 'lychee-v')).toBe('0.24.2');
+  });
+
+  it('says so when there is nothing', () => {
+    expect(newest('', 'v')).toBeNull();
+  });
+});
+
+describe('the one command', () => {
+  it('is what CI runs, group by group', () => {
+    const ci = readFileSync(path.join(root, '.github/workflows/ci.yml'), 'utf8');
+    const groups = [...ci.matchAll(/node scripts\/check\.ts ([a-z ]+)$/gm)].flatMap((m) =>
+      (m[1] ?? '').split(' '),
+    );
+    expect(groups.sort()).toEqual(Object.keys(CHECKS).sort());
+  });
+});

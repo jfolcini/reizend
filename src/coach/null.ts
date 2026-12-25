@@ -129,9 +129,8 @@ const duck: Maxim = {
     const under = p.legal
       .filter((c) => nullRank(c) < nullRank(p.top!))
       .sort((a, b) => nullRank(b) - nullRank(a));
-    if (!under.length || under.length === p.legal.length) {
-      if (!under.length || under.length < 2) return null;
-    }
+    if ((!under.length || under.length === p.legal.length) && (!under.length || under.length < 2))
+      return null;
     const best = under.reduce((a, b) => (nullRank(b) > nullRank(a) ? b : a));
     const over = p.legal.filter((c) => !under.includes(c));
     return {

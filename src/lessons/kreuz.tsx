@@ -1,4 +1,4 @@
-import lostTricks from '../../data/lab/lost-tricks.json';
+import lostTricks from '../../data/lab/lost-tricks.json' with { type: 'json' };
 import { HELMSMAN_LINES, KREUZ_SPOTS, LIMIT_GAME } from '../content/games/kreuz.ts';
 import { parseCard } from '../engine/cards.ts';
 import { TrickRow } from '../ui/cards.tsx';

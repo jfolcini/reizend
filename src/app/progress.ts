@@ -116,18 +116,21 @@ const bookmarks = (x: unknown): Record<string, Bookmark> =>
   isObject(x)
     ? Object.fromEntries(
         Object.entries(x).flatMap(([id, b]) =>
-          isObject(b) && typeof b.part === 'string' && Number.isFinite(b.at)
-            ? [[id, { part: b.part, at: b.at as number }]]
+          isObject(b) && typeof b['part'] === 'string' && Number.isFinite(b['at'])
+            ? [[id, { part: b['part'], at: b['at'] as number }]]
             : [],
         ),
       )
     : {};
 
+/** Something that should be a T: each of its keys may be there, with anything at all behind it. */
+type Stored<T> = { readonly [K in keyof T]?: unknown };
+
 /** Whatever was stored, by an older or a newer version or by accident: only what this version understands gets through. */
 export function clean(x: unknown): Progress {
-  const p = isObject(x) ? x : {};
-  const s = isObject(p.settings) ? p.settings : {};
-  const pub = isObject(s.pub) ? s.pub : {};
+  const p: Stored<Progress> = isObject(x) ? x : {};
+  const s: Stored<Settings> = isObject(p.settings) ? p.settings : {};
+  const pub: Stored<HouseRules> = isObject(s.pub) ? s.pub : {};
   const d = DEFAULTS.settings;
   // Before the auction could be skipped, "club" was written down for everybody, chosen or not.
   const strength = s.strength === 'club' && !('auction' in s) ? null : s.strength;
@@ -145,7 +148,7 @@ export function clean(x: unknown): Progress {
         ) as unknown as Record<string, DrillRecord>)
       : {},
     games: (Array.isArray(p.games) ? p.games : [])
-      .filter((g): g is GameRecord => isObject(g) && Number.isFinite(g.seed) && Number.isFinite(g.at))
+      .filter((g): g is GameRecord => isObject(g) && Number.isFinite(g['seed']) && Number.isFinite(g['at']))
       .slice(-MAX_GAMES),
     reading: bookmarks(p.reading),
     settings: {

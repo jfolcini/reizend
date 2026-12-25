@@ -102,6 +102,7 @@ The coach says so. In this order: nothing at stake, no difference, the usual car
 | `likely-smear` | 20% | 7% | 30 |
 
   The corrections were fitted on the same deals, so expect a little less on others.
+
 - A defender's ace in a fresh suit gets no number. Declarers empty the suits in which they miss the ace, and every count that was tried
   was far too hopeful.
 - "It all depends on ♣10. If your partner has it, ..." was true for the real cards in 21 of 30 cases, hence the word "usually".
@@ -282,7 +283,7 @@ favors / cards it warns against / any legal card, and in brackets the number of 
 
 The long versions:
 
-```
+```text
 COACH_DEALS=60 COACH_SAMPLES=6 npx vitest run tests/coach-selfplay.test.ts
 COACH_CLAIMS=400 npx vitest run tests/coach-claims.test.ts
 ```

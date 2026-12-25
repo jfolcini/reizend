@@ -1,47 +1,66 @@
-/**
- * The whole app in real browsers, most of it on emulated phones: that is where it is used. `npm run e2e` builds the
- * pages first; `npx playwright test --project=iphone` runs one device.
- *
- * CHROME_PATH=/path/to/chrome uses a browser that is there already instead of the one Playwright would download.
- */
+import process from 'node:process';
 import { defineConfig, devices } from '@playwright/test';
 
 const PORT = 4173;
-const CI = !!process.env.CI;
-const chrome = process.env.CHROME_PATH ? { launchOptions: { executablePath: process.env.CHROME_PATH } } : {};
-/** A phone with Android: Chrome, fingers instead of a mouse, and the height that is left between the bars. */
+const ci = !!process.env['CI'];
+/** A browser that is there already, under whatever name: CHROME_PATH=/usr/bin/chromium npm run test:browser */
+const { CHROME_PATH } = process.env;
+/** Every GitHub runner has Chrome, and so has nearly every desk. Nothing is downloaded for it. */
+const chrome = CHROME_PATH ? { launchOptions: { executablePath: CHROME_PATH } } : { channel: 'chrome' };
+
+/** A phone with Android: Chrome, fingers instead of a mouse, and the height that is left between the bars of the browser. */
 const android = (width: number, height: number) => ({
   ...devices['Pixel 7'],
   ...chrome,
   viewport: { width, height },
 });
 
+/**
+ * Browser tests look at the finished pages in dist/, as a reader gets them, most of them on emulated phones: that is where the
+ * trainer is used. Build first: `node scripts/check.ts browser` does both. They are called *.spec.ts, so that Vitest leaves
+ * them alone.
+ *
+ * ENGINES=all adds Safari's engine and Firefox, which have to be fetched before: npx playwright install webkit firefox
+ */
 export default defineConfig({
-  testDir: 'e2e',
-  outputDir: 'node_modules/.cache/e2e',
+  testDir: 'tests/browser',
+  outputDir: 'test-results',
   fullyParallel: true,
-  forbidOnly: CI,
-  retries: CI ? 1 : 0,
-  workers: CI ? 2 : 1,
+  forbidOnly: ci,
+  // A test that passes at the second try is broken.
+  retries: 0,
+  workers: ci ? 2 : 1,
   timeout: 120_000,
   expect: { timeout: 10_000 },
-  reporter: CI ? [['github'], ['html', { open: 'never', outputFolder: 'e2e-report' }]] : [['list']],
-  use: { baseURL: `http://127.0.0.1:${PORT}`, trace: 'retain-on-failure', locale: 'en-GB' },
+  reporter: ci ? [['github'], ['html', { open: 'never' }]] : 'list',
+  use: {
+    baseURL: `http://127.0.0.1:${PORT}/`,
+    trace: 'retain-on-failure',
+    screenshot: 'only-on-failure',
+  },
   webServer: {
-    command: `node e2e/server.ts ${PORT}`,
+    command: `node tests/browser/server.ts ${PORT}`,
     url: `http://127.0.0.1:${PORT}/index.html`,
-    reuseExistingServer: !CI,
+    reuseExistingServer: !ci,
   },
   projects: [
-    { name: 'android', use: android(412, 780) },
-    { name: 'small-phone', use: android(360, 640), testIgnore: /access|keyboard|lessons/ },
-    { name: 'phone-on-its-side', use: android(780, 340), testMatch: /screens|play/ },
-    { name: 'iphone', use: devices['iPhone 15'], testIgnore: /access|keyboard/ },
+    { name: 'phone', use: android(412, 780) },
+    { name: 'small phone', use: android(360, 640), testMatch: /screens|play/ },
+    { name: 'phone on its side', use: android(780, 340), testMatch: /screens|play/ },
     {
-      name: 'desktop-chrome',
+      name: 'desk',
       use: { ...devices['Desktop Chrome'], ...chrome },
-      testMatch: /screens|keyboard|play/,
+      testMatch: /screens|play|keyboard|policy/,
     },
-    { name: 'desktop-firefox', use: devices['Desktop Firefox'], testMatch: /keyboard|play/ },
+    ...(process.env['ENGINES'] === 'all'
+      ? [
+          { name: 'iPhone', use: devices['iPhone 15'] ?? {}, testIgnore: /access|keyboard/ },
+          {
+            name: 'Firefox',
+            use: devices['Desktop Firefox'] ?? {},
+            testMatch: /screens|play|keyboard|policy/,
+          },
+        ]
+      : []),
   ],
 });

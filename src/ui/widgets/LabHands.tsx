@@ -1,6 +1,6 @@
 /** What ten cards are worth, as measured by the lab: by trumps and aces, and by the club count. */
-import handcount from '../../../data/lab/handcount.json';
-import hands from '../../../data/lab/hands.json';
+import handcount from '../../../data/lab/handcount.json' with { type: 'json' };
+import hands from '../../../data/lab/hands.json' with { type: 'json' };
 import { half } from './HandJudge.tsx';
 
 /** From here on a game pays, because a loss counts double. */

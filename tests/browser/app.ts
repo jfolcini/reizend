@@ -1,12 +1,16 @@
 /** One learner with the app in front of him: opens screens, changes settings, taps cards. */
 import { test as base, expect, type Locator, type Page } from '@playwright/test';
-import type { Settings } from '../src/app/progress.ts';
+import type { Settings } from '../../src/app/progress.ts';
 import { misfits } from './misfits.ts';
 
 const KEY = 'reizend.progress';
 
 export class App {
-  constructor(readonly page: Page) {}
+  readonly page: Page;
+
+  constructor(page: Page) {
+    this.page = page;
+  }
 
   /** Loads the trainer at an address, as a bookmark would. */
   async load(route = '#path'): Promise<void> {

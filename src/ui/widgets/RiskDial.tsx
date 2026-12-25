@@ -1,6 +1,6 @@
 /** How often a game has to be won before it pays: pub scoring and tournament scoring side by side. */
 import { useState } from 'preact/hooks';
-import data from '../../../data/lab/breakeven.json';
+import data from '../../../data/lab/breakeven.json' with { type: 'json' };
 
 export type Scoring = 'pub' | 'tournament3' | 'tournament4';
 export const SCORINGS: { id: Scoring; label: string }[] = [

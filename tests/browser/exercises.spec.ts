@@ -1,10 +1,10 @@
 /** Every exercise and every puzzle is done once, by somebody with fingers. */
 import type { Locator } from '@playwright/test';
-import { INFO } from '../src/app/drills/info.ts';
-import type { Scenario, ScenarioOption } from '../src/content/scenario.ts';
-import { SCENARIOS } from '../src/content/scenarios/index.ts';
-import { cardName, GAME_NAME_DE, parseCards } from '../src/engine/index.ts';
-import { LEVELS } from '../src/lessons/levels.ts';
+import { INFO } from '../../src/app/drills/info.ts';
+import type { Scenario, ScenarioOption } from '../../src/content/scenario.ts';
+import { SCENARIOS } from '../../src/content/scenarios/index.ts';
+import { cardName, GAME_NAME_DE, parseCards } from '../../src/engine/index.ts';
+import { LEVELS } from '../../src/lessons/levels.ts';
 import { type App, expect, test } from './app.ts';
 
 /** The same row of numbers every time, so that a failure can be repeated. */

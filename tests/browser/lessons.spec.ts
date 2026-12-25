@@ -1,5 +1,5 @@
 /** The lessons, inside the trainer and on pages of their own. */
-import { LEVELS } from '../src/lessons/levels.ts';
+import { LEVELS } from '../../src/lessons/levels.ts';
 import { expect, test } from './app.ts';
 
 for (const { n, id } of LEVELS) {
@@ -37,5 +37,7 @@ test('a lesson remembers where the reader was, and when he has reached the end',
     .click();
   await expect(contents).toContainText(/^Contents, section 3/);
   await page.locator('#onward').scrollIntoViewIfNeeded();
-  await expect.poll(async () => Object.keys((await app.progress()).done as object)).toContain('lesson-karo');
+  await expect
+    .poll(async () => Object.keys((await app.progress())['done'] as object))
+    .toContain('lesson-karo');
 });

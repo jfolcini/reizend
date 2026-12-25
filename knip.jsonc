@@ -1,0 +1,24 @@
+{
+  // Finds files nobody imports, exports nobody uses, and dependencies nobody needs. An export that only its own file uses
+  // counts as well: `npx knip --fix` takes the word "export" away.
+  "$schema": "./node_modules/knip/schema-jsonc.json",
+  "entry": [
+    "scripts/*.ts",
+    // Loaded by name: the pages by scripts/build.ts, the worker as text.
+    "src/app/page.tsx",
+    "src/lessons/*.tsx",
+    "src/ui/sheet.tsx",
+    "src/ai/worker.ts"
+  ],
+  "project": ["src/**/*.{ts,tsx}", "tests/**/*.{ts,tsx}", "scripts/**/*.ts"],
+  "ignoreDependencies": [
+    // Loaded by src/ui/base.css.
+    "@fontsource/fira-sans",
+    "@fontsource-variable/grenze-gotisch",
+    // Started by scripts/check.ts, which knip does not read as a list of commands.
+    "html-validate",
+    "jscpd",
+    "oxlint",
+    "oxlint-tsgolint"
+  ]
+}

@@ -1,0 +1,16 @@
+# Markdown: structure, tables, and links between files and headings. The words are checked by typos, the links to other sites
+# once a week by lychee.
+
+[global]
+disable = [
+  "MD013", # Lines end where the author ended them; the longest are tables.
+]
+
+[MD033]
+# The four pictures in the README stand side by side, which Markdown cannot do.
+allowed-elements = ["p", "img"]
+
+[MD044]
+names = ["Biome", "ESLint", "GitHub", "JavaScript", "Node.js", "Playwright", "Preact", "TypeScript", "Vitest"]
+code-blocks = false
+html-elements = false

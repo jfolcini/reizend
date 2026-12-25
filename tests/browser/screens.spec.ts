@@ -1,10 +1,10 @@
 /** Every screen on every device: it opens, nothing complains, and everything on it fits and can be tapped. */
 
-import { INFO } from '../src/app/drills/info.ts';
-import { PARTS } from '../src/app/shell-route.ts';
-import { GAMES } from '../src/content/games/index.ts';
-import { SCENARIOS } from '../src/content/scenarios/index.ts';
-import { LEVELS } from '../src/lessons/levels.ts';
+import { INFO } from '../../src/app/drills/info.ts';
+import { PARTS } from '../../src/app/shell-route.ts';
+import { GAMES } from '../../src/content/games/index.ts';
+import { SCENARIOS } from '../../src/content/scenarios/index.ts';
+import { LEVELS } from '../../src/lessons/levels.ts';
 import { expect, test } from './app.ts';
 
 test('the main screens', async ({ app }) => {

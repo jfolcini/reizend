@@ -477,7 +477,7 @@ Win chance in per cent from which taking the game beats passing. Exact.
 
 ## Reproduce
 
-```
+```text
 lab/run.sh            # everything, roughly ten minutes of CPU time
 lab/run.sh build      # compile and run the self-tests
 lab/run.sh tables     # JSON files and the tables in this document from finished runs in lab/out

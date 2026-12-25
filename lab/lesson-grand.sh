@@ -22,8 +22,8 @@ hole() { # the skat is SK HA; the lesson prints what is lost, on average over bo
 
 echo "== one hand, three readings: suit game, Grand, Null, always in forehand"
 for hand in "CJ,HJ,SA,S10,SK,S9,S7,HA,H8,D8 S" "HJ,DJ,H10,H9,H8,H7,D8,D7,S7,C9 H" "SJ,DJ,C10,CQ,C9,C8,C7,HA,H9,D10 C"; do
-  read -r ten suit <<<"$hand"
-  for game in $suit G N; do score $ten $game 0; done
+  read -r ten suit <<< "$hand"
+  for game in "$suit" G N; do score "$ten" "$game" 0; done
 done
 
 echo "== the rule of five: with the lead, and with each of the others leading"

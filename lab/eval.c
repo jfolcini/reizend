@@ -7,7 +7,7 @@ void eval_init(void) {
   for (int m = 0; m < 128; m++) {
     int n = POP(m), w = 0;
     for (int r = 6; r >= 0 && (m >> r & 1); r--) w++;
-    LOSERS[m] = n - w;
+    LOSERS[m] = (u8)(n - w);
   }
 }
 

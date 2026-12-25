@@ -1,4 +1,4 @@
-/** Development only: all cards on one page. `node scripts/build.mjs --sheet --only=sheet` */
+/** Development only: all cards on one page. `node scripts/build.ts --only=sheet` */
 import './styles.css';
 import { DECK } from '../engine/cards.ts';
 import { GermanLetters, Hand, PlayingCard } from './cards.tsx';

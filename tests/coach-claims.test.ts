@@ -51,7 +51,7 @@ import {
 import { played } from './properties/arbitraries.ts';
 import { forAll } from './properties/property.ts';
 
-const DEALS = Number(process.env.COACH_CLAIMS ?? 50);
+const DEALS = Number(process.env['COACH_CLAIMS'] ?? 50);
 const TWO_THIRDS = 2 / 3;
 
 type Claim<T> = [pattern: RegExp, holds: (m: RegExpMatchArray, x: T, text: string) => boolean];
@@ -458,7 +458,7 @@ describe('what the coach says is true', () => {
   );
 
   afterAll(() => {
-    if (process.env.COACH_CLAIMS)
+    if (process.env['COACH_CLAIMS'])
       console.log(
         [...said]
           .sort((a, b) => a[1] - b[1])

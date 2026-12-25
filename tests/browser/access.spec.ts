@@ -1,8 +1,8 @@
 /** What a machine can say about accessibility: contrast, names, roles, order of headings. */
 import { AxeBuilder } from '@axe-core/playwright';
-import { INFO } from '../src/app/drills/info.ts';
-import { SCENARIOS } from '../src/content/scenarios/index.ts';
-import { LEVELS } from '../src/lessons/levels.ts';
+import { INFO } from '../../src/app/drills/info.ts';
+import { SCENARIOS } from '../../src/content/scenarios/index.ts';
+import { LEVELS } from '../../src/lessons/levels.ts';
 import { expect, test } from './app.ts';
 
 /** One of each kind of screen, and all lessons. */

@@ -1,5 +1,5 @@
 /** What a bidder holds who stops at a certain number: the table from the course, checked against 12,000 simulated hands. */
-import tells from '../../../data/lab/bidding-tells.json';
+import tells from '../../../data/lab/bidding-tells.json' with { type: 'json' };
 import { BID_MEANS } from '../../content/glossary.ts';
 import { SUIT_NAME, type Suit } from '../../engine/index.ts';
 import { rich } from '../rich.tsx';

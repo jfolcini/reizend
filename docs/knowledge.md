@@ -115,6 +115,7 @@ Make the plan for 61 first, then discard to fit it. In this order of thought:
 4. **Never put trumps away** in normal suit games.
 5. **Do not leave two single losers in two suits** if you can have one void and one doubleton instead: each open suit costs a
    trick, usually a fat one, because the defenders pile their fulls on it.
+
 - Two weak doubletons (for example 10-x and K-x) have no automatic answer. The two candidates are the ten with its small card (one suit empty, ten
   points safe) and both high cards (more points safe, but two open suits). Let the plan for 61 decide; check concrete hands with the engine.
 - In Grand: keep long suits from the top (A-10-K-…) and stoppers; throw short suits and bare points.
@@ -209,6 +210,7 @@ Teach these in this order. Each is a small habit, not a feat of memory.
    discarded on by somebody.
 5. **Who is out of what.** One bit per player and suit; it is the most valuable information in the game and it is free.
 6. **Rebuild the hand.** Ten cards: trumps + suits. When you know trumps and one void, two or three questions finish the picture.
+
 - Sort your hand the same way every time. Look at the first trick a second longer than needed. After the deal, name the declarer's ten cards; that is the best training there is.
 - At most tables you may look at the last trick until the next card is played. Counting aloud is not allowed.
 

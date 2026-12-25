@@ -1,9 +1,9 @@
 /** What the lab found out about Grands: by the rule of five, and by jacks and aces. */
 import { useState } from 'preact/hooks';
-import handcount from '../../../data/lab/handcount.json';
-import hands from '../../../data/lab/hands.json';
-import sayings from '../../../data/lab/sayings.json';
-import seats from '../../../data/lab/seats.json';
+import handcount from '../../../data/lab/handcount.json' with { type: 'json' };
+import hands from '../../../data/lab/hands.json' with { type: 'json' };
+import sayings from '../../../data/lab/sayings.json' with { type: 'json' };
+import seats from '../../../data/lab/seats.json' with { type: 'json' };
 
 export const COUNT_ROWS = handcount.grand;
 export const COUNT_HANDS = COUNT_ROWS.reduce((n, r) => n + r.n, 0);
