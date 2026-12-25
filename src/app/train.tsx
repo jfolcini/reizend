@@ -309,6 +309,8 @@ export function roleLine(s: Scenario, g: GameState): string {
   const seat = seatOf(0, g.dealer);
   if (g.phase === 'bidding') return `The auction, you sit in ${seat}`;
   if (g.phase === 'skat') return 'You have won the auction';
+  if (g.phase === 'push') return 'Schieberamsch, the skat is with you';
+  if (g.ramsch) return 'Ramsch, everybody plays alone';
   if (g.phase === 'declare' || s.kind === 'discard') return 'Twelve cards, two have to go';
   if (g.declarer === 0) return `You play ${TRUMP_WORD(g)} alone`;
   return `You defend against ${TRUMP_WORD(g)}`;

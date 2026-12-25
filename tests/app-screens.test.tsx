@@ -149,7 +149,9 @@ describe('helpers', () => {
   it('says what a puzzle is about without giving it away', () => {
     for (const s of SCENARIOS) {
       const line = roleLine(s, positionOf(s));
-      expect(line, s.id).toMatch(/^(The auction|You have won|Twelve cards|You play|You defend)/);
+      expect(line, s.id).toMatch(
+        /^(The auction|You have won|Twelve cards|You play|You defend|Ramsch|Schieberamsch)/,
+      );
     }
   });
 });
