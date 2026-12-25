@@ -5,6 +5,7 @@ import { OUT_IN_TIME } from '../content/games/ramsch.ts';
 import { TABLE_TALK } from '../content/house.ts';
 import { cardText, parseCards } from '../engine/index.ts';
 import { GameStepper } from '../ui/GameStepper.tsx';
+import { Glossed, Plain } from '../ui/gloss.tsx';
 import { PickCard } from '../ui/PickCard.tsx';
 import { rich, T } from '../ui/rich.tsx';
 import { SpeakButton } from '../ui/speak.tsx';
@@ -40,7 +41,9 @@ const Words = ({ rows }: { rows: readonly (readonly [de: string, en: string])[] 
       {rows.map(([de, en]) => (
         <tr key={de}>
           <td lang="de">{de}</td>
-          <td>{rich(en)}</td>
+          <td>
+            <Plain>{rich(en)}</Plain>
+          </td>
           <td>
             <SpeakButton text={de} />
           </td>
@@ -206,21 +209,21 @@ export default function Ramsch() {
         />
       }
       toc={[
-        ['ask', 'Ask first'],
-        ['kontra', 'Kontra and Re'],
-        ['pays', 'When it pays'],
-        ['re', 'Partner and Re'],
+        ['ask', 'Ask first', 'Erst fragen'],
+        ['kontra', 'Kontra and Re', 'Kontra und Re'],
+        ['pays', 'When it pays', 'Wann es sich lohnt'],
+        ['re', 'Partner and Re', 'Partner und Re'],
         ['ramsch', 'Ramsch'],
-        ['gold', 'What is gold'],
-        ['lead', 'The lead'],
-        ['maxims', 'True or not'],
-        ['game', 'A whole Ramsch'],
-        ['march', 'All ten tricks'],
-        ['weg', 'The price of weg'],
+        ['gold', 'What is gold', 'Was Gold wert ist'],
+        ['lead', 'The lead', 'Das Ausspiel'],
+        ['maxims', 'True or not', 'Wahr oder nicht'],
+        ['game', 'A whole Ramsch', 'Ein ganzer Ramsch'],
+        ['march', 'All ten tricks', 'Alle zehn Stiche'],
+        ['weg', 'The price of passing', 'Was Passen kostet'],
         ['push', 'Schieberamsch'],
-        ['bock', 'Bock rounds'],
-        ['talk', 'What they say'],
-        ['mat', 'Beer mat'],
+        ['bock', 'Bock rounds', 'Bockrunden'],
+        ['talk', 'What they say', 'Was man hört'],
+        ['mat', 'Beer mat', 'Bierdeckel'],
         ['quiz', 'Quiz'],
       ]}
     >
@@ -384,7 +387,9 @@ export default function Ramsch() {
             <b>Drop your own plan.</b> Two hands that pull in different directions help the declarer.
           </li>
         </ul>
-        <h3>When you play alone and hear it</h3>
+        <h3>
+          <Glossed>When you play alone and hear it</Glossed>
+        </h3>
         <Think title="Before I say Re">
           <p>
             Somebody has looked at ten cards and thinks that I lose. What do they hold? I give them every
@@ -495,7 +500,7 @@ export default function Ramsch() {
             ))}
           </tbody>
         </table>
-        <Think title="Ten cards, nobody has bid">
+        <Think title={<Glossed>Ten cards, nobody has bid</Glossed>}>
           <p>
             {rich(
               '♠10 ♠K ♠Q: nothing underneath. When spades are led I win, with whatever the others throw on it. That is my problem suit. ♥9 ♥8 ♥7: nobody can make me win a heart. And ♦K is alone. One round of diamonds, and after that I throw spades on it.',
@@ -621,12 +626,12 @@ export default function Ramsch() {
           We gave that choice to <b class="num">{hands.price.deals.toLocaleString('en-US')}</b> forehands that
           would pass at the official table. In <b class="num">{per100(hands.price.gameIsBetter)}</b> of 100
           the thin game for 18 was the better choice, by <b class="num">{Math.round(hands.price.gain)}</b>{' '}
-          points on average. Those are the hands that are bad at both: too weak for a real game, and full of
+          points per deal. Those are the hands that are bad at both: too weak for a real game, and full of
           cards that win tricks.
         </p>
         <Think title="Forehand, two have passed">
           <p>
-            Would I win a game for 18 four times in ten? Then it costs me about 14 points on average. And the
+            Would I win a game for 18 four times in ten? Then it costs me about 14 points per deal. And the
             Ramsch? I count my duds. With one or two it costs more than that, so I say 18. And nobody can say
             Kontra: at this table both have given that up.
           </p>

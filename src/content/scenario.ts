@@ -31,8 +31,9 @@ export interface ScenarioOption {
 export interface Scenario {
   id: string;
   level: LevelId;
-  /** Short name in sentence case that does not give the answer away. */
+  /** Short name in sentence case that does not give the answer away, in both languages. */
   title: string;
+  titleDe: string;
   kind: 'play' | 'discard' | 'bid' | 'kontra' | 'push' | 'choice';
   dealer: Seat;
   /** Complete deal; seat 0 is you, 1 sits to your left, 2 to your right. Hidden until the reveal. */

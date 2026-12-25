@@ -1,7 +1,6 @@
-/** Twelve cards, two have to go, Null is announced. Shows the holes that are left and ranks the choice. */
+/** Twelve cards, two have to go, Null is announced. Shows the holes that are left and what they cost. */
 import { useMemo, useState } from 'preact/hooks';
-import { winLogit } from '../../ai/handEval.ts';
-import { type Card, cardText, NULL, nullHoles, parseCards, sortHand, toMask } from '../../engine/index.ts';
+import { type Card, cardsCode, cardText, NULL, nullHoles, parseCards, sortHand } from '../../engine/index.ts';
 import { Label, Nth } from '../both.tsx';
 import { Hand } from '../cards.tsx';
 import { useFocusOn } from '../focus.ts';
@@ -10,54 +9,60 @@ import { rich } from '../rich.tsx';
 
 export interface NullHand {
   cards: string;
-  best: [string, string];
+  /**
+   * Games lost out of 100 without these two cards when somebody else leads. Measured like the chart of holes: 3,000 deals per
+   * pair, half from each seat (lab/lesson-grand.sh), standard error at most 1.
+   */
+  lost: Readonly<Record<string, number>>;
   why: string;
 }
 
 export const NULL_HANDS: readonly NullHand[] = [
   {
     cards: 'CA CK C10 C9 C7 S9 HQ H8 H7 DJ D8 D7',
-    best: ['S9', 'HQ'],
+    lost: { 'S9 HQ': 1, 'CA S9': 8, 'CA HQ': 41 },
     why: 'The ace and king of clubs look terrible and are harmless: three lower clubs stand under them. The danger is in the short suits.',
   },
   {
-    cards: 'CJ C10 C8 C7 SA S9 S8 S7 HK H9 H7 D8',
-    best: ['SA', 'HK'],
-    why: '♥K is two steps too high for a third card. ♠A is the fourth in its suit, so it needs four rounds to go wrong, and still that is a little more likely than the seven of diamonds finding your lone ♦8.',
+    cards: 'CJ C10 C8 C7 SA S9 S8 S7 HK H9 H7 D10',
+    lost: { 'HK D10': 4, 'SA D10': 18, 'SA HK': 54 },
+    why: '♠A is the highest card in the hand and the least of its worries. It is the fourth of its suit, so somebody has to lead spades four times to catch it. ♦10 stands alone and ♥K has only two cards under it. Those are caught much sooner.',
   },
   {
     cards: 'CQ C10 C7 S10 S8 S7 H9 H8 H7 DK D8 D7',
-    best: ['CQ', 'DK'],
-    why: 'Four suits with a seven in each: that is what a Null looks like. The two third cards above the jack have to go.',
+    lost: { 'CQ DK': 26, 'CQ C10': 32, 'C10 DK': 39 },
+    why: 'Three cards are too high for their place, and only two can go. The one that hurts least is ♣10. It stays, and with it the hole “7 10” from the chart.',
   },
 ];
 
 export interface NullChoice {
-  away: [Card, Card];
-  /** Chance to win from middlehand or rearhand. */
-  win: number;
   holes: Card[];
+  /** Games lost out of 100, if that was measured. */
+  lost: number | undefined;
+  /** As good as the best pair, as far as anybody can measure. */
+  good: boolean;
 }
+/** Differences up to this are noise. */
+const CLOSE = 3;
 
-/** All 66 ways to put two cards away, best first. */
-export function rankNullDiscards(cards: readonly Card[]): NullChoice[] {
-  const all = toMask(cards);
-  const out: NullChoice[] = [];
-  for (let i = 0; i < cards.length; i++)
-    for (let j = i + 1; j < cards.length; j++) {
-      const a = cards[i]!;
-      const b = cards[j]!;
-      const skat = (1 << a) | (1 << b);
-      out.push({
-        away: [a, b],
-        win: 1 / (1 + Math.exp(-winLogit(all & ~skat, skat, NULL, false, 0))),
-        holes: nullHoles(
-          cards.filter((c) => c !== a && c !== b),
-          [a, b],
-        ),
-      });
-    }
-  return out.sort((x, y) => y.win - x.win);
+export const bestOf = (h: NullHand): { away: Card[]; lost: number } => {
+  const [pair, lost] = Object.entries(h.lost).sort(([, a], [, b]) => a - b)[0]!;
+  return { away: parseCards(pair), lost };
+};
+
+export function judgeDiscard(h: NullHand, away: readonly Card[]): NullChoice {
+  const pair = cardsCode(sortHand([...away], NULL));
+  const lost = Object.entries(h.lost).find(
+    ([cards]) => cardsCode(sortHand(parseCards(cards), NULL)) === pair,
+  )?.[1];
+  return {
+    holes: nullHoles(
+      parseCards(h.cards).filter((c) => !away.includes(c)),
+      [...away],
+    ),
+    lost,
+    good: lost !== undefined && lost - bestOf(h).lost <= CLOSE,
+  };
 }
 
 const list = (cards: readonly Card[]): string =>
@@ -69,12 +74,8 @@ export function NullDiscard() {
   const [shown, setShown] = useState(false);
   const h = NULL_HANDS[k]!;
   const cards = useMemo(() => sortHand(parseCards(h.cards), NULL), [h]);
-  const ranked = useMemo(() => rankNullDiscards(cards), [cards]);
-  const best = ranked[0]!;
-  const mine = shown
-    ? ranked.find((r) => picked.includes(r.away[0]) && picked.includes(r.away[1]))
-    : undefined;
-  const good = mine !== undefined && best.win - mine.win < 0.015;
+  const mine = shown ? judgeDiscard(h, picked) : undefined;
+  const best = bestOf(h);
   const head = useFocusOn<HTMLParagraphElement>(k, true, true);
   return (
     <Scope class="quiz nd" page={k}>
@@ -105,25 +106,32 @@ export function NullDiscard() {
         {mine ? (
           <>
             <p class="fb">
-              <b class={good ? '' : 'no'}>
-                <Label en={good ? 'Yes.' : 'Not the best.'} side />
+              <b class={mine.good ? '' : 'no'}>
+                <Label en={mine.good ? 'Yes.' : 'Not the best.'} side />
               </b>{' '}
               {rich(
                 mine.holes.length === 0
                   ? 'What is left is watertight.'
                   : `What is left can still be caught at ${list(mine.holes)}.`,
-              )}{' '}
-              It wins about <b class="num">{Math.round(mine.win * 100)}</b> of 100.
-              {!good && (
+              )}
+              {mine.lost !== undefined && (
                 <>
                   {' '}
-                  {rich(`Without ${list(best.away)} it would be`)}{' '}
-                  <b class="num">{Math.round(best.win * 100)}</b>.
+                  It loses <b class="num">{mine.lost}</b> of 100.
+                </>
+              )}
+              {!mine.good && (
+                <>
+                  {' '}
+                  {rich(`Without ${list(best.away)} you lose`)} <b class="num">{best.lost}</b> of 100.
                 </>
               )}
             </p>
             <p class="fb">{rich(h.why)}</p>
-            <p class="fb cap">Chances are estimates of our hand evaluator, fitted on simulated games.</p>
+            <p class="fb cap">
+              From the same simulation as the chart above. The same hole costs a little more or less when the
+              cards around it change. Pairs without a number were not played out.
+            </p>
           </>
         ) : (
           <p class="fb cap">Tap two cards.</p>

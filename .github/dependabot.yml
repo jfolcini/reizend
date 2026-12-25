@@ -10,6 +10,10 @@ updates:
     cooldown:
       default-days: 7
     versioning-strategy: increase
+    ignore:
+      # The types have to fit the Node.js in .node-version, not the newest one.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
     groups:
       # Ends up in the pages, so it gets a pull request of its own.
       pages:

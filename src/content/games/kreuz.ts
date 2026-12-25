@@ -107,6 +107,7 @@ export const LIMIT_GAME: Walkthrough = {
   id: 'kreuz-limit',
   level: 'kreuz',
   title: 'On the limit',
+  titleDe: 'An der Grenze',
   intro:
     'A normal club game from last seat. The plan says that five tricks will be lost, and that this is just about allowed.',
   dealer: 0,

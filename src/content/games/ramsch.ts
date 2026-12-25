@@ -9,6 +9,7 @@ export const OUT_IN_TIME: Walkthrough = {
   id: 'ramsch-out-in-time',
   level: 'ramsch',
   title: 'Out in time',
+  titleDe: 'Rechtzeitig raus',
   intro:
     'Nobody wants to play, so everybody plays alone. You sit in forehand with a hand that looks harmless.',
   dealer: 2,

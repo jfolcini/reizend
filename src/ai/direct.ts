@@ -17,16 +17,11 @@ import {
 } from '../engine/index.ts';
 import { adviseBid, adviseSkat, type DeclareSettings, declareSteps } from './bidding.ts';
 import { convention } from './conventions.ts';
+import { KONTRA_CLUB, KONTRA_MASTER, type KontraSettings, kontraSteps } from './kontra.ts';
 import { CLUB, MASTER, type Patience, type PlaySettings, playSteps, seedOf } from './play.ts';
 import { isRamsch, simplePush, simpleRamsch } from './ramsch.ts';
-import {
-  pushSteps,
-  RAMSCH_CLUB,
-  RAMSCH_MASTER,
-  type RamschSettings,
-  ramschSlip,
-  ramschSteps,
-} from './ramschPlay.ts';
+import { RAMSCH_CLUB, RAMSCH_MASTER, type RamschSettings, ramschSlip, ramschSteps } from './ramschPlay.ts';
+import { pushSteps } from './ramschPush.ts';
 import {
   bidAction,
   pushAction,
@@ -53,6 +48,7 @@ interface Level {
   play: PlaySettings;
   declare: DeclareSettings;
   ramsch: RamschSettings;
+  kontra: KontraSettings;
   /** Share of cards that are not the first choice. */
   slips: number;
   /** Misjudges the own hand by up to this much, as a share of the highest bid. */
@@ -64,6 +60,7 @@ export const LEVELS: Record<Exclude<Strength, 'beginner'>, Level> = {
     play: CLUB,
     declare: { finalists: 3, layouts: 0, budget: 0 },
     ramsch: RAMSCH_CLUB,
+    kontra: KONTRA_CLUB,
     slips: 0.15,
     mood: 0.12,
   },
@@ -71,6 +68,7 @@ export const LEVELS: Record<Exclude<Strength, 'beginner'>, Level> = {
     play: MASTER,
     declare: { finalists: 6, layouts: 30, budget: 700 },
     ramsch: RAMSCH_MASTER,
+    kontra: KONTRA_MASTER,
     slips: 0,
     mood: 0,
   },
@@ -135,8 +133,9 @@ export class DirectAi implements Ai {
     return this.think((p) => pushSteps(v, LEVELS[strength].ramsch, undefined, p));
   }
 
-  async kontra(v: View, _strength: Strength = 'master'): Promise<KontraAdvice> {
-    return simpleKontra(v);
+  async kontra(v: View, strength: Strength = 'master'): Promise<KontraAdvice> {
+    if (strength === 'beginner') return simpleKontra(v);
+    return this.think((p) => kontraSteps(v, LEVELS[strength].kontra, undefined, p));
   }
 
   async play(v: View, strength: Strength = 'master'): Promise<PlayAdvice> {

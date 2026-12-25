@@ -1,0 +1,30 @@
+# Rules for the two tools that read the Python scripts of the lab: ruff (format and mistakes) and mypy (types). Nothing is built or
+# installed from here; what the scripts import comes from tools/requirements.txt.
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["ALL"]
+ignore = [
+  "COM812",           # trailing commas are the business of the formatter
+  "CPY001", "INP001", # a folder of scripts, not a package with a notice in every file
+  "D",                # a docstring says what the name cannot, in whole sentences; the rules want one line for everything
+  "EM", "TRY003",     # a message is easier to read where the error is raised
+  "N803", "N806",     # matrices have capital letters, as in every textbook
+  "PLR2004",          # 8 ranks, 4 suits, 10 cards: numbers of the game
+  "RUF001",           # × and − are meant in texts for readers
+  "S603", "S607",     # the one program that is started is node, with our own code
+  "T201",             # printing is what a script does
+]
+
+[tool.ruff.lint.pylint]
+max-args = 7
+
+[tool.mypy]
+strict = true
+warn_unreachable = true
+enable_error_code = ["ignore-without-code", "possibly-undefined", "redundant-expr", "truthy-bool"]
+# numpy says "Any" for sums along an axis and for the fields of records, so nearly every function would need a detour.
+warn_return_any = false

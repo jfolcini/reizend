@@ -1,5 +1,5 @@
-# What takes too long for every push, or can break without one: long random tests, links to other sites, new security holes in old
-# packages. Every Monday, or by hand (Actions → Weekly → Run workflow).
+# What takes too long for every push, or can break without one: all kinds of browsers, long random tests, links to other sites, new
+# security holes in old packages. Every Monday, or by hand (Actions → Weekly → Run workflow).
 #
 # "--if-present": a job whose script is not in package.json yet has nothing to do and passes.
 name: Weekly
@@ -12,7 +12,7 @@ on:
       job:
         description: Which job
         type: choice
-        options: [all, random, fuzz, mutation, links, holes]
+        options: [all, browsers, random, fuzz, mutation, links, holes]
         default: all
 
 permissions: {}
@@ -22,11 +22,35 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  random:
-    name: Long property tests and coverage
-    if: ${{ github.event_name == 'schedule' || inputs.job == 'all' || inputs.job == 'random' }}
+  # The long jobs look at our own code, so after a week without a commit they would find what they have found before.
+  news:
+    name: Has anything changed?
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 5
+    permissions:
+      contents: read # to check out
+    outputs:
+      commits: ${{ steps.look.outputs.commits }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Look at the date of the last commit
+        id: look
+        env:
+          BY_HAND: ${{ github.event_name == 'workflow_dispatch' }}
+        run: |
+          age=$(( ($(date +%s) - $(git log -1 --format=%ct)) / 86400 ))
+          echo "The last commit is $age days old." >> "$GITHUB_STEP_SUMMARY"
+          if [ "$BY_HAND" = true ] || [ "$age" -le 7 ]; then echo "commits=true"; else echo "commits=false"; fi >> "$GITHUB_OUTPUT"
+
+  browsers:
+    name: Every device, every browser
+    needs: news
+    if: needs.news.outputs.commits == 'true' && (github.event_name == 'schedule' || inputs.job == 'all' || inputs.job == 'browsers')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
     permissions:
       contents: read # to check out
     steps:
@@ -41,11 +65,48 @@ jobs:
           package-manager-cache: false
       - name: Install packages, without running their scripts
         run: npm ci --ignore-scripts
-      - name: Property tests with many runs and a new seed
-        run: npm run test:long --if-present
+      - name: Fetch Safari's engine and Firefox, in the versions that belong to Playwright
+        run: npx --no -- playwright install --with-deps webkit firefox
+      - name: Check
+        run: node scripts/check.ts browsers
+      - name: Keep pictures and traces of what went wrong
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: browser-report
+          path: |
+            playwright-report
+            test-results
+          if-no-files-found: ignore
+          retention-days: 14
+
+  random:
+    name: Long property tests and coverage
+    needs: news
+    if: needs.news.outputs.commits == 'true' && (github.event_name == 'schedule' || inputs.job == 'all' || inputs.job == 'random')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read # to check out
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - name: Install packages, without running their scripts
+        run: npm ci --ignore-scripts
+      - name: Property tests with many more values and a new seed
+        run: npm run test:long
       - name: Coverage
+        if: ${{ !cancelled() }}
         run: npm run test:coverage
       - name: Keep the coverage report
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: coverage
@@ -55,7 +116,8 @@ jobs:
 
   fuzz:
     name: Fuzzing
-    if: ${{ github.event_name == 'schedule' || inputs.job == 'all' || inputs.job == 'fuzz' }}
+    needs: news
+    if: needs.news.outputs.commits == 'true' && (github.event_name == 'schedule' || inputs.job == 'all' || inputs.job == 'fuzz')
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     permissions:
@@ -73,7 +135,7 @@ jobs:
       - name: Install packages, without running their scripts
         run: npm ci --ignore-scripts
       - name: Fuzz
-        run: npm run fuzz --if-present
+        run: npm run test:fuzz --if-present
       - name: Keep the inputs that broke something
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -89,9 +151,10 @@ jobs:
 
   mutation:
     name: Mutation tests
-    if: ${{ github.event_name == 'schedule' || inputs.job == 'all' || inputs.job == 'mutation' }}
+    needs: news
+    if: needs.news.outputs.commits == 'true' && (github.event_name == 'schedule' || inputs.job == 'all' || inputs.job == 'mutation')
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 120
     permissions:
       contents: read # to check out
     steps:
@@ -119,7 +182,7 @@ jobs:
 
   links:
     name: Links to other sites
-    if: ${{ github.event_name == 'schedule' || inputs.job == 'all' || inputs.job == 'links' }}
+    if: github.event_name == 'schedule' || inputs.job == 'all' || inputs.job == 'links'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -141,7 +204,7 @@ jobs:
 
   holes:
     name: Security holes and old pins
-    if: ${{ github.event_name == 'schedule' || inputs.job == 'all' || inputs.job == 'holes' }}
+    if: github.event_name == 'schedule' || inputs.job == 'all' || inputs.job == 'holes'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:

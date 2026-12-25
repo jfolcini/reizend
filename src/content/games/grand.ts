@@ -5,6 +5,7 @@ export const LAST_JACK: Walkthrough = {
   id: 'last-jack',
   level: 'grand',
   title: 'The last jack stays at home',
+  titleDe: 'Der letzte Bube bleibt zu Hause',
   intro:
     'You sit in forehand with two jacks and two aces, and the player on your left wants the game badly. One card in the second trick decides whether you finish with 67 points or with 14.',
   dealer: 2,
@@ -172,6 +173,7 @@ export const SEVEN_OF_SPADES: Walkthrough = {
   id: 'seven-of-spades',
   level: 'grand',
   title: 'One round too early',
+  titleDe: 'Eine Runde zu früh',
   intro:
     'You defend a Null with your partner on your left. Points do not count. Six tricks are enough to know every card in the declarer’s hand, and one of yours is worth waiting for.',
   dealer: 2,

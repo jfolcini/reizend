@@ -211,7 +211,7 @@ function Points({ run, q }: Props<PointsQuestion>) {
           extra={
             q.skat && reel.at === 0 ? (
               <p class="d-tags">
-                You put away{' '}
+                <Both en="You put away" de="Du hast gedrückt" side />{' '}
                 {q.skat.map((c) => (
                   <CardTag key={c} c={c} />
                 ))}

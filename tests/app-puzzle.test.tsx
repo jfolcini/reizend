@@ -35,6 +35,7 @@ const alone = {
     'DJ D10 CK C9 C7 SK S9 H10 HQ H7',
   ] as [string, string, string],
   skat: 'HA CQ',
+  titleDe: '',
   situation: '',
   question: '',
   think: ['One.', 'Two.'],

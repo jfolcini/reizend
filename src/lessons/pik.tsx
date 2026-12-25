@@ -22,7 +22,7 @@ import { Fold, Keep, Lesson, Mat, type Question, Quiz, Say, Section, Table, Thin
 export const page = {
   title: 'Skat level 3: your hand and the skat',
   description:
-    'Third of seven Skat lessons in English. Judge a hand the way club players count it, see what two unknown cards can do for you, and practice which two of twelve cards to put away. With win rates from thousands of simulated games, an annotated game and a quiz. Green page with drawn playing cards.',
+    'Third of eight Skat lessons in English. Judge a hand the way club players count it, see what two unknown cards can do for you, and practice which two of twelve cards to put away. With win rates from thousands of simulated games, an annotated game and a quiz. Green page with drawn playing cards.',
 };
 
 /**
@@ -563,7 +563,9 @@ export default function Pik() {
           it is a game, with {pct(at(9).win)} of 100. One more in the count is worth about twenty games in a
           hundred.
         </p>
-        <Fold title="Too much arithmetic? There is a shorter count">
+        <Fold
+          title={<Both en="Too much arithmetic? There is a shorter count" de="Es geht auch kürzer" side />}
+        >
           <p>
             <b>One</b> for every trump and every side ace. <b>A half</b> for the ace of trumps, the ten of
             trumps, each sure jack trick, and a ten next to its ace or king. Play from <b>seven and a half</b>{' '}

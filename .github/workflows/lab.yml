@@ -1,0 +1,50 @@
+# The C and Python programs in lab/, whose results are in data/lab: no warning, no finding, no access to memory that is not theirs. Runs
+# only when something changes that could make a difference.
+name: Lab
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - lab/**
+      - tools/**
+      - scripts/check.ts
+      - scripts/setup.ts
+      - .node-version
+      - .github/workflows/lab.yml
+  pull_request:
+    paths:
+      - lab/**
+      - tools/**
+      - scripts/check.ts
+      - scripts/setup.ts
+      - .node-version
+      - .github/workflows/lab.yml
+
+permissions: {}
+
+concurrency:
+  group: lab-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lab:
+    name: C and Python
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read # to check out
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Node.js, which runs the list of checks
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - name: Install the tools, checked against their checksums
+        run: node scripts/setup.ts python
+      - name: Check
+        run: node scripts/check.ts lab

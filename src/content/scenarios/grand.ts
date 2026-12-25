@@ -5,6 +5,7 @@ export const GRAND_SCENARIOS: Scenario[] = [
     id: 'first-lead-against-a-grand',
     level: 'grand',
     title: 'The first lead against a Grand',
+    titleDe: 'Das erste Ausspiel gegen einen Grand',
     kind: 'play',
     dealer: 2,
     hands: [
@@ -31,7 +32,7 @@ export const GRAND_SCENARIOS: Scenario[] = [
       {
         pick: 'SA',
         verdict: 'fine',
-        why: 'Also an ace, but from four cards. The longer your suit, the sooner somebody has none of it. Here it is the declarer: ♠A falls to a jack, and the Grand is made.',
+        why: 'Also an ace, and over many deals nearly as good. But it comes from four cards, and the longer your suit, the sooner somebody has none of it. In this deal it is the declarer: ♠A falls to a jack, and the Grand is made.',
       },
       {
         pick: 'S7',
@@ -60,6 +61,7 @@ export const GRAND_SCENARIOS: Scenario[] = [
     id: 'an-eight-on-its-own',
     level: 'grand',
     title: 'An eight on its own',
+    titleDe: 'Eine blanke Acht',
     kind: 'play',
     dealer: 2,
     hands: [
@@ -105,6 +107,7 @@ export const GRAND_SCENARIOS: Scenario[] = [
     id: 'five-points-to-go',
     level: 'grand',
     title: 'Five points to go',
+    titleDe: 'Noch fünf Augen',
     kind: 'play',
     dealer: 0,
     hands: [
@@ -163,6 +166,7 @@ export const GRAND_SCENARIOS: Scenario[] = [
     id: 'null-with-twelve-cards',
     level: 'grand',
     title: 'A Null with two cards too many',
+    titleDe: 'Ein Null mit zwei Karten zu viel',
     kind: 'discard',
     dealer: 0,
     hands: [
@@ -211,6 +215,7 @@ export const GRAND_SCENARIOS: Scenario[] = [
     id: 'one-jack-is-out',
     level: 'grand',
     title: 'One jack is still out',
+    titleDe: 'Ein Bube ist noch draußen',
     kind: 'play',
     dealer: 2,
     hands: [
@@ -266,6 +271,7 @@ export const GRAND_SCENARIOS: Scenario[] = [
     id: 'twelve-cards-two-jacks',
     level: 'grand',
     title: 'Twelve cards, two jacks',
+    titleDe: 'Zwölf Karten, zwei Buben',
     kind: 'discard',
     dealer: 2,
     hands: [
@@ -316,6 +322,7 @@ export const GRAND_SCENARIOS: Scenario[] = [
     id: 'jack-or-nine',
     level: 'grand',
     title: 'Jack or nine',
+    titleDe: 'Bube oder Neun',
     kind: 'play',
     dealer: 1,
     hands: [
@@ -354,6 +361,7 @@ export const GRAND_SCENARIOS: Scenario[] = [
     id: 'your-partners-eight-wins',
     level: 'grand',
     title: 'Your partner’s eight wins',
+    titleDe: 'Die Acht deines Partners macht den Stich',
     kind: 'play',
     dealer: 1,
     hands: [
@@ -413,6 +421,7 @@ export const GRAND_SCENARIOS: Scenario[] = [
     id: 'three-spades-and-a-king',
     level: 'grand',
     title: 'Three spades and a king',
+    titleDe: 'Drei Pik und ein König',
     kind: 'play',
     dealer: 0,
     hands: [
@@ -453,6 +462,7 @@ export const GRAND_SCENARIOS: Scenario[] = [
     id: 'your-partner-throws-a-heart',
     level: 'grand',
     title: 'Your partner throws a heart',
+    titleDe: 'Dein Partner wirft Herz ab',
     kind: 'play',
     dealer: 1,
     hands: [

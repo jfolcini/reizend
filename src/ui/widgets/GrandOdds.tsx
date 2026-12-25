@@ -91,7 +91,7 @@ export function JackAceTable() {
                   w === undefined ? 'none' : w >= 0.85 ? 'high' : w * 100 >= BREAK_EVEN ? 'ok' : 'low';
                 return (
                   <td key={a} class={cls}>
-                    {w === undefined ? <span class="vh">not measured</span> : per100(w)}
+                    {w === undefined ? <span class="vh">too weak for a Grand</span> : per100(w)}
                   </td>
                 );
               })}
@@ -100,9 +100,9 @@ export function JackAceTable() {
         </tbody>
       </table>
       <figcaption style={{ marginTop: '10px' }}>
-        Grands won out of 100 by the jacks and aces you were dealt, same simulation, 120 hands per field and a
-        few thousand more to smooth them. Filled fields win more than two out of three. The error is up to
-        four.
+        Grands won out of 100 by the jacks and aces you were dealt, same simulation. Colored fields win more
+        than two out of three, and where nothing stands nobody would say Grand. 120 deals per field, smoothed
+        with a few thousand more, and 500 in the three weakest. The error is up to four.
       </figcaption>
     </figure>,
   );

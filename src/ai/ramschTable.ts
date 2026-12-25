@@ -144,31 +144,23 @@ export function distinct(moves: number): number {
   return out;
 }
 
-/** Plays on with everybody seeing everything and looking after themselves (max^n), and returns the sheet. */
-export function solve(): number {
-  if ((hands[0]! | hands[1]! | hands[2]!) === 0) return sheet();
-  const moves = distinct(legal());
-  if ((moves & (moves - 1)) === 0) {
-    // A single way to go on needs no way back.
-    save();
-    put(lowest(moves));
-    const r = solve();
-    restore();
-    return r;
-  }
-  const seat = toMove();
-  let best = 0;
-  let value = -9999;
-  for (let m = moves; m; m &= m - 1) {
+/** The card that `distinct` has kept for this one: itself, or the next lower one of its lane. */
+export const standIn = (kept: number, c: number): number =>
+  (kept >>> c) & 1 ? c : highest(below(LANE[c]!, c) & kept);
+
+/**
+ * With open cards: does `me` get away without paying, whatever the two others do about it? With `friends` the question is the
+ * opposite one: is there any way at all, if both of them help? Only for the last few cards, it tries everything.
+ */
+export function getsAway(me: number, friends: boolean): boolean {
+  if ((hands[0]! | hands[1]! | hands[2]!) === 0) return scoreOf(sheet(), me) >= 0;
+  const enough = friends || toMove() === me;
+  for (let m = distinct(legal()); m; m &= m - 1) {
     save();
     put(lowest(m));
-    const r = solve();
+    const away = getsAway(me, friends);
     restore();
-    const v = relative(r, seat);
-    if (v > value) {
-      value = v;
-      best = r;
-    }
+    if (away === enough) return enough;
   }
-  return best;
+  return !enough;
 }

@@ -22,7 +22,7 @@ import { glossed } from '../gloss.tsx';
 import { rich } from '../rich.tsx';
 import { SpeakButton } from '../speak.tsx';
 
-export interface ChantLine {
+interface ChantLine {
   /** "Mit zwei", "Spiel drei", "mal Herz zehn" */
   de: string;
   en: string;

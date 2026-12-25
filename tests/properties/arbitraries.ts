@@ -35,6 +35,7 @@ import {
   type Seat,
   SUIT_GAMES,
   toAct,
+  trumpOrder,
   viewOf,
 } from '../../src/engine/index.ts';
 import { shown } from './property.ts';
@@ -59,14 +60,33 @@ export const cards = (min = 0, max = DECK.length): fc.Arbitrary<Card[]> =>
     .shuffledSubarray([...DECK], { minLength: min, maxLength: max })
     .map((cs) => shown(cs, () => `<${cardsCode(cs)}>`));
 
-/** The whole deck. A number of zeros is the sorted one; every other number exchanges two cards. */
+/** Four jacks and a suit from the top: ten cards that take every trick, whoever leads. */
+const DREAMS: readonly (readonly Card[])[] = SUIT_GAMES.map((suit) => trumpOrder(suit).slice(0, 10));
+const dream = fc.oneof(
+  { withCrossShrink: true },
+  { arbitrary: fc.constant(null), weight: 24 },
+  { arbitrary: fc.tuple(fc.constantFrom(...DREAMS), fc.nat({ max: 2 })), weight: 1 },
+);
+
+/**
+ * The whole deck. A number of zeros is the sorted one; every other number exchanges two cards. Now and then one of the
+ * three gets the hand of their dreams, or nobody would ever make a Schwarz they have announced.
+ */
 export const decks = (): fc.Arbitrary<Card[]> =>
-  fc.tuple(...DECK.slice(1).map((at) => fc.nat({ max: at }))).map((steps) => {
+  fc.tuple(dream, ...DECK.slice(1).map((at) => fc.nat({ max: at }))).map(([wish, ...steps]) => {
     const deck = [...DECK];
+    const exchange = (a: number, b: number): void => {
+      [deck[a], deck[b]] = [deck[b]!, deck[a]!];
+    };
     steps.forEach((back, i) => {
-      const at = i + 1;
-      [deck[at], deck[at - back]] = [deck[at - back]!, deck[at]!];
+      exchange(i + 1, i + 1 - back);
     });
+    if (wish) {
+      const [hand, seat] = wish;
+      hand.forEach((c, i) => {
+        exchange(10 * seat + i, deck.indexOf(c));
+      });
+    }
     return deck;
   });
 
@@ -75,10 +95,7 @@ const wordsOf = (d: Deal): string =>
 
 export const deals = (): fc.Arbitrary<Deal> =>
   decks().map((d) =>
-    shown(
-      { hands: [d.slice(0, 10), d.slice(10, 20), d.slice(20, 30)], skat: [d[30]!, d[31]!] } as Deal,
-      wordsOf,
-    ),
+    shown({ hands: [d.slice(0, 10), d.slice(10, 20), d.slice(20, 30)], skat: [d[30]!, d[31]!] }, wordsOf),
   );
 
 /** Every contract that can be written down, as `contract` completes it. */
@@ -167,8 +184,8 @@ export function played({
       if (stop === 'play') {
         while (now().phase !== 'play' && now().phase !== 'done') go(0);
         // Too far: back to one of the moments at which a card was to be played.
-        const cards = states.flatMap((g, i) => (g.phase === 'play' ? [i] : []));
-        if (now().phase === 'done' && cards.length > 0) states.length = cards[all.length % cards.length]! + 1;
+        const plays = states.flatMap((g, i) => (g.phase === 'play' ? [i] : []));
+        if (now().phase === 'done' && plays.length > 0) states.length = plays[all.length % plays.length]! + 1;
       }
       return told(log.slice(0, states.length - 1), states);
     })
@@ -181,7 +198,7 @@ const told = (log: readonly Action[], states: readonly GameState[]): Played =>
 type Manner = Required<Pick<Course, 'auction' | 'games' | 'jumps' | 'sense'>>;
 
 /** Turns a number into something that may be done now. 0 stands for the plainest thing: pass, pick up, the first card. */
-function decide(g: GameState, n: number, o: Manner): Action {
+export function decide(g: GameState, n: number, o: Manner): Action {
   const pick = <T>(all: readonly T[], k = n): T => all[k % all.length]!;
   const words = announcements(g);
   if (words.length > 0 && n % (o.sense ? 12 : 5) === 4) return pick(words);

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# The single hands quoted in lesson 6 (src/lessons/grand.tsx; ThreeReadings, RuleOfFive and HoleCost in src/ui/widgets), played out by the
-# three simulated players. Prints win rates; the numbers in the lesson are rounded from these. Run lab/run.sh build first. About ten minutes
-# on one core. Lesson 7 needs no runs of its own: its numbers come from data/lab or are computed in tests/lessons-ouvert.test.ts.
+# The single hands quoted in lesson 6 (src/lessons/grand.tsx; ThreeReadings, RuleOfFive, HoleCost and NullDiscard in src/ui/widgets),
+# played out by the three simulated players. Prints win rates; the numbers in the lesson are rounded from these. Run lab/run.sh build
+# first. About fifteen minutes on one core. Lesson 7 needs no runs of its own: its numbers come from data/lab or are computed in
+# tests/lessons-ouvert.test.ts.
 #
 #   hand-score         ten cards, game, who leads (0 declarer, 1 left, 2 right), deals, seed    win rate and average on the score sheet
 #   hand open | play   ten cards, skat, game, who leads, deals, seed                            everybody sees all cards | nobody does
@@ -40,3 +41,17 @@ hole S10,HJ,H9,H7,C10,C8,C7,DJ,D8,D7
 
 echo "== your last jack: the hand of the annotated Grand"
 nice -n 15 lab/bin/last-jack CJ,DJ,SA,S10,SK,S9,HA,H8,H7,C9 D10,D9 500 11
+
+echo "== what goes into the skat before a Null: every pair that leaves one hole at most (NullDiscard)"
+away() { # ten cards, the two that were put away; the lesson prints what is lost, on average over both seats
+  for leader in 1 2; do LAYOUTS=12 nice -n 15 lab/bin/hand play "$1" "$2" N $leader 1500 6; done
+}
+away CA,CK,C10,C9,C7,H8,H7,DJ,D8,D7 S9,HQ
+away CK,C10,C9,C7,HQ,H8,H7,DJ,D8,D7 CA,S9
+away CK,C10,C9,C7,S9,H8,H7,DJ,D8,D7 CA,HQ
+away CJ,C10,C8,C7,SA,S9,S8,S7,H9,H7 HK,D10
+away CJ,C10,C8,C7,S9,S8,S7,HK,H9,H7 SA,D10
+away CJ,C10,C8,C7,S9,S8,S7,H9,H7,D10 SA,HK
+away C10,C7,S10,S8,S7,H9,H8,H7,D8,D7 CQ,DK
+away C7,S10,S8,S7,H9,H8,H7,DK,D8,D7 CQ,C10
+away CQ,C7,S10,S8,S7,H9,H8,H7,D8,D7 C10,DK
