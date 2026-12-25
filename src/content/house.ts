@@ -143,7 +143,7 @@ export const SAID: readonly SpokenHand[] = [
     game: HEARTS,
     cards: 'CJ HK H8 SA S10 DA D9 D7 C9 C8',
     word: 'Kontra',
-    won: 86,
+    won: 85,
     why: 'The prettiest hand of them all, and no reason to say anything. The declarer knew that ♣J and two aces were missing and has bid all the same.',
   },
   {
@@ -151,7 +151,7 @@ export const SAID: readonly SpokenHand[] = [
     game: HEARTS,
     cards: 'SJ HA H9 H8 SK S9 DQ D8 C10 C8',
     word: 'Kontra',
-    won: 63,
+    won: 62,
     why: 'This is the line itself. Over many deals you would earn next to nothing, and the declarer learns where the trumps are.',
   },
   {
@@ -159,7 +159,7 @@ export const SAID: readonly SpokenHand[] = [
     game: HEARTS,
     cards: 'SJ HA H9 H8 SK SQ S9 S7 C10 C8',
     word: 'Kontra',
-    won: 52,
+    won: 53,
     why: 'You trump the first diamond, and your partner leads the next one. An empty suit is worth about ten games in 100.',
   },
   {

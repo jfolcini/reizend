@@ -100,7 +100,7 @@ export const MAXIMS: readonly MaximLine[] = [
     id: 'jack-early',
     verdict: 'wrong',
     says: 'Get rid of the jacks early.',
-    text: 'Whoever has a jack stays under yours or goes over it, as they like, and whoever has none throws what hurts. ♦J is no exception, leading it is even worse. Wait until a higher jack is on the table.',
+    text: 'If nobody has to go over it, the trick is yours, and whoever has no jack throws what hurts. ♦J is no exception, leading it is even worse. Wait until a higher jack is on the table.',
   },
   {
     id: 'duck-thin-early',
@@ -165,7 +165,7 @@ export const QUESTIONS: readonly Question[] = [
     cards: 'HJ CK CQ C10 S9 S8 S7 HQ D8 D7',
     options: ['♥J, to get rid of it', '♦7, the smallest', '♥Q, the single card'],
     answer: 2,
-    why: 'Hearts are gone after this trick, and next time somebody leads a heart ♣10 goes on it. The seven is your way out at the end, and a jack led early usually wins the trick.',
+    why: 'Hearts are gone after this trick, and next time somebody leads a heart ♣10 goes on it. The seven is your way out at the end. And whoever led a jack this early paid for it in our deals, about five points each time.',
   },
   {
     q: 'Ramsch. Clubs are led, and you have none. The trick belongs to somebody else for certain. What do you throw?',
@@ -428,7 +428,7 @@ export default function Ramsch() {
 
       <Section id="re" title="Your partner’s Kontra, and your own Re">
         <p>
-          When your partner says it, you have learned something too: the tricks are over there. From now on
+          When your partner says it, you have learned something too: the trumps are over there. From now on
           you play for that hand.
         </p>
         <ul>
@@ -661,8 +661,8 @@ export default function Ramsch() {
         </p>
         <p>
           One trick stops it. Somebody has to take it, and you should not wait for the other one to do it. It
-          may even be a fat one: with 30 points you are far from the top, and the player with all the others
-          goes from plus 120 to minus 90.
+          may even be a fat one: with 30 points you are far from the top. The player with all the others goes
+          from plus 120 to minus 180, because the third one has no trick at all and that doubles it.
         </p>
         <Say id="einer-muss" />
         <p>

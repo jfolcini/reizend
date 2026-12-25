@@ -28,6 +28,7 @@ import {
   rng,
   type Seat,
   settle,
+  settleRamsch,
   shuffled,
   suitOf,
   trumpOrder,
@@ -242,6 +243,14 @@ describe('Ramsch', () => {
     expect(lab.course.trickPoints[9]!).toBeGreaterThan(15);
     // Nobody marches after a plain deal.
     expect(lab.course.march).toBe(0);
+  });
+
+  it('makes a stopped march dear: one trick of 30 for me, the other nine for somebody else', () => {
+    const trick = (winner: Seat, points: number) => ({ leader: winner, winner, points, cards: [] });
+    const nine = Array.from({ length: 9 }, () => trick(1, 10));
+    expect(settleRamsch([...nine, trick(1, 30)], [], 0).scores).toEqual([0, 120, 0]);
+    expect(settleRamsch([trick(0, 30), ...nine], [], 0).scores).toEqual([0, -180, 0]);
+    expect(text).toContain('from plus 120 to minus 180');
   });
 
   it('has one way out that is certain, however the hidden cards lie', () => {
