@@ -1,7 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Ai } from '../src/ai/types.ts';
 import { openingText } from '../src/app/play/opening.ts';
 import { limitFor } from '../src/app/play/people.ts';
+import { Patience } from '../src/app/play/regulars.ts';
 import { readSaved } from '../src/app/play/saved.ts';
 import {
   actionCode,
@@ -13,6 +14,8 @@ import {
 } from '../src/app/play/state.ts';
 import type { Table } from '../src/app/play/table.ts';
 import { sayingsFor } from '../src/content/sayings.ts';
+import { positionOf } from '../src/content/scenario.ts';
+import { SCENARIOS } from '../src/content/scenarios/index.ts';
 import {
   type Action,
   apply,
@@ -508,6 +511,71 @@ describe('another tab of the app', () => {
     await tick();
     expect(here.table.over).toBe(true);
     expect(here.table.state.sheet).toHaveLength(1);
+  });
+
+  it('leaves no card without a verdict when it hands the table over in the middle of counting', async () => {
+    // The coach over there never comes to an end.
+    const there = rig(3, { ai: fakeAi({ play: () => new Promise(() => {}) }), patience: 60_000 });
+    let g = strong(2);
+    while (g.phase !== 'play') g = apply(g, await simple.act(viewOf(g, toAct(g)!)));
+    there.table.playFrom(g);
+    await ready(there.table);
+    there.table.act({ type: 'play', card: g.hands[0][0]! });
+    await until(() => there.table.myTurn, 'the others');
+    // A puzzle is not stored, so this one is made to look like a deal.
+    const { deal } = there.table.state;
+    expect(deal!.moves.map((m) => m.advice)).toEqual([null]);
+    const here = rig(4);
+    here.table.reopen({ ...there.table.snapshot(), deal: { ...deal!, practice: null } });
+    await until(() => here.table.state.deal!.moves[0]!.advice !== null, 'the verdict');
+    expect(here.table.state.deal!.moves[0]!.review).not.toBeNull();
+  });
+
+  it('shares only the sheet while both are in sight, and leaves the cards here alone', async () => {
+    const here = rig(50);
+    await here.table.next({ seed: 555, dealer: 1 });
+    await ready(here.table);
+    const there = rig(51);
+    await there.table.next({ seed: 556, dealer: 1 });
+    await playOut(there.table);
+    const { deal } = here.table.state;
+    const stored = here.saved();
+    here.table.takeOver(there.saved());
+    expect(here.table.state.sheet).toEqual(there.table.state.sheet);
+    expect(here.table.state.deal).toBe(deal);
+    // The other window has saved it already.
+    expect(here.saved()).toBe(stored);
+    await playOut(here.table);
+    expect(here.table.state.sheet).toHaveLength(2);
+  });
+});
+
+describe('patience', () => {
+  afterEach(() => vi.useRealTimers());
+
+  it('takes an answer that is there when the page wakes up, although the clock says that it is too late', async () => {
+    vi.useFakeTimers();
+    const answerIn = (ms: number): Promise<string> =>
+      new Promise((done) => setTimeout(() => done(`after ${ms}`), ms));
+    const waiting = new Patience(1000).wait(answerIn(1020));
+    await vi.advanceTimersByTimeAsync(1100);
+    expect(await waiting).toBe('after 1020');
+    const lost = expect(new Patience(1000).wait(answerIn(5000))).rejects.toThrow('No answer in time.');
+    await vi.advanceTimersByTimeAsync(1100);
+    await lost;
+  });
+});
+
+describe('a puzzle about the auction', () => {
+  it('leaves the word to the learner, also if he skips auctions at the table', async () => {
+    for (const s of SCENARIOS.filter((x) => x.kind === 'bid')) {
+      const { table } = rig(1, {}, null, { auction: 'skip' });
+      table.playFrom(positionOf(s));
+      await ready(table);
+      expect(skipping(table.state), s.id).toBe(false);
+      expect(table.state.game!.phase, s.id).toBe('bidding');
+      expect(table.myTurn, s.id).toBe(true);
+    }
   });
 });
 

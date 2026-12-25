@@ -17,6 +17,17 @@ Rules you must respect: 32 cards. Points: A 11, 10 10, K 4, Q 3, J 2, others 0; 
 Club conventions: defenders lead a long suit when the declarer plays next and a short suit when their partner plays next; they put aces and tens on tricks their partner is sure to win; they do not lead trump without a reason; they leave a suit once ace and ten are gone; against a Grand they lead aces.
 Use only the facts given below. Do not claim to know hidden cards; speak of what is likely. If the simulation and a rule of thumb disagree, say so. Answer in plain English in at most 120 words, short paragraphs, no headings, no lists longer than three items. Write cards like ♣J or ♥10. Put German words between single asterisks and translate them.`;
 
+let allowed: Promise<Sample | null> | null = null;
+/** Asks for the permission once for the whole page. Without it there is no field for questions. */
+function sampler(): Promise<Sample | null> {
+  const { claude } = globalThis as { claude?: { use?: (n: string) => Promise<unknown> } };
+  allowed ??= Promise.resolve(claude?.use?.('sample') ?? null).then(
+    (s) => s as Sample | null,
+    () => null,
+  );
+  return allowed;
+}
+
 export interface AskProps {
   /** Facts about the position, from app/describe.ts. */
   facts: () => string;
@@ -39,14 +50,8 @@ export function Ask({
   const stop = useRef<AbortController | null>(null);
 
   useEffect(() => {
-    const { claude } = globalThis as { claude?: { use?: (n: string) => Promise<unknown> } };
     let live = true;
-    claude
-      ?.use?.('sample')
-      .then((s) => live && s && setSample(() => s as Sample))
-      .catch(() => {
-        // Not allowed: then there is no field for questions.
-      });
+    void sampler().then((s) => live && s && setSample(() => s));
     return () => {
       live = false;
       stop.current?.abort();

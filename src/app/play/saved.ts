@@ -5,16 +5,15 @@
  */
 import {
   type Action,
-  type Card,
   type Contract,
   contract,
   type GameState,
   type HouseRules,
   newGame,
   OFFICIAL_RULES,
-  type Pair,
   type Seat,
 } from '../../engine/index.ts';
+import { isCard, isCount, isObject, isPair, isText, list, type Stored } from '../stored.ts';
 import { type Deal, type Move, type Prefs, passedOut, replayLog, type SheetRow, WISHES } from './state.ts';
 
 /** What has to survive a reload. */
@@ -28,18 +27,8 @@ export interface Saved {
   streaks: Record<string, number>;
 }
 
-/** Something that should be a T: each of its keys may be there, with anything at all behind it. */
-type Stored<T> = { readonly [K in keyof T]?: unknown };
-
-const isObject = (x: unknown): x is Record<string, unknown> =>
-  typeof x === 'object' && x !== null && !Array.isArray(x);
-const isCount = (x: unknown): x is number => Number.isSafeInteger(x) && Number(x) >= 0;
 const isNumber = (x: unknown): x is number => Number.isFinite(x);
 const isSeat = (x: unknown): x is Seat => x === 0 || x === 1 || x === 2;
-const isCard = (x: unknown): x is Card => isCount(x) && x < 32;
-const isPair = (x: unknown): x is Pair => Array.isArray(x) && x.length === 2 && x.every(isCard);
-const isText = (x: unknown): x is string => typeof x === 'string';
-const list = <T>(x: unknown, is: (y: unknown) => y is T): T[] => (Array.isArray(x) ? x.filter(is) : []);
 const orNull = <T>(x: unknown, is: (y: unknown) => y is T): T | null => (is(x) ? x : null);
 
 function readContract(x: unknown): Contract | null {

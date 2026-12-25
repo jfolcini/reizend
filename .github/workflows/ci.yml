@@ -38,7 +38,7 @@ jobs:
         run: npm ci --ignore-scripts
       - name: Install the other tools, checked against their checksums
         run: node scripts/setup.ts
-      - name: Read the code without running it
+      - name: Read the code with every tool that does not have to run it
         run: node scripts/check.ts code repo network
         env:
           # zizmor looks up whether the pinned commits belong to the versions named next to them.
