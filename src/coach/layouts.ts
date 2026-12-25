@@ -95,56 +95,96 @@ function winning(p: Pos, w: World): number {
   return (p.game === NULL) === p.solo ? ~reached : reached;
 }
 
+/** The layouts, by what the two cards do in them. */
+interface Sorted {
+  /** The better card wins, the other one does not. */
+  good: World[];
+  rest: World[];
+  /** Of the rest: won with both cards, lost with both, won with the other card only. */
+  both: number;
+  neither: number;
+  other: number;
+}
+
+function sorted(p: Pos, all: readonly World[], best: Card, other: Card): Sorted {
+  const out: Sorted = { good: [], rest: [], both: 0, neither: 0, other: 0 };
+  for (const w of all) {
+    const wins = winning(p, w);
+    const [mine, theirs] = [(wins >>> best) & 1, (wins >>> other) & 1];
+    if (mine && !theirs) {
+      out.good.push(w);
+      continue;
+    }
+    out.rest.push(w);
+    if (mine) out.both++;
+    else if (theirs) out.other++;
+    else out.neither++;
+  }
+  return out;
+}
+
+/** Something that is true in some layouts and not in others: where a card lies, or who is out of a suit. */
+interface Clue {
+  seat: Seat;
+  card?: Card;
+  void?: Lead;
+  holds: (w: World) => boolean;
+  /** Aces and tens are what people think about anyway, so they win a tie. */
+  bonus: number;
+}
+
+function* clues(p: Pos): Generator<Clue> {
+  const hidden = ([0, 1, 2] as Seat[]).filter((s) => s !== p.me && !(p.v.open && s === p.decl));
+  for (const seat of hidden) {
+    for (const card of p.k.unseen)
+      yield {
+        seat,
+        card,
+        holds: (w) => ((w[seat] >>> card) & 1) === 1,
+        bonus: pointsOf(card) >= 10 ? 0.05 : 0,
+      };
+    for (const l of [0, 1, 2, 3, TRUMP] as Lead[]) {
+      const mask = classMask(p, l);
+      if (mask) yield { seat, void: l, holds: (w) => popcount(w[seat] & mask) === 0, bonus: 0 };
+    }
+  }
+}
+
+/** The clue that fits nearly all good layouts and as few of the others as possible. */
+function bestClue(p: Pos, { good, rest }: Sorted): (Clue & { firm: boolean }) | null {
+  let top: (Clue & { firm: boolean }) | null = null;
+  let record = 0;
+  for (const clue of clues(p)) {
+    const yes = good.filter(clue.holds).length;
+    const no = rest.filter(clue.holds).length;
+    const [fits, misfits] = [yes / good.length, no / rest.length];
+    const score = fits - misfits + clue.bonus;
+    if (fits < 0.93 || fits - misfits < 0.45 || score <= record) continue;
+    record = score;
+    top = { ...clue, firm: yes / (yes + no) >= 0.85 };
+  }
+  return top;
+}
+
 /** Finds what tells the layouts apart in which `best` wins and `other` does not. Null if nothing does. */
 export function keyCard(p: Pos, best: Card, other: Card, n = 90): Key | null {
   if (p.left > LAYOUT_DEPTH || p.k.cardsLeft.some((c) => c > LAYOUT_DEPTH)) return null;
   const all = worlds(p).slice(0, n);
   if (all.length < 20) return null;
-  const good: World[] = [];
-  const rest: World[] = [];
-  let restWon = 0;
-  let restLost = 0;
-  let restOther = 0;
-  for (const w of all) {
-    const r = winning(p, w);
-    const a = (r >>> best) & 1;
-    const b = (r >>> other) & 1;
-    if (a && !b) good.push(w);
-    else {
-      rest.push(w);
-      if (a && b) restWon++;
-      else if (!a && !b) restLost++;
-      else restOther++;
-    }
-  }
+  const s = sorted(p, all, best, other);
   // In these layouts the other card is the better one: that is a choice between two hopes, not one card that decides.
-  if (restOther > good.length * 0.2) return null;
-  if (good.length < Math.max(4, all.length * 0.05) || rest.length < 5) return null;
-  const seats = ([0, 1, 2] as Seat[]).filter((s) => s !== p.me && !(p.v.open && s === p.decl));
-  let top: { seat: Seat; card?: Card; void?: Lead; firm: boolean; score: number } | null = null;
-  const consider = (
-    key: { seat: Seat; card?: Card; void?: Lead },
-    test: (w: World) => boolean,
-    bonus: number,
-  ): void => {
-    const yes = good.filter(test).length;
-    const no = rest.filter(test).length;
-    const tp = yes / good.length;
-    const fp = no / rest.length;
-    const score = tp - fp + bonus;
-    if (tp >= 0.93 && tp - fp >= 0.45 && (!top || score > top.score))
-      top = { ...key, firm: yes / (yes + no) >= 0.85, score };
+  if (s.other > s.good.length * 0.2) return null;
+  if (s.good.length < Math.max(4, all.length * 0.05) || s.rest.length < 5) return null;
+  const clue = bestClue(p, s);
+  if (!clue) return null;
+  const { seat, card, void: lead, firm } = clue;
+  const most = s.rest.length * 0.8;
+  return {
+    seat,
+    ...(card === undefined ? {} : { card }),
+    ...(lead === undefined ? {} : { void: lead }),
+    firm,
+    share: s.good.length / all.length,
+    otherwise: s.neither >= most ? 'lost' : s.both >= most ? 'won' : 'mixed',
   };
-  for (const seat of seats) {
-    for (const card of p.k.unseen)
-      consider({ seat, card }, (w) => ((w[seat] >>> card) & 1) === 1, pointsOf(card) >= 10 ? 0.05 : 0);
-    for (const l of [0, 1, 2, 3, TRUMP] as Lead[]) {
-      const mask = classMask(p, l);
-      if (mask) consider({ seat, void: l }, (w) => popcount(w[seat] & mask) === 0, 0);
-    }
-  }
-  if (!top) return null;
-  const { score: _, ...key } = top as Omit<Key, 'share' | 'otherwise'> & { score: number };
-  const otherwise = restLost >= rest.length * 0.8 ? 'lost' : restWon >= rest.length * 0.8 ? 'won' : 'mixed';
-  return { ...key, share: good.length / all.length, otherwise };
 }
