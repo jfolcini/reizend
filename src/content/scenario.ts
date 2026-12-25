@@ -1,5 +1,14 @@
 /** Format of a puzzle: a real position from a complete deal, seen from seat 0 (you). */
-import { apply, type Card, type GameState, parseCards, type Seat, toAct } from '../engine/index.ts';
+import {
+  announcements,
+  apply,
+  type Card,
+  type GameState,
+  type HouseRules,
+  parseCards,
+  type Seat,
+  toAct,
+} from '../engine/index.ts';
 import type { LevelId } from '../lessons/levels.ts';
 import { parseActions, startOf } from './walkthrough.ts';
 
@@ -9,6 +18,8 @@ export interface ScenarioOption {
    *   play     one card, "H7"
    *   discard  two cards and the game, "C10 CQ D" (the game letter may be left out if the question fixes it)
    *   bid      a number as text ("20"), "hold" or "pass"
+   *   kontra   "kontra" for a defender, "re" for the declarer, or "silent"
+   *   push     the two cards handed on before a Schieberamsch, "CA HK"
    *   choice   free text
    */
   pick: string;
@@ -22,11 +33,13 @@ export interface Scenario {
   level: LevelId;
   /** Short name in sentence case that does not give the answer away. */
   title: string;
-  kind: 'play' | 'discard' | 'bid' | 'choice';
+  kind: 'play' | 'discard' | 'bid' | 'kontra' | 'push' | 'choice';
   dealer: Seat;
   /** Complete deal; seat 0 is you, 1 sits to your left, 2 to your right. Hidden until the reveal. */
   hands: [string, string, string];
   skat: string;
+  /** What this table plays beyond the official rules, which know neither Kontra nor Ramsch. */
+  rules?: HouseRules;
   /** Everything that happened before the question, in the action format of annotated games. */
   before?: string;
   /** What is at stake, one or two sentences, second person. */
@@ -52,11 +65,19 @@ export function positionOf(s: Scenario): GameState {
   } catch (e) {
     throw new Error(`${s.id}: ${(e as Error).message}`);
   }
-  if (toAct(g) !== 0) throw new Error(`${s.id}: it is not your turn when the question is asked.`);
+  // Kontra is the one word that may be said out of turn.
+  const asked = s.kind === 'kontra' ? yourWord(g) !== null : toAct(g) === 0;
+  if (!asked) throw new Error(`${s.id}: it is not your turn when the question is asked.`);
   return g;
 }
 
-/** Cards named by a "play" or "discard" option. */
+/** What you may still say about the game that has just been named: Kontra as a defender, Re as the declarer. */
+export function yourWord(g: GameState): 'kontra' | 're' | null {
+  const said = announcements(g).find((a) => (a.type === 'kontra' ? a.seat === 0 : g.declarer === 0));
+  return said?.type === 'kontra' || said?.type === 're' ? said.type : null;
+}
+
+/** Cards named by a "play", "discard" or "push" option. */
 export const pickCards = (pick: string): Card[] =>
   parseCards(
     pick

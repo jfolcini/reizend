@@ -96,6 +96,10 @@
   margin-right: auto;
   font-weight: 600;
 }
+/* in a Ramsch: whoever is ahead is about to pay */
+.gs-most {
+  box-shadow: 0 2px 0 var(--accent);
+}
 .gs-hand {
   min-height: calc(var(--gs-hand, clamp(58px, 17vw, 74px)) * 1.44);
 }
