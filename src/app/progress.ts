@@ -5,6 +5,7 @@
  */
 import { useEffect, useState } from 'preact/hooks';
 import type { Strength } from '../ai/types.ts';
+import { type HouseRules, PUB_RULES } from '../engine/index.ts';
 
 export interface Settings {
   /** B D K A instead of J Q K A on the cards. */
@@ -13,6 +14,10 @@ export interface Settings {
   strength: Strength | null;
   /** Who bids for the learner. Null until the learner chooses: skipped before level 2 (`skipsAuction`). */
   auction: 'skip' | 'bid' | null;
+  /** By the book, or as in the pub. Null until the learner chooses: by the book before level 8 (`rulesOf`). */
+  rules: 'official' | 'pub' | null;
+  /** What the learner's pub has agreed on. Remembered also while the rules are official. */
+  pub: HouseRules;
   /** Coach speaks after every card, only after mistakes, or only when asked. */
   coach: 'always' | 'mistakes' | 'asked';
   /** Show the memory aid (trumps out, points, fulls) during play. */
@@ -40,8 +45,10 @@ export interface GameRecord {
   /** Was the learner declarer? null = everybody passed. */
   declarer: 0 | 1 | 2 | null;
   won: boolean;
-  /** Score on the sheet for each seat, tournament style. */
+  /** Score on the sheet for each seat, tournament style: a Kontra counts once, a Ramsch not at all. */
   scores: [number, number, number];
+  /** The same as the pub writes it down, if a house rule has changed it. */
+  pub?: [number, number, number];
   /** Moves of the learner by verdict of the coach. */
   verdicts?: { best: number; good: number; slip: number; mistake: number; blunder: number };
 }
@@ -82,6 +89,8 @@ export const DEFAULTS: Progress = {
     germanLetters: false,
     strength: null,
     auction: null,
+    rules: null,
+    pub: PUB_RULES,
     coach: 'mistakes',
     tracker: true,
     coarse: true,
@@ -118,6 +127,7 @@ const bookmarks = (x: unknown): Record<string, Bookmark> =>
 export function clean(x: unknown): Progress {
   const p = isObject(x) ? x : {};
   const s = isObject(p.settings) ? p.settings : {};
+  const pub = isObject(s.pub) ? s.pub : {};
   const d = DEFAULTS.settings;
   // Before the auction could be skipped, "club" was written down for everybody, chosen or not.
   const strength = s.strength === 'club' && !('auction' in s) ? null : s.strength;
@@ -142,6 +152,11 @@ export function clean(x: unknown): Progress {
       germanLetters: flag(s.germanLetters, d.germanLetters),
       strength: oneOf<Strength | null>(strength, ['beginner', 'club', 'master'], d.strength),
       auction: oneOf<Settings['auction']>(s.auction, ['skip', 'bid'], d.auction),
+      rules: oneOf<Settings['rules']>(s.rules, ['official', 'pub'], d.rules),
+      pub: {
+        kontra: oneOf(pub.kontra, ['off', 'bidders', 'anyone'], d.pub.kontra),
+        ramsch: oneOf(pub.ramsch, ['off', 'plain', 'push'], d.pub.ramsch),
+      },
       coach: oneOf(s.coach, ['always', 'mistakes', 'asked'], d.coach),
       tracker: flag(s.tracker, d.tracker),
       coarse: flag(s.coarse, d.coarse),

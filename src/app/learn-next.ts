@@ -3,6 +3,7 @@
 import type { Strength } from '../ai/types.ts';
 import type { Scenario } from '../content/scenario.ts';
 import type { Walkthrough } from '../content/walkthrough.ts';
+import { type HouseRules, OFFICIAL_RULES } from '../engine/index.ts';
 import { inlineTitle, LEVELS, type Level, type LevelId } from '../lessons/levels.ts';
 import type { Drill } from './drills/index.tsx';
 import type { Progress } from './progress.ts';
@@ -92,6 +93,11 @@ export const strengthOf = (p: Progress): Strength =>
 /** Bidding is the subject of level 2. Until then the coach does it, unless the learner wants to. */
 export const skipsAuction = (p: Progress): boolean =>
   (p.settings.auction ?? (reached('herz', p) ? 'bid' : 'skip')) === 'skip';
+
+/** Kontra and Ramsch are the subject of level 8. Until then the table goes by the book, unless the learner knows better. */
+export const playsPubRules = (p: Progress): boolean =>
+  (p.settings.rules ?? (reached('ramsch', p) ? 'pub' : 'official')) === 'pub';
+export const rulesOf = (p: Progress): HouseRules => (playsPubRules(p) ? p.settings.pub : OFFICIAL_RULES);
 
 export interface Suggestion {
   kind: StepKind | 'again' | 'mixed' | 'deal';
