@@ -40,7 +40,10 @@ describe.each(LEVEL_IDS)('lesson %s', (id) => {
     const page = (words: boolean): string =>
       insideTheTrainer(id, Page, words).replace(/ aria-pressed="[a-z]+"/g, '');
     const html = page(true);
-    expect(html.replace(/<span class="gl" lang="de">\u00a0[^<]*<\/span>/g, '')).toBe(page(false));
+    const bare = html
+      .replace(/<span class="gl" lang="de">\u00a0[^<]*<\/span>/g, '')
+      .replace(/(aria-label="[a-z]+ of [a-z]+), [^"]+"/g, '$1"'); // "jack of clubs, Kreuz-Bube"
+    expect(bare).toBe(page(false));
     expect(html.match(/class="gl"/g)?.length).toBeGreaterThan(40);
   });
 });

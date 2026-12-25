@@ -47,6 +47,7 @@ const ALL: readonly Label[] = [
 /** One English word, two things. */
 const TWO_THINGS: Readonly<Record<string, string>> = {
   bid: 'what one says (Achtzehn), does (Reizen) and has done (gereizt), and the number itself (Reizwert)',
+  'go on': 'a button (Weiter), and playing the same suit once more (Weiterspielen)',
   hand: 'ten cards (Blatt), and the game without the skat (Hand)',
   lead: 'a card (Ausspiel), and what you do with it (spielst aus)',
   none: 'no card (keine), and no jack (keinen)',
