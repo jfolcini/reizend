@@ -21,8 +21,8 @@ import {
 } from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
-import { fileURLToPath } from 'node:url';
 import binaries from '../tools/binaries.json' with { type: 'json' };
+import { isMain } from './is-main.ts';
 
 const root = path.resolve(import.meta.dirname, '..');
 const venv = path.join(root, '.venv');
@@ -116,7 +116,7 @@ function binary(name: string): void {
   });
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (isMain(import.meta.url)) {
   const wanted = process.argv.slice(2);
   for (const name of wanted.length > 0 ? wanted : ['python', 'actionlint'])
     if (name === 'python') python();
