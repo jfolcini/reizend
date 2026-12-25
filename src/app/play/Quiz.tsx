@@ -10,7 +10,8 @@ export function Quiz({ table }: { table: Table }) {
   const quiz = table.state.quiz!;
   const { q, picked } = quiz;
   const box = useRef<HTMLDivElement>(null);
-  useEffect(() => box.current?.focus({ preventScroll: true }), []);
+  // The buttons go when one of them has been pressed, and the reading goes on in the box.
+  useEffect(() => box.current?.focus({ preventScroll: true }), [picked]);
   return (
     <div class="pl-quiz" ref={box} tabIndex={-1} role="group" aria-label="Memory test">
       <Scope as="p" class="q">
@@ -30,7 +31,7 @@ export function Quiz({ table }: { table: Table }) {
           </button>
         </>
       ) : (
-        <div aria-live="polite">
+        <div>
           <Scope as="p">
             <b class={picked === q.answer ? 'good' : 'bad'}>
               <Both
