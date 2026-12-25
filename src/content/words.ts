@@ -537,7 +537,7 @@ const AUCTION: readonly Word[] = [
   {
     en: 'overbid',
     de: 'überreizt',
-    sound: 'ee-ber-RITEST, round lips',
+    sound: 'ee-ber-RYTST, round lips',
     level: 'herz',
     forms: { overbid: 'überreizt' },
   },

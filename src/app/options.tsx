@@ -237,8 +237,8 @@ export function OptionsScreen() {
           </p>
           <p>
             <b>Sources.</b> The Skat and competition rules of the German Skat federation and ISPA, its
-            teaching slides for young players, the Skat pages of pagat.com, the compendium of the club Alter
-            Peter, the tactics glossary of skat-spiel.de, and the schools skat1x1.de and
+            teaching slides for young players, the Skat pages of pagat.com, the compendium of the Skatclub
+            Alter Peter, the tactics glossary of skat-spiel.de, and the schools skat1x1.de and
             skatschule-kiepenkerle.de. Sayings were collected from clubs and forums. Odds are computed, not
             quoted.
           </p>

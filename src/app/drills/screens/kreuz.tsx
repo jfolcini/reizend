@@ -276,7 +276,7 @@ function Plan({ run, q }: Props<PlanQuestion>) {
       options: q.loserOptions,
       answer: q.losers.length,
       name: 'Losers',
-      de: 'Verlierer',
+      de: 'Abzugeben',
       proof: names(q.losers),
     },
   ];
