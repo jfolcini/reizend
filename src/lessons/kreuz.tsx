@@ -242,8 +242,8 @@ export default function Kreuz() {
           <tbody>
             {HOLDINGS.map(([cards, n, why]) => (
               <tr key={cards}>
-                <td>{rich(cards)}</td>
-                <td class="num">
+                <td class="nobr">{rich(cards)}</td>
+                <td class="num nobr">
                   <b>{n}</b>
                 </td>
                 <td>{rich(why)}</td>

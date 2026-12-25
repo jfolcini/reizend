@@ -424,7 +424,7 @@ export default function Karo() {
         <ol>
           <li>
             <b>Deal.</b> Clockwise, three cards each, two into the skat, four each, three each. The player to
-            the dealer's right cuts first.
+            the dealer’s right cuts first.
           </li>
           <li>
             <b>Auction.</b> The players find out who is willing to risk most. Winner plays alone.
