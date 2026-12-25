@@ -24,9 +24,6 @@
     // Put in place by hand: `npx lefthook install`.
     "lefthook",
     // Started by scripts/fuzz.ts in a process of its own.
-    "@jazzer.js/core",
-    // Waits for the mutation tests of the weekly workflow.
-    "@stryker-mutator/core",
-    "@stryker-mutator/vitest-runner"
+    "@jazzer.js/core"
   ]
 }

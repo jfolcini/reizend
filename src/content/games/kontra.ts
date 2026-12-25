@@ -108,7 +108,7 @@ export const DEAD_LINES = {
       label: '♦K, the highest diamond',
       de: 'Karo-König, das höchste Karo',
       cards: 'DK HK HA SQ S9 S7 H10 S8 HJ',
-      text: 'Now he sits in the middle. He trumps with ♥K, and your partner goes over it with ♥A: 19 points. If he throws ♠7 away instead, he ends no better.',
+      text: 'Now he has to decide before your partner. He trumps with ♥K, and your partner goes over it with ♥A: 19 points. If he throws ♠7 away instead, he ends no better.',
     },
     {
       label: '♠9, another suit',

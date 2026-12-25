@@ -1,18 +1,28 @@
 /**
- * Puzzles with the rules of the pub, judged by machine: a card in a Ramsch and the two cards handed on before it. There are no
- * sides here, so choices are compared by what they bring on the sheet: the own score minus the average of the two others.
+ * Puzzles with the rules of the pub, judged by machine: Kontra and Re, a card in a Ramsch, and the two cards handed on before it.
+ * In a Ramsch there are no sides, so choices are compared by what they bring on the sheet: the own score minus the average of the
+ * two others.
  */
+import { EVEN } from '../src/ai/defense.ts';
+import { kontraSteps } from '../src/ai/kontra.ts';
+import { finish } from '../src/ai/play.ts';
 import { adviseRamsch, type RamschSettings } from '../src/ai/ramschPlay.ts';
 import { advisePush } from '../src/ai/ramschPush.ts';
+import { SAID } from '../src/content/house.ts';
 import { pickCards, type Scenario } from '../src/content/scenario.ts';
 import {
   apply,
   type Card,
   cardText,
+  type Game,
   type GameState,
+  isTrump,
   type Pair,
+  parseCards,
   RAMSCH,
+  rankOf,
   sortHand,
+  suitOf,
   toAct,
   viewOf,
   whyNotPush,
@@ -120,6 +130,65 @@ export function checkPush(s: Scenario, g: GameState, layouts: readonly Layout[],
   }
   if (!s.otherwise) r.problems.push('"otherwise" is missing');
   judgeSheets(r.rows, 90 / Math.sqrt(layouts.length), r);
+}
+
+/** So close to two in three neither answer is wrong. */
+const NEAR = 0.07;
+
+/** Trumps by name, side suits only by their ranks: hands that differ in the names of the side suits are the same hand. */
+function shape(cards: readonly Card[], game: Game): string {
+  const side = [0, 1, 2, 3].map((s) =>
+    sortHand(
+      cards.filter((c) => suitOf(c) === s && !isTrump(c, game)),
+      game,
+    )
+      .map(rankOf)
+      .join(' '),
+  );
+  return [
+    names(
+      sortHand(
+        cards.filter((c) => isTrump(c, game)),
+        game,
+      ),
+    ),
+    ...side.sort(),
+  ].join(' | ');
+}
+
+/** How often the declarer wins this: as measured in the lab if somebody has dealt this hand again and again, or what the players think. */
+function declarerChanceIn(g: GameState): { chance: number; samples: number } {
+  const { game } = g.contract!;
+  const word = g.declarer === 0 ? 'Re' : 'Kontra';
+  const same = SAID.find(
+    (h) => h.word === word && h.game === game && shape(parseCards(h.cards), game) === shape(g.hands[0], game),
+  );
+  if (same) return { chance: same.won / 100, samples: 0 };
+  const { declarerWins, samples } = finish(kontraSteps(viewOf(g, 0), thinking(200)));
+  return { chance: declarerWins, samples };
+}
+
+/** Kontra or Re: is the answer that is called best on the right side of two in three, and clearly so? */
+export function checkWord(s: Scenario, g: GameState, r: Report): void {
+  const word = g.declarer === 0 ? 're' : 'kontra';
+  const { chance: declarerWins, samples } = declarerChanceIn(g);
+  r.samples = samples;
+  // How far the game lies on the side of whoever doubles.
+  const gain = word === 're' ? declarerWins - EVEN : EVEN - declarerWins;
+  for (const o of s.options) {
+    if (o.pick !== word && o.pick !== 'silent') r.problems.push(`option ${o.pick} cannot be said here`);
+    const good = o.pick === 'silent' ? -gain : gain;
+    r.rows.push({
+      label: o.pick,
+      verdict: o.verdict,
+      win: declarerWins,
+      points: 0,
+      score: 100 * good,
+      wins: [],
+    });
+    if (o.verdict === 'best' && good < NEAR) r.problems.push(`${o.pick} is called best, but it is close`);
+    if (o.verdict === 'bad' && good > -NEAR) r.problems.push(`${o.pick} is called bad, but it is close`);
+  }
 }
 
 /** Cards of a Ramsch that cost whoever played them more than a little, over all three seats. */

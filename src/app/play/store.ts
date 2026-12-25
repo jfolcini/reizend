@@ -3,7 +3,8 @@ import { type Ai, createAi } from '../../ai/index.ts';
 import type { GameState } from '../../engine/index.ts';
 import { reached, rulesOf, skipsAuction, strengthOf } from '../learn-next.ts';
 import { progress, recordDrill, recordGame } from '../progress.ts';
-import { PACE, type Saved } from './state.ts';
+import { readSaved, type Saved } from './saved.ts';
+import { PACE } from './state.ts';
 import { type Deps, Table } from './table.ts';
 
 const KEY = 'reizend.table';
@@ -14,20 +15,16 @@ interface Hot {
 }
 const hot = (): Hot | undefined => (globalThis as { claude?: { hot?: Hot } }).claude?.hot;
 
-const valid = (x: unknown): x is Saved =>
-  !!x && typeof x === 'object' && (x as Saved).v === 1 && Array.isArray((x as Saved).sheet);
-
-function load(): Saved | null {
-  // A new version of the page was published while this one was open.
-  const kept = (hot()?.data as { table?: unknown } | undefined)?.table;
-  if (valid(kept)) return kept;
+function stored(): Saved | null {
   try {
-    const x: unknown = JSON.parse(localStorage.getItem(KEY) ?? 'null');
-    return valid(x) ? x : null;
+    return readSaved(JSON.parse(localStorage.getItem(KEY) ?? 'null'));
   } catch {
     return null;
   }
 }
+/** A new version of the page may have been published while this one was open. Then the table is handed over directly. */
+const load = (): Saved | null =>
+  readSaved((hot()?.data as { table?: unknown } | undefined)?.table) ?? stored();
 
 let unsaved: Saved | null = null;
 let timer: ReturnType<typeof setTimeout> | null = null;
@@ -49,9 +46,19 @@ function save(s: Saved): void {
   unsaved = s;
   timer ??= setTimeout(write, 150);
 }
+/** Somebody has played on in another window while this one was out of sight. */
+let outdated = false;
 if (typeof document !== 'undefined') {
   addEventListener('pagehide', write);
-  document.addEventListener('visibilitychange', () => document.hidden && write());
+  addEventListener('storage', (e) => {
+    if (e.key === KEY && document.hidden) outdated = true;
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) return write();
+    const now = outdated && stored();
+    outdated = false;
+    if (now) shared?.reopen(now);
+  });
 }
 
 /** The computer players are started when they are first needed, not when the page is rendered. */
@@ -101,11 +108,7 @@ let shared: Table | null = null;
 /** The one table of the app. It keeps its cards while other tabs are open. */
 export function theTable(): Table {
   if (!shared) {
-    try {
-      shared = new Table(deps, load());
-    } catch {
-      shared = new Table(deps, null);
-    }
+    shared = new Table(deps, load());
     try {
       hot()?.snapshot?.(() => ({ table: shared?.snapshot() }));
     } catch {

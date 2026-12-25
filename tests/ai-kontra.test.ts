@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { declarerChance, EVEN, SAY_BELOW } from '../src/ai/defense.ts';
 import { DirectAi } from '../src/ai/direct.ts';
 import { KONTRA_CLUB, KONTRA_MASTER, kontraSteps } from '../src/ai/kontra.ts';
@@ -112,6 +112,11 @@ describe('what a defender makes of the own hand', () => {
     expect(advice(none, 2).declarerWins).toBeGreaterThan(0.8);
   });
 
+  it('leaves a suit game alone without a trump, whatever else it holds', () => {
+    for (const hand of ['HA HK HQ H9 SA SK SQ DA DK DQ', 'H7 H8 H9 HQ S7 S8 S9 D7 D8 DQ'])
+      expect(advice(named({ hand, game: CLUBS }), 2).say, hand).toBe(false);
+  });
+
   it('nearly always doubles a Null, unless it cannot get under anything', () => {
     expect(advice(named({ hand: 'C7 C8 H7 HA HK SA S9 SK DA DQ', game: NULL }), 2).say).toBe(true);
     expect(advice(named({ hand: 'CA CK CQ HA HK HQ SA SK SQ DA', game: NULL }), 2).say).toBe(false);
@@ -196,6 +201,23 @@ describe('the declarer', () => {
     expect(late.declarerWins).toBeGreaterThan(0.9);
     // Once the second card is out it is too late.
     expect(advice(apply(g, { type: 'play', card: parseCards('SJ')[0]! }), 1).say).toBe(false);
+  });
+
+  it('stops at its time limit, whatever a layout costs', () => {
+    const g = apply(named({ hand: 'DJ C7 HK HQ H9 S10 SK S9 D10 DK', declarer: sure, game: CLUBS }), {
+      type: 'kontra',
+      seat: 2,
+    });
+    let now = 0;
+    const clock = vi.spyOn(performance, 'now').mockImplementation(() => {
+      now += 50;
+      return now;
+    });
+    const { samples } = finish(kontraSteps(viewOf(g, 1), KONTRA_MASTER));
+    clock.mockRestore();
+    // The first layouts are free. After that one look at the clock per layout.
+    expect(samples).toBeGreaterThanOrEqual(KONTRA_MASTER.atLeast);
+    expect(samples).toBeLessThanOrEqual(KONTRA_MASTER.atLeast + KONTRA_MASTER.budget / 50);
   });
 
   it('comes to an end at once when somebody is in a hurry', () => {

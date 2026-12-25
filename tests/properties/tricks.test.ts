@@ -4,6 +4,7 @@ import { load, solve } from '../../src/ai/solver.ts';
 import {
   beats,
   type Card,
+  cardCode,
   cardsCode,
   DECK,
   fromMask,
@@ -15,6 +16,7 @@ import {
   legalCards,
   NULL,
   nullHoles,
+  parseCard,
   type Seat,
   SUITS,
   sortHand,
@@ -223,6 +225,24 @@ describe('a Null hand', () => {
       expect(nullGame(hand, [...suit, ...out.filter((c) => !suit.includes(c))], 1)).toBe(1);
     },
     { runs: 60 },
+  );
+
+  forAll(
+    'has a hole where the defenders hold more of the lower cards than the declarer, whatever lies in the skat',
+    [cards(12, 12), fc.boolean()],
+    (twelve, known) => {
+      const [hand, skat] = [twelve.slice(0, 10), known ? twelve.slice(10) : []];
+      const ranks = ['7', '8', '9', '10', 'J', 'Q', 'K', 'A'];
+      const isHole = (c: Card): boolean => {
+        const name = cardCode(c);
+        const lower = ranks
+          .slice(0, ranks.indexOf(name.slice(1)))
+          .map((r) => parseCard(name.slice(0, 1) + r));
+        const mine = lower.filter((x) => hand.includes(x)).length;
+        return lower.filter((x) => !hand.includes(x) && !skat.includes(x)).length > mine;
+      };
+      expect(new Set(nullHoles(hand, skat))).toEqual(new Set(hand.filter(isHole)));
+    },
   );
 
   forAll('has no more holes when dangerous cards are in the skat', [cards(12, 12)], (twelve) => {

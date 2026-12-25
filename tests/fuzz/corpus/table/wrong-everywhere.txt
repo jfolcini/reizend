@@ -1,0 +1,1 @@
+{"v":1,"sheet":[{"seed":1},null,7],"deal":{"base":{"seed":3,"dealer":1,"dealt":{"hands":[[0,1],[2]],"skat":[3,3]}},"log":[{"type":"play","card":99}]},"prefs":{"wish":"warp"},"dealer":"2","recent":[1],"streaks":{"__proto__":4,"a":-1}}

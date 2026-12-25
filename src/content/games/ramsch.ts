@@ -2,8 +2,8 @@ import { PUB_RULES } from '../../engine/index.ts';
 import type { Walkthrough } from '../walkthrough.ts';
 
 /**
- * A whole Ramsch between players who see only their own cards. Every card is the best one or within a few points of it, for all
- * three of them (tests/ramsch-game.test.ts).
+ * A whole Ramsch between players who see only their own cards. No card costs its player more than nine points on the sheet against
+ * the best one (tests/ramsch-game.test.ts).
  */
 export const OUT_IN_TIME: Walkthrough = {
   id: 'ramsch-out-in-time',

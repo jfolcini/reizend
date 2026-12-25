@@ -42,9 +42,15 @@ export const SUIT_PATH: readonly string[] = [
 const SUIT_WORD = ['diamonds', 'hearts', 'spades', 'clubs'];
 const CARD_COLOR = ['#dc7a00', '#c8102e', '#00713a', '#17130f'];
 
-/** A suit symbol that sits in running text and takes the suit's color. */
-export const SuitIcon = ({ suit, plain }: { suit: Suit; plain?: boolean }) => (
-  <svg class={plain ? 'suit' : `suit s${suit}`} viewBox="0 0 24 24" role="img" aria-label={SUIT_WORD[suit]}>
+/** A suit symbol that sits in running text and takes the suit's color. `silent` if its name stands beside it anyway. */
+export const SuitIcon = ({ suit, plain, silent }: { suit: Suit; plain?: boolean; silent?: boolean }) => (
+  <svg
+    class={plain ? 'suit' : `suit s${suit}`}
+    viewBox="0 0 24 24"
+    role="img"
+    aria-label={SUIT_WORD[suit]}
+    aria-hidden={silent}
+  >
     <path d={SUIT_PATH[suit]} />
   </svg>
 );

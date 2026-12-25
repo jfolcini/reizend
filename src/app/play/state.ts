@@ -24,7 +24,6 @@ import {
   matadors,
   NULL,
   newGame,
-  OFFICIAL_RULES,
   RAMSCH,
   type RamschResult,
   type Seat,
@@ -74,7 +73,6 @@ export interface Deal {
   recorded: boolean;
   /** The end has been announced. */
   closed: boolean;
-  takenBack: number;
   /** Sayings the regulars may still use in this deal, and those already heard. */
   talkLeft: number;
   heard: { seat: Seat; id: string }[];
@@ -112,8 +110,6 @@ interface DoneTrick {
 }
 
 export interface SheetRow {
-  seed: number;
-  dealer: Seat;
   declarer: Seat | null;
   contract: Contract | null;
   /** "with 2", "without 1"; empty for Null and for a deal that was passed in. */
@@ -125,9 +121,6 @@ export interface SheetRow {
   factor?: number;
   /** After a Ramsch: what each player writes down. */
   ramsch?: Triple;
-  /** Card points of the declarer, skat included. */
-  points: number;
-  takenBack: number;
 }
 export type Triple = [number, number, number];
 
@@ -160,16 +153,6 @@ export interface TableState {
   streaks: Record<string, number>;
   /** The last thing that happened, for screen readers. */
   event: string;
-}
-
-export interface Saved {
-  v: 1;
-  deal: Deal | null;
-  sheet: SheetRow[];
-  prefs: Prefs;
-  dealer: Seat;
-  recent: string[];
-  streaks: Record<string, number>;
 }
 
 /** Milliseconds a word, a card, a finished trick and its way to the winner take. */
@@ -232,7 +215,8 @@ export const mayKontra = (g: GameState | null): boolean => !!g && whyNotKontra(v
 export const owesAnswer = ({ deal, game }: Pick<TableState, 'deal' | 'game'>): boolean =>
   !!deal &&
   !!game &&
-  deal.log.at(-1)?.type === 'kontra' &&
+  // Said just now, or before the position of a puzzle began.
+  (deal.log.length ? deal.log.at(-1)?.type === 'kontra' : deal.base.kontra !== null) &&
   deal.silent !== deal.log.length &&
   whyNotRe(viewOf(game, 0)) === null;
 
@@ -282,22 +266,6 @@ export function turned(base: GameState, k: 1 | 2): GameState {
   });
 }
 
-/** A stored deal, brought up to date: older versions knew no house rules, and not everything that is noted today. */
-export const revivedDeal = (d: Deal): Deal => ({
-  ...d,
-  base: {
-    ...d.base,
-    rules: d.base.rules ?? OFFICIAL_RULES,
-    kontra: d.base.kontra ?? null,
-    ramsch: d.base.ramsch ?? null,
-  },
-  skip: d.skip ?? false,
-  given: d.given ?? false,
-  settled: d.settled ?? null,
-  silent: d.silent ?? null,
-  chance: d.chance ?? null,
-});
-
 /** The last word of everybody in the auction, as bubbles. */
 export function callsOf(g: GameState, number: () => number): [Bubble | null, Bubble | null, Bubble | null] {
   const out: [Bubble | null, Bubble | null, Bubble | null] = [null, null, null];
@@ -317,32 +285,26 @@ export function wordOf(
   return { de: callDe(value), en: `${value}`, value };
 }
 
-export function sheetRow(g: GameState, takenBack: number): SheetRow {
+export function sheetRow(g: GameState): SheetRow {
   const r = g.result;
   const c = g.contract;
-  if (g.ramsch?.result) return ramschRow(g, g.ramsch.result, takenBack);
+  if (g.ramsch?.result) return ramschRow(g.ramsch.result);
   let tops = '';
   if (r && c && c.game !== NULL && g.declarer !== null) {
     const m = matadors([...g.dealt.hands[g.declarer], ...g.dealt.skat], c.game);
     tops = `${m.with ? 'with' : 'without'} ${m.count}`;
   }
   return {
-    seed: g.seed,
-    dealer: g.dealer,
     declarer: r ? g.declarer : null,
     contract: r ? c : null,
     tops,
     won: r?.won ?? false,
     score: r?.score ?? 0,
     factor: r?.factor ?? 1,
-    points: r?.declarerPoints ?? 0,
-    takenBack,
   };
 }
 
-const ramschRow = (g: GameState, r: RamschResult, takenBack: number): SheetRow => ({
-  seed: g.seed,
-  dealer: g.dealer,
+const ramschRow = (r: RamschResult): SheetRow => ({
   declarer: null,
   contract: contract(RAMSCH),
   tops: '',
@@ -350,8 +312,6 @@ const ramschRow = (g: GameState, r: RamschResult, takenBack: number): SheetRow =
   score: 0,
   factor: r.factor,
   ramsch: r.scores,
-  points: 0,
-  takenBack,
 });
 
 /** What a row changes in the three columns of the sheet. */

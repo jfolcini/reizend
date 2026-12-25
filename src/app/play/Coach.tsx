@@ -30,6 +30,7 @@ import {
   viewOf,
 } from '../../engine/index.ts';
 import { Both } from '../../ui/both.tsx';
+import { useFocusOn } from '../../ui/focus.ts';
 import { rich } from '../../ui/rich.tsx';
 import { SpeakButton } from '../../ui/speak.tsx';
 import { Ask } from '../ask.tsx';
@@ -439,6 +440,7 @@ export function CoachBody({
   );
   const bars = advice && rowsFor(g, advice);
   const kind = advice?.kind ?? KIND_OF[g.phase];
+  const answer = useFocusOn<HTMLDivElement>(open, open);
   return (
     <div class="pl-coach">
       {facts.length > 0 && (
@@ -461,23 +463,26 @@ export function CoachBody({
             <Both side en="Show me the answer" de="zeig mir die Antwort" />
           )}
         </button>
-      ) : !advice || !note ? (
-        <p class="pl-wait" aria-live="polite">
-          The coach is still counting.
-        </p>
       ) : (
-        <div class="pl-answer" aria-live="polite">
-          <Answer note={note} />
-          {onKontra && (
-            <Fold id="kontra" title="Kontra?">
-              <Note note={onKontra} />
-            </Fold>
-          )}
-          {bars && bars.rows.length > 0 && (
-            <Fold id="odds" title={bars.title} de="die Gewinnchancen">
-              <Bars rows={bars.rows} label={bars.title} />
-              {bars.small && <p class="pl-small">{bars.small}</p>}
-            </Fold>
+        // One element from the moment the button goes until the answer is there, or nobody would hear the change.
+        <div class="pl-answer" aria-live="polite" ref={answer} tabIndex={-1}>
+          {advice && note ? (
+            <>
+              <Answer note={note} />
+              {onKontra && (
+                <Fold id="kontra" title="Kontra?">
+                  <Note note={onKontra} />
+                </Fold>
+              )}
+              {bars && bars.rows.length > 0 && (
+                <Fold id="odds" title={bars.title} de="die Gewinnchancen">
+                  <Bars rows={bars.rows} label={bars.title} />
+                  {bars.small && <p class="pl-small">{bars.small}</p>}
+                </Fold>
+              )}
+            </>
+          ) : (
+            <p class="pl-wait">The coach is still counting.</p>
           )}
         </div>
       )}

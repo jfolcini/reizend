@@ -4,13 +4,14 @@ import type { Ai } from '../src/ai/types.ts';
 import { rulesFor } from '../src/app/play/dealing.ts';
 import { endOf } from '../src/app/play/events.ts';
 import { justLifted } from '../src/app/play/Push.tsx';
+import { readSaved } from '../src/app/play/saved.ts';
 import {
   type Deal,
   hasPubScores,
   mayKontra,
   owesAnswer,
   rowScores,
-  type Saved,
+  type SheetRow,
   totals,
 } from '../src/app/play/state.ts';
 import type { Table } from '../src/app/play/table.ts';
@@ -113,6 +114,20 @@ describe('a Kontra against the learner', () => {
     await playOut(t);
     expect(t.state.game!.result!.factor).toBe(4);
     await until(() => t.state.deal!.moves.every((m) => m.review !== null), 'the verdicts');
+  });
+
+  it('is asked for as well if it was said before the position of a puzzle', async () => {
+    const said = apply(apply(named(clubs(0, 1, ANYONE), 0), grandHand), { type: 'kontra', seat: 1 });
+    const { table: t } = pub(4, ANYONE, silent);
+    t.playFrom(said);
+    await until(() => owesAnswer(t.state), 'the question');
+    expect(t.act({ type: 're' })).toBeNull();
+    t.takeBack();
+    expect(owesAnswer(t.state)).toBe(true);
+    t.playOn();
+    expect(owesAnswer(t.state)).toBe(false);
+    await playOut(t);
+    expect(t.state.game!.result!.factor).toBe(2);
   });
 
   it('is still waiting after a reload, and stays answered once it has been', async () => {
@@ -332,17 +347,13 @@ describe('Schieberamsch', () => {
 describe('the sheet', () => {
   const row = (x: Partial<Deal> & Record<string, unknown>) =>
     ({
-      seed: 1,
-      dealer: 0,
       declarer: 1,
       contract: contract(3),
       tops: 'with 1',
       won: true,
       score: 24,
-      points: 70,
-      takenBack: 0,
       ...x,
-    }) as Saved['sheet'][number];
+    }) as SheetRow;
 
   it('writes down what the pub counts and keeps the tournament apart', () => {
     const rows = [
@@ -374,7 +385,7 @@ describe('the sheet', () => {
     // Before there were house rules, none of this was stored.
     const { rules: _r, kontra: _k, ramsch: _m, ...base } = old.deal!.base;
     const { silent: _s, chance: _c, ...deal } = old.deal!;
-    const back = rig(40, {}, { ...old, deal: { ...deal, base } as unknown as Deal });
+    const back = rig(40, {}, readSaved({ ...old, deal: { ...deal, base } }));
     expect(back.table.state.game).not.toBeNull();
     expect(back.table.state.game!.rules).toEqual(OFFICIAL_RULES);
     back.table.wake();

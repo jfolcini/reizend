@@ -30,7 +30,7 @@ import {
   winnersOf,
 } from './judge.ts';
 import type { Maxim } from './maxim.ts';
-import { after, foeTakes, higherOut, isBoss, isNull, isTrumpCard, type Pos } from './read.ts';
+import { after, foeTakes, higherOut, isBoss, isGrand, isNull, isTrumpCard, type Pos } from './read.ts';
 import { cap, cards, leadOne, pts, suitName, suitOne, t, vary, who } from './words.ts';
 
 const plays = (p: Pos): boolean => !isNull(p) && p.legal.length > 1;
@@ -306,6 +306,9 @@ export const lowestEqual: Maxim = {
   level: 'kreuz',
   look(p) {
     if (!plays(p) || p.lead === TRUMP) return null;
+    // Not for a lead against a Grand: the first round of a suit is the safest one, so the ace goes first. In 26 such hands,
+    // each counted in about 600 to 1500 layouts, the lowest card was behind by 6 wins in 100 on average, and never ahead.
+    if (isGrand(p) && !p.solo && p.turn === 0) return null;
     const boss = sidesOf(p).filter((c) => isBoss(p, c) && (p.turn === 0 || after(p, c).mine));
     const pro: number[] = [];
     const con: number[] = [];

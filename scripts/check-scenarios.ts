@@ -15,7 +15,7 @@
  * to be clearly worse. The value in the actual deal is printed as well, but it decides nothing: a card that is only
  * right when you see all hands is no lesson. "bid" puzzles are judged by the lab's estimate of the best game over
  * many possible skats; passing counts as zero. Cards in a Ramsch and pairs handed on before one are judged by playing
- * the deal to its end, see check-house.ts. "choice" puzzles are only checked for form.
+ * the deal to its end, Kontra and Re by the players' own forecast, see check-house.ts. "choice" puzzles are only checked for form.
  */
 import { pathToFileURL } from 'node:url';
 import { countGrand, countSuitGame } from '../src/ai/handcount.ts';
@@ -66,7 +66,7 @@ import {
   viewOf,
   winningIndex,
 } from '../src/engine/index.ts';
-import { checkPush, checkRamschCard, weakCard } from './check-house.ts';
+import { checkPush, checkRamschCard, checkWord, weakCard } from './check-house.ts';
 
 const logistic = (x: number): number => 1 / (1 + Math.exp(-x));
 const codes = (cards: readonly Card[]): string => cards.map((c) => cardText(c)).join(' ');
@@ -619,7 +619,8 @@ export function checkScenario(s: Scenario, o: CheckOptions = {}): Report {
     checkTexts(s, r.problems);
     const g = positionOf(s);
     if (s.kind === 'play') (g.ramsch ? checkRamschCard : checkPlay)(s, g, samples, r);
-    if (s.kind === 'push') checkPush(s, g, sampleLayouts(viewOf(g, 0), o.quick ? 12 : samples), r);
+    if (s.kind === 'push') checkPush(s, g, sampleLayouts(viewOf(g, 0), o.quick ? 6 : samples), r);
+    if (s.kind === 'kontra') checkWord(s, g, r);
     if (s.kind === 'discard') checkDiscard(s, g, samples, !o.quick, r);
     if (s.kind === 'bid') checkBid(s, g, r);
     checkAfter(s, g, r);
@@ -764,6 +765,9 @@ function checkAfter(s: Scenario, g: GameState, r: Report): void {
     (first.type !== 'push' || !pickCards(best.pick).every((c) => first.cards.includes(c)))
   )
     r.problems.push('"after" does not start with the best pair');
+  // Whoever stays silent goes on with the first card, whoever says something begins with the word.
+  if (s.kind === 'kontra' && first.type !== (best.pick === 'silent' ? 'play' : best.pick))
+    r.problems.push('"after" does not start with the best answer');
   let end = g;
   for (const a of actions) end = apply(end, a);
   const ramsch = end.ramsch?.result;

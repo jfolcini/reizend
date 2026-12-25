@@ -17,6 +17,7 @@ import {
 } from '../../src/ai/simple.ts';
 import type { Ai, BidAdvice } from '../../src/ai/types.ts';
 import { limitFor } from '../../src/app/play/people.ts';
+import type { Saved } from '../../src/app/play/saved.ts';
 import {
   actionCode,
   type Deal,
@@ -25,7 +26,6 @@ import {
   type Prefs,
   positionBefore,
   replayLog,
-  type Saved,
   skipping,
   type TableState,
   whoMayDouble,

@@ -2,6 +2,7 @@
  * When does a Kontra pay? Turns simulated deals into data/lab/kontra.json.
  *
  *   lab/bin/sim kontra --n 16000 --skats 60 --seed 71 --out lab/out/kontra.csv     deals with an auction, played out (lab/sim.c)
+ *   python3 lab/fit_defense.py                                                     what our players make of them
  *   node scripts/lab-kontra.ts                                                     this file
  *
  * One row of the tables answers: I am a defender and hold this. How often does the declarer win, and what does doubling earn? A game of

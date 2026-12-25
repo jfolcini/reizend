@@ -2,7 +2,8 @@
 import { expect } from 'vitest';
 import { SimpleAi } from '../../src/ai/index.ts';
 import type { Ai } from '../../src/ai/types.ts';
-import { owesAnswer, type Saved } from '../../src/app/play/state.ts';
+import type { Saved } from '../../src/app/play/saved.ts';
+import { owesAnswer } from '../../src/app/play/state.ts';
 import { type Deps, Table } from '../../src/app/play/table.ts';
 import { DEFAULTS, type GameRecord } from '../../src/app/progress.ts';
 import { type Action, OFFICIAL_RULES, rng, viewOf } from '../../src/engine/index.ts';
@@ -33,7 +34,7 @@ export function rig(
     suitsOnly: false,
     ...set,
   };
-  let last: Saved | null = saved;
+  let last = saved;
   const table = new Table(
     {
       ai: new SimpleAi(),
@@ -86,6 +87,8 @@ export const ready = (t: Table): Promise<void> =>
 export async function playOut(t: Table, choose: (t: Table) => Action | null = () => null): Promise<void> {
   for (let guard = 0; guard < 80; guard++) {
     await ready(t);
+    // A question about the trick that has just ended comes before the next card.
+    await tick();
     if (t.over) return;
     if (t.state.quiz) {
       if (t.state.quiz.picked === null) t.answer(0);

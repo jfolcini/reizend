@@ -10,6 +10,8 @@ import { Fragment, h } from 'preact';
 import { renderToString } from 'preact-render-to-string';
 import { reached, rulesOf, skipsAuction, strengthOf } from '../../src/app/learn-next.ts';
 import { dealNumber, readDealNumber } from '../../src/app/play/deal-number.ts';
+import { readSaved } from '../../src/app/play/saved.ts';
+import { replayLog, totals } from '../../src/app/play/state.ts';
 import { clean, DEFAULTS, merge } from '../../src/app/progress.ts';
 import { hashOf, parseRoute, tabOf } from '../../src/app/shell-route.ts';
 import { findWords } from '../../src/content/find-words.ts';
@@ -44,6 +46,26 @@ function progress(text: string): void {
   assert.ok(['beginner', 'club', 'master'].includes(strengthOf(p)));
   assert.equal(typeof skipsAuction(p), 'boolean');
   assert.ok(['off', 'plain', 'push'].includes(rulesOf(p).ramsch));
+}
+
+/** The table with its cards and its sheet, as a browser has kept it. */
+function table(text: string): void {
+  let stored: unknown;
+  try {
+    stored = JSON.parse(text);
+  } catch {
+    return;
+  }
+  const saved = readSaved(stored);
+  if (!saved) return;
+  assert.deepEqual(readSaved(JSON.parse(JSON.stringify(saved))), saved, 'nothing is left to repair');
+  for (const t of totals(saved.sheet)) assert.ok(Number.isFinite(t.plain + t.tournament));
+  if (!saved.deal) return;
+  const g = replayLog(saved.deal.base, saved.deal.log);
+  assert.equal(
+    new Set([...g.hands.flat(), ...g.skat, ...g.trick, ...g.tricks.flatMap((t) => t.cards)]).size,
+    32,
+  );
 }
 
 /** Whatever follows the # leads somewhere, and to the same place if it is written down again. */
@@ -99,6 +121,7 @@ function markup(text: string): void {
 
 export const TARGETS: Readonly<Record<string, (text: string) => void>> = {
   progress,
+  table,
   addresses,
   deals,
   cards,

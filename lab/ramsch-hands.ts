@@ -2,7 +2,7 @@
  * Single hands and decisions around a Ramsch that lesson 8 shows, written to data/lab/ramsch-hands.json.
  *
  *   node lab/ramsch-hands.ts                    everything, about half an hour on one core
- *   node lab/ramsch-hands.ts --part=price,rules  some parts only, the rest of the file stays (passing, price, worth, rules)
+ *   node lab/ramsch-hands.ts --part=price,rules  some parts only, the rest of the file stays (passing, price, pairs, rules, fulls)
  *   node lab/ramsch-hands.ts --scale=0.1        a tenth of the deals
  *
  * Every finished deal is a line in lab/out. An interrupted run goes on where it stopped, and a larger scale only adds deals. The files
@@ -10,17 +10,16 @@
  *
  * passing  Two hands that would pass, and how often each of them pays in a Ramsch when the two others have passed as well.
  * price    Forehand after two passes: a thin game for 18 against the Ramsch that starts with "weg".
- * worth    What it is worth to hand on a card of each rank, and to have a suit left with these cards in it, in points on the sheet. The
- *          player's own table (src/ai/ramschTaste.ts), fitted on 124,000 pairs that were played out.
+ * pairs    Twelve cards of a forehand in a Schieberamsch and four pairs to hand on, played out on the same deals.
  * rules    Simple rules for handing on, and handing on unseen, against the computer's choice. By seat, by the duds in the hand and
  *          by what takes tricks in it, counted as the coach does.
+ * fulls    One more rule on the same deals: aces and tens with no dud beside them first.
  */
 import { createHash } from 'node:crypto';
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { adviseBid, adviseSkat } from '../src/ai/bidding.ts';
 import { adviseRamsch, type RamschSettings } from '../src/ai/ramschPlay.ts';
 import { advisePush } from '../src/ai/ramschPush.ts';
-import { HANDED_ON, LEFT_BEHIND } from '../src/ai/ramschTaste.ts';
 import { dangerOf } from '../src/coach/push.ts';
 import {
   apply,
@@ -35,7 +34,6 @@ import {
   type Pair,
   parseCards,
   pointsOf,
-  RANK_LABEL,
   type RamschResult,
   rankOf,
   rng,
@@ -55,6 +53,12 @@ const PUSH: HouseRules = { kontra: 'off', ramsch: 'push' };
 const settings = (layouts: number): RamschSettings => ({ layouts, budget: 60_000, atLeast: layouts });
 const round = (x: number, digits = 3): number => Math.round(x * 10 ** digits) / 10 ** digits;
 const SEATS: readonly Seat[] = [0, 1, 2];
+
+/** Hands of twelve that can come up in forehand, and what people would think of handing on. */
+export const PUSHING: readonly { cards: string; choices: readonly string[] }[] = [
+  { cards: 'CJ HJ C9 C7 S10 S8 HA H10 DA DQ D9 D7', choices: ['HA H10', 'HA S10', 'HA DA', 'D9 D7'] },
+  { cards: 'CJ CA CK SA SK S9 S7 H10 HK HQ D8 D7', choices: ['CA H10', 'CA CK', 'CA SA', 'D8 D7'] },
+];
 
 const RAW = 'lab/out';
 const PLAYER = createHash('sha1')
@@ -303,16 +307,73 @@ const ahead = (differences: readonly number[]) => {
   return { lookIsAhead: round(m, 1), se: round(Math.sqrt(variance / differences.length), 1) };
 };
 
-function worth() {
-  const ranks = RANK_LABEL.slice(0, 7);
-  const named = (cards: number): string => ranks.filter((_, i) => (cards >> i) & 1).join(' ') || 'nothing';
-  return {
-    handedOn: Object.fromEntries(ranks.map((r, i) => [r, HANDED_ON[0]![i]!])),
-    leftBehind: Object.fromEntries(LEFT_BEHIND.map((points, cards) => [named(cards), points])),
-  };
+/** Aces and tens with no dud beside them, then the other aces and tens, then whatever is most expensive. */
+const fullsFirst: Hand = (hand) => {
+  const cards = plain(hand);
+  const full = (c: Card): boolean => pointsOf(c) >= 10;
+  const covered = (c: Card): boolean => cards.some((x) => suitOf(x) === suitOf(c) && x < c && isDud(x));
+  return pairOf([
+    ...dear(cards.filter((c) => full(c) && !covered(c))),
+    ...dear(cards.filter((c) => full(c) && covered(c))),
+    ...dear(cards.filter((c) => !full(c))),
+  ]);
+};
+/** One more rule on the deals of `rules`, by seat. */
+function fulls() {
+  const deals = Math.round(900 * SCALE);
+  return SEATS.map((seat) => {
+    const rows = collect(`fulls${seat}`, deals, (i) => {
+      for (let seed = seedAt(10 + seat, i); ; seed++) {
+        const g = newGame(seed, 2, undefined, PUSH);
+        if (!SEATS.every((s) => wouldPass(g, s))) continue;
+        const r = playOut(handRound(allPass(g), seat, fullsFirst)).ramsch!.result!;
+        return `${Number(r.losers.includes(seat))} ${relative(r, seat)}`;
+      }
+    }).map((line) => line.split(' ').map(Number));
+    return {
+      seat,
+      deals,
+      pays: round(mean(rows.map((r) => r[0]!))),
+      sheet: round(mean(rows.map((r) => r[1]!)), 1),
+    };
+  });
 }
 
-const PARTS = { passing, price, worth, rules };
+function pairs() {
+  const deals = Math.round(300 * SCALE);
+  return PUSHING.map(({ cards, choices }, k) => {
+    const twelve = parseCards(cards);
+    const options = choices.map((pair) => pairOf(parseCards(pair)));
+    const rows = collect(`pairs${k}`, deals, (i) => {
+      for (let seed = seedAt(6 + k, i); ; seed++) {
+        const rest = shuffled(
+          DECK.filter((c) => !twelve.includes(c)),
+          rng(seed),
+        );
+        const hands = dealOf(twelve.slice(0, 10), rest.slice(0, 10), rest.slice(10), twelve.slice(10));
+        const g = newGame(seed, 2, hands, PUSH);
+        if (!wouldPass(g, 1) || !wouldPass(g, 2)) continue;
+        return options
+          .map((pair) => {
+            const r = playOut(handRound(allPass(g), 0, () => pair)).ramsch!.result!;
+            return `${Number(r.losers.includes(0))},${relative(r, 0)}`;
+          })
+          .join(' ');
+      }
+    }).map((line) => line.split(' ').map((x) => x.split(',').map(Number)));
+    return {
+      cards,
+      deals,
+      choices: choices.map((pair, i) => ({
+        pair,
+        pays: round(mean(rows.map((r) => r[i]![0]!))),
+        sheet: round(mean(rows.map((r) => r[i]![1]!)), 1),
+      })),
+    };
+  });
+}
+
+const PARTS = { passing, price, pairs, rules, fulls };
 type Part = keyof typeof PARTS;
 const FILE = 'data/lab/ramsch-hands.json';
 const about = {

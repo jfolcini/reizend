@@ -186,13 +186,23 @@ function guess(v: View, { contract: c, discard }: Choice): number {
   return c.schwarzAnnounced ? schneiderChance(schneiderChance(win)) : schneiderChance(win);
 }
 
+/** Moves a chance by the step that the quick estimate sees from one choice to another. In odds, because then it stays a chance. */
+function moved(win: number, from: number, to: number): number {
+  const odds = (x: number): number => {
+    const p = Math.min(0.99, Math.max(0.01, x));
+    return p / (1 - p);
+  };
+  const now = (odds(win) * odds(to)) / odds(from);
+  return now / (1 + now);
+}
+
 /** All choices on one scale: the numbers of the computer player, or its best number moved by what the quick estimate says. */
 function outlookOf(v: View, x: Choice, { options }: DeclareAdvice): Outlook {
   const { value } = gameValue(v.hand, x.contract);
   const listed = options.find((o) => sameContract(o.contract, x.contract) && sameCards(o.discard, x.discard));
   if (listed) return { win: listed.win, value };
   const best = options[0]!;
-  return { win: Math.min(best.win, best.win - guess(v, best) + guess(v, x)), value };
+  return { win: Math.min(best.win, moved(best.win, guess(v, best), guess(v, x))), value };
 }
 
 const worth = (g: Outlook): number => g.value * (3 * g.win - 2);
