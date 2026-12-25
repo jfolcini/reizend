@@ -179,16 +179,21 @@ export function rowsFor(g: GameState, advice: Advice): Chances {
         de: 'Lohnt es sich?',
         small: advice.data.samples ? counted(advice.data.samples) : measuredOn(g),
       };
-    case 'play':
+    case 'play': {
+      const rows = playRows(advice);
+      const tie = rows.some((r) => r.win > rows[0]!.win);
       return {
-        rows: playRows(advice),
+        rows,
         // Nobody has a side in a Ramsch.
         title: g.ramsch
           ? 'Chance that somebody else pays, card by card'
           : 'Chance that your side wins, card by card',
         de: g.ramsch ? 'Wie oft ein anderer zahlt' : 'Gewinnchancen',
-        small: counted(advice.data.samples),
+        small: `${counted(advice.data.samples)}${
+          tie ? ' A few in a hundred more or less is a tie: then the usual card goes first.' : ''
+        }`,
       };
+    }
   }
 }
 
