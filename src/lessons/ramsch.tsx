@@ -3,7 +3,8 @@
 import hands from '../../data/lab/ramsch-hands.json' with { type: 'json' };
 import lab from '../../data/lab/ramsch-lesson.json' with { type: 'json' };
 import { OUT_IN_TIME } from '../content/games/ramsch.ts';
-import { JACKS_IN_A_RAMSCH, SAID, TABLE_TALK } from '../content/house.ts';
+import { SAID, TABLE_TALK } from '../content/house.ts';
+import { JACKS_IN_A_RAMSCH } from '../content/said-alike.ts';
 import { cardText, parseCards } from '../engine/index.ts';
 import { Both } from '../ui/both.tsx';
 import { GameStepper } from '../ui/GameStepper.tsx';

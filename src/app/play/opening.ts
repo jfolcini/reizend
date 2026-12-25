@@ -83,7 +83,6 @@ export function openingText(g: GameState): string {
   }
   const d = PEOPLE[g.declarer as Regular];
   const kontra = doublingText(g);
-  if (game === NULL)
-    return `${d.name} plays **${what}**${how} and must not take a trick. ${order}${kontra}`;
+  if (game === NULL) return `${d.name} plays **${what}**${how} and must not take a trick. ${order}${kontra}`;
   return `${d.name} plays **${what}** alone${how}.${jacks} You and ${PEOPLE[g.declarer === 1 ? 2 : 1].name} try to stop ${d.object}.${kontra}`;
 }

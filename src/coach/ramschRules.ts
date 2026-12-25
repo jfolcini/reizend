@@ -3,6 +3,7 @@
  * worth keeping, and a trick is something to give away. Each rule was compared with the simulation; docs/coach.md has the
  * numbers, and the comments here say where the usual advice turned out to be wrong.
  */
+import { JACKS_IN_A_RAMSCH } from '../content/said-alike.ts';
 import { type Card, isDud, isFull, isJack, isVoid, pointsOf, TRUMP } from '../engine/index.ts';
 import type { Maxim } from './maxim.ts';
 import {
@@ -60,17 +61,13 @@ function cheapest(cs: readonly Card[], cost: (c: Card) => number, slack: number)
 // ---------------------------------------------------------------------------------------------------------
 // On lead
 
-/** One rule for all jacks, word for word as in level 8. */
-const JACKS =
-  'The highest jack that is still out takes a trick in any case. Let it be an empty one, as long as you keep a small card to get out afterwards. Every other jack waits until a higher one falls. None of them may be your last card.';
-
 /**
  * "Get rid of the jacks early" is what people say. In the simulation the best other lead beat the best jack in seven positions
  * out of ten early on, and in nine out of ten once nobody else has a jack.
  */
 const keepTheJack: Rule = {
   id: 'ramsch-keep-the-jack',
-  rule: JACKS,
+  rule: JACKS_IN_A_RAMSCH,
   level: 'ramsch',
   look(p) {
     if (!leads(p) || marchInSight(p) || !p.jacks.length || p.jacks.length === p.legal.length) return null;
@@ -610,7 +607,7 @@ const noJackIn: Rule = {
  */
 const jackOnCheap: Rule = {
   id: 'ramsch-jack-on-a-cheap-trick',
-  rule: JACKS,
+  rule: JACKS_IN_A_RAMSCH,
   level: 'ramsch',
   look(p) {
     if (!throws(p) || p.lead === TRUMP || p.pot > 4 || !hasWayOut(p)) return null;
