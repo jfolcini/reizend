@@ -5,6 +5,7 @@
  *   node scripts/build.ts                          dist/index.html, dist/karo.html, …
  *   node scripts/build.ts --links=artifacts        absolute links from artifacts.json, no security policy (the host has its own)
  *   node scripts/build.ts --only=karo,index        just these pages
+ *   node scripts/build.ts --readable               not minified, to find a mistake in the finished page
  *   node scripts/build.ts --serve                  development server; every request builds afresh
  *   node scripts/build.ts --serve --host=0.0.0.0   the same for a phone in the same network
  */
