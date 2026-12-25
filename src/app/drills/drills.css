@@ -12,7 +12,7 @@
   display: flex;
   align-items: center;
   gap: 11px;
-  min-height: 40px;
+  min-height: 46px;
   padding: 0 var(--pad) 9px;
   background: var(--field);
   color: var(--on-field);
@@ -748,8 +748,8 @@
 /* small phones: everything a little tighter, so that one screen stays one screen */
 @media (max-height: 700px) and (max-width: 699.9px) {
   .d-strip {
-    min-height: 35px;
-    padding-bottom: 7px;
+    min-height: 44px;
+    padding-bottom: 8px;
   }
   .d-task {
     padding-block: 10px 10px;
@@ -767,7 +767,7 @@
     --cw: min(62px, calc((100cqw - (var(--cols) - 1) * var(--gap)) / var(--cols)));
   }
   .d-rows > div + div {
-    margin-top: calc(var(--cw) * -0.7);
+    margin-top: calc(var(--cw) * -0.62);
   }
   .d-panel {
     gap: 8px;
@@ -1179,4 +1179,50 @@
 }
 .d-table .d-seg button[aria-pressed="true"] .s2 {
   color: #00713a;
+}
+
+/* a phone on its side: the table on the left from top to bottom, nothing to spare above and below */
+@media (max-height: 480px) and (min-width: 600px) {
+  .drill {
+    grid-template: auto auto minmax(0, 1fr) / minmax(0, 1.15fr) minmax(0, 1fr);
+    grid-template-areas: "strip strip" "table task" "table panel";
+    column-gap: 18px;
+    min-height: var(--room, 0);
+    padding-bottom: 0;
+  }
+  .d-strip {
+    grid-area: strip;
+    min-height: 44px;
+    margin: 0;
+    padding: 0 var(--pad) 8px;
+  }
+  .d-task {
+    grid-area: task;
+    padding: 10px var(--pad) 8px 0;
+    font-size: 18px;
+  }
+  .d-table {
+    grid-area: table;
+    align-self: stretch;
+    gap: 10px;
+    min-height: 0;
+    margin: 0;
+    padding: 10px var(--pad);
+    border-radius: 0;
+  }
+  .d-rows {
+    --cw: min(58px, calc((100cqw - (var(--cols) - 1) * var(--gap)) / var(--cols)));
+  }
+  .d-rows > div + div {
+    margin-top: calc(var(--cw) * -0.62);
+  }
+  .d-trick {
+    grid-template-columns: repeat(3, minmax(0, 5rem));
+  }
+  .d-panel {
+    grid-area: panel;
+    gap: 8px;
+    min-height: 0;
+    padding: 0 var(--pad) 12px 0;
+  }
 }

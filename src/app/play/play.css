@@ -835,7 +835,7 @@
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  height: calc(min(19cqw, 13.4cqh, 84px) * 2.12);
+  height: calc(min(19cqw, 13.4cqh, 84px) * 2.22);
 }
 .pl-hand.rows1 {
   --cw: min(23.5cqw, 17cqh, 102px);
@@ -845,8 +845,9 @@
   grid-template-columns: repeat(calc(var(--n) - 1), minmax(0, calc(var(--cw) + 4px))) var(--cw);
   justify-content: center;
 }
+/* the middle of a card in the back row has to stay free: that is where people aim */
 .pl-row + .pl-row {
-  margin-top: calc(var(--cw) * -0.76);
+  margin-top: calc(var(--cw) * -0.66);
 }
 .pl-hand.dealing .card {
   animation: pl-deal 0.26s ease-out backwards;
@@ -2199,7 +2200,7 @@
   .pl-hand,
   .pl-hand.rows1 {
     --cw: min(13cqw, 13.4cqh, 104px);
-    height: calc(var(--cw) * 2.12);
+    height: calc(var(--cw) * 2.22);
   }
   .pl-strip,
   .pl-slip,

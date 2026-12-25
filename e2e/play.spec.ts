@@ -1,0 +1,131 @@
+/** Whole deals at the table, by the official rules and by those of the pub. */
+import { expect, test } from './app.ts';
+
+const FAST = { speed: 'fast', coach: 'always', auction: 'bid', chatter: true } as const;
+
+test('a whole deal, as the coach would play it, then the review', async ({ app }) => {
+  await app.settings(FAST);
+  await app.load('#play');
+  await app.table.deal().click();
+  await app.fits('the auction');
+  await app.playToTheEnd();
+  await app.fits('the result');
+  const { page } = app;
+  // Every trick can be opened and says something about the learner's card.
+  const rows = page.locator('.pl-tricks:not(.pl-words) .pl-trickrow:enabled');
+  if (await rows.count()) {
+    await rows.first().click();
+    await expect(page.locator('.pl-detail')).toBeVisible();
+    await app.fits('a trick of the review');
+  }
+  const { games } = (await app.progress()) as { games: unknown[] };
+  expect(games).toHaveLength(1);
+});
+
+test('the same number gives the same cards', async ({ app }) => {
+  await app.settings(FAST);
+  await app.load('#play');
+  const { page } = app;
+  const hand = async (): Promise<string[]> => {
+    await page.getByText('More settings').click();
+    await page.getByLabel(/Deal number/).fill('4711');
+    await app.table.deal().click();
+    await expect(page.locator('.pl-row button')).toHaveCount(10);
+    return page
+      .locator('.pl-row button')
+      .evaluateAll((all) => all.map((x) => x.getAttribute('aria-label') ?? ''));
+  };
+  const first = await hand();
+  await page.reload();
+  await page.getByRole('button', { name: 'Menu' }).click();
+  await page.getByRole('button', { name: /^New cards/ }).click();
+  await page.getByRole('button', { name: /^Put them away/ }).click();
+  expect(await hand()).toEqual(first);
+});
+
+test('a deal survives a reload in the middle of it', async ({ app }) => {
+  await app.settings({ ...FAST, auction: 'skip' });
+  await app.load('#play');
+  const { page } = app;
+  await page.getByRole('button', { name: /^Defend/ }).click();
+  await app.table.deal().click();
+  await expect(app.table.turn()).toBeVisible({ timeout: 30_000 });
+  await app.followCoach();
+  await expect(app.table.turn().or(app.table.result())).toBeVisible({ timeout: 30_000 });
+  const cards = await page.locator('.pl-row button').count();
+  await page.reload();
+  await expect(page.locator('.pl-row button')).toHaveCount(cards);
+  await app.playToTheEnd();
+});
+
+test('a card can be taken back', async ({ app }) => {
+  await app.settings({ ...FAST, auction: 'skip' });
+  await app.load('#play');
+  const { page } = app;
+  await page.getByRole('button', { name: /^Defend/ }).click();
+  await app.table.deal().click();
+  await expect(app.table.turn()).toBeVisible({ timeout: 30_000 });
+  const before = await page.locator('.pl-row button').count();
+  await app.table
+    .playable()
+    .first()
+    .click({ position: { x: 10, y: 20 } });
+  await expect(page.locator('.pl-row button')).toHaveCount(before - 1);
+  await page.getByRole('button', { name: /^Take back/ }).click();
+  await expect(page.locator('.pl-row button')).toHaveCount(before);
+  await expect(app.table.turn()).toBeVisible();
+});
+
+test.describe('by the rules of the pub', () => {
+  const PUB = { ...FAST, auction: 'skip', rules: 'pub' } as const;
+
+  test('a Ramsch when nobody wants to play', async ({ app }) => {
+    await app.settings({ ...PUB, pub: { kontra: 'anyone', ramsch: 'plain' } });
+    await app.load('#play');
+    await app.page.getByRole('button', { name: /^Ramsch/ }).click();
+    await app.table.deal().click();
+    await expect(app.page.locator('.pl-chip')).toHaveText('Ramsch', { timeout: 30_000 });
+    await app.fits('a Ramsch');
+    await app.playToTheEnd();
+    await expect(app.page.locator('.pl-mat h2')).toHaveText(/Verloren|Davongekommen|Durchmarsch/);
+    await app.fits('the result of a Ramsch');
+  });
+
+  test('two cards go round before it', async ({ app }) => {
+    await app.settings({ ...PUB, pub: { kontra: 'off', ramsch: 'push' } });
+    await app.load('#play');
+    const { page } = app;
+    await page.getByRole('button', { name: /^Ramsch/ }).click();
+    await app.table.deal().click();
+    const look = page.getByRole('button', { name: /^Aufnehmen/ });
+    await expect(look).toBeVisible({ timeout: 30_000 });
+    await app.fits('the push');
+    await look.click();
+    await expect(page.locator('.pl-row button')).toHaveCount(12);
+    // Jacks may not be handed on, and the table says so.
+    for (let i = 0; i < 2; i++)
+      await app.table
+        .playable()
+        .nth(2 + i)
+        .click({ position: { x: 10, y: 20 } });
+    await app.fits('two cards chosen');
+    await page.getByRole('button', { name: /^(Weitergeben|Drücken)/ }).click();
+    await expect(page.locator('.pl-row button')).toHaveCount(10);
+    await app.playToTheEnd();
+  });
+
+  test('Kontra by the learner', async ({ app }) => {
+    await app.settings({ ...PUB, pub: { kontra: 'anyone', ramsch: 'off' } });
+    await app.load('#play');
+    const { page } = app;
+    await page.getByRole('button', { name: /^Defend/ }).click();
+    await app.table.deal().click();
+    const kontra = page.getByRole('button', { name: /Kontra/ });
+    await expect(kontra).toBeVisible({ timeout: 30_000 });
+    await app.fits('the moment for a Kontra');
+    await kontra.click();
+    await expect(page.locator('.pl-contract')).toContainText(/Kontra ×2|Re ×4/);
+    await app.playToTheEnd();
+    await expect(page.locator('.pl-mat')).toContainText(/Kontra/);
+  });
+});

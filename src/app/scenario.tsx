@@ -413,6 +413,7 @@ function Round({ s, next, onJudged, afresh, again }: PuzzlePlayerProps & { again
                   key={o.pick}
                   type="button"
                   class={`opt${mark ? ` ${mark}` : ''}`}
+                  data-pick={o.pick}
                   aria-disabled={judged ? 'true' : undefined}
                   onClick={() => {
                     if (judged) return;

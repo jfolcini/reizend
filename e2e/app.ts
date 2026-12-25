@@ -1,0 +1,116 @@
+/** One learner with the app in front of him: opens screens, changes settings, taps cards. */
+import { test as base, expect, type Locator, type Page } from '@playwright/test';
+import type { Settings } from '../src/app/progress.ts';
+import { misfits } from './misfits.ts';
+
+const KEY = 'reizend.progress';
+
+export class App {
+  constructor(readonly page: Page) {}
+
+  /** Loads the trainer at an address, as a bookmark would. */
+  async load(route = '#path'): Promise<void> {
+    await this.page.goto(`/index.html${route}`);
+    await expect(this.page.locator('.app-main')).toBeVisible();
+  }
+
+  /** Goes to another screen without loading anything. */
+  async open(route: string): Promise<void> {
+    await this.page.evaluate((hash) => {
+      location.hash = hash;
+    }, route);
+    await this.settled();
+  }
+
+  /** Two frames later everything has been drawn, and the lazy part of a lesson has arrived. */
+  async settled(): Promise<void> {
+    await this.page.evaluate(
+      () => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))),
+    );
+    if (await this.page.locator('.reading').count())
+      await expect(this.page.locator('.reading .foot')).toBeAttached();
+  }
+
+  /** What has been saved on this device. */
+  progress(): Promise<Record<string, unknown>> {
+    return this.page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? '{}'), KEY);
+  }
+
+  /** Settings that are there when the page opens. Comes before `load`. */
+  async settings(settings: Partial<Settings>): Promise<void> {
+    await this.page.addInitScript(
+      ([key, settings]) => {
+        const p = JSON.parse(localStorage.getItem(key) ?? '{}');
+        const own = p.settings ?? {};
+        localStorage.setItem(
+          key,
+          JSON.stringify({ ...p, v: 1, at: p.at ?? 1, settings: { ...settings, ...own } }),
+        );
+      },
+      [KEY, settings] as const,
+    );
+  }
+
+  /** The screen has nothing on it that is too wide, too small or cut off. */
+  async fits(what: string): Promise<void> {
+    const list = await this.page.evaluate(misfits, { root: '.app-main', finger: 40, print: 11.9 });
+    expect.soft(list, `${what} does not fit`).toEqual([]);
+  }
+
+  /** The table, and what one does there. */
+  readonly table = {
+    deal: () => this.page.getByRole('button', { name: /^Geben/ }),
+    coach: () => this.page.getByRole('button', { name: /^Coach/ }),
+    result: () => this.page.locator('.pl-result'),
+    /** Cards of the hand that may be played. */
+    playable: () => this.page.locator('.pl-row button:not([aria-disabled="true"])'),
+    turn: () => this.page.locator('.pl-empty.mine'),
+  };
+
+  /** Asks the coach and does what he says, whatever there is to decide. */
+  async followCoach(): Promise<void> {
+    await this.table.coach().click();
+    const panel = this.page.getByRole('dialog', { name: 'Coach' });
+    const show = panel.getByRole('button', { name: /^Show me/ });
+    if (await show.count()) await show.click();
+    await panel.locator('footer button').click();
+    await expect(panel).toBeHidden();
+  }
+
+  /** Follows the coach until the deal is over. */
+  async playToTheEnd(): Promise<void> {
+    for (let turn = 0; turn < 40; turn++) {
+      await expect(this.table.result().or(this.table.coach().and(this.page.locator(':enabled')))).toBeVisible(
+        {
+          timeout: 30_000,
+        },
+      );
+      if (await this.table.result().count()) return;
+      await this.followCoach();
+    }
+    throw new Error('Forty decisions, and the deal is still not over.');
+  }
+}
+
+interface Fixtures {
+  app: App;
+}
+
+/** A test with the app. Fails at the end if the page has complained, or has asked the network for anything. */
+export const test = base.extend<Fixtures>({
+  app: async ({ page, baseURL }, use) => {
+    const trouble: string[] = [];
+    page.on('pageerror', (e) => trouble.push(`error: ${e.message}`));
+    page.on('console', (m) => {
+      if (m.type() === 'error' || m.type() === 'warning') trouble.push(`${m.type()}: ${m.text()}`);
+    });
+    page.on('request', (r) => {
+      const url = r.url();
+      if (!url.startsWith(`${baseURL}/`) && !/^(data|blob|about):/.test(url)) trouble.push(`asks for ${url}`);
+    });
+    await use(new App(page));
+    expect(trouble).toEqual([]);
+  },
+});
+
+export { expect, type Locator };
