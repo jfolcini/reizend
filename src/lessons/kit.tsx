@@ -226,10 +226,7 @@ function Frame({ id, lead, hero, toc, children }: LessonProps) {
             <div>
               <h1 lang="de">{l.de}</h1>
               <p class="title">
-                <Both
-                  en={`Level ${l.n} of ${LEVELS.length}: ${inlineTitle(l)}`}
-                  de={`Stufe ${l.n} von ${LEVELS.length}: ${l.titleDe}`}
-                />
+                <Both en={`Level ${l.n} of ${LEVELS.length}: ${inlineTitle(l)}`} de={l.titleDe} />
               </p>
               <p class="lead">{lead}</p>
             </div>
@@ -542,7 +539,7 @@ function Score({ asked, missed, all, midway, start, head }: ScoreProps) {
     <Scope class="quiz">
       <div aria-live="polite">
         <p class="q" ref={head} tabIndex={-1}>
-          <Both en={`${right} of ${asked} right.`} de={`${right} von ${asked} richtig.`} side />
+          {right} of {asked} right.
         </p>
         <p class="fb">{afterwards(right, asked, asked < all.length, midway)}</p>
       </div>

@@ -64,7 +64,7 @@ export function CounterSuit() {
       <p class="cap num" ref={head} tabIndex={-1}>
         <Both
           en={`${r.kind === 'read' ? 'Your partner speaks' : 'Your turn to speak'}, ${i + 1} of ${SIGNAL_ROUNDS.length}`}
-          de={`${r.kind === 'read' ? 'Dein Partner spricht' : 'Jetzt sprichst du'}, ${i + 1} von ${SIGNAL_ROUNDS.length}`}
+          de={r.kind === 'read' ? 'Dein Partner spricht' : 'Jetzt sprichst du'}
           side
         />
       </p>

@@ -191,7 +191,7 @@ export function Frame({ run, task, children, panel, feedback }: FrameProps) {
         ) : (
           best > 0 && (
             <p class="d-streak">
-              <Both en={`Best run: ${best}`} de={`Rekord: ${best}`} />
+              <Both en={`Best run: ${best}`} de="Rekord" />
             </p>
           )
         )}

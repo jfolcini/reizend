@@ -101,7 +101,7 @@ function Countdown({ run, q }: Props<CountdownQuestion>) {
           declarer={q.declarer}
           head={{ en: 'out', de: 'draußen' }}
           start={{
-            text: <Both en="11 minus yours" de="11 minus deine" side />,
+            text: '11 minus yours',
             value: q.counts[0],
           }}
           strong={(c, seat) => seat !== 0 && isTrump(c, game)}

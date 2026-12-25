@@ -37,6 +37,21 @@ describe('a label', () => {
     expect(read(<Label en="partner" />)).toBe('partner');
   });
 
+  it('says it once as well if only "and", "of" or "to" stands between names and numbers', () => {
+    expect(read(<Both en="Kontra and Re" de="Kontra und Re" />)).toBe('Kontra and Re');
+    expect(read(<Both en="Kontra and Re" de="Kontra and Re" />)).toBe('Kontra and Re');
+    expect(read(<Both en="3 of 7" de="3 von 7" />)).toBe('3 of 7');
+    expect(read(<Both en="41 to 45" de="41 bis 45" />)).toBe('41 to 45');
+    expect(read(<Both en="6. Grand and Null" de="Grand und Null" />)).toBe('6. Grand and Null');
+    expect(read(<Both en="Level 6 of 8: Grand and Null" de="Grand und Null" />)).toBe(
+      'Level 6 of 8: Grand and Null',
+    );
+    expect(read(<Both en="Partner and Null" de="Partner oder Null" />)).toBe(
+      'Partner and Null [Partner oder Null]',
+    );
+    expect(read(<Both en="Band and Ton" de="Bund und Ton" />)).toBe('Band and Ton [Bund und Ton]');
+  });
+
   it('puts the German below, or beside it where there is no height', () => {
     expect(renderToString(<Label en="Back" />)).toContain('class="duo"');
     expect(renderToString(<Label en="Back" side />)).toContain('class="duo is-side"');
@@ -44,7 +59,7 @@ describe('a label', () => {
 
   it('counts, and names what it counts', () => {
     expect(read(<Count of="You two" n={23} />)).toBe('You two [Ihr beide] 23');
-    expect(read(<Nth what="Hand" n={2} of={5} />)).toBe('Hand 2 of 5 [Blatt 2 von 5]');
+    expect(read(<Nth what="Hand" n={2} of={5} />)).toBe('Hand 2 of 5 [Blatt]');
   });
 
   it('knows the suits, and says what is trump the way it is said at the table', () => {

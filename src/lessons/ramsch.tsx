@@ -237,9 +237,9 @@ export default function Ramsch() {
       }
       toc={[
         ['ask', 'Ask first', 'Erst fragen'],
-        ['kontra', 'Kontra and Re', 'Kontra und Re'],
+        ['kontra', 'Kontra and Re'],
         ['pays', 'When it pays', 'Wann es sich lohnt'],
-        ['re', 'Partner and Re', 'Partner und Re'],
+        ['re', 'Partner and Re'],
         ['ramsch', 'Ramsch'],
         ['game', 'A whole Ramsch', 'Ein ganzer Ramsch'],
         ['gold', 'What is gold', 'Was Gold wert ist'],

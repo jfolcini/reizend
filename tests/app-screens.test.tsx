@@ -138,10 +138,10 @@ describe('helpers', () => {
   it('counts what a level has, and what is done once something is', () => {
     const c = { ...CONTENT, scenarios: all, games: [], drills: [] };
     const count = (x: Progress, level: 'karo' | 'herz' | 'pik') => progressText(levelSteps(level, x, c));
-    expect(count(p({}), 'karo')).toEqual({ en: '3 puzzles', de: '3 Aufgaben' });
-    expect(count(p({ done: { a: 1 } }), 'karo')).toEqual({ en: '1 of 3 puzzles', de: '1 von 3 Aufgaben' });
-    expect(count(p({}), 'herz')).toEqual({ en: '1 puzzle', de: '1 Aufgabe' });
-    expect(count(p({}), 'pik')).toEqual({ en: '', de: '' });
+    expect(count(p({}), 'karo')).toBe('3 puzzles');
+    expect(count(p({ done: { a: 1 } }), 'karo')).toBe('1 of 3 puzzles');
+    expect(count(p({}), 'herz')).toBe('1 puzzle');
+    expect(count(p({}), 'pik')).toBe('');
   });
   it('has an honest word for every result', () => {
     const times = (n: number, v: Verdict): Verdict[] => Array.from({ length: n }, () => v);

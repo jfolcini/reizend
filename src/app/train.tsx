@@ -207,14 +207,14 @@ export function LevelScreen({ id }: { id: LevelId }) {
           <div>
             <h1 lang="de">{l.de}</h1>
             <p class="lvl-title">
-              <Both en={`Level ${l.n}: ${inlineTitle(l)}`} de={`Stufe ${l.n}: ${l.titleDe}`} />
+              <Both en={`Level ${l.n}: ${inlineTitle(l)}`} de={l.titleDe} />
             </p>
             <p class="lvl-promise">{promise(l)}</p>
           </div>
           <LevelMat
             id={id}
             steps={steps}
-            label={count.en ? `Done: ${count.en}` : `Nothing done yet, ${steps.length} things to do`}
+            label={count ? `Done: ${count}` : `Nothing done yet, ${steps.length} things to do`}
           />
         </header>
       </div>

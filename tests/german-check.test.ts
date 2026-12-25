@@ -105,6 +105,14 @@ describe('the check for German that is in the way', () => {
     expect(complaints(`<nav>${label}</nav><div data-scope="">${trick}</div>`)).toEqual([]);
   });
 
+  it('names a label that is the same in both languages', () => {
+    const label = (en: string, german: string): string =>
+      `<p><span class="duo"><span>${en}</span> <span class="duo-de" lang="de">${german}</span></span></p>`;
+    expect(complaints(label('Grand', 'Grand'))).toEqual(['“Grand” stands there twice']);
+    expect(complaints(label('Kontra and Re', 'Kontra und Re'))).toHaveLength(1);
+    expect(complaints(label('Partner', 'Partnerin'))).toEqual([]);
+  });
+
   it('names German in the middle of a phrase, whatever markup is around it', () => {
     const line = (text: string): string[] => complaints(`<p data-scope="">${text}</p>`);
     expect(line(`You <b>lead ${gloss('ausspielen')}</b> the ace ${gloss('Ass')}.`)).toEqual([

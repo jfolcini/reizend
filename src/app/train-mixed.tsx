@@ -108,7 +108,7 @@ function Result({ run, again }: { run: Run; again: () => void }) {
       <div class="mx-top">
         <Coaster ring="all">
           <p class="mx-n num">
-            <Both en={`${right} of ${run.ids.length}`} de={`${right} von ${run.ids.length}`} />
+            {right} of {run.ids.length}
           </p>
           <Tally n={right} label={`${right} strokes`} />
           <p>{resultText(run.results)}</p>
