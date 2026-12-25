@@ -7,5 +7,9 @@ timeout = 30
 # "Too many requests" says that somebody is there.
 accept = ["200..=299", "429"]
 
-# The local server in the instructions.
-exclude = ['^http://localhost']
+exclude = [
+  # The local server in the instructions.
+  '^http://localhost',
+  # Our own pages on GitHub: while the repository is private, nobody finds them without signing in.
+  '^https://github\.com/jfolcini/reizend',
+]

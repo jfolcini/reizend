@@ -137,7 +137,7 @@ is what all of it has to agree with, and the tests replay every card.
 - [Mein Skat-Kompendium](https://skatclub-alter-peter.de/onewebmedia/Skatkompendium/Mein%20Skat-Kompendium-1.pdf) (Skatclub Alter Peter),
   [skat-spiel.de](https://www.skat-spiel.de/skat-strategie-trainer.html), [skat1x1.de](https://www.skat1x1.de/school/reizen.html),
   [Skatschule Kiepenkerle](https://skatschule-kiepenkerle.de/der-2-stich) on bidding and play
-- Sayings: [Danziger Buben](https://www.danzigerbuben.de/links-recht-s/), [skatspiel.de](http://www.skatspiel.de/spruche/) and several forums
+- Sayings: [Danziger Buben](https://www.danzigerbuben.de/links-recht-s/), skatspiel.de (its page of sayings is gone by now) and several forums
 
 All texts, drawings and code are our own.
 
