@@ -240,7 +240,9 @@ export default function Herz() {
         <table class="facts">
           <thead>
             <tr>
-              <th aria-label="Compared" />
+              <th>
+                <Both en="Compared" de="Vergleich" />
+              </th>
               <th>
                 <Both en="Bid and value" de="Reizwert, Spielwert" />
               </th>

@@ -119,6 +119,18 @@
 .pl-note .pl-reasons {
   margin-top: -6px;
 }
+/* what has to be decided before the card, in a frame of its own */
+.pl-first {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 18px;
+  padding: 14px 16px 16px;
+  border: 2px solid var(--line);
+  border-radius: 14px;
+}
+.pl-first + h3 {
+  margin-bottom: 4px;
+}
 .pl-saying {
   display: flex;
   flex-wrap: wrap;
@@ -305,14 +317,14 @@
   border-radius: 12px;
   background: var(--soft);
 }
-/* six choices stand in two rows */
+/* more than four choices stand in two rows */
 .pl-seg.two {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   grid-auto-flow: row;
 }
 .pl-seg button {
   min-height: 44px;
-  padding: 4px 6px;
+  padding: 4px 3px;
   border: 0;
   border-radius: 9px;
   background: none;

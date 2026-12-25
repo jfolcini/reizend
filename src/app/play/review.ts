@@ -1,6 +1,6 @@
 /** Opinions on the decisions the coach module has no review for: a word in the auction, and skat or hand. */
 import type { BidAdvice, SkatAdvice } from '../../ai/types.ts';
-import { type BidPlan, bidPlan, covers, tooCheapWithSkat } from '../../coach/index.ts';
+import { type BidPlan, bidPlan, covers, reviewKontra, tooCheapWithSkat } from '../../coach/index.ts';
 import type { MoveReview, Verdict } from '../../coach/types.ts';
 import {
   type Action,
@@ -8,10 +8,14 @@ import {
   type BidAction,
   GAME_NAME,
   type Game,
+  type GameState,
   GRAND,
   NULL,
   type View,
+  viewOf,
 } from '../../engine/index.ts';
+import { NAMES } from './people.ts';
+import { type Deal, type Move, replayLog } from './state.ts';
 import { cap, pct } from './words.ts';
 
 /** The number that this word is about: the one to say, or the one to say yes to. */
@@ -140,6 +144,47 @@ export function reviewSkat(v: View, a: Action, advice: SkatAdvice): MoveReview {
   );
 }
 
+export const isBad = (r: MoveReview | null | undefined): boolean =>
+  r?.verdict === 'mistake' || r?.verdict === 'blunder';
+
+/** The coach's word on a Kontra or a Re that the learner did not say, if it would have paid. */
+export function missedChance({ base, log, chance }: Deal, g: GameState): MoveReview | null {
+  if (!chance || log.length <= chance.at || (g.kontra && (g.kontra.by === 0 || g.kontra.re))) return null;
+  const before = replayLog(base, log.slice(0, chance.at));
+  const review = reviewKontra(viewOf(before, 0), false, chance.data, NAMES);
+  return review.verdict === 'best' || review.verdict === 'good' ? null : review;
+}
+
+/** The learner has let a good Kontra or Re pass with this card. That is said at once, and before anything about the card. */
+export function lateWord(d: Deal, g: GameState, m: Move): MoveReview | null {
+  if (d.moves.find((x) => x.action.type === 'play') !== m) return null;
+  const missed = missedChance(d, g);
+  const word = g.declarer === 0 ? 'Re' : 'Kontra';
+  return (
+    missed && {
+      ...missed,
+      text: `This hand was worth a *${word}*. With your first card the chance is gone.`,
+    }
+  );
+}
+
+const DECISION: Partial<Record<Action['type'], string>> = {
+  bid: 'The bidding',
+  hold: 'The bidding',
+  pass: 'Passing',
+  pickup: 'Taking the skat',
+  declare: 'What you announced',
+  push: 'What you handed on',
+  shove: 'Handing it on unseen',
+  kontra: 'The *Kontra*',
+  re: 'The *Re*',
+};
+/** The mistake that no card shows, in one sentence for the result: it is often the dearest of all. */
+export function mistakeInWords(d: Deal, g: GameState): string {
+  const wrong = d.moves.find((m) => DECISION[m.action.type] && isBad(m.review));
+  if (wrong) return `${DECISION[wrong.action.type]} was a mistake.`;
+  return missedChance(d, g) ? `You could have said *${g.declarer === 0 ? 'Re' : 'Kontra'}*.` : '';
+}
 /** Good, not so good, bad: what the learner's cards add up to. */
 export function tally(reviews: readonly (MoveReview | null)[]): Record<Verdict, number> {
   const n: Record<Verdict, number> = { best: 0, good: 0, slip: 0, mistake: 0, blunder: 0 };

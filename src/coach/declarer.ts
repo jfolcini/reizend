@@ -208,7 +208,7 @@ const forceJack: Maxim = {
 
 const stopDrawing: Maxim = {
   id: 'stop-drawing',
-  rule: 'Stop drawing when they are out of trumps, or when only the boss is left.',
+  rule: 'Stop drawing when the defenders are out of trumps, or when only the boss is left.',
   level: 'kreuz',
   look(p) {
     if (!leads(p) || !p.trumps.length || !sidesOf(p).length) return null;
@@ -529,7 +529,7 @@ const ruffFat: Maxim = {
 /** Trumping with a defender still behind me: high enough, but not dearer than necessary. */
 const trumpIn: Maxim = {
   id: 'trump-high-enough',
-  rule: 'With a defender still behind you, trump with a card you can afford and they can hardly beat.',
+  rule: 'With a defender still behind you, trump with a card that is hard to beat and that you can spare.',
   level: 'kreuz',
   look(p) {
     if (!follows(p) || p.turn !== 1 || p.mustFollow || p.lead === TRUMP) return null;
