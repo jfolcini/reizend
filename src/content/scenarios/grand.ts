@@ -70,7 +70,7 @@ export const GRAND_SCENARIOS: Scenario[] = [
     skat: 'HK DA',
     before: 'pass; pass; bid 18; declare N hand',
     situation:
-      'You play Null Hand, so the skat stays where it is. You lead to the first trick. ♣7 ♣9 ♣J and ♠7 ♠9 ♠J are closed, and so are ♥7 ♥8 ♥9: whatever is led, you can stay under it. That leaves ♦8, all by itself.',
+      'You play Null Hand, so the skat stays where it is. You lead to the first trick. ♣7 ♣9 ♣J and ♠7 ♠9 ♠J are watertight, and so are ♥7 ♥8 ♥9: whatever is led, you can stay under it. That leaves ♦8, all by itself.',
     question: 'What do you lead?',
     options: [
       {
@@ -89,9 +89,9 @@ export const GRAND_SCENARIOS: Scenario[] = [
         why: 'You take the lowest stone out of the wall. ♣9 and ♣J are easy to catch now, and ♦8 is still there.',
       },
     ],
-    otherwise: 'That opens a suit that was closed, and the hole in diamonds is still there.',
+    otherwise: 'That opens a suit that was watertight, and the hole in diamonds is still there.',
     think: [
-      'I go through my suits. Clubs 7, 9, jack: closed. Spades the same. Hearts 7, 8, 9: closed.',
+      'I go through my suits. Clubs 7, 9, jack: watertight. Spades the same. Hearts 7, 8, 9: watertight.',
       'Diamonds: only the eight. It loses if ♦7 is led and the third player has no diamond.',
       'At the moment both of them will have diamonds. In a few tricks they will have thrown them away.',
       'I have the first lead. That is the chance to get rid of it.',
@@ -179,7 +179,7 @@ export const GRAND_SCENARIOS: Scenario[] = [
       {
         pick: 'HQ H9 N',
         verdict: 'best',
-        why: 'Hearts are the only suit without a seven, so they go completely. The other three are closed: ♣7 ♣8 ♣10 ♣K, ♠7 ♠9 ♠J and ♦7 ♦9 ♦10. Nobody can beat this Null any more.',
+        why: 'Hearts are the only suit without a seven, so they go completely. The other three are watertight: ♣7 ♣8 ♣10 ♣K, ♠7 ♠9 ♠J and ♦7 ♦9 ♦10. Nobody can beat this Null any more.',
       },
       {
         pick: 'HQ CK N',
@@ -197,15 +197,15 @@ export const GRAND_SCENARIOS: Scenario[] = [
         why: 'You put back what you found, and nothing is better than before. ♥Q and ♥9 are both open to the first small heart.',
       },
     ],
-    otherwise: 'Go through the suits one by one. Three of them are closed already. Hearts are not.',
+    otherwise: 'Go through the suits one by one. Three of them are watertight already. Hearts are not.',
     think: [
       'I check every suit with one question: can I always stay under what is led?',
-      'Clubs 7, 8, 10, king: seven at the bottom, then at most nine, jack, king. Closed.',
-      'Spades 7, 9, jack and diamonds 7, 9, 10: closed as well.',
+      'Clubs 7, 8, 10, king: seven at the bottom, then at most nine, jack, king. Watertight.',
+      'Spades 7, 9, jack and diamonds 7, 9, 10: watertight as well.',
       'Hearts: nine and queen, no seven. One of them alone would still be a hole. So both go.',
     ],
     say: 'mauer',
-    takeaway: 'In Null the open suit goes into the skat, even if there are higher cards in the others.',
+    takeaway: 'In Null the leaking suit goes into the skat, even if there are higher cards in the others.',
   },
   {
     id: 'one-jack-is-out',
@@ -498,7 +498,7 @@ export const GRAND_SCENARIOS: Scenario[] = [
       },
     ],
     otherwise:
-      'Your partner asked for diamonds. Keep the clubs closed, that is where the declarer is strong.',
+      'Your partner asked for diamonds. Leave the clubs alone, that is where the declarer is strong.',
     think: [
       'What did my partner throw first? A heart. At this table that is a request, and not for hearts.',
       'The other red suit is diamonds.',
