@@ -14,8 +14,10 @@ import {
 } from '../scripts/check-lockfile.ts';
 import { problems as pageProblems, takeApart } from '../scripts/check-pages.ts';
 import { newest } from '../scripts/check-pins.ts';
+import { checkScenario, choose, type Report, summary } from '../scripts/check-scenarios.ts';
 import { contentSecurityPolicy, styleAttributes } from '../scripts/csp.ts';
 import { once } from '../scripts/setup.ts';
+import { SCENARIOS } from '../src/content/scenarios/index.ts';
 
 const root = path.resolve(import.meta.dirname, '..');
 const sha256 = (s: string): string => `'sha256-${createHash('sha256').update(s).digest('base64')}'`;
@@ -233,6 +235,42 @@ describe('comparison of old pins', () => {
 
   it('says so when there is nothing', () => {
     expect(newest('', 'v')).toBeNull();
+  });
+});
+
+describe('check of the puzzles', () => {
+  it('takes names of levels and of puzzles, and every puzzle without a name', () => {
+    const level = SCENARIOS.filter((s) => s.level === 'kontra');
+    const one = SCENARIOS.find((s) => s.level !== 'kontra')!;
+    expect(choose(SCENARIOS, [])).toEqual(SCENARIOS);
+    expect(choose(SCENARIOS, ['kontra'])).toEqual(level);
+    expect(choose(SCENARIOS, ['kontra', one.id])).toEqual([one, ...level]);
+  });
+
+  it('does not pass when it has nothing to check', () => {
+    expect(() => choose(SCENARIOS, ['kontra', 'kontre'])).toThrow(
+      'There is no level and no puzzle "kontre".',
+    );
+    expect(() => choose([], [])).toThrow('There are no puzzles to check.');
+  });
+
+  it('judges every kind of puzzle, except those with answers in words', () => {
+    const oneOfEach = new Map(SCENARIOS.map((s) => [s.kind, s]));
+    const judged = [...oneOfEach.values()]
+      .filter((s) => checkScenario(s, { samples: 1, quick: true }).rows.length > 0)
+      .map((s) => s.kind);
+    expect(judged.sort()).toEqual(['bid', 'discard', 'kontra', 'play', 'push']);
+  }, 120_000);
+
+  it('says how many it could not judge', () => {
+    const report = (kind: Report['kind'], ...problems: string[]): Report => ({
+      ...{ id: 'a', level: 'karo', kind, problems },
+      ...{ notes: [], rows: [], samples: 0 },
+    });
+    expect(summary([report('bid'), report('play', 'x')])).toBe('2 puzzles, 1 with problems');
+    expect(summary([report('bid'), report('choice'), report('choice')])).toBe(
+      '3 puzzles, 0 with problems, 2 only checked for form (answers in words cannot be played out)',
+    );
   });
 });
 
