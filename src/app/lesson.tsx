@@ -2,7 +2,7 @@
 import { type ComponentType, createContext } from 'preact';
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { type LevelId, level } from '../content/levels.ts';
-import { SetGermanWords, SetLetters } from '../lessons/kit.tsx';
+import { SetGermanWords, SetLetters, WordsSwitch } from '../lessons/kit.tsx';
 import { type Contents, type Place, Where } from '../lessons/place.ts';
 import { lessonHref, lessonKey } from './learn-next.ts';
 import { markDone, markReading, progress, setSettings } from './progress.ts';
@@ -177,6 +177,7 @@ function Head({ contents }: { contents: Contents }) {
         </button>
       </InnerHead>
       <nav id="rd-contents" class="rd-contents" aria-label="Contents" hidden={!open}>
+        <WordsSwitch onTop />
         <ol>
           {contents.map(([anchor, label, de = label]) => (
             <li key={anchor}>

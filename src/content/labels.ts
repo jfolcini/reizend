@@ -48,8 +48,8 @@ export const LABELS = {
   watched: 'gesehen',
 
   // Choices
-  Shown: 'An',
-  Hidden: 'Aus',
+  Shown: 'Sichtbar',
+  Hidden: 'Ausgeblendet',
 
   // Screens
   'Mixed set': 'Gemischte Aufgaben',
