@@ -62,7 +62,7 @@ function cheapest(cs: readonly Card[], cost: (c: Card) => number, slack: number)
 
 /** One rule for all jacks, word for word as in level 8. */
 const JACKS =
-  'The highest jack that is still out takes a trick in any case. Let it be an empty one, and keep a small card to get out afterwards. Every other jack waits until a higher one falls. None of them may be your last card.';
+  'The highest jack that is still out takes a trick in any case. Let it be an empty one, as long as you keep a small card to get out afterwards. Every other jack waits until a higher one falls. None of them may be your last card.';
 
 /**
  * "Get rid of the jacks early" is what people say. In the simulation the best other lead beat the best jack in seven positions
@@ -590,7 +590,7 @@ const noJackIn: Rule = {
   look(p) {
     if (!throws(p) || p.lead === TRUMP || marchInSight(p)) return null;
     // With a way out afterwards, a jack on a cheap trick is often right. That is the rule below.
-    const con = overs(p).filter((c) => !hasWayOut(p) || p.pot >= 10 || higherOut(p, c).length >= 2);
+    const con = overs(p).filter((c) => !hasWayOut(p) || p.pot >= 10 || higherOut(p, c).length > 0);
     if (!con.length || con.length === p.legal.length) return null;
     return {
       pro: [],
@@ -603,24 +603,30 @@ const noJackIn: Rule = {
   },
 };
 
+/**
+ * Trumping in on purpose, with the highest jack, on a trick with little in it. What decides is the small card for afterwards: with one the
+ * jack was better than the best other card by 12 to 18 points if there was no ace or ten to throw (64 positions), and by 8 on an empty trick
+ * if there was (61). Without one it was worse by 27 and by 10. With a higher jack still out it was wrong in six cases out of seven.
+ */
 const jackOnCheap: Rule = {
   id: 'ramsch-jack-on-a-cheap-trick',
   rule: JACKS,
   level: 'ramsch',
   look(p) {
     if (!throws(p) || p.lead === TRUMP || p.pot > 4 || !hasWayOut(p)) return null;
-    const pro = overs(p).filter((c) => higherOut(p, c).length <= 1);
+    const pro = overs(p).filter((c) => !higherOut(p, c).length);
     if (!pro.length) return null;
-    const exits = p.v.hand.filter((c) => isWayOut(p, c));
+    const exit = p.v.hand.find((c) => isWayOut(p, c))!;
     return {
       pro,
-      weight: 0.35,
+      // With an ace or a ten in hand and points on the table, throwing that is as good.
+      weight: p.pot && p.legal.some(isFull) ? 0.35 : 0.7,
       why: (c) =>
-        `${t(c)} takes a trick one day, and this one ${p.pot ? `has only ${pts(p.pot)} in it` : 'is empty'}. Afterwards ${t(exits[0]!)} gets you off lead again.`,
-      head: () => 'on a cheap trick',
+        `${t(c)} takes a trick one day, and this one ${p.pot ? `has only ${pts(p.pot)} in it` : 'is empty'}. Afterwards ${t(exit)} gets you off lead again.`,
+      head: () => (p.pot ? 'on a cheap trick' : 'on an empty trick'),
       think: (c) => [
         `${t(c)} will take a trick, now or later. How expensive is this one? ${cap(pts(p.pot))} so far.`,
-        `Then rather now. With ${t(exits[0]!)} I get rid of the lead.`,
+        `Then rather now. With ${t(exit)} I get rid of the lead.`,
       ],
     };
   },
