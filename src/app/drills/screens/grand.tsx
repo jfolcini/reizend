@@ -12,6 +12,7 @@ import {
   sortHand,
   suitOf,
 } from '../../../engine/index.ts';
+import { Both } from '../../../ui/both.tsx';
 import type { Outcome } from '../climb.ts';
 import { Choices, Frame, Waiting } from '../frame.tsx';
 import { cap, gameWord, playedAs } from '../gen/common.ts';
@@ -140,7 +141,7 @@ function Which({ run, q }: Props<GameQuestion, BidAdvice>) {
       <CardRows cards={q.hand} />
       {done && (
         <Bill
-          title="Points per deal in the long run"
+          title={<Both en="Points per deal in the long run" de="Punkte pro Spiel auf Dauer" />}
           rows={shown!.map((x) => ({
             key: String(x.game),
             text: (
@@ -179,7 +180,9 @@ function Attack({ suit }: { suit: readonly Card[] }) {
     <table class="d-attack">
       <tbody>
         <tr>
-          <th scope="row">They lead</th>
+          <th scope="row">
+            <Both en="They lead" de="Sie spielen aus" />
+          </th>
           {line.map((d) => (
             <td key={d.led}>
               <CardTag c={d.led} />
@@ -187,7 +190,9 @@ function Attack({ suit }: { suit: readonly Card[] }) {
           ))}
         </tr>
         <tr>
-          <th scope="row">You play</th>
+          <th scope="row">
+            <Both en="You play" de="Du spielst" />
+          </th>
           {line.map((d) => (
             <td key={d.led}>
               <CardTag c={d.mine} class={d.under ? '' : 'over'} />
@@ -237,14 +242,14 @@ function Water({ run, q }: Props<WaterQuestion>) {
       panel={
         whole ? (
           <button type="button" class="btn d-go" onClick={() => answer(null)}>
-            None, the hand is watertight
+            <Both en="None, the hand is watertight" de="Keine, das Blatt ist sicher" />
           </button>
         ) : (
           <Choices
             cols={2}
             items={[
-              { key: 'yes', label: 'Watertight' },
-              { key: 'no', label: 'It leaks' },
+              { key: 'yes', label: <Both en="Watertight" de="Sicher" /> },
+              { key: 'no', label: <Both en="It leaks" de="Nicht sicher" /> },
             ]}
             onPick={(i) => answer(i === 0 ? null : q.suits[0]!)}
           />

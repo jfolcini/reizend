@@ -21,6 +21,7 @@ import {
   suitOf,
   sumPoints,
 } from '../../../engine/index.ts';
+import { Both, Label } from '../../../ui/both.tsx';
 import { rich } from '../../../ui/rich.tsx';
 import type { Outcome } from '../climb.ts';
 import { Frame, Waiting } from '../frame.tsx';
@@ -180,7 +181,7 @@ function TenCards({ run, q }: Props<HandQuestion, BidAdvice>) {
       run={run}
       task={
         <>
-          Is this hand worth a bid?
+          Would you bid with this hand?
           <small>
             You sit in {q.seat}
             {q.seat === 'forehand' ? ' and would lead to the first trick' : ''}.
@@ -191,12 +192,10 @@ function TenCards({ run, q }: Props<HandQuestion, BidAdvice>) {
         said === null ? (
           <div class="d-choices" style={{ '--cols': 2 }}>
             <button type="button" onClick={() => setSaid(false)}>
-              Pass
-              <i lang="de">weg</i>
+              <Label en="Pass" />
             </button>
             <button type="button" onClick={() => setSaid(true)}>
-              Bid
-              <i lang="de">achtzehn</i>
+              <Both en="Bid" de="Achtzehn" />
             </button>
           </div>
         ) : (
@@ -212,7 +211,7 @@ function TenCards({ run, q }: Props<HandQuestion, BidAdvice>) {
                       ? `Arguable. The computer would bid, up to ${a.limit}.`
                       : 'Arguable. The computer would pass.',
                   }
-                : { answer: bid ? `a bid, up to ${a.limit}` : 'a pass' }),
+                : { says: bid ? `you can bid, up to ${a.limit}` : 'you had better pass' }),
               why: whyBid(a),
               say: !bid && run.outcome === 'right' && q.count.total <= 6 ? 'fahrradklingel' : null,
             }
@@ -304,7 +303,7 @@ function TwoOfTwelve({ run, q }: Props<DiscardQuestion, DeclareAdvice>) {
               disabled={picked.length !== 2}
               onClick={() => setGone([picked[0]!, picked[1]!])}
             >
-              Put away
+              <Label en="Put them away" />
             </button>
           </>
         )

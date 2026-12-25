@@ -1,6 +1,9 @@
 /** The path: one beer mat per level on the table, and one clear suggestion what to do next. */
+import type { LabelText } from '../content/labels.ts';
 import { inlineTitle, LEVELS, type Level } from '../lessons/levels.ts';
+import { Both, Label } from '../ui/both.tsx';
 import { PlayingCard } from '../ui/cards.tsx';
+import { Scope } from '../ui/gloss.tsx';
 import { type Content, countWord, lessonHref, levelSteps, nextStep, type Step } from './learn-next.ts';
 import { type Progress, useProgress } from './progress.ts';
 import { CONTENT, OptionsLink } from './shell.tsx';
@@ -30,7 +33,7 @@ export function PathScreen({ content = CONTENT, now = Date.now() }: { content?: 
   const first = nothingYet(p);
   const l = LEVELS.find((x) => x.id === next.level)!;
   return (
-    <div class="path">
+    <Scope class="path">
       <div class="path-top">
         <header class="path-head">
           <p class="path-brand" lang="de">
@@ -46,7 +49,7 @@ export function PathScreen({ content = CONTENT, now = Date.now() }: { content?: 
             ))}
           </div>
           <Coaster class="path-nextmat">
-            <h2>{next.title}</h2>
+            <h2>{next.titleDe ? <Both en={next.title} de={next.titleDe} /> : next.title}</h2>
             <p>{german(next.text)}</p>
             <a
               class="btn primary"
@@ -55,7 +58,7 @@ export function PathScreen({ content = CONTENT, now = Date.now() }: { content?: 
                 if (next.href === '#mixed') startOver();
               }}
             >
-              {next.action}
+              <Both en={next.action} de={next.actionDe} />
             </a>
             {first && next.kind === 'lesson' && <span class="path-min">{l.minutes} minutes</span>}
           </Coaster>
@@ -72,39 +75,43 @@ export function PathScreen({ content = CONTENT, now = Date.now() }: { content?: 
           <Stop key={x.id} l={x} steps={levelSteps(x.id, p, content)} />
         ))}
       </ol>
-    </div>
+    </Scope>
   );
 }
 
-/** "2 of 6 puzzles, 1 of 3 drills"; before the first stroke just "6 puzzles, 3 drills". */
-export function progressText(steps: readonly Step[]): string {
+const COUNTED: readonly (readonly [Step['kind'], en: [string, string], de: [string, string]])[] = [
+  ['puzzle', ['puzzle', 'puzzles'], ['Aufgabe', 'Aufgaben']],
+  ['drill', ['drill', 'drills'], ['Übung', 'Übungen']],
+  ['game', ['game', 'games'], ['Spiel', 'Spiele']],
+];
+
+/** "2 of 6 puzzles, 1 of 3 drills"; before the first stroke just "6 puzzles, 3 drills". In both languages. */
+export function progressText(steps: readonly Step[]): { en: string; de: string } {
   const begun = steps.some((s) => s.state !== 'new' && s.kind !== 'lesson');
-  const part = (kind: Step['kind'], one: string, many: string): string | null => {
+  const parts = COUNTED.flatMap(([kind, en, de]) => {
     const all = steps.filter((s) => s.kind === kind);
-    if (!all.length) return null;
+    if (!all.length) return [];
     const done = all.filter((s) => s.state === 'done').length;
-    return `${begun ? `${done} of ` : ''}${all.length} ${all.length === 1 ? one : many}`;
-  };
-  return [
-    part('puzzle', 'puzzle', 'puzzles'),
-    part('drill', 'drill', 'drills'),
-    part('game', 'game', 'games'),
-  ]
-    .filter(Boolean)
-    .join(', ');
+    const form = all.length === 1 ? 0 : 1;
+    return {
+      en: `${begun ? `${done} of ` : ''}${all.length} ${en[form]}`,
+      de: `${begun ? `${done} von ` : ''}${all.length} ${de[form]}`,
+    };
+  });
+  return { en: parts.map((x) => x.en).join(', '), de: parts.map((x) => x.de).join(', ') };
 }
 
-const READ: Record<Step['state'], string> = {
+const READ = {
   new: 'Read',
   begun: 'Go on',
   missed: 'Read',
   done: 'Read again',
-};
+} as const satisfies Record<Step['state'], LabelText>;
 
 function Stop({ l, steps }: { l: Level; steps: readonly Step[] }) {
   const done = steps.filter((s) => s.state === 'done').length;
   const missed = steps.filter((s) => s.state === 'missed').length;
-  const text = progressText(steps);
+  const count = progressText(steps);
   const lesson = steps.find((s) => s.kind === 'lesson')?.state ?? 'new';
   return (
     <li class={`path-stop lv-${l.id}`}>
@@ -113,24 +120,31 @@ function Stop({ l, steps }: { l: Level; steps: readonly Step[] }) {
         <h2>
           <span lang="de">{l.de}</span>
           <small>
-            Level {l.n}: {inlineTitle(l)}
+            <Both en={`Level ${l.n}: ${inlineTitle(l)}`} de={`Stufe ${l.n}: ${l.titleDe}`} />
           </small>
         </h2>
         <p>{promise(l)}</p>
-        {text && (
+        {count.en && (
           <p class="path-count num">
-            {done === steps.length ? `A full mat: ${done} strokes` : text}
-            {missed > 0 && `, ${missed} to win back`}
+            {done === steps.length ? (
+              <Both en={`A full mat: ${done} strokes`} de={`Der Deckel ist voll: ${done} Striche`} />
+            ) : (
+              <Both
+                en={`${count.en}${missed > 0 ? `, ${missed} to win back` : ''}`}
+                de={`${count.de}${missed > 0 ? `, ${missed} zurückzuholen` : ''}`}
+              />
+            )}
           </p>
         )}
       </div>
       <div class="path-go">
         <a class="btn" href={lessonHref(l.id)}>
-          {READ[lesson]}
+          <Label en={READ[lesson]} />
           <span class="vh"> level {l.n}</span>
         </a>
         <a class="btn" href={`#train-${l.id}`}>
-          Practice<span class="vh"> level {l.n}</span>
+          <Label en="Practice" />
+          <span class="vh"> level {l.n}</span>
           <Icon name="next" />
         </a>
       </div>

@@ -4,7 +4,7 @@
  */
 import { LEVELS, type LevelId } from '../lessons/levels.ts';
 
-export const PARTS = ['sayings', 'words', 'numbers', 'sentences'] as const;
+export const PARTS = ['sayings', 'words', 'cards', 'numbers', 'sentences'] as const;
 export type Part = (typeof PARTS)[number];
 
 export type Route =

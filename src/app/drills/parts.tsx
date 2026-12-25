@@ -1,5 +1,6 @@
 /** Things that lie on the table in more than one exercise. */
 import type { ComponentChildren, CSSProperties } from 'preact';
+import { type LabelText, SEAT_NAME } from '../../content/labels.ts';
 import {
   type Card,
   cardName,
@@ -10,16 +11,25 @@ import {
   type Suit,
   type Trick,
 } from '../../engine/index.ts';
+import { Both, Label, SuitName, TrumpIs } from '../../ui/both.tsx';
 import { CardFace, CardRef, SuitIcon } from '../../ui/cards.tsx';
+import { glossed } from '../../ui/gloss.tsx';
+import { Player } from '../../ui/TrickTable.tsx';
 import { Choices } from './frame.tsx';
 import { gameWord } from './gen/common.ts';
 
-/** What is played, on a white tag. */
-export const GameChip = ({ game, children }: { game: Game; children?: ComponentChildren }) => (
+/** What is played, on a white tag: "hearts are trumps", or in the words that are said when a game is announced. */
+export const GameChip = ({ game, said }: { game: Game; said?: { en: string; de: string } | undefined }) => (
   <span class="d-chip on-card">
-    {game < 4 && <SuitIcon suit={game as Suit} />}
-    <b>{gameWord(game)}</b>
-    {children ?? (game === NULL ? 'no trumps' : game === GRAND ? 'jacks only' : 'are trumps')}
+    {game >= 4 && <b>{gameWord(game)}</b>}
+    {said ? (
+      <>
+        {game < 4 && <SuitIcon suit={game as Suit} />}
+        <Both {...said} />
+      </>
+    ) : (
+      <TrumpIs game={game} />
+    )}
   </span>
 );
 
@@ -33,11 +43,7 @@ export const GameChoices = ({ onPick }: { onPick: (g: Game) => void }) => (
     items={GAMES.map((g) => ({
       key: g,
       name: gameWord(g),
-      label: (
-        <>
-          {g < 4 && <SuitIcon suit={g as Suit} />} {gameWord(g)}
-        </>
-      ),
+      label: g < 4 ? <SuitName suit={g as Suit} /> : gameWord(g),
     }))}
     onPick={(i) => onPick(GAMES[i]!)}
   />
@@ -161,8 +167,6 @@ export const CardTag = ({ c, class: k = '' }: { c: Card; class?: string }) => (
   </span>
 );
 
-const NAMES = ['You', 'Left', 'Right'];
-
 /** The cards of a trick in progress, side by side, with who played them and what they are. */
 export const OnTable = ({
   cards,
@@ -171,19 +175,17 @@ export const OnTable = ({
 }: {
   cards: readonly Card[];
   leader: Seat;
-  /** A word under the name, by seat: "declarer", "your partner". */
-  roles?: readonly (string | null)[];
+  /** A word under the name, by seat: "declarer", "partner". */
+  roles?: readonly LabelText[];
 }) => (
   <div class="d-lead is-mid">
     {cards.map((c, i) => {
-      const seat = (leader + i) % 3;
+      const seat = ((leader + i) % 3) as Seat;
       return (
         <figure key={c}>
-          <CardRows cards={[c]} label={NAMES[seat]!} />
+          <CardRows cards={[c]} label={SEAT_NAME[seat]!} />
           <figcaption>
-            <b>{NAMES[seat]}</b>
-            {i === 0 && ' led'}
-            {roles?.[seat] && <small>{roles[seat]}</small>}
+            <Player seat={seat} tags={[i === 0 && 'led', roles?.[seat] ?? false]} />
           </figcaption>
         </figure>
       );
@@ -217,26 +219,32 @@ export function TrickList({
   /** Cards to point out. */
   strong?: ((c: Card, seat: Seat, trick: number) => boolean) | undefined;
   /** Heading of the last column; without one the column is left out. */
-  head?: string | undefined;
+  head?: { en: string; de: string } | undefined;
   /** Number before the first trick, with a word on where it comes from. */
   start?: { text: ComponentChildren; value: ComponentChildren };
   declarer: Seat;
 }) {
-  return (
+  return glossed(
     <table class="d-list num">
       <thead>
         <tr>
           <th scope="col">
             <span class="vh">Trick</span>
           </th>
-          {NAMES.map((n, s) => (
+          {SEAT_NAME.map((n, s) => (
             <th scope="col" key={n}>
-              {s === declarer ? <b>{n}</b> : n}
+              {s === declarer ? (
+                <b>
+                  <Label en={n} />
+                </b>
+              ) : (
+                <Label en={n} />
+              )}
             </th>
           ))}
           {head !== undefined && (
             <th scope="col" class="r">
-              {head}
+              <Both {...head} />
             </th>
           )}
         </tr>
@@ -275,7 +283,7 @@ export function TrickList({
           </tr>
         ))}
       </tbody>
-    </table>
+    </table>,
   );
 }
 
@@ -287,9 +295,9 @@ export function Bill({
 }: {
   rows: readonly { text: ComponentChildren; value: ComponentChildren; key?: string }[];
   total?: { text: ComponentChildren; value: ComponentChildren };
-  title?: string;
+  title?: ComponentChildren;
 }) {
-  return (
+  return glossed(
     <div class="d-bill">
       {title && <p class="d-billhead">{title}</p>}
       <dl class="num">
@@ -306,6 +314,6 @@ export function Bill({
           </div>
         )}
       </dl>
-    </div>
+    </div>,
   );
 }

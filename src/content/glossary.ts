@@ -16,14 +16,14 @@ export interface Term {
   group: TermGroup;
 }
 
-export const TERM_GROUPS: readonly { id: TermGroup; title: string }[] = [
-  { id: 'people', title: 'People and seats' },
-  { id: 'cards', title: 'Cards' },
-  { id: 'auction', title: 'Auction and announcement' },
-  { id: 'play', title: 'Playing' },
-  { id: 'result', title: 'The result' },
-  { id: 'house', title: 'House rules' },
-  { id: 'everyday', title: 'Everyday German with cards in it' },
+export const TERM_GROUPS: readonly { id: TermGroup; title: string; de: string }[] = [
+  { id: 'people', title: 'People and seats', de: 'Leute und Plätze' },
+  { id: 'cards', title: 'Cards', de: 'Karten' },
+  { id: 'auction', title: 'Auction and announcement', de: 'Reizen und Ansage' },
+  { id: 'play', title: 'Playing', de: 'Spielen' },
+  { id: 'result', title: 'The result', de: 'Das Ergebnis' },
+  { id: 'house', title: 'House rules', de: 'Hausregeln' },
+  { id: 'everyday', title: 'Everyday German with cards in it', de: 'Karten im Alltag' },
 ];
 
 export const TERMS: readonly Term[] = [
@@ -384,9 +384,10 @@ export interface Sentence {
 }
 
 /** Enough German for an evening at the table, in the order the evening goes. */
-export const SENTENCES: readonly { title: string; list: readonly Sentence[] }[] = [
+export const SENTENCES: readonly { title: string; de: string; list: readonly Sentence[] }[] = [
   {
     title: 'Before the first deal',
+    de: 'Vor dem ersten Spiel',
     list: [
       { de: 'Ich lerne noch.', en: 'I am still learning.', when: 'Say it early. It buys patience.' },
       {
@@ -400,6 +401,7 @@ export const SENTENCES: readonly { title: string; list: readonly Sentence[] }[] 
   },
   {
     title: 'In the auction',
+    de: 'Beim Reizen',
     list: [
       { de: 'Ich höre.', en: 'I am listening.', when: 'In forehand, to get middlehand going.' },
       { de: 'Ich passe.', en: 'I pass.', when: 'A plain *weg* does it too.' },
@@ -408,6 +410,7 @@ export const SENTENCES: readonly { title: string; list: readonly Sentence[] }[] 
   },
   {
     title: 'While you play',
+    de: 'Beim Spielen',
     list: [
       { de: 'Wer kommt raus?', en: 'Who leads?' },
       { de: 'Du kommst raus.', en: 'You lead.' },
@@ -423,6 +426,7 @@ export const SENTENCES: readonly { title: string; list: readonly Sentence[] }[] 
   },
   {
     title: 'Afterwards',
+    de: 'Danach',
     list: [
       { de: 'Wie viele Augen hast du?', en: 'How many points do you have?' },
       { de: 'Gut gespielt.', en: 'Well played.' },

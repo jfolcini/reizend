@@ -386,6 +386,8 @@ const AUCTION: readonly Word[] = [
     sound: 'RITES-vairt',
     level: 'herz',
     forms: {
+      '(a) bid (of)': 'Reizwert',
+      '(a) bid': 'Gebot',
       [`(${THE}|lowest|highest|legal|sound) bid`]: 'Reizwert',
       [`(${THE}|legal) bids`]: 'Reizwerte',
     },

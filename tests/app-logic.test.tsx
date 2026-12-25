@@ -25,6 +25,7 @@ const content: Content = {
       id: `${l.id}-drill-${x}`,
       level: l.id,
       title: `Drill ${x}`,
+      titleDe: `Übung ${x}`,
       blurb: 'Trains something.',
     })),
   ) satisfies Omit<Drill, 'Component'>[],

@@ -164,7 +164,7 @@
 .void .gs-info {
   align-items: center;
 }
-.void .gs-info span:first-child {
+.void .gs-info > span:first-child {
   font-weight: 400;
 }
 .void-ask {
