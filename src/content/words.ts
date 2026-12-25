@@ -41,7 +41,10 @@ const THE =
 const SUIT = 'clubs|spades|hearts|diamonds';
 /** What is counted and makes "ten" a number: ten tricks. */
 const COUNTED =
-  'more|dealt|unknown|other|cards?|tricks?|points?|trumps?|games?|hands?|deals?|fulls?|hearts|spades|clubs|diamonds|seconds|minutes|percent|of|out|times|in|a';
+  'more|dealt|unknown|other|cards?|tricks?|points?|trumps?|games?|hands?|deals?|fulls?|hearts|spades|clubs|diamonds|seconds|minutes|percent|of|out|times|in|a|on one side';
+/** Words after which "trumps" is a number of cards, not what somebody does. */
+const HAVE =
+  'the|your|my|his|her|their|its|our|these|those|all|both|no|more|few|fewer|many|other|last|sure|small|high|highest|two|three|four|five|six|seven|eight|nine|ten|eleven|\\w+[’\']s';
 
 /** What may follow "with two" when jacks are counted: no jacks, no cards, no suits. */
 const COUNT_ENDS = '$|[,.:;?”]|and|are|cannot|cover|do|is|it|no|or without|takes|would|makes';
@@ -94,6 +97,7 @@ export const WORDS: readonly Word[] = [
     forms: {
       defender: 'Gegenspieler',
       defenders: 'Gegenspieler',
+      '(I) defend': 'bin Gegenspieler',
       '(you) defend': 'bist Gegenspieler',
       defend: 'Gegenspieler sein',
       defending: 'Gegenspiel',
@@ -167,7 +171,7 @@ export const WORDS: readonly Word[] = [
       'in his hand': 'auf der Hand',
       '(the|a|this|your|my|his|that|whole|weak|good|sound|single|ten-card|trump|first|third|open|half) hand (!game|games|over|high|\\d)':
         'Blatt',
-      'hands (!the|them|him|you)': 'Blätter',
+      '(!off your) hands (!the|them|him|you)': 'Blätter',
     },
   },
   {
@@ -298,7 +302,7 @@ export const WORDS: readonly Word[] = [
     sound: 'OW-gen',
     level: 'karo',
     forms: {
-      points: 'Augen',
+      '(!that|it) points': 'Augen',
       'card points': 'Augen',
       '(one|a|another|every|each|no|single) point': 'Auge',
     },
@@ -608,7 +612,7 @@ export const WORDS: readonly Word[] = [
     sound: 'OWSS-shpee-len',
     level: 'karo',
     forms: {
-      lead: 'ausspielen',
+      [`(!${THE}|quiet) lead`]: 'ausspielen',
       leads: 'spielt aus',
       led: 'ausgespielt',
       leading: 'ausspielen',
@@ -621,7 +625,7 @@ export const WORDS: readonly Word[] = [
     sound: 'OWSS-shpeel',
     level: 'pik',
     forms: {
-      [`(${THE}|opening|trump) lead (!shrinks)`]: 'Ausspiel',
+      [`(${THE}|opening|trump|quiet) lead (!shrinks)`]: 'Ausspiel',
       '(two|four|both) leads': 'Ausspiele',
     },
   },
@@ -639,7 +643,7 @@ export const WORDS: readonly Word[] = [
     level: 'karo',
     forms: {
       'follow suit': 'bedienen',
-      'follow (!a game|what|one suit)': 'bedienen',
+      '(!exchanges) follow (!a game|what|one suit|each other)': 'bedienen',
       'follows (!them)': 'bedient',
       followed: 'bedient',
     },
@@ -650,10 +654,10 @@ export const WORDS: readonly Word[] = [
     sound: 'SHTECH-en',
     level: 'karo',
     forms: {
-      [`(${DOES}|and|by) trump`]: 'stechen',
-      'trump (it|the trick|fat|with)': 'stechen',
+      [`(${DOES}|and|by|declarer|me|still) trump`]: 'stechen',
+      '(!a|an|the|your|my|his|their|one|no) trump (it|the|a trick|fat|what|with|every)': 'stechen',
       [`(${WHO}) trumps`]: 'sticht',
-      [`trumps (it|them|my|your|one|or|${CARD})`]: 'sticht',
+      [`(!${HAVE}) trumps (it|them|my|your|${CARD})`]: 'sticht',
       trumped: 'gestochen',
       '(by|lives on|on) trumping': 'stechen',
     },
