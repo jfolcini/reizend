@@ -2,23 +2,18 @@
 import { describe, expect, it } from 'vitest';
 import type { BidAdvice } from '../src/ai/types.ts';
 import { onAverage } from '../src/app/drills/gen/grand.ts';
-import { leadQuestion, smearQuestion } from '../src/app/drills/gen/kontra.ts';
 import { bestSuit, discardQuestion, handQuestion, pairs } from '../src/app/drills/gen/pik.ts';
 import {
   bidAdvice,
-  costTags,
   discardAdvice,
-  opinionOn,
   opinionOnDiscard,
   outcomeOf,
-  playAdvice,
   quickDiscards,
   stakes,
 } from '../src/app/drills/judge.ts';
 import { gameOutcome, prospects, signed, whyGame } from '../src/app/drills/screens/grand.tsx';
 import { bidOutcome, countLabel, countNote, mainGame, whyBid } from '../src/app/drills/screens/pik.tsx';
 import { whatLeaks } from '../src/coach/bids.ts';
-import { saying } from '../src/content/sayings.ts';
 import { cardText, type Game, parseCards } from '../src/engine/index.ts';
 
 /** Traces of a template that met a missing value, and things that do not belong into a sentence. */
@@ -124,28 +119,6 @@ describe('questions the computer player judges', () => {
     );
   });
 
-  it('a card: every legal card gets an opinion, the best one is right', async () => {
-    for (const make of [leadQuestion, smearQuestion])
-      for (const step of [1, 2, 3])
-        for (let s = 0; s < 3; s++) {
-          const q = make(s, step);
-          const advice = await playAdvice(q.view);
-          expect([...advice.options.map((o) => o.card)].sort()).toEqual([...q.legal].sort());
-          for (const c of q.legal) {
-            const o = opinionOn(q.view, c, advice);
-            expect(['right', 'close', 'wrong']).toContain(o.outcome);
-            if (c === advice.options[0]!.card) expect(o.outcome).toBe('right');
-            expect(o.text.length).toBeGreaterThan(5);
-            expect(o.text).not.toMatch(/undefined|NaN|Better was|^\S+ was better/);
-            if (o.outcome !== 'right') expect(o.best).not.toBe(c);
-            // Numbers only if enough layouts stand behind them.
-            const few = { ...advice, samples: 5 };
-            expect(opinionOn(q.view, c, few).text).not.toMatch(/ in 100/);
-            if (o.saying) saying(o.saying);
-          }
-        }
-  });
-
   it('a game: compares what each brings in the long run', () => {
     const a: BidAdvice = {
       limit: 48,
@@ -167,20 +140,11 @@ describe('questions the computer player judges', () => {
     expect([-12.4, -0.4, 0, 0.3, 7.5].map(signed)).toEqual(['−12', '0', '0', '0', '+8']);
   });
 
-  it('shows what a card costs only if something was counted', () => {
+  it('turns the five verdicts of the coach into the three of an exercise', () => {
     const options = [
       { card: 1, win: 0.514, points: 60, score: 1 },
       { card: 2, win: 0.2, points: 50, score: 0 },
     ];
-    expect(costTags({ options, samples: 0 }, 1).size).toBe(0);
-    expect(costTags({ options, samples: 6 }, 1).size).toBe(0);
-    expect([...costTags({ options, samples: 30 }, 1)]).toEqual([
-      [1, 'best'],
-      [2, '−31'],
-    ]);
-    // A card that did a little better by luck is no better than the best one.
-    const lucky = [...options, { card: 3, win: 0.53, points: 50, score: 0 }];
-    expect(costTags({ options: lucky, samples: 30 }, 1).get(3)).toBe('0');
     expect(stakes({ options, samples: 20 })).toBeCloseTo(0.314, 6);
     expect((['best', 'good', 'slip', 'mistake', 'blunder'] as const).map(outcomeOf)).toEqual([
       'right',

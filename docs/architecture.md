@@ -13,7 +13,7 @@ src/
   ui/         Shared look: tokens, cards, hands, tricks, sayings, small widgets.
   lessons/    One file per level, built from the ui kit.
   app/        The trainer: path, puzzles and drills, the table, phrasebook, options.
-scripts/      Build, puzzle checker, benchmarks for the computer players.
+scripts/      Build, puzzle checker, dealer for three of the drills, benchmarks for the computer players.
 lab/          C code for the big simulations; results land in data/lab/ and src/ai/weights.ts.
 tests/        Vitest.
 ```
@@ -59,6 +59,17 @@ Whatever makes running work obsolete (a card, a take-back, a new deal) raises a 
 Two choices follow the learner until they are made by hand (`strengthOf`, `skipsAuction` in `learn-next.ts`): before level 2 the coach bids,
 puts two cards away and names the game, and before level 3 the two others play like beginners.
 
+## Drills that are dealt in advance
+
+Three drills ask for one card: `first-lead`, `smear-or-save` and `lead-no-trump`. Which lead is better takes a thousand imagined layouts to find out.
+A phone would need many seconds for that, and with fewer layouts the answer changes from one count to the next. So `scripts/deal-drills.ts` deals and
+counts the questions once. It keeps those with a clear answer that a rule of the coach leads to, and writes them to `data/drills/`, one line each. The
+same file says how many answers changed when every question was counted a second time.
+
+In the app everything comes from that line: the number on a card, the verdict, and the best card the coach talks about (`gen/cards.ts`,
+`opinion.ts`). They cannot contradict each other. `tests/drills-one-card.test.ts` goes through every question with every card. If it says after a change
+in `src/coach` that a question is no longer fair, delete its line, or deal new ones.
+
 ## Inside claude.ai
 
 Three things light up only there and are absent everywhere else: the German voice of the platform (`ui/speak.tsx`, otherwise the browser's own
@@ -72,5 +83,6 @@ voice), free questions about a position (`app/ask.tsx`) and the shared progress.
 - **An annotated game**: `src/content/games/`, format in `src/content/walkthrough.ts`. The tests replay every card.
 - **A saying**: `src/content/sayings.ts`. German as it is really said, a literal translation, what is meant, and the occasions on which a
   computer player may say it.
-- **A drill**: a generator in `src/app/drills/gen/`, a screen in `src/app/drills/screens/`, and an entry in `src/app/drills/index.tsx`.
+- **A drill**: a generator in `src/app/drills/gen/`, a screen in `src/app/drills/screens/`, and an entry each in `info.ts` and `index.tsx`.
+- **More questions about one card**: `node scripts/deal-drills.ts`, explained at the top of the file.
 - **A rule for the coach**: see `docs/coach.md`.

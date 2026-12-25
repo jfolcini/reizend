@@ -1,5 +1,5 @@
 /** Things that lie on the table in more than one exercise. */
-import type { ComponentChildren, CSSProperties } from 'preact';
+import type { ComponentChildren } from 'preact';
 import { type LabelText, SEAT_NAME } from '../../content/labels.ts';
 import {
   type Card,
@@ -10,11 +10,13 @@ import {
   type Seat,
   type Suit,
   type Trick,
+  type View,
 } from '../../engine/index.ts';
 import { Both, Label, SuitName, TrumpIs } from '../../ui/both.tsx';
 import { CardFace, CardRef, SuitIcon } from '../../ui/cards.tsx';
 import { glossed } from '../../ui/gloss.tsx';
 import { Player } from '../../ui/TrickTable.tsx';
+import { NoneLeft } from '../seen.tsx';
 import { Choices } from './frame.tsx';
 import { gameWord } from './gen/common.ts';
 
@@ -152,7 +154,7 @@ export function CardRows({
     );
   };
   return (
-    <div class="d-rows" style={{ '--cols': cols } as CSSProperties} role="group" aria-label={label}>
+    <div class="d-rows" style={{ '--cols': cols }} role="group" aria-label={label}>
       {rows.map((row) => (
         <div key={row[0]}>{row.map(one)}</div>
       ))}
@@ -167,31 +169,49 @@ export const CardTag = ({ c, class: k = '' }: { c: Card; class?: string }) => (
   </span>
 );
 
-/** The cards of a trick in progress, side by side, with who played them and what they are. */
+/**
+ * The cards of a trick in progress, side by side, with who played them and what they are. With `seen` also who has shown to
+ * be out of what, and an empty place for a player who comes after you.
+ */
 export const OnTable = ({
   cards,
   leader,
   roles,
+  seen,
 }: {
   cards: readonly Card[];
   leader: Seat;
   /** A word under the name, by seat: "declarer", "partner". */
   roles?: readonly LabelText[];
-}) => (
-  <div class="d-lead is-mid">
-    {cards.map((c, i) => {
-      const seat = ((leader + i) % 3) as Seat;
-      return (
-        <figure key={c}>
-          <CardRows cards={[c]} label={SEAT_NAME[seat]!} />
-          <figcaption>
-            <Player seat={seat} tags={[i === 0 && 'led', roles?.[seat] ?? false]} />
-          </figcaption>
-        </figure>
-      );
-    })}
-  </div>
-);
+  seen?: View;
+}) => {
+  const seats = [0, 1, 2].map((i) => ((leader + i) % 3) as Seat).filter((s) => s !== 0);
+  return (
+    <div class="d-lead is-mid">
+      {seats.map((seat) => {
+        const at = (seat - leader + 3) % 3;
+        const c = cards[at];
+        if (c === undefined && !seen) return null;
+        return (
+          <figure key={seat}>
+            {c === undefined ? <span class="d-empty" /> : <CardRows cards={[c]} label={SEAT_NAME[seat]} />}
+            <figcaption>
+              <Player
+                seat={seat}
+                tags={[
+                  at === 0 && 'led',
+                  c === undefined && <Both en="plays after you" de="nach dir" side />,
+                  roles?.[seat] ?? false,
+                ]}
+              />
+              {seen && <NoneLeft v={seen} seat={seat} />}
+            </figcaption>
+          </figure>
+        );
+      })}
+    </div>
+  );
+};
 
 export interface TrickLine {
   /** What stands at the end of the line: the running number after this trick. */
@@ -276,7 +296,7 @@ export function TrickList({
             })}
             {head !== undefined && (
               <td class="r">
-                {lines[i]?.change && <small>{lines[i]!.change} </small>}
+                {lines[i]?.change && <small>{lines[i].change} </small>}
                 <b>{lines[i]?.after}</b>
               </td>
             )}

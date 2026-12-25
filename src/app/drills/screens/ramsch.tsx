@@ -1,20 +1,28 @@
 /** Level 8: which card to throw away in a Ramsch, and Kontra or not. */
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useMemo, useState } from 'preact/hooks';
 import type { KontraAdvice, PlayAdvice } from '../../../ai/types.ts';
 import { explainKontra } from '../../../coach/index.ts';
 import { SEAT_NAME } from '../../../content/labels.ts';
-import { forehand, nextSeat, RAMSCH, SUIT_NAME, seatTally, sumPoints } from '../../../engine/index.ts';
+import {
+  type Card,
+  forehand,
+  nextSeat,
+  RAMSCH,
+  SUIT_NAME,
+  seatTally,
+  sumPoints,
+} from '../../../engine/index.ts';
 import { Both, Count, Label } from '../../../ui/both.tsx';
 import { SuitIcon } from '../../../ui/cards.tsx';
 import { rich } from '../../../ui/rich.tsx';
 import { Choices, Frame, Waiting } from '../frame.tsx';
+import type { Position } from '../gen/cards.ts';
 import { gameWord, gameWordDe } from '../gen/common.ts';
-import type { CardQuestion } from '../gen/kontra.ts';
 import { doubling, type KontraQuestion, kontraQuestion, stillOut, throwQuestion } from '../gen/ramsch.ts';
-import { kontraAdvice, playAdvice, stakes } from '../judge.ts';
+import { kontraAdvice, opinionInRamsch, playAdvice, stakes } from '../judge.ts';
+import { ChoiceHand, cardFeedback, useCardChoice } from '../one-card.tsx';
 import { CardRows, CardTag, GameChip, OnTable } from '../parts.tsx';
 import { type DrillProps, type Run, type Spec, useRun } from '../run.ts';
-import { cardFeedback, JudgedHand, useCardJudgment } from './kontra.tsx';
 
 interface Props<Q, J> {
   run: Run<Q, J>;
@@ -23,7 +31,7 @@ interface Props<Q, J> {
 
 // ------------------------------------------------------------------------------------ which card is the danger
 
-const THROW: Spec<CardQuestion, PlayAdvice> = {
+const THROW: Spec<Position, PlayAdvice> = {
   id: 'which-card-is-the-danger',
   steps: ['one full to find', 'several to choose from', 'the trick is not decided'],
   make: throwQuestion,
@@ -36,9 +44,14 @@ export function WhichCardIsTheDanger(p: DrillProps) {
   return <Throw key={run.n} run={run} q={run.q} />;
 }
 
-function Throw({ run, q }: Props<CardQuestion, PlayAdvice>) {
-  const j = useCardJudgment(run, q.view, q.legal);
+function Throw({ run, q }: Props<Position, PlayAdvice>) {
   const { view } = q;
+  const advice = run.judged;
+  const opine = useMemo(
+    () => (advice ? (c: Card) => opinionInRamsch(view, c, advice) : null),
+    [view, advice],
+  );
+  const choice = useCardChoice(run, view, q.legal, opine);
   const last = view.trick.length === 2;
   const { points } = seatTally(view.tricks);
   const pot = sumPoints(view.trick);
@@ -47,7 +60,7 @@ function Throw({ run, q }: Props<CardQuestion, PlayAdvice>) {
       run={run}
       task="A Ramsch, and you cannot follow suit. What do you throw?"
       panel={
-        j.chosen !== null ? (
+        choice.chosen !== null ? (
           <Waiting />
         ) : (
           <p class="d-hint">
@@ -57,7 +70,7 @@ function Throw({ run, q }: Props<CardQuestion, PlayAdvice>) {
           </p>
         )
       }
-      feedback={cardFeedback(run, j)}
+      feedback={cardFeedback(run.outcome, choice)}
     >
       <p class="d-info num">
         <GameChip game={RAMSCH} />
@@ -91,9 +104,9 @@ function Throw({ run, q }: Props<CardQuestion, PlayAdvice>) {
           ))}
         </tbody>
       </table>
-      <JudgedHand
-        j={j}
-        run={run}
+      <ChoiceHand
+        choice={choice}
+        outcome={run.outcome}
         hand={q.hand}
         legal={q.legal}
         legend={

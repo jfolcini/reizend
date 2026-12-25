@@ -2,13 +2,14 @@
 # pass. German words that look like a mistyped English one are listed here.
 
 [files]
-extend-exclude = ["package-lock.json", "tools/requirements.txt", "lab/weights*.txt", "src/ai/weights.ts"]
+extend-exclude = ["package-lock.json", "tools/requirements.txt", "lab/weights*.txt", "src/ai/weights.ts", "data/drills"]
 
 [default]
 locale = "en-us"
 
 [default.extend-words]
 # German
+deine = "deine"
 dran = "dran"
 ein = "ein"
 ist = "ist"

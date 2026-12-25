@@ -45,6 +45,7 @@ describe('registry', () => {
       'first-lead',
       'smear-or-save',
       'who-is-void',
+      'lead-no-trump',
       'grand-or-suit',
       'watertight',
       'stops-at',
@@ -119,7 +120,8 @@ describe('reasons', () => {
       }
   });
   it('use the approved sayings', () => {
-    for (const id of ['fahrradklingel', 'null-ist-gut', 'acht-alleine', 'mauer']) saying(id);
+    for (const id of ['fahrradklingel', 'null-ist-gut', 'acht-alleine', 'mauer'])
+      expect(saying(id).de.length).toBeGreaterThan(5);
   });
   it('the chant is what the engine speaks', () => {
     for (let s = 0; s < 60; s++) {

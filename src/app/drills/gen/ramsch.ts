@@ -9,7 +9,6 @@ import {
   isJack,
   knowledge,
   leadOf,
-  legalCards,
   NULL,
   newGame,
   RAMSCH,
@@ -24,8 +23,8 @@ import {
   whyNotKontra,
 } from '../../../engine/index.ts';
 import type { Outcome } from '../climb.ts';
+import { type Position, positionOf } from './cards.ts';
 import { mixed, type Random, stream } from './common.ts';
-import type { CardQuestion } from './kontra.ts';
 import { bidOut, nextDeal, playCard } from './sim.ts';
 
 const RAMSCH_RULES: HouseRules = { kontra: 'off', ramsch: 'plain' };
@@ -68,21 +67,14 @@ function fits(g: GameState, step: number): boolean {
  * You cannot follow suit in the middle of a Ramsch and hold at least one full. Step 1: you play last, and there is one full to
  * find. Step 2: you play last and have two or more to choose from. Step 3: somebody plays after you, or you hold a jack.
  */
-export function throwQuestion(seed: number, step: number): CardQuestion {
+export function throwQuestion(seed: number, step: number): Position {
   const r = stream('which-card-is-the-danger', seed);
   for (;;) {
     const found: GameState[] = [];
     for (let g = ramschDeal(r); g.phase === 'play' && g.tricks.length < 8; g = playCard(g))
       if (toAct(g) === 0 && free(g) && fits(g, step)) found.push(g);
     const state = mixed(r, found).find((g) => matters(g, step));
-    if (!state) continue;
-    const view = viewOf(state, 0);
-    return {
-      state,
-      view,
-      hand: sortHand(view.hand, RAMSCH),
-      legal: legalCards(view.hand, view.trick, RAMSCH),
-    };
+    if (state) return positionOf(state);
   }
 }
 

@@ -27,6 +27,7 @@ import {
 } from '../../engine/index.ts';
 import type { Outcome } from './climb.ts';
 import { list } from './gen/common.ts';
+import { alsoFine, type CardOpinion } from './opinion.ts';
 
 let shared: Ai | null = null;
 const plain = new SimpleAi();
@@ -64,50 +65,45 @@ const reason = (r: MoveReview): string => {
   return text.replace(BETTER, '').trim() || text;
 };
 
-export interface CardOpinion {
-  outcome: Outcome;
-  text: string;
-  best: Card;
-  /** First-person steps that lead to the best card. */
-  thinking: string[];
-  saying: string | null;
-}
-
 /** With fewer layouts than this the chances are too rough to be shown, or to call a close decision a mistake. */
 const ENOUGH = 20;
-/** What the coach says about wins in 100. */
-const COUNTED = / ?(Your chances drop from \d+ in 100 to (\d+|nothing)|That costs about \d+ wins in 100)\./g;
+/** The price of a card as the coach puts it. In an exercise it is told in the numbers that stand on the cards. */
+const PRICE =
+  / ?(On average that costs you about \d+ points|It makes it more likely that you are the one who pays)\./;
 
-/** The coach on a card, backed by the numbers of the computer player. */
-export function opinionOn(v: View, chosen: Card, advice: PlayAdvice): CardOpinion {
-  const review = reviewPlay(v, chosen, advice);
-  const note = explainPlay(v, advice);
-  const rough = advice.samples > 0 && advice.samples < ENOUGH;
-  const outcome = outcomeOf(review.verdict);
-  return {
-    outcome: outcome === 'wrong' && rough && review.lost < 0.2 ? 'close' : outcome,
-    text: rough ? reason(review).replace(COUNTED, '') : reason(review),
-    // Of several equally good cards the coach picks the one a rule speaks for.
-    best: review.better ?? advice.options[0]!.card,
-    thinking: note.thinking,
-    saying: review.saying ?? note.saying ?? null,
-  };
+/** What every card is behind the best one, in deals out of 100. Empty if nothing hangs on the choice, or if too little was counted. */
+function behindBest({ options, samples }: PlayAdvice, best: Card): Map<Card, number> {
+  if (samples < ENOUGH || stakes({ options, samples }) < 0.015) return new Map();
+  const top = options.find((o) => o.card === best)!.win;
+  // A card that did a little better by luck is not behind.
+  return new Map(options.map((o) => [o.card, Math.max(0, Math.round(100 * (top - o.win)))]));
 }
 
-/**
- * What every legal card costs against the best one, in wins out of 100: "best", "−12". Empty if nothing hangs on the
- * choice, or if too little was counted. All cards were tried in the same deals, so the difference between two of them
- * is far more reliable than the chance to win itself.
- */
-export function costTags(advice: PlayAdvice, best: Card): Map<Card, string> {
-  if (advice.samples < ENOUGH || stakes(advice) < 0.015) return new Map();
-  const top = advice.options.find((o) => o.card === best)!.win;
-  return new Map(
-    advice.options.map((o) => {
-      const cost = Math.max(0, Math.round(100 * (top - o.win)));
-      return [o.card, o.card === best ? 'best' : cost ? `−${cost}` : '0'];
-    }),
-  );
+/** The coach on a card in a Ramsch, backed by what the computer player has just counted. */
+export function opinionInRamsch(v: View, chosen: Card, advice: PlayAdvice): CardOpinion {
+  const review = reviewPlay(v, chosen, advice);
+  const note = explainPlay(v, advice);
+  const best = advice.options[0]!.card;
+  const behind = behindBest(advice, best);
+  const n = behind.get(chosen) ?? 0;
+  const rough = advice.samples > 0 && advice.samples < ENOUGH;
+  const verdict = outcomeOf(review.verdict);
+  const outcome = verdict === 'wrong' && rough && review.lost < 0.2 ? 'close' : verdict;
+  const text = reason(review);
+  return {
+    outcome,
+    text:
+      outcome === 'right' || n === 0
+        ? text
+        : `${text.replace(PRICE, '')} After ${cardText(chosen)} you have to pay in about ${n} more of 100 deals.`,
+    best,
+    behind,
+    thinking:
+      outcome === 'right' && review.verdict !== 'best'
+        ? [alsoFine(chosen, best, n), ...note.thinking]
+        : note.thinking,
+    saying: review.saying ?? note.saying ?? null,
+  };
 }
 
 /** How much hangs on the choice: best against worst card, as win chance. */
@@ -142,6 +138,9 @@ export async function discardAdvice(v: View, game: Game): Promise<DeclareAdvice>
   return { options: mine.length ? mine : quickDiscards(v, game).slice(0, 12) };
 }
 
+/** The price as the coach puts it. "That" could be either pair, the one he has just praised or the one that was chosen. */
+const COST = / ?That costs about (\d+) wins in 100\.$/;
+
 export function opinionOnDiscard(
   v: View,
   game: Game,
@@ -153,7 +152,9 @@ export function opinionOnDiscard(
   const outcome = outcomeOf(review.verdict);
   const top = advice.options[0]!;
   const best = top.discard!;
-  let text = reason(review);
+  const said = reason(review);
+  const price = COST.exec(said)?.[1];
+  let why = said.replace(COST, '');
   if (outcome !== 'right' && !review.broke?.length) {
     // Nothing was wrong with the choice as such: say what the other pair has over it, not what both have.
     const mine = reviewDeclare(v, chosen, { options: [{ ...top, discard }] }).reasons;
@@ -164,10 +165,9 @@ export function opinionOnDiscard(
         (r.id !== 'keep-aces' || gaveFull) &&
         !mine.some((m) => m.id === r.id),
     );
-    const cost = text.match(/ That costs about \d+ wins in 100\.$/)?.[0] ?? '';
-    text = `${news?.text ?? pointsAway(discard, best, review.lost)}${cost}`;
+    why = news?.text ?? pointsAway(discard, best, review.lost);
   }
-  return { outcome, best, text };
+  return { outcome, best, text: price ? `${why} Your pair costs about ${price} wins in 100.` : why };
 }
 
 /** Two pairs that do the same job differ in the points they bring home. If much was lost, that is not the reason. */
