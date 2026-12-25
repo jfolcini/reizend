@@ -1,4 +1,7 @@
-/** Ramsch by rule of thumb: stay under the trick, and get rid of what is dangerous. */
+/**
+ * Ramsch by rule of thumb, the way a beginner plays it: always stay under the trick, and throw away what is high. That
+ * is not wrong, but it spends the sevens early, takes tricks with the wrong card, and never looks at who is ahead.
+ */
 import {
   type Card,
   isJack,
@@ -19,7 +22,6 @@ function thumbScore(v: View, c: Card): number {
   const height = isJack(c) ? 8 + suitOf(c) : strength(c, RAMSCH);
   if (v.trick.length === 0) return -height - pointsOf(c);
   const takes = winningIndex([...v.trick, c], RAMSCH) === v.trick.length;
-  // Whoever has to take the trick anyway takes it with the most dangerous card.
   return takes ? -40 - height : pointsOf(c) + height;
 }
 

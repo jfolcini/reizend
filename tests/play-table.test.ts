@@ -1,11 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { SimpleAi } from '../src/ai/index.ts';
 import type { Ai } from '../src/ai/types.ts';
 import { openingText } from '../src/app/play/opening.ts';
 import { limitFor } from '../src/app/play/people.ts';
 import { actionCode, goalOf, positionBefore, type Saved, skipping, totals } from '../src/app/play/state.ts';
-import { type Deps, Table } from '../src/app/play/table.ts';
-import { DEFAULTS, type GameRecord } from '../src/app/progress.ts';
+import type { Table } from '../src/app/play/table.ts';
 import { sayingsFor } from '../src/content/sayings.ts';
 import {
   type Action,
@@ -22,79 +20,11 @@ import {
   newGame,
   parseCards,
   pointsBySide,
-  rng,
   type Seat,
   toAct,
   viewOf,
 } from '../src/engine/index.ts';
-
-const simple = new SimpleAi();
-const NOW = { word: 0, card: 0, trick: 0, sweep: 0 };
-
-interface Rig {
-  table: Table;
-  games: GameRecord[];
-  drills: [string, boolean, number][];
-  saved: () => Saved;
-  settings: ReturnType<Deps['settings']>;
-}
-
-function rig(
-  seed = 1,
-  over: Partial<Deps> = {},
-  saved: Saved | null = null,
-  set: Partial<Rig['settings']> = {},
-): Rig {
-  const games: GameRecord[] = [];
-  const drills: Rig['drills'] = [];
-  const settings: Rig['settings'] = { ...DEFAULTS.settings, strength: 'club', auction: 'bid', ...set };
-  let last: Saved | null = saved;
-  const table = new Table(
-    {
-      ai: new SimpleAi(),
-      settings: () => settings,
-      random: rng(seed),
-      pace: () => NOW,
-      patience: 400,
-      save: (s) => {
-        last = JSON.parse(JSON.stringify(s));
-      },
-      recordGame: (g) => games.push(g),
-      recordDrill: (...x) => drills.push(x),
-      ...over,
-    },
-    saved,
-  );
-  return { table, games, drills, saved: () => last!, settings };
-}
-
-const tick = (): Promise<void> => new Promise((r) => setImmediate(r));
-async function until(ok: () => boolean, what = 'the table'): Promise<void> {
-  const end = Date.now() + 15_000;
-  while (Date.now() < end) {
-    if (ok()) return;
-    await tick();
-  }
-  throw new Error(`Waited too long for ${what}.`);
-}
-const ready = (t: Table) => until(() => t.myTurn || t.over || !!t.state.quiz, 'my turn');
-
-/** Plays the deal on the table to its end; `choose` may overrule the rule-of-thumb learner. */
-async function playOut(t: Table, choose: (t: Table) => Action | null = () => null): Promise<void> {
-  for (let guard = 0; guard < 80; guard++) {
-    await ready(t);
-    if (t.over) return;
-    if (t.state.quiz) {
-      if (t.state.quiz.picked === null) t.answer(0);
-      t.closeQuiz();
-      continue;
-    }
-    const g = t.state.game!;
-    const a = choose(t) ?? (await simple.act(viewOf(g, 0)));
-    expect(t.act(a)).toBeNull();
-  }
-  throw new Error('The deal does not end.');
-}
+import { fakeAi, playOut, ready, rig, simple, tick, until } from './helpers/table-rig.ts';
 
 describe('complete deals', () => {
   it('plays 60 deals in a row, fills the sheet and the history', async () => {
@@ -414,20 +344,6 @@ describe('a skipped auction', () => {
     expect(t.state.game!.declarer).toBeNull();
     expect(t.state.deal!.base.seed).toBe(seed);
   });
-});
-
-/** The rule-of-thumb player with some of its answers replaced. */
-const fakeAi = (replaced: Partial<Ai>): Ai => ({
-  bid: (v) => simple.bid(v),
-  skat: (v) => simple.skat(v),
-  declare: (v) => simple.declare(v),
-  push: (v) => simple.push(v),
-  kontra: (v) => simple.kontra(v),
-  play: (v) => simple.play(v),
-  act: (v) => simple.act(v),
-  openValues: async () => [],
-  dispose() {},
-  ...replaced,
 });
 
 describe('late, wrong and missing answers', () => {

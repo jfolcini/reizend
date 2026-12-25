@@ -44,6 +44,10 @@ const BEFORE: Record<string, { rule: string; level: LevelId; saying?: string }> 
   'keep-aces': { rule: 'Keep aces, they win tricks by themselves.', level: 'pik' },
   'save-the-ten': { rule: 'Put a ten without its ace into the skat.', level: 'pik' },
   'empty-a-suit': { rule: 'Use the discard to empty a suit.', level: 'pik' },
+  'ramsch-push': {
+    rule: 'Before a Ramsch, hand on the two cards that would cost you most later.',
+    level: 'ramsch',
+  },
 };
 
 const COST: Record<MoveReview['verdict'], number> = { best: 0, good: 0, slip: 1, mistake: 3, blunder: 6 };

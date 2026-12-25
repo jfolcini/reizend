@@ -12,6 +12,7 @@ import {
   knowledge,
   type Lead,
   NULL,
+  nextSeat,
   POSITION_DE,
   positionOf,
   type Seat,
@@ -28,8 +29,8 @@ import { skipsAuction, strengthOf } from '../learn-next.ts';
 import { type Settings, setSettings, useProgress } from '../progress.ts';
 import { Portrait } from './Face.tsx';
 import { nameOf, PEOPLE, type Regular } from './people.ts';
-import { AIDS, AUCTIONS, aidOf, Choose, COACHES, STRENGTHS, setAid } from './Setup.tsx';
-import { type SheetRow, totals } from './state.ts';
+import { AIDS, AUCTIONS, aidOf, Choose, COACHES, RulesChoice, STRENGTHS, setAid } from './Setup.tsx';
+import { hasPubScores, rowScores, type SheetRow, totals } from './state.ts';
 import type { Table } from './table.ts';
 import { gameEn, list, signed } from './words.ts';
 
@@ -163,6 +164,7 @@ export function MenuBody({
         value={skipsAuction(p) ? 'skip' : 'bid'}
         onChange={(auction) => setSettings({ auction })}
       />
+      <RulesChoice title="The rules, from the next deal on" />
       <Choose
         title="Table talk"
         options={TALK}
@@ -184,6 +186,35 @@ export function MenuBody({
 
 const minus = (n: number): string => (n < 0 ? `−${-n}` : `${n}`);
 
+/** What was played, in the first column of the sheet. */
+function RowName({ r }: { r: SheetRow }) {
+  const factor = r.factor ?? 1;
+  const times = factor > 1 ? ` ×${factor}` : '';
+  if (r.ramsch)
+    return (
+      <>
+        Ramsch{' '}
+        <span class={r.ramsch.some((x) => x > 0) ? 'won' : 'lost'}>
+          {signed(r.ramsch.find((x) => x !== 0) ?? 0)}
+        </span>
+        {times && <small>{times}</small>}
+      </>
+    );
+  if (!r.contract || r.declarer === null) return <small>passed in</small>;
+  const suit = r.contract.game < 4;
+  return (
+    <>
+      {suit ? <SuitIcon suit={r.contract.game as Suit} /> : gameEn(r.contract).split(',')[0]}{' '}
+      <small>
+        {r.tops}
+        {r.contract.hand ? ', hand' : ''}
+        {factor > 1 ? `, ${factor > 2 ? 'Re' : 'Kontra'}` : ''}
+      </small>{' '}
+      <span class={r.won ? 'won' : 'lost'}>{signed(r.score)}</span>
+    </>
+  );
+}
+
 /** The sheet as it is kept at the table: only the declarer's column moves, always with the running total. */
 export function ScoreSheet({ rows, onClear }: { rows: readonly SheetRow[]; onClear?: () => void }) {
   const [sure, setSure] = useState(false);
@@ -191,10 +222,12 @@ export function ScoreSheet({ rows, onClear }: { rows: readonly SheetRow[]; onCle
     return (
       <p class="pl-empty-text">
         Nothing written down yet. After every deal the declarer's score goes on the sheet: the value of the
-        game if it is won, minus twice the value if it is lost.
+        game if it is won, minus twice the value if it is lost. After a Ramsch the loser writes down his
+        points as a minus.
       </p>
     );
   const sums = totals(rows);
+  const pub = hasPubScores(rows);
   const run: [number, number, number] = [0, 0, 0];
   const line = (f: (s: Seat) => string) => ([0, 1, 2] as Seat[]).map((s) => <td key={s}>{f(s)}</td>);
   return (
@@ -210,26 +243,15 @@ export function ScoreSheet({ rows, onClear }: { rows: readonly SheetRow[]; onCle
         </thead>
         <tbody>
           {rows.map((r, i) => {
-            if (r.declarer !== null) run[r.declarer] += r.score;
+            const change = rowScores(r);
+            for (const s of [0, 1, 2] as Seat[]) run[s] += change[s];
             const now = [...run];
             return (
               <tr key={i}>
                 <th scope="row">
-                  {r.contract && r.declarer !== null ? (
-                    <>
-                      {r.contract.game < 4 ? <SuitIcon suit={r.contract.game as Suit} /> : null}{' '}
-                      {r.contract.game < 4 ? '' : gameEn(r.contract).split(',')[0]}{' '}
-                      <small>
-                        {r.tops}
-                        {r.contract.hand ? ', hand' : ''}
-                      </small>{' '}
-                      <span class={r.won ? 'won' : 'lost'}>{signed(r.score)}</span>
-                    </>
-                  ) : (
-                    <small>passed in</small>
-                  )}
+                  <RowName r={r} />
                 </th>
-                {line((s) => (s === r.declarer ? minus(now[s]!) : ''))}
+                {line((s) => (change[s] !== 0 || s === r.declarer ? minus(now[s]!) : ''))}
               </tr>
             );
           })}
@@ -252,6 +274,7 @@ export function ScoreSheet({ rows, onClear }: { rows: readonly SheetRow[]; onCle
       <p class="pl-small">
         Tournament: the sum, plus 50 for every game won, minus 50 for every game lost, plus 40 for every game
         somebody else loses.
+        {pub && ' There a Kontra does not count, and a Ramsch does not exist.'}
       </p>
       {onClear &&
         (sure ? (
@@ -325,7 +348,9 @@ export function PlayerBody({ g, seat, voids }: { g: GameState; seat: Regular; vo
                 )
               : rich(`Said **${top}** and is still in, so the real limit may be higher.`)}
         </li>
-        {g.declarer === seat && <li>Plays alone.</li>}
+        {g.declarer === seat && <li>Plays alone{g.kontra?.re ? ', and has answered Re' : ''}.</li>}
+        {g.kontra?.by === seat && <li>Has said Kontra: expects the game to be lost.</li>}
+        {g.ramsch?.shoved.includes(seat) && <li>Has handed the skat on without looking at it.</li>}
         {k && voids && (
           <li>
             {out.length
@@ -346,6 +371,7 @@ export function YouBody({ g, skipped }: { g: GameState; skipped: boolean }) {
   const at = positionOf(0, g.dealer);
   const top = highestBidOf(g.bidding, 0);
   const alone = g.declarer === 0;
+  const passed = g.ramsch?.passed[0] ?? null;
   return (
     <div class="pl-player">
       <ul class="pl-facts">
@@ -365,11 +391,24 @@ export function YouBody({ g, skipped }: { g: GameState; skipped: boolean }) {
         <li>
           {alone
             ? 'You play alone.'
-            : g.declarer === null
-              ? 'Nobody plays yet.'
-              : `${nameOf(g.declarer)} plays alone, ${nameOf(g.declarer === 1 ? 2 : 1)} is your partner.`}
+            : g.ramsch
+              ? 'Everybody plays alone, and the most points lose.'
+              : g.declarer === null
+                ? 'Nobody plays yet.'
+                : `${nameOf(g.declarer)} plays alone, ${nameOf(g.declarer === 1 ? 2 : 1)} is your partner.`}
         </li>
       </ul>
+      {passed && (
+        <div>
+          <h3>{g.dealer === 0 ? 'You put into the skat' : `You handed on to ${nameOf(nextSeat(0))}`}</h3>
+          <Hand cards={passed} size="72px" align="left" />
+          <p class="pl-small">
+            {g.dealer === 0
+              ? `${sumPoints(passed)} points. They go to whoever takes the last trick.`
+              : 'Unless they were handed on again, they are still there.'}
+          </p>
+        </div>
+      )}
       {alone && g.pickedUp && g.skat.length === 2 && (
         <div>
           <h3>You put away</h3>

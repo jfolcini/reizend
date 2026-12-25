@@ -4,13 +4,14 @@ import { useState } from 'preact/hooks';
 import type { Strength } from '../../ai/types.ts';
 import {
   forehand,
+  type HouseRules,
   middlehand,
   POSITION_DE,
   type Position,
   positionOf,
   type Seat,
 } from '../../engine/index.ts';
-import { skipsAuction, strengthOf } from '../learn-next.ts';
+import { playsPubRules, skipsAuction, strengthOf } from '../learn-next.ts';
 import { type Settings, setSettings, useProgress } from '../progress.ts';
 import { Portrait } from './Face.tsx';
 import { Icon } from './icons.tsx';
@@ -57,10 +58,80 @@ export function Choose<V extends string>({
 }
 
 const WISHES: Choice<Wish>[] = [
-  { value: 'any', label: 'Any cards', about: 'As they come. One deal in three is usually yours.' },
-  { value: 'alone', label: 'To play alone', about: 'Dealt until you hold the best hand at the table.' },
-  { value: 'defend', label: 'To defend', about: 'Dealt until somebody else has the better hand.' },
+  { value: 'any', label: 'Any', about: 'As they come. One deal in three is usually yours.' },
+  { value: 'alone', label: 'Alone', about: 'Dealt until you hold the best hand at the table.' },
+  { value: 'defend', label: 'Defend', about: 'Dealt until somebody else has the better hand.' },
+  { value: 'ramsch', label: 'Ramsch', about: 'Dealt until nobody wants to play: everybody for himself.' },
 ];
+export const RULES: Choice<'official' | 'pub'>[] = [
+  {
+    value: 'official',
+    label: 'Tournament',
+    about: 'By the book: no doubling, and the cards are thrown in when everybody passes.',
+  },
+  { value: 'pub', label: 'Pub', about: 'With Kontra and Re, and a Ramsch when everybody passes.' },
+];
+const KONTRA: Choice<HouseRules['kontra']>[] = [
+  { value: 'off', label: 'Nobody', about: 'No doubling at your table.' },
+  {
+    value: 'bidders',
+    label: 'Who has bid',
+    about: 'Whoever passed at 18 with the first word has to keep quiet. The usual rule.',
+  },
+  { value: 'anyone', label: 'Every defender', about: 'Also after passing at 18.' },
+];
+const ALL_PASS: Choice<HouseRules['ramsch']>[] = [
+  { value: 'off', label: 'Throw in', about: 'New cards, the next dealer deals.' },
+  { value: 'plain', label: 'Ramsch', about: 'With the ten cards you have. The skat goes to the last trick.' },
+  {
+    value: 'push',
+    label: 'Push',
+    about: 'Schieberamsch: everybody in turn may exchange two cards with the skat first.',
+  },
+];
+
+/** By the book or as in the pub, and what exactly this pub has agreed on. */
+export function RulesChoice({ title }: { title: string }) {
+  const p = useProgress();
+  const pub = playsPubRules(p);
+  const { settings } = p;
+  const agree = (x: Partial<HouseRules>): void => setSettings({ pub: { ...settings.pub, ...x } });
+  return (
+    <>
+      <Choose
+        title={title}
+        options={RULES}
+        value={pub ? 'pub' : 'official'}
+        onChange={(rules) => setSettings({ rules })}
+      />
+      {pub && (
+        <details class="pl-fold inner">
+          <summary>
+            <span>
+              <b>What your pub has agreed on</b>
+              <small>
+                {SHORT.kontra[settings.pub.kontra]}, {SHORT.ramsch[settings.pub.ramsch]}
+              </small>
+            </span>
+            <Icon name="next" />
+          </summary>
+          <Choose
+            title="Who may say Kontra"
+            options={KONTRA}
+            value={settings.pub.kontra}
+            onChange={(kontra) => agree({ kontra })}
+          />
+          <Choose
+            title="When everybody passes"
+            options={ALL_PASS}
+            value={settings.pub.ramsch}
+            onChange={(ramsch) => agree({ ramsch })}
+          />
+        </details>
+      )}
+    </>
+  );
+}
 export const AUCTIONS: Choice<'skip' | 'bid'>[] = [
   {
     value: 'skip',
@@ -110,6 +181,8 @@ const SHORT = {
   strength: { beginner: 'Against beginners', club: 'Against club players', master: 'Against masters' },
   coach: { always: 'coach after every card', mistakes: 'coach after mistakes', asked: 'coach when asked' },
   aid: { shown: 'memory aid shown', hidden: 'no memory aid', test: 'memory test' },
+  kontra: { off: 'no Kontra', bidders: 'Kontra for whoever has bid', anyone: 'Kontra for every defender' },
+  ramsch: { off: 'thrown in when all pass', plain: 'Ramsch', push: 'Schieberamsch' },
 } as const;
 
 /** Left open or closed as the learner wants it. On a wide screen there is room for everything. */
@@ -159,6 +232,7 @@ export function Setup({ table, children }: { table: Table; children?: ComponentC
             value={skipsAuction(p) ? 'skip' : 'bid'}
             onChange={(auction) => setSettings({ auction })}
           />
+          <RulesChoice title="The rules" />
           {children}
           <details
             class="pl-fold"

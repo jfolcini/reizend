@@ -10,6 +10,7 @@ import {
   knowledge,
   NULL,
   positionOf,
+  RAMSCH,
   type Seat,
   sortHand,
   TRUMP,
@@ -49,12 +50,23 @@ export function describePosition(
     );
   }
   const game = v.contract?.game ?? 4;
+  if (v.kontra)
+    lines.push(
+      `Kontra by ${who(v.kontra.by)}${v.kontra.re ? ', answered with Re' : ''}: the game counts ${v.kontra.re ? 'four times' : 'double'}.`,
+    );
+  if (game === RAMSCH)
+    lines.push(
+      'Game: Ramsch, a house rule. Everybody passed, so everybody plays alone; only jacks are trumps; whoever ends with the most card points pays them; the skat goes to the last trick.',
+    );
   lines.push(
     `Your hand: ${sortHand(v.hand, game)
       .map((c) => cardText(c))
       .join(' ')}.`,
   );
   if (v.skat) lines.push(`You put away: ${v.skat.map((c) => cardText(c)).join(' ')}.`);
+  else if (v.passed) lines.push(`You handed on: ${v.passed.map((c) => cardText(c)).join(' ')}.`);
+  if (v.shoved.length)
+    lines.push(`Handed on unseen by ${v.shoved.map(who).join(' and ')}: counts ×${2 ** v.shoved.length}.`);
   if (v.phase === 'play' || v.phase === 'done') {
     v.tricks.forEach((t, i) => {
       const cards = t.cards.map((c, k) => `${who(((t.leader + k) % 3) as Seat)} ${cardText(c)}`).join(', ');
@@ -67,9 +79,11 @@ export function describePosition(
     else if (v.phase === 'play') lines.push('You are on lead.');
     const k = knowledge(v);
     if (game !== NULL) {
-      lines.push(
-        `Points in tricks: declarer ${k.declarerPoints}, defenders ${k.defenderPoints}${k.skatPoints === null ? '' : `; skat ${k.skatPoints}`}.`,
-      );
+      const points =
+        game === RAMSCH
+          ? ([0, 1, 2] as Seat[]).map((s) => `${who(s)} ${k.points[s]}`).join(', ')
+          : `declarer ${k.declarerPoints}, defenders ${k.defenderPoints}`;
+      lines.push(`Points in tricks: ${points}${k.skatPoints === null ? '' : `; skat ${k.skatPoints}`}.`);
       lines.push(`Trumps not yet seen by you: ${k.trumpsOut.map((c) => cardText(c)).join(' ') || 'none'}.`);
     }
     for (const s of [0, 1, 2] as Seat[]) {
@@ -86,7 +100,7 @@ export function describePosition(
   }
   if (advice?.options.length)
     lines.push(
-      `Simulation over ${advice.samples} possible layouts, chance that your side wins after each card: ${advice.options
+      `Simulation over ${advice.samples} possible layouts, chance that ${game === RAMSCH ? 'somebody else pays' : 'your side wins'} after each card: ${advice.options
         .map((o) => `${cardText(o.card)} ${pct(o.win)}`)
         .join(', ')}.`,
     );

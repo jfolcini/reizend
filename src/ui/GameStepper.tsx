@@ -13,7 +13,9 @@ import {
   knowledge,
   NULL,
   pointsBySide,
+  RAMSCH,
   type Seat,
+  seatTally,
   sortHand,
   spokenBid,
   sumPoints,
@@ -61,13 +63,61 @@ export function askOrders(w: Walkthrough): (number[] | null)[] {
   return w.steps.map((s) => (s.ask ? orders[asks.indexOf(s.ask)]! : null));
 }
 
-function bidNotes(g: GameState): [string, string, string] {
+/** What was said last, seat by seat: the auction, or Kontra and Re until the first card lies on the table. */
+function wordNotes(g: GameState): [string, string, string] {
   const said: [string, string, string] = ['', '', ''];
+  if (g.phase === 'play' || g.phase === 'done') {
+    if (g.kontra && g.tricks.length + g.trick.length === 0) {
+      said[g.kontra.by] = '“Kontra”';
+      if (g.kontra.re && g.declarer !== null) said[g.declarer] = '“Re”';
+    }
+    return said;
+  }
   for (const e of g.bidding.history) {
     const word = e.kind === 'pass' ? 'weg' : e.kind === 'hold' ? 'ja' : spokenBid(e.value);
     said[e.seat] = said[e.seat] ? `${said[e.seat]}, ${word}` : cap(word);
   }
   return said.map((s) => (s ? `“${s}”` : '')) as [string, string, string];
+}
+
+/** The numbers over the table: both sides, or all three players when everybody plays alone. */
+function Counts({ g }: { g: GameState }) {
+  const game = g.contract!.game;
+  const k = knowledge(viewOf(g, 0));
+  if (game === RAMSCH) {
+    // At the end the skat is somebody's as well.
+    const points = g.ramsch?.result?.points ?? seatTally(g.tricks).points;
+    const most = Math.max(...points);
+    return (
+      <>
+        {SEATS.map((s) => (
+          <span key={s}>
+            {['You', 'Left', 'Right'][s]}{' '}
+            <b class={most > 0 && points[s] === most ? 'gs-most' : undefined}>{points[s]}</b>
+          </span>
+        ))}
+        <span>
+          Jacks out <b>{k.trumpsOut.length}</b>
+        </span>
+      </>
+    );
+  }
+  const side = pointsBySide(g);
+  const alone = g.declarer === 0;
+  const skat = g.phase === 'play' || g.phase === 'done' ? sumPoints(g.skat) : 0;
+  return (
+    <>
+      <span>
+        {alone ? 'You' : 'You two'} <b>{alone ? side.declarer + skat : side.defenders}</b>
+      </span>
+      <span>
+        {alone ? 'They' : 'Declarer'} <b>{alone ? side.defenders : side.declarer}</b>
+      </span>
+      <span>
+        Trumps out <b>{k.trumpsOut.length}</b>
+      </span>
+    </>
+  );
 }
 
 export function GameStepper({ game: w, onDone }: { game: Walkthrough; onDone?: () => void }) {
@@ -101,12 +151,6 @@ export function GameStepper({ game: w, onDone }: { game: Walkthrough; onDone?: (
     if ('winner' in shown) trick.winner = (shown as { winner: Seat }).winner;
   }
 
-  const side = pointsBySide(g);
-  const mineIsDeclarer = g.declarer === 0;
-  const skatPoints = g.phase === 'play' || g.phase === 'done' ? sumPoints(g.skat) : 0;
-  const mine = mineIsDeclarer ? side.declarer + skatPoints : side.defenders;
-  const theirs = mineIsDeclarer ? side.defenders : side.declarer;
-  const k = declared ? knowledge(viewOf(g, 0)) : null;
   const names = SEATS.map((s) => (
     <>
       {['You', 'Left', 'Right'][s]}
@@ -162,20 +206,12 @@ export function GameStepper({ game: w, onDone }: { game: Walkthrough; onDone?: (
     <div class={`gs${onTop ? ' gs-ontop' : ''}`}>
       <div class="table gs-table">
         <div class="gs-info num">
-          <span>{declared ? `${GAME_NAME_DE[contractGame]}` : 'Before the game'}</span>
-          {declared && contractGame !== NULL && (
-            <>
-              <span>
-                {mineIsDeclarer ? 'You' : 'You two'} <b>{mine}</b>
-              </span>
-              <span>
-                {mineIsDeclarer ? 'They' : 'Declarer'} <b>{theirs}</b>
-              </span>
-              <span>
-                Trumps out <b>{k!.trumpsOut.length}</b>
-              </span>
-            </>
-          )}
+          <span>
+            {declared
+              ? `${GAME_NAME_DE[contractGame]}${g.kontra ? (g.kontra.re ? ', Kontra, Re' : ', Kontra') : ''}`
+              : 'Before the game'}
+          </span>
+          {declared && contractGame !== NULL && <Counts g={g} />}
         </div>
         {open && (
           <div class="gs-open">
@@ -190,7 +226,7 @@ export function GameStepper({ game: w, onDone }: { game: Walkthrough; onDone?: (
         <TrickTable
           cards={trick.cards}
           names={names}
-          {...(g.phase === 'play' || g.phase === 'done' ? {} : { notes: bidNotes(g) })}
+          notes={wordNotes(g)}
           leader={trick.leader}
           winner={trick.winner}
           size="var(--gs-trick, clamp(60px, 17vw, 78px))"

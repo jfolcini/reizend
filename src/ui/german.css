@@ -1,0 +1,18 @@
+/* German beside English. Its color comes from the text around it, so it fits every field and both themes. */
+.gl,
+.duo-de {
+  font: 600 0.8em / 1.2 var(--sans);
+  color: color-mix(in srgb, currentColor 86%, transparent);
+}
+/* the word where it comes up first, in the line */
+.gl {
+  line-height: inherit;
+}
+/* a label: English first, German below it, or beside it where a line is all there is */
+.duo {
+  display: inline-grid;
+  line-height: 1.15;
+}
+.duo.is-side {
+  display: inline;
+}

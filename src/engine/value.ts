@@ -222,10 +222,13 @@ export function settle(
   };
 }
 
-/** Tournament scoring (extended Seeger-Fabian): ±50 for the declarer, +40 (three players) or +30 (four) for the others. */
+/**
+ * Tournament scoring (extended Seeger-Fabian): ±50 for the declarer, +40 (three players) or +30 (four) for the others.
+ * Tournaments know no Kontra, so a doubled game counts once.
+ */
 export function tournamentScores(declarer: number, players: 3 | 4, s: Settlement): number[] {
   return Array.from({ length: players }, (_, i) => {
-    if (i === declarer) return s.score + (s.won ? 50 : -50);
+    if (i === declarer) return s.score / s.factor + (s.won ? 50 : -50);
     return s.won ? 0 : players === 3 ? 40 : 30;
   });
 }

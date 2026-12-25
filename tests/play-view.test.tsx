@@ -24,6 +24,7 @@ import {
   legalCards,
   NULL,
   newGame,
+  OFFICIAL_RULES,
   parseCards,
   rng,
   type Seat,
@@ -39,7 +40,13 @@ const tick = (): Promise<void> => new Promise((r) => setImmediate(r));
 function newTable(seed: number, wish: 'any' | 'alone' = 'any'): Table {
   const t = new Table({
     ai: simple,
-    settings: () => ({ ...DEFAULTS.settings, strength: 'club', auction: 'bid', coach: 'always' }),
+    settings: () => ({
+      ...DEFAULTS.settings,
+      strength: 'club',
+      auction: 'bid',
+      coach: 'always',
+      house: OFFICIAL_RULES,
+    }),
     random: rng(seed),
     pace: () => ({ word: 0, card: 0, trick: 0, sweep: 0 }),
     patience: 500,
