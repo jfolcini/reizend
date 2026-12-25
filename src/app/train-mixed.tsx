@@ -123,7 +123,9 @@ function Result({ run, again }: { run: Run; again: () => void }) {
                 <a class="a-item" href={`#puzzle-${id}`}>
                   <VerdictIcon v={run.results[i] ?? 'bad'} />
                   <span class="a-item-t">
-                    <b>{s.title}</b>
+                    <b>
+                      <Both en={s.title} de={s.titleDe} />
+                    </b>
                     <small>
                       <span lang="de">{level(s.level).de}</span>
                     </small>

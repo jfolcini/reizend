@@ -17,14 +17,15 @@
 import { createHash } from 'node:crypto';
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { adviseBid, adviseSkat } from '../src/ai/bidding.ts';
-import { advisePush, adviseRamsch, type RamschSettings } from '../src/ai/ramschPlay.ts';
+import { adviseRamsch, type RamschSettings } from '../src/ai/ramschPlay.ts';
+import { advisePush } from '../src/ai/ramschPush.ts';
 import { dangerOf } from '../src/coach/push.ts';
 import {
   apply,
   type Card,
   cardsCode,
-  type Deal,
   DECK,
+  type Deal,
   type GameState,
   type HouseRules,
   isDud,
@@ -83,13 +84,19 @@ export const PASSING = ['HJ CK CQ S10 SK SQ HK HQ D10 DK', 'CA C9 C8 SA S9 S7 HA
 /** Ten cards that would pass and the two of the skat, for the exercise about handing on. */
 export const PUSHING = ['CJ C9 C7 S10 S8 HA H10 DQ D9 D7 HJ DA', 'CJ CA CK SA S9 S7 H10 HQ D8 D7 SK HK'];
 
-const dealOf = (a: Card[], b: Card[], c: Card[], skat: Card[]): Deal => ({ hands: [a, b, c], skat: [skat[0]!, skat[1]!] });
+const dealOf = (a: Card[], b: Card[], c: Card[], skat: Card[]): Deal => ({
+  hands: [a, b, c],
+  skat: [skat[0]!, skat[1]!],
+});
 
 /** Deals the other 22 cards at random round one given hand. */
-function around(hand: readonly Card[], seat: Seat, dealer: Seat, seed: number, rules: HouseRules): GameState {
-  const rest = shuffled(DECK.filter((c) => !hand.includes(c)), rng(seed));
-  const [a, b, c] = SEATS.map((s) => (s === seat ? [...hand] : rest.splice(0, 10)));
-  return newGame(seed, dealer, dealOf(a!, b!, c!, rest), rules);
+function around(hand: readonly Card[], seat: Seat, dealer: Seat, seed: number, house: HouseRules): GameState {
+  const rest = shuffled(
+    DECK.filter((c) => !hand.includes(c)),
+    rng(seed),
+  );
+  const [first, second, third] = SEATS.map((s) => (s === seat ? [...hand] : rest.splice(0, 10)));
+  return newGame(seed, dealer, dealOf(first!, second!, third!, rest), house);
 }
 const wouldPass = (g: GameState, s: Seat): boolean => adviseBid(viewOf(g, s)).limit < 18;
 const dudsIn = (hand: readonly Card[]): number => hand.filter((c) => pointsOf(c) === 0).length;
@@ -108,7 +115,10 @@ const PLAYED = 40;
 function playOut(start: GameState): GameState {
   let g = start;
   while (g.phase === 'play')
-    g = apply(g, { type: 'play', card: adviseRamsch(viewOf(g, toAct(g)!), settings(PLAYED)).options[0]!.card });
+    g = apply(g, {
+      type: 'play',
+      card: adviseRamsch(viewOf(g, toAct(g)!), settings(PLAYED)).options[0]!.card,
+    });
   return g;
 }
 
@@ -163,12 +173,14 @@ function price() {
       n: x.length,
       gameIsBetter: round(mean(x.map((r) => Number(r.game > r.ramsch)))),
     })),
-    byRamsch: grouped(rows, (r) => Math.max(-40, Math.min(20, Math.round(r.ramsch / 10) * 10))).map(([about, x]) => ({
-      about,
-      n: x.length,
-      ramsch: round(mean(x.map((r) => r.ramsch)), 1),
-      game: round(mean(x.map((r) => r.game)), 1),
-    })),
+    byRamsch: grouped(rows, (r) => Math.max(-40, Math.min(20, Math.round(r.ramsch / 10) * 10))).map(
+      ([around10, x]) => ({
+        about: around10,
+        n: x.length,
+        ramsch: round(mean(x.map((r) => r.ramsch)), 1),
+        game: round(mean(x.map((r) => r.game)), 1),
+      }),
+    ),
   };
 }
 
@@ -180,7 +192,8 @@ function handRound(start: GameState, who: Seat, what: Hand): GameState {
   while (g.phase === 'push') {
     const seat = toAct(g)!;
     // Everybody looks at the skat first, except for the one who is told not to.
-    if (g.hands[seat].length === 10) g = apply(g, { type: seat === who && what === unseen ? 'shove' : 'pickup' });
+    if (g.hands[seat].length === 10)
+      g = apply(g, { type: seat === who && what === unseen ? 'shove' : 'pickup' });
     else g = apply(g, { type: 'push', cards: (seat === who ? what : computer)(g.hands[seat], g)! });
   }
   return g;
@@ -222,17 +235,28 @@ function push() {
     const options = plain(twelve).flatMap((a, i, all) => all.slice(i + 1).map((b): Pair => [a, b]));
     const rows = collect(`push${k}`, deals, (i) => {
       for (let seed = seedAt(6 + k, i); ; seed++) {
-        const rest = shuffled(DECK.filter((c) => !twelve.includes(c)), rng(seed));
-        const g = newGame(seed, 2, dealOf(twelve.slice(0, 10), rest.slice(0, 10), rest.slice(10), twelve.slice(10)), PUSH);
+        const rest = shuffled(
+          DECK.filter((c) => !twelve.includes(c)),
+          rng(seed),
+        );
+        const g = newGame(
+          seed,
+          2,
+          dealOf(twelve.slice(0, 10), rest.slice(0, 10), rest.slice(10), twelve.slice(10)),
+          PUSH,
+        );
         if (!wouldPass(g, 1) || !wouldPass(g, 2)) continue;
-        const pays = (pair: Pair): boolean => playOut(handRound(allPass(g), 0, () => pair)).ramsch!.result!.losers.includes(0);
+        const pays = (pair: Pair): boolean =>
+          playOut(handRound(allPass(g), 0, () => pair)).ramsch!.result!.losers.includes(0);
         return options.map((pair) => Number(pays(pair))).join('');
       }
     });
     return {
       cards,
       deals,
-      pays: Object.fromEntries(options.map((o, i) => [cardsCode(o), round(mean(rows.map((r) => Number(r[i]))), 2)])),
+      pays: Object.fromEntries(
+        options.map((o, i) => [cardsCode(o), round(mean(rows.map((r) => Number(r[i]))), 2)]),
+      ),
     };
   });
 }
@@ -254,7 +278,12 @@ function rules() {
         if (!SEATS.every((s) => wouldPass(g, s))) continue;
         const results = names.map((rule) => {
           const r = playOut(handRound(allPass(g), seat, RULES[rule]!)).ramsch!.result!;
-          return [Number(r.losers.includes(seat)), Number(r.march === seat), Number(r.march !== null), relative(r, seat)].join(',');
+          return [
+            Number(r.losers.includes(seat)),
+            Number(r.march === seat),
+            Number(r.march !== null),
+            relative(r, seat),
+          ].join(',');
         });
         return [dudsIn(g.hands[seat]), dangerOf(g.hands[seat]).count, ...results].join(' ');
       }

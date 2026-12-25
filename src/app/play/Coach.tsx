@@ -21,7 +21,9 @@ import {
   type Game,
   type GameState,
   GRAND,
+  isJack,
   legalBidActions,
+  NULL,
   RAMSCH,
   SUIT_SYMBOL,
   sortHand,
@@ -95,19 +97,18 @@ const declareRows = (d: DeclareAdvice): BarRow[] =>
     mark: i === 0 ? 'best' : undefined,
   }));
 
-/** `ramsch`: nobody has a side there. */
-export function rowsFor(advice: Advice, ramsch = false): { rows: BarRow[]; title: string; small: string } {
+export function rowsFor(g: GameState, advice: Advice): { rows: BarRow[]; title: string; small: string } {
   switch (advice.kind) {
     case 'bid':
       return {
         rows: [...advice.data.games]
           .sort((a, b) => b.win - a.win)
           .slice(0, 6)
-          .map((g) => ({
-            key: String(g.game),
-            label: rich(gameLabel(g.game)),
-            win: g.win,
-            note: `worth ${g.value}`,
+          .map((o) => ({
+            key: String(o.game),
+            label: rich(gameLabel(o.game)),
+            win: o.win,
+            note: `worth ${o.value}`,
           })),
         title: 'Chance to win each game',
         small: 'Averaged over the two cards that could lie in the skat.',
@@ -147,17 +148,28 @@ export function rowsFor(advice: Advice, ramsch = false): { rows: BarRow[]; title
           { key: 'even', label: 'Even point', win: advice.data.even, note: 'a lost game counts double' },
         ],
         title: 'Does doubling pay?',
-        small: counted(advice.data.samples),
+        small: advice.data.samples ? counted(advice.data.samples) : measuredOn(g),
       };
     case 'play':
       return {
         rows: playRows(advice),
-        title: ramsch
+        // Nobody has a side in a Ramsch.
+        title: g.ramsch
           ? 'Chance that somebody else pays, card by card'
           : 'Chance that your side wins, card by card',
         small: counted(advice.data.samples),
       };
   }
+}
+
+/**
+ * Where a defender's number for Kontra comes from. Before his first card nothing is counted: it is read from deals that were
+ * played out before (data/lab/kontra.json). Hand games and Grands against all four jacks were not among them.
+ */
+function measuredOn(g: GameState): string {
+  const c = g.contract;
+  if (!c || c.hand || (c.game === GRAND && g.hands[0].filter(isJack).length === 4)) return '';
+  return `Read from ${c.game === NULL ? 'a few hundred Nulls' : 'about 15,000 deals'} that were played out before.`;
 }
 
 const counted = (samples: number): string =>
@@ -411,7 +423,7 @@ export function CoachBody({
     () => (doubling && advice?.kind !== 'kontra' ? noteFor(g, { kind: 'kontra', data: doubling }) : null),
     [g, doubling, advice],
   );
-  const bars = advice && rowsFor(advice, g.ramsch !== null);
+  const bars = advice && rowsFor(g, advice);
   const kind = advice?.kind ?? KIND_OF[g.phase];
   return (
     <div class="pl-coach">

@@ -20,14 +20,8 @@ import { convention } from './conventions.ts';
 import { KONTRA_CLUB, KONTRA_MASTER, type KontraSettings, kontraSteps } from './kontra.ts';
 import { CLUB, MASTER, type Patience, type PlaySettings, playSteps, seedOf } from './play.ts';
 import { isRamsch, simplePush, simpleRamsch } from './ramsch.ts';
-import {
-  pushSteps,
-  RAMSCH_CLUB,
-  RAMSCH_MASTER,
-  type RamschSettings,
-  ramschSlip,
-  ramschSteps,
-} from './ramschPlay.ts';
+import { RAMSCH_CLUB, RAMSCH_MASTER, type RamschSettings, ramschSlip, ramschSteps } from './ramschPlay.ts';
+import { pushSteps } from './ramschPush.ts';
 import {
   bidAction,
   pushAction,

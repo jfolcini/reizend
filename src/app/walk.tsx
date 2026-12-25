@@ -42,7 +42,12 @@ export function GameScreen({ id }: { id: string }) {
   );
   return (
     <div class={`ipage lv-${w.level}`}>
-      <InnerHead back={`#train-${w.level}`} backLabel={`Back to level ${l.n}`} title={w.title} />
+      <InnerHead
+        back={`#train-${w.level}`}
+        backLabel={`Back to level ${l.n}`}
+        title={w.title}
+        titleDe={w.titleDe}
+      />
       <Scope class="walk">
         <p class="walk-intro">{text(w.intro)}</p>
         <div class="walk-game" ref={game}>
@@ -73,10 +78,7 @@ export function GameScreen({ id }: { id: string }) {
           <p class="lvl-end">
             {next ? (
               <a class="btn primary" href={`${HREF[next.kind]}${next.id}`}>
-                <Both
-                  en={`Next: ${lower(next.title)}`}
-                  de={next.titleDe ? `Weiter: ${next.titleDe}` : 'Weiter'}
-                />
+                <Both en={`Next: ${lower(next.title)}`} de={`Weiter: ${next.titleDe}`} />
               </a>
             ) : (
               <a class="btn primary" href={`#train-${w.level}`}>

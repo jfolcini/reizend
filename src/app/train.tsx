@@ -218,7 +218,7 @@ export function LevelScreen({ id }: { id: LevelId }) {
             </p>
             <p class="lvl-promise">{promise(l)}</p>
           </div>
-          <LevelMat id={id} steps={steps} label={count.en ? `Done: ${count.en}` : `Level ${l.n}`} />
+          <LevelMat id={id} steps={steps} label={count.en ? `Done: ${count.en}` : `Nothing done yet, ${steps.length} things to do`} />
         </header>
       </div>
       <div class="a-sheet">
@@ -243,7 +243,7 @@ export function LevelScreen({ id }: { id: LevelId }) {
                 key={g.id}
                 href={`#game-${g.id}`}
                 pic={<GameCorner game={g} />}
-                title={g.title}
+                title={<Both en={g.title} de={g.titleDe} />}
                 sub={<Both en="A whole game with comments" de="Ein ganzes Spiel, erklärt" />}
                 side={<State state={state('game', g.id)} done="watched" />}
               />
@@ -346,7 +346,13 @@ function PuzzleRow({ s, i, state }: { s: Scenario; i: number; state: Step['state
     return { pic: <Corner c={c} />, sub: roleLine(s, g) };
   }, [s, i]);
   return (
-    <Row href={`#puzzle-${s.id}`} pic={pic} title={s.title} sub={rich(sub)} side={<State state={state} />} />
+    <Row
+      href={`#puzzle-${s.id}`}
+      pic={pic}
+      title={<Both en={s.title} de={s.titleDe} />}
+      sub={rich(sub)}
+      side={<State state={state} />}
+    />
   );
 }
 

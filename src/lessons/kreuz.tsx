@@ -19,7 +19,7 @@ import { Keep, Lesson, Mat, type Question, Quiz, Say, Section, Table, Think } fr
 export const page = {
   title: 'Skat level 4: playing alone',
   description:
-    'Fourth of seven Skat lessons in English for people who play with German friends. How the declarer plans for 61 before the first card, draws trumps, gets rid of losers and keeps the right cards for the end. With a planning exercise, exact odds, a counting drill, an annotated game and a quiz.',
+    'Fourth of eight Skat lessons in English for people who play with German friends. How the declarer plans for 61 before the first card, draws trumps, gets rid of losers and keeps the right cards for the end. With a planning exercise, exact odds, a counting drill, an annotated game and a quiz.',
 };
 
 const C = parseCard;

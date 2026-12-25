@@ -8,7 +8,7 @@
  *   PROPERTY_PATH=3:1   straight to one example; seed and path are printed with every failure
  */
 import * as fc from 'fast-check';
-import { it } from 'vitest';
+import { expect, it } from 'vitest';
 
 declare module 'vitest' {
   interface TaskMeta {
@@ -64,6 +64,8 @@ export function forAll<Ts extends [unknown, ...unknown[]]>(
       if (e instanceof Error && failed) e.message += `\n\nAgain: ${again(failed, task.file.name, sentence)}`;
       throw e;
     }
+    // Not every property complains with "expect": some just say no.
+    expect(failed).toBeNull();
   });
 }
 
@@ -77,6 +79,7 @@ export function forEvery<T>(sentence: string, all: readonly T[], holds: (value: 
         if (e instanceof Error) e.message = `Not true for ${fc.stringify(value)}: ${e.message}`;
         throw e;
       }
+    expect(all).not.toHaveLength(0);
   });
 }
 

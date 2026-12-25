@@ -251,7 +251,7 @@ describe('a finished game', () => {
   forAll('says in one sentence what decided it', [finished()], ({ held, c, bid, tally }) => {
     const r = settle(held, c, bid, tally);
     expect(r.reason).toMatch(/^[A-Z].*\.$/);
-    expect(/^Overbid/.test(r.reason)).toBe(r.overbid);
+    expect(r.reason.startsWith('Overbid')).toBe(r.overbid);
     if (!r.won && c.game !== NULL && tally.declarerPoints === 60 && !r.overbid)
       expect(r.reason).toMatch(/^Sixty each/);
   });

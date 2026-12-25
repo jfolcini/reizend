@@ -222,6 +222,7 @@ export const SIXTY_GAME: Walkthrough = {
   id: 'kontra-sixty',
   level: 'kontra',
   title: 'One trick at a time to sixty',
+  titleDe: 'Stich für Stich bis sechzig',
   intro:
     'You defend from forehand against a decent heart game. The declarer sits on your left and plays right after you.',
   dealer: 2,

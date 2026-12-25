@@ -5,7 +5,7 @@
   "plugins": ["typescript"],
   "options": { "typeAware": true, "denyWarnings": true, "reportUnusedDisableDirectives": "error" },
   "categories": { "correctness": "off" },
-  "ignorePatterns": ["lab", "data"],
+  "ignorePatterns": ["data"],
   "rules": {
     // Promises: a lost one is an error nobody hears about, or an answer that comes too late.
     "typescript/await-thenable": "error",

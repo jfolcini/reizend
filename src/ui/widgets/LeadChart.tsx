@@ -3,7 +3,7 @@ import data from '../../../data/lab/sayings.json' with { type: 'json' };
 import { Both } from '../both.tsx';
 import { glossed } from '../gloss.tsx';
 
-export interface LeadRow {
+interface LeadRow {
   lead: string;
   /** Win chance of the defenders minus the one after a small card from a long suit, 0.057 = 5.7 points of a hundred. */
   diff: number;
