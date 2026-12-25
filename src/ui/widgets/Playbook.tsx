@@ -528,7 +528,7 @@ export function Playbook() {
             </button>
           ))}
           <button type="button" aria-pressed={role === 'all'} onClick={() => choose('all')}>
-            <Both en={`All ${BOOK.length}`} de={`Alle ${BOOK.length}`} />
+            <Both en={`All ${BOOK.length}`} de="Alle" />
           </button>
         </div>
         {role !== 'all' && (

@@ -21,7 +21,7 @@ export function Splits() {
         <legend class="cap">You hold</legend>
         {[5, 6, 7, 8].map((n) => (
           <button type="button" key={n} aria-pressed={mine === n} onClick={() => setMine(n)}>
-            <Both en={`${n} trumps`} de={`${n} Trümpfe`} />
+            <Both en={`${n} trumps`} de="Trümpfe" />
           </button>
         ))}
       </fieldset>

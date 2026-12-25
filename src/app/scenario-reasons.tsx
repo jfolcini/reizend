@@ -27,12 +27,11 @@ export interface Given {
   stroke: boolean;
 }
 
-const VERDICT: Record<Verdict, readonly [en: string, de: string]> = {
-  best: ['That is the one.', 'Genau richtig.'],
-  fine: ['Good enough, but there is better.', 'Geht auch, es gibt Besseres.'],
-  bad: ['Not this one.', 'Das nicht.'],
+const VERDICT: Record<Verdict, string> = {
+  best: 'That is the one.',
+  fine: 'Good enough, but there is better.',
+  bad: 'Not this one.',
 };
-const NOT_LIKE_THIS = ['Not like this.', 'So nicht.'] as const;
 
 /** Right or wrong, why, and what would have been better. The keyboard goes on from the heading. */
 export function VerdictText({
@@ -47,12 +46,11 @@ export function VerdictText({
   heading: Ref<HTMLHeadingElement>;
 }) {
   const { verdict, why, best } = judged;
-  const [en, de] = twoCards(s) && verdict === 'bad' ? NOT_LIKE_THIS : VERDICT[verdict];
   return (
     <>
       {stroke && <Stroke s={s} />}
       <h2 class={`is-${verdict}`} ref={heading} tabIndex={-1}>
-        <Both en={en} de={de} side />
+        {twoCards(s) && verdict === 'bad' ? 'Not like this.' : VERDICT[verdict]}
       </h2>
       <p>{text(why)}</p>
       {verdict !== 'best' && (

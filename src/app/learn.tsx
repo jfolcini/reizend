@@ -81,26 +81,17 @@ export function PathScreen({ content = CONTENT, now = Date.now() }: { content?: 
   );
 }
 
-const COUNTED: readonly (readonly [Step['kind'], en: [string, string], de: [string, string]])[] = [
-  ['puzzle', ['puzzle', 'puzzles'], ['Aufgabe', 'Aufgaben']],
-  ['drill', ['drill', 'drills'], ['Übung', 'Übungen']],
-  ['game', ['game', 'games'], ['Spiel', 'Spiele']],
-];
+const COUNTED = ['puzzle', 'drill', 'game'] as const satisfies readonly Step['kind'][];
 
-/** "2 of 6 puzzles, 1 of 3 drills"; before the first stroke just "6 puzzles, 3 drills". In both languages. */
-export function progressText(steps: readonly Step[]): { en: string; de: string } {
+/** "2 of 6 puzzles, 1 of 3 drills"; before the first stroke just "6 puzzles, 3 drills". */
+export function progressText(steps: readonly Step[]): string {
   const begun = steps.some((s) => s.state !== 'new' && s.kind !== 'lesson');
-  const parts = COUNTED.flatMap(([kind, en, de]) => {
+  return COUNTED.flatMap((kind) => {
     const all = steps.filter((s) => s.kind === kind);
     if (!all.length) return [];
     const done = all.filter((s) => s.state === 'done').length;
-    const form = all.length === 1 ? 0 : 1;
-    return {
-      en: `${begun ? `${done} of ` : ''}${all.length} ${en[form]}`,
-      de: `${begun ? `${done} von ` : ''}${all.length} ${de[form]}`,
-    };
-  });
-  return { en: parts.map((x) => x.en).join(', '), de: parts.map((x) => x.de).join(', ') };
+    return `${begun ? `${done} of ` : ''}${all.length} ${kind}${all.length === 1 ? '' : 's'}`;
+  }).join(', ');
 }
 
 const READ = {
@@ -122,19 +113,16 @@ function Stop({ l, steps }: { l: Level; steps: readonly Step[] }) {
         <h2>
           <span lang="de">{l.de}</span>
           <small>
-            <Both en={`Level ${l.n}: ${inlineTitle(l)}`} de={`Stufe ${l.n}: ${l.titleDe}`} />
+            <Both en={`Level ${l.n}: ${inlineTitle(l)}`} de={l.titleDe} />
           </small>
         </h2>
         <p>{promise(l)}</p>
-        {count.en && (
+        {count && (
           <p class="path-count num">
             {done === steps.length ? (
-              <Both en={`A full mat: ${done} strokes`} de={`Der Deckel ist voll: ${done} Striche`} />
+              <Both en={`A full mat: ${done} strokes`} de="Der Deckel ist voll" />
             ) : (
-              <Both
-                en={`${count.en}${missed > 0 ? `, ${missed} to win back` : ''}`}
-                de={`${count.de}${missed > 0 ? `, ${missed} zurückzuholen` : ''}`}
-              />
+              `${count}${missed > 0 ? `, ${missed} to win back` : ''}`
             )}
           </p>
         )}

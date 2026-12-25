@@ -11,10 +11,18 @@ interface Layout {
   side?: boolean;
 }
 
+const SMALL_WORDS: Readonly<Record<string, string>> = { and: 'und', of: 'von', to: 'bis' };
+/** What is left to learn from a label, without its number in front: "6. Grand and Null" → "grand und null". */
+const gist = (label: string): string =>
+  label
+    .toLowerCase()
+    .replace(/^(?:level )?\d+(?: of \d+)?[.:] /, '')
+    .replace(/\b(?:and|of|to)\b/g, (word) => SMALL_WORDS[word] ?? word);
+
 export function Both({ en, de, side }: Layout & { en: ComponentChildren; de: string }) {
   useShown(de);
-  // "Partner", "Grand": Germans say the same, and once is enough.
-  if (typeof en === 'string' && en.toLowerCase() === de.toLowerCase()) return <>{en}</>;
+  // "Partner", "3 of 7", "Kontra and Re": whoever reads the English has read the German, and once is enough.
+  if (typeof en === 'string' && gist(en) === gist(de)) return <>{en}</>;
   return (
     <span class={side ? 'duo is-side' : 'duo'}>
       <span>{en}</span>{' '}
@@ -42,14 +50,14 @@ export const Count = ({
   </span>
 );
 
-/** "Hand 2 of 5", "Blatt 2 von 5" */
+/** "Hand 2 of 5", "Blatt": nobody learns German from the numbers. */
 export const Nth = ({
   what,
   n,
   of,
   side = false,
 }: Layout & { what: CountedThing; n: number; of: number }) => (
-  <Both en={`${what} ${n} of ${of}`} de={`${COUNTED[what]} ${n} von ${of}`} side={side} />
+  <Both en={`${what} ${n} of ${of}`} de={COUNTED[what]} side={side} />
 );
 
 /** "♣ clubs", "Kreuz". `plain` leaves the symbol in the color of the text, as on buttons. */

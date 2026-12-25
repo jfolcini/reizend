@@ -48,8 +48,8 @@ export const LABELS = {
   watched: 'gesehen',
 
   // Choices
-  Shown: 'An',
-  Hidden: 'Aus',
+  Shown: 'Sichtbar',
+  Hidden: 'Ausgeblendet',
 
   // Screens
   'Mixed set': 'Gemischte Aufgaben',
@@ -139,7 +139,7 @@ export type LabelText = keyof typeof LABELS;
 /** The three at the table, clockwise from your own chair. */
 export const SEAT_NAME = ['You', 'Left', 'Right'] as const satisfies readonly LabelText[];
 
-/** Things that are counted: "Hand 2 of 5", "Blatt 2 von 5". */
+/** Things that are counted: "Hand 2 of 5", "Blatt". */
 export const COUNTED = {
   Auction: 'Reizen',
   Hand: 'Blatt',

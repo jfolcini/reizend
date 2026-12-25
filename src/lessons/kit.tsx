@@ -76,14 +76,21 @@ function OwnChoices({ children }: { children: ComponentChildren }) {
 
 interface TwoWaysProps {
   label: string;
+  /** Its name in German, where the name stands above the switch. */
+  de?: string | false;
   value: boolean;
   set: Keeper;
   choices: readonly { is: boolean; text: ComponentChildren }[];
 }
 
-const TwoWays = ({ label, value, set, choices }: TwoWaysProps) =>
+const TwoWays = ({ label, de, value, set, choices }: TwoWaysProps) =>
   set && (
-    <fieldset class="seg two-ways" aria-label={label}>
+    <fieldset class="seg two-ways" aria-label={de ? undefined : label}>
+      {de && (
+        <legend class="cap">
+          <Both en={label} de={de} side />
+        </legend>
+      )}
       {choices.map(({ is, text }) => (
         <button key={String(is)} type="button" aria-pressed={value === is} onClick={() => set(is)}>
           {text}
@@ -105,10 +112,11 @@ export const LettersSwitch = () => (
   />
 );
 
-/** The German words in the texts, for whoever knows them by now. */
-export const WordsSwitch = () => (
+/** The German words in the texts, for whoever knows them by now. At the top of a lesson no sentence introduces it. */
+export const WordsSwitch = ({ onTop = false }: { onTop?: boolean }) => (
   <TwoWays
     label="German words in the text"
+    de={onTop && 'Deutsche Wörter im Text'}
     value={useContext(GermanWords)}
     set={useContext(SetGermanWords)}
     choices={[
@@ -226,10 +234,7 @@ function Frame({ id, lead, hero, toc, children }: LessonProps) {
             <div>
               <h1 lang="de">{l.de}</h1>
               <p class="title">
-                <Both
-                  en={`Level ${l.n} of ${LEVELS.length}: ${inlineTitle(l)}`}
-                  de={`Stufe ${l.n} von ${LEVELS.length}: ${l.titleDe}`}
-                />
+                <Both en={`Level ${l.n} of ${LEVELS.length}: ${inlineTitle(l)}`} de={l.titleDe} />
               </p>
               <p class="lead">{lead}</p>
             </div>
@@ -243,6 +248,7 @@ function Frame({ id, lead, hero, toc, children }: LessonProps) {
                 <Both en={label} de={de} />
               </SectionLink>
             ))}
+            {!Head && <WordsSwitch onTop />}
           </div>
         </nav>
         {/* inside the trainer the screen around it is the main part already */}
@@ -542,7 +548,7 @@ function Score({ asked, missed, all, midway, start, head }: ScoreProps) {
     <Scope class="quiz">
       <div aria-live="polite">
         <p class="q" ref={head} tabIndex={-1}>
-          <Both en={`${right} of ${asked} right.`} de={`${right} von ${asked} richtig.`} side />
+          {right} of {asked} right.
         </p>
         <p class="fb">{afterwards(right, asked, asked < all.length, midway)}</p>
       </div>

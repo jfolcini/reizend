@@ -1,10 +1,12 @@
 /** The German words in the texts: they come once per page, they can be hidden, and the choice is remembered. */
 import type { Locator, Page } from '@playwright/test';
+import { LEVELS } from '../../src/content/levels.ts';
 import { expect, test } from './app.ts';
 
 const glosses = (page: Page): Locator => page.locator('.gl');
-const hidden = (page: Page): Locator =>
-  page.getByRole('group', { name: 'German words in the text' }).getByRole('button', { name: /^Hidden/ });
+/** The switch stands at the top of a lesson and at its foot. */
+const choice = (page: Page, name: RegExp, where: 'first' | 'last'): Locator =>
+  page.getByRole('group', { name: 'German words in the text' })[where]().getByRole('button', { name });
 
 test('hidden in the options, they are gone from every text and stay on the buttons', async ({ app }) => {
   await app.load('#lesson-karo');
@@ -30,14 +32,39 @@ test('a lesson on a page of its own remembers the choice, too', async ({ app, pa
   await page.goto('/karo.html');
   const shown = await glosses(page).count();
   expect(shown).toBeGreaterThan(40);
-  await hidden(page).click();
+  await choice(page, /^Hidden/, 'first').click();
   await expect(glosses(page)).toHaveCount(0);
   await page.reload();
-  await expect(hidden(page)).toHaveAttribute('aria-pressed', 'true');
+  await expect(choice(page, /^Hidden/, 'last')).toHaveAttribute('aria-pressed', 'true');
   await expect(glosses(page)).toHaveCount(0);
-  await page.getByRole('button', { name: /^Shown/ }).click();
+  await choice(page, /^Shown/, 'last').click();
   await expect(glosses(page)).toHaveCount(shown);
   expect(app).toBeDefined();
+});
+
+test('in the trainer the list of contents hides them, and brings back the same ones', async ({ app }) => {
+  await app.page.setViewportSize({ width: 360, height: 640 });
+  await app.load('#lesson-ramsch');
+  const lesson = app.page.locator('.lesson');
+  const before = await lesson.locator('.gl').allTextContents();
+  expect(before.length).toBeGreaterThan(20);
+  await app.page.getByRole('button', { name: /^Contents/ }).click();
+  await choice(app.page, /^Hidden/, 'first').click();
+  await expect(glosses(app.page)).toHaveCount(0);
+  await choice(app.page, /^Shown/, 'first').click();
+  await expect(glosses(app.page)).toHaveCount(before.length);
+  expect(await lesson.locator('.gl').allTextContents()).toEqual(before);
+});
+
+test('the title of a lesson and its German take two lines of a narrow phone', async ({ app }) => {
+  await app.page.setViewportSize({ width: 360, height: 640 });
+  await app.load('#lesson-karo');
+  for (const { id } of LEVELS) {
+    await app.open(`#lesson-${id}`);
+    const bar = await app.page.locator(`.reading.lv-${id} .ihead`).boundingBox();
+    // As high as the arrow in it has to be for a thumb.
+    expect(bar?.height, id).toBe(52);
+  }
 });
 
 test('every step of a game says its words afresh, on the way back as well', async ({ app }) => {

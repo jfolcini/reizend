@@ -1,7 +1,7 @@
 /** Two hands nobody would bid with. Which one would you rather hold when everybody passes? */
 import { useState } from 'preact/hooks';
 import { parseCards, RAMSCH, sortHand } from '../../engine/index.ts';
-import { Both, Label } from '../both.tsx';
+import { Both } from '../both.tsx';
 import { Hand } from '../cards.tsx';
 import { useFocusOn } from '../focus.ts';
 import { glossed } from '../gloss.tsx';
@@ -41,14 +41,9 @@ export function WhichHand({ hands, why }: { hands: readonly [PassingHand, Passin
               <span>
                 <i style={{ width: `${h.pays}%` }} />
               </span>
-              <Both
-                en={
-                  <>
-                    pays in <b>{h.pays}</b> of 100
-                  </>
-                }
-                de={`zahlt in ${h.pays} von 100`}
-              />
+              <span>
+                pays in <b>{h.pays}</b> of 100
+              </span>
             </p>
           ) : (
             <button type="button" class="btn" onClick={() => setPicked(i)}>
@@ -59,14 +54,7 @@ export function WhichHand({ hands, why }: { hands: readonly [PassingHand, Passin
       ))}
       {done && (
         <p class="which-why" ref={answer} tabIndex={-1}>
-          <b>
-            {picked === best ? (
-              <Label en="Yes." side />
-            ) : (
-              <Both en="Most beginners say that." de="Das sagen die meisten Anfänger." side />
-            )}
-          </b>{' '}
-          {rich(why)}
+          <b>{picked === best ? 'Yes.' : 'Most beginners say that.'}</b> {rich(why)}
         </p>
       )}
     </div>,

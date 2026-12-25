@@ -43,15 +43,7 @@ function Verdict({ h, said }: { h: SpokenHand; said: boolean }) {
       <Bar won={h.won} />
       <p class="fb" aria-live="polite">
         <b class={good ? '' : 'no'}>
-          {close ? (
-            <Both en="It is close." de="Es ist knapp." side />
-          ) : good ? (
-            <Label en="Yes." side />
-          ) : said ? (
-            <Both en="Better not." de="Lieber nicht." side />
-          ) : (
-            <Both en="Speak up." de="Trau dich." side />
-          )}
+          {close ? 'It is close.' : good ? 'Yes.' : said ? 'Better not.' : 'Speak up.'}
         </b>{' '}
         The declarer wins <span class="num">{h.won}</span> of 100. {rich(h.why)}
       </p>

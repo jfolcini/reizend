@@ -190,9 +190,11 @@ const germanOf = (e: Element | string): string => {
 };
 
 const wordsOf = (text: string): string[] => text.match(/\p{L}+/gu) ?? [];
-/** Words that both languages share, or that are German already, and the one in "3 of 7". */
+/** Words that both languages share, or that are German already, and what stands between two numbers. */
 const SHARED = new Set(
-  'grand null hand schneider schwarz kontra re ramsch schieberamsch quiz partner normal tempo of'.split(' '),
+  'grand null hand schneider schwarz kontra re ramsch schieberamsch quiz partner normal tempo of and to'.split(
+    ' ',
+  ),
 );
 /** Single letters are cards. */
 const isShared = (text: string): boolean =>
@@ -225,6 +227,14 @@ export const wordsOn = (html: string): Set<Word> =>
     ),
   );
 
+/** Labels that say the same word twice. */
+const twins = (root: Element): string[] =>
+  [...elements(root)]
+    .filter((e) => hasClass(e, 'duo'))
+    .map((e) => e.children.filter((x) => typeof x !== 'string').map(textOf))
+    .filter(([en = '', de = '']) => en.toLowerCase().replaceAll(' and ', ' und ') === de.toLowerCase())
+    .map(([en]) => `“${en}” stands there twice`);
+
 /** Everything a reader would complain about, one line each: German that is missing, and German that is in the way. */
 export function complaints(html: string, reach = IN_ITS_SCOPE): string[] {
   const root = parseHtml(html);
@@ -234,6 +244,7 @@ export function complaints(html: string, reach = IN_ITS_SCOPE): string[] {
       ...englishLabels(root),
       ...repeats(root, reach),
       ...tornPhrases(root),
+      ...twins(root),
     ]),
   ];
 }
