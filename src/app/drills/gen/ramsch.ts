@@ -46,7 +46,7 @@ const free = (g: GameState): boolean =>
   g.trick.length > 0 && !g.hands[0].some((c) => leadOf(c, RAMSCH) === leadOf(g.trick[0]!, RAMSCH));
 
 /** A quick look with few layouts: is there a card to find, or does it hardly matter what you throw? */
-const QUICK: RamschSettings = { layouts: 40, budget: 1000, atLeast: 40, deals: 320 };
+const QUICK: RamschSettings = { layouts: 40, budget: 1000, atLeast: 40 };
 function matters(g: GameState, step: number): boolean {
   const [best, second] = adviseRamsch(viewOf(g, 0), QUICK).options;
   if (!best || !second) return false;
