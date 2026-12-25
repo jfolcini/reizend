@@ -102,17 +102,17 @@ export interface OpenValue {
 
 /** All methods take only what the player may know, except `openValues`, which is for the post-mortem. */
 export interface Ai {
-  bid(view: View, strength?: Strength): Promise<BidAdvice>;
-  skat(view: View, strength?: Strength): Promise<SkatAdvice>;
-  declare(view: View, strength?: Strength): Promise<DeclareAdvice>;
-  push(view: View, strength?: Strength): Promise<PushAdvice>;
-  kontra(view: View, strength?: Strength): Promise<KontraAdvice>;
-  play(view: View, strength?: Strength): Promise<PlayAdvice>;
+  bid: (view: View, strength?: Strength) => Promise<BidAdvice>;
+  skat: (view: View, strength?: Strength) => Promise<SkatAdvice>;
+  declare: (view: View, strength?: Strength) => Promise<DeclareAdvice>;
+  push: (view: View, strength?: Strength) => Promise<PushAdvice>;
+  kontra: (view: View, strength?: Strength) => Promise<KontraAdvice>;
+  play: (view: View, strength?: Strength) => Promise<PlayAdvice>;
   /** What a computer player of this strength does when it is their turn. Kontra and Re are asked for with `kontra`. */
-  act(view: View, strength?: Strength): Promise<Action>;
+  act: (view: View, strength?: Strength) => Promise<Action>;
   /** Exact values with all cards open for the player to move. Empty in a Ramsch. */
-  openValues(state: GameState): Promise<OpenValue[]>;
+  openValues: (state: GameState) => Promise<OpenValue[]>;
   /** Asks for the answers to everything still running now. They arrive soon, with what has been found so far. */
-  hurry?(): void;
-  dispose(): void;
+  hurry?: () => void;
+  dispose: () => void;
 }

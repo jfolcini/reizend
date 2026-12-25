@@ -28,7 +28,7 @@ export interface CoachNote {
 
 export type Verdict = 'best' | 'good' | 'slip' | 'mistake' | 'blunder';
 
-export interface ReviewParts {
+interface ReviewParts {
   /** "Better was ♣K.", or a word of praise. */
   opening: string;
   /** The reason. May be empty. */

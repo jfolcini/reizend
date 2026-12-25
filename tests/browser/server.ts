@@ -1,11 +1,11 @@
 /** Serves the built pages, and nothing else, for the browser tests. */
 import { readFile } from 'node:fs/promises';
-import { createServer } from 'node:http';
+import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import path from 'node:path';
 
 const dist = path.resolve(import.meta.dirname, '../../dist');
 
-createServer(async (req, res) => {
+async function answer(req: IncomingMessage, res: ServerResponse): Promise<void> {
   const { pathname } = new URL(req.url ?? '/', 'http://localhost');
   const name = path.basename(pathname) || 'index.html';
   try {
@@ -15,4 +15,6 @@ createServer(async (req, res) => {
     // Browsers ask for an icon by themselves. That is none of the page's business.
     res.writeHead(name === 'favicon.ico' ? 204 : 404).end();
   }
-}).listen(Number(process.argv[2] ?? 4173), '127.0.0.1');
+}
+
+createServer((req, res) => void answer(req, res)).listen(Number(process.argv[2] ?? 4173), '127.0.0.1');

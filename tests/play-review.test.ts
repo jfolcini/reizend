@@ -27,8 +27,7 @@ const HANDS: [Card[], Card[], Card[]] = [
   parseCards('HJ HA H8 DA DK DQ D8 SA SK S7'),
   parseCards('CA CQ C9 C8 C7 S10 SQ S9 S8 D10'),
 ];
-const deal = (): GameState =>
-  newGame(1, 1 as Seat, { hands: HANDS, skat: parseCards('H7 D7') as [Card, Card] });
+const deal = (): GameState => newGame(1, 1, { hands: HANDS, skat: parseCards('H7 D7') as [Card, Card] });
 const advice = (limit: number, ...games: [number, number, number, number][]): BidAdvice =>
   ({
     limit,
@@ -152,7 +151,7 @@ describe('the sentence before the first card', () => {
     declarer,
     contract: c,
     pickedUp,
-    skat: parseCards('D10 S7') as [Card, Card],
+    skat: parseCards('D10 S7'),
   });
   it('says who plays what, and with whom you play', () => {
     expect(openingText(played(1))).toBe('Renate plays **♥ hearts** alone. You and Jupp try to stop her.');

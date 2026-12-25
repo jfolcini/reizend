@@ -130,7 +130,7 @@ export function rowsFor(g: GameState, advice: Advice): { rows: BarRow[]; title: 
           ? [
               {
                 key: 'hand',
-                label: `${gameEn(advice.data.hand.contract)}`,
+                label: gameEn(advice.data.hand.contract),
                 win: advice.data.hand.win,
                 note: `worth ${advice.data.hand.value}`,
               },

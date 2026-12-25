@@ -45,6 +45,7 @@ describe('registry', () => {
       'first-lead',
       'smear-or-save',
       'who-is-void',
+      'lead-no-trump',
       'grand-or-suit',
       'watertight',
       'stops-at',

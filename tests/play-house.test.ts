@@ -294,7 +294,7 @@ describe('Schieberamsch', () => {
       expect(justLifted(before)).toEqual([]);
       expect(t.act({ type: 'pickup' })).toBeNull();
       const lifted = t.state.game!;
-      expect(justLifted(lifted).sort()).toEqual([...before.skat].sort());
+      expect(new Set(justLifted(lifted))).toEqual(new Set(before.skat));
       const jack = lifted.hands[0].find(isJack);
       const plain = lifted.hands[0].filter((c) => !isJack(c));
       if (jack !== undefined) expect(t.act({ type: 'push', cards: [jack, plain[0]!] })).toMatch(/Jacks/);

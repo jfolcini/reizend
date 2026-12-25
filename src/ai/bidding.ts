@@ -410,12 +410,7 @@ function* check(
 }
 
 /** How well does a hand fit what its owner said in the auction? */
-export function auctionFit(
-  ten: number,
-  seat: Seat,
-  said: { low: number; high: number },
-  first: Seat,
-): number {
+function auctionFit(ten: number, seat: Seat, said: { low: number; high: number }, first: Seat): number {
   let w = 1;
   if (said.low > 0) w *= wouldBid(handStrength(ten, said.low, seat === first));
   if (said.high < 200) w *= 1.02 - wouldBid(handStrength(ten, said.high, seat === first));

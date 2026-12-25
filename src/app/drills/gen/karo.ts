@@ -156,7 +156,7 @@ const PILE: readonly number[] = [3, 5, 7, 9];
  * a lone full with king and queen (18, 17), then the small ones together. Cards without points come last.
  */
 export function blocksOf(pile: readonly Card[]): Block[] {
-  const of = (rank: number): Card[] => pile.filter((c) => rankOf(c) === rank).sort((a, b) => b - a);
+  const of = (rank: number): Card[] => pile.filter((c) => rankOf(c) === rank).sort((x, y) => y - x);
   const a = of(RA);
   const t = of(R10);
   const k = of(RK);
@@ -196,8 +196,8 @@ export function addQuestion(seed: number, step: number): AddQuestion {
 
 /** How to see this total at a glance, in one sentence. */
 export function howToAdd(q: AddQuestion): string {
-  const [first, ...rest] = q.blocks.filter((b) => b.sum > 0);
-  const more = rest.map((b) => String(b.sum));
+  const [first, ...rest] = q.blocks.filter((x) => x.sum > 0);
+  const more = rest.map((x) => String(x.sum));
   if (first!.cards.length === 1) return `${list([String(first!.sum), ...more])}, nothing more.`;
   const [a, b, c] = first!.cards.map(rankOf);
   const name =

@@ -34,7 +34,7 @@ export const RAMSCH_SCENARIOS: Scenario[] = [
       {
         pick: 'SA',
         verdict: 'bad',
-        why: '♠A was in no hurry. With ♠9 beside it you can still follow low once. ♦A cannot do that.',
+        why: '♠A is in no danger. The others have no spade left, so nobody can lead one. For ♦A a single round of diamonds is enough.',
       },
       {
         pick: 'C7',
@@ -46,7 +46,7 @@ export const RAMSCH_SCENARIOS: Scenario[] = [
       'A card like that costs you nothing later. This is the moment for an ace, and one of them is in more danger than the others.',
     think: [
       'I cannot follow and I play last. A free throw: one card goes on somebody else’s pile.',
-      'Which suit catches me first? In clubs I have ♣7 to stay under, in spades ♠9. In diamonds I have only the ace.',
+      'Which suit catches me first? In clubs I have ♣7 to stay under. Spades nobody else has. In diamonds I have only the ace.',
       'And without diamonds I can throw again as soon as somebody leads them.',
     ],
     say: 'rette-sich',
@@ -154,12 +154,12 @@ export const RAMSCH_SCENARIOS: Scenario[] = [
       {
         pick: 'D7',
         verdict: 'best',
-        why: 'Nothing smaller is out, and two diamonds are bigger. Only if both lie in the skat do you win the trick, and that is one case in 28.',
+        why: 'Nothing smaller is out, and two diamonds are bigger. Only if both lie in the skat do you win the trick, and that is one case in 35.',
       },
       {
         pick: 'C9',
         verdict: 'bad',
-        why: 'It looks just as small, but only ♣A can go over it, and in one case out of four that one lies in the skat. Then the trick is yours, and you are past 40.',
+        why: 'It looks just as small, but only ♣A can go over it. Left has no clubs since the second trick, so either Right has it or it lies in the skat, and that is so in two cases out of five. Then the trick is yours, and you are past 40.',
       },
       {
         pick: 'H10',

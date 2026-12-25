@@ -164,9 +164,10 @@ export function whyBid(a: BidAdvice): string {
 function TenCards({ run, q }: Props<HandQuestion, BidAdvice>) {
   const [said, setSaid] = useState<boolean | null>(null);
   const a = run.judged;
+  const outcome = said !== null && a ? bidOutcome(said, a) : null;
   useEffect(() => {
-    if (said !== null && a && !run.outcome) run.answer(bidOutcome(said, a));
-  }, [said, a, run.outcome]);
+    if (outcome && !run.outcome) run.answer(outcome);
+  }, [outcome, run]);
   const done = run.outcome !== null && a !== null;
   const bid = a !== null && a.limit >= 18;
   const top = a && mainGame(a);
@@ -229,7 +230,7 @@ function TenCards({ run, q }: Props<HandQuestion, BidAdvice>) {
             key: l.label,
           }))}
           total={{
-            text: `${byFive ? 'Five is the least, six is a Grand' : 'The mark is 8½'}`,
+            text: byFive ? 'Five is the least, six is a Grand' : 'The mark is 8½',
             value: half(count.total),
           }}
         />
@@ -261,11 +262,12 @@ function TwoOfTwelve({ run, q }: Props<DiscardQuestion, DeclareAdvice>) {
   const advice = run.judged;
   const opinion = useMemo(
     () => (gone && advice ? opinionOnDiscard(q.view, q.game, gone, advice) : null),
-    [gone, advice],
+    [gone, advice, q],
   );
+  const outcome = opinion?.outcome;
   useEffect(() => {
-    if (opinion && !run.outcome) run.answer(opinion.outcome);
-  }, [opinion !== null, run.outcome]);
+    if (outcome && !run.outcome) run.answer(outcome);
+  }, [outcome, run]);
   const done = run.outcome !== null && opinion !== null;
   const tap = (c: Card): void =>
     setPicked(picked.includes(c) ? picked.filter((x) => x !== c) : [...picked, c].slice(-2));

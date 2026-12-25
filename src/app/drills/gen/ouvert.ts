@@ -139,30 +139,36 @@ function duel(
   return { bidding: g.bidding, dealer: 0 };
 }
 
+/** The numbers a question may be about. */
+function stopsFor(step: number, kind: StopQuestion['kind']): readonly number[] {
+  if (step <= 1) return PLAIN.slice(0, 8);
+  if (kind === 'game') return [36, 48];
+  return step === 2 ? [18, 20, 22, 24, 27, 30, 33] : [27, 30, 33, 36, 40, 44, 45, 48, 50];
+}
+
+/** The black jacks, if your own cards settle where they are, and only because of your own cards. */
+function settledJacks(left: readonly Reading[], all: readonly Reading[]): BlackJacks | null {
+  const answers = new Set(left.map(blackJacks));
+  return answers.size === 1 && left.length < all.length ? [...answers][0]! : null;
+}
+
 export function stopQuestion(seed: number, step: number): StopQuestion {
   const r = stream('stops-at', seed);
   const who = pick(r, [1, 2] as const);
   for (;;) {
     const kind = step >= 2 && chance(r, step === 2 ? 0.55 : 0.85) ? 'jacks' : 'game';
-    const stop =
-      step <= 1
-        ? pick(r, PLAIN.slice(0, 8))
-        : kind === 'game'
-          ? pick(r, [36, 48])
-          : pick(r, step === 2 ? [18, 20, 22, 24, 27, 30, 33] : [27, 30, 33, 36, 40, 44, 45, 48, 50]);
+    const stop = pick(r, stopsFor(step, kind));
     const hand = step <= 1 ? [] : mixed(r, DECK).slice(0, 10);
     const all = readings(stop);
     const left = readings(stop, hand);
     if (!left.length || !left.every((x) => believable(x, hand))) continue;
     const games = [...new Set(left.map((x) => x.game))];
-    let jacks: BlackJacks | null = null;
-    if (kind === 'jacks') {
-      const answers = new Set(left.map(blackJacks));
-      // Your own cards have to settle it, and something has to be ruled out by them.
-      if (answers.size !== 1 || left.length === all.length) continue;
-      jacks = [...answers][0]!;
-      if (jacks === null) continue;
-    } else if (step >= 2 && (games.length !== 1 || new Set(all.map((x) => x.game)).size < 2)) continue;
+    const jacks = kind === 'jacks' ? settledJacks(left, all) : null;
+    const clear =
+      kind === 'jacks'
+        ? jacks !== null
+        : step <= 1 || (games.length === 1 && new Set(all.map((x) => x.game)).size > 1);
+    if (!clear) continue;
     const { bidding, dealer } = duel(who, stop, hand.length ? hand : mixed(r, DECK).slice(0, 10), r);
     return {
       dealer,

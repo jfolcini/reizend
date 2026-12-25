@@ -183,12 +183,7 @@ export function ValueCalculator({ game: startGame = 1 }: { game?: Game }) {
       </fieldset>
       <fieldset class="seg calc-games" aria-label="Game">
         {GAMES.map((g) => (
-          <button
-            type="button"
-            key={g}
-            aria-pressed={game === g}
-            onClick={() => setGame(g)}
-          >
+          <button type="button" key={g} aria-pressed={game === g} onClick={() => setGame(g)}>
             {g !== GRAND && <SuitIcon suit={g as Suit} plain />}
             <Both en={<span class="num">{BASE[g]}</span>} de={GAME_NAME_DE[g]!} />
           </button>

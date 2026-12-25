@@ -205,7 +205,7 @@ describe('skat and discard', () => {
     // Bid 60 on a hand worth 24 at most: every option has to admit that it is nearly lost.
     const g = apply(won('CJ HJ CA CK C9 C8 HA H8 S9 D7', 2, 60, 'S7 D8'), { type: 'pickup' });
     for (const o of declare(g)) {
-      expect(o.contract).toEqual(contract(o.contract.game as Game, { ouvert: o.contract.ouvert }));
+      expect(o.contract).toEqual(contract(o.contract.game, { ouvert: o.contract.ouvert }));
       if (o.value < 60) expect(o.expected).toBeLessThan(0);
     }
   });

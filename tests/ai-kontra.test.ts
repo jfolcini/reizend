@@ -85,7 +85,9 @@ describe('what a defender makes of the own hand', () => {
       const ten = shuffled(DECK, random).slice(0, 10);
       const game = Math.floor(random() * 5) as Game;
       const chance = declarerChance(toMask(ten), game, false);
-      expect(declarerChance(toMask(ten), game, true), `hand ${ten} game ${game}`).toBeLessThan(chance);
+      expect(declarerChance(toMask(ten), game, true), `hand ${ten.join(' ')} game ${game}`).toBeLessThan(
+        chance,
+      );
       // Swap a small plain card for the ace of its suit.
       const small = ten.find((c) => (c & 7) <= 2 && !isTrump(c, game));
       if (small === undefined || ten.includes((small & 24) | 6)) continue;
@@ -93,7 +95,10 @@ describe('what a defender makes of the own hand', () => {
       // Five trumps are bad news for him already, no ace makes them worse.
       const trumps = game === GRAND ? 0 : ten.filter((c) => isTrump(c, game)).length;
       if (trumps >= 5) expect(declarerChance(better, game, false)).toBe(chance);
-      else expect(declarerChance(better, game, false), `hand ${ten} game ${game}`).toBeLessThan(chance);
+      else
+        expect(declarerChance(better, game, false), `hand ${ten.join(' ')} game ${game}`).toBeLessThan(
+          chance,
+        );
       compared++;
     }
     expect(compared).toBeGreaterThan(300);

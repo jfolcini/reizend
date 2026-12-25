@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { checkScenario, layoutSource, sampleLayouts } from '../scripts/check-scenarios.ts';
-import { load, solve } from '../src/ai/solver.ts';
 import { pickCards, positionOf, type Scenario } from '../src/content/scenario.ts';
 import { HERZ_SCENARIOS } from '../src/content/scenarios/herz.ts';
 import { KARO_SCENARIOS } from '../src/content/scenarios/karo.ts';
@@ -8,24 +7,20 @@ import { KREUZ_SCENARIOS } from '../src/content/scenarios/kreuz.ts';
 import { PIK_SCENARIOS } from '../src/content/scenarios/pik.ts';
 import {
   type Action,
-  apply,
   type Card,
   contract,
   type Game,
-  type GameState,
   gameValue,
   isVoid,
   knowledge,
   leadOf,
   parseCard,
   parseCards,
-  pointsBySide,
   rng,
   type Seat,
-  sumPoints,
-  toMask,
   viewOf,
 } from '../src/engine/index.ts';
+import { openPoints } from './helpers/annotated.ts';
 
 const LEVELS: [string, Scenario[], number][] = [
   ['karo', KARO_SCENARIOS, 6],
@@ -45,20 +40,6 @@ describe.each(LEVELS)('puzzles of level %s', (level, list, count) => {
     expect(checkScenario(s, { samples: 40, quick: true }).problems).toEqual([]);
   });
 });
-
-/** Final declarer points with all cards open and best play by everybody after this step. */
-function openPoints(s: Scenario, a: Action): number {
-  const g: GameState = apply(positionOf(s), a);
-  load({
-    game: g.contract!.game,
-    declarer: g.declarer!,
-    hands: g.hands.map(toMask) as [number, number, number],
-    leader: g.leader,
-    trick: g.trick,
-    points: pointsBySide(g).declarer + sumPoints(g.skat),
-  });
-  return solve();
-}
 
 describe('numbers quoted in the texts', () => {
   it.each([

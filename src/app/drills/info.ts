@@ -118,6 +118,13 @@ export const INFO = [
     blurb: 'Notice who could not follow, and in which suit.',
   },
   {
+    id: 'lead-no-trump',
+    level: 'grand',
+    title: 'Lead against Grand and Null',
+    titleDe: 'Ausspiel gegen Grand und Null',
+    blurb: 'You defend and lead to the first trick. Aces, or the hole in a Null?',
+  },
+  {
     id: 'grand-or-suit',
     level: 'grand',
     title: 'Which game is it?',
