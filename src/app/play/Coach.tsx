@@ -31,6 +31,7 @@ import {
 } from '../../engine/index.ts';
 import { Both } from '../../ui/both.tsx';
 import { useFocusOn } from '../../ui/focus.ts';
+import { glossed } from '../../ui/gloss.tsx';
 import { rich } from '../../ui/rich.tsx';
 import { SpeakButton } from '../../ui/speak.tsx';
 import { Ask } from '../ask.tsx';
@@ -348,7 +349,7 @@ function Fold({
   children: ComponentChildren;
 }) {
   const wide = typeof matchMedia === 'function' && matchMedia('(min-width: 860px)').matches;
-  return (
+  return glossed(
     <details
       class="pl-fold"
       open={unfolded[id] ?? wide}
@@ -361,7 +362,7 @@ function Fold({
         <Icon name="next" />
       </summary>
       {children}
-    </details>
+    </details>,
   );
 }
 
