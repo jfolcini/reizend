@@ -147,7 +147,7 @@ export function rowsFor(advice: Advice, ramsch = false): { rows: BarRow[]; title
           { key: 'even', label: 'Even point', win: advice.data.even, note: 'a lost game counts double' },
         ],
         title: 'Does doubling pay?',
-        small: counted(advice.data.samples),
+        small: advice.data.samples ? counted(advice.data.samples) : MEASURED,
       };
     case 'play':
       return {
@@ -159,6 +159,9 @@ export function rowsFor(advice: Advice, ramsch = false): { rows: BarRow[]; title
       };
   }
 }
+
+/** Before the first card the numbers for Kontra come from a table: data/lab/kontra.json. */
+const MEASURED = 'Read from more than 15,000 deals that were played out before.';
 
 const counted = (samples: number): string =>
   samples
