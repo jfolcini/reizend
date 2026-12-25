@@ -10,7 +10,7 @@ test('hidden in the options, they are gone from every text and stay on the butto
   await app.load('#lesson-karo');
   await expect(glosses(app.page).first()).toBeVisible();
   await app.open('#options');
-  await hidden(app.page).click();
+  await app.page.getByRole('switch', { name: /^German words in the text/ }).click();
   for (const route of [
     '#lesson-karo',
     '#puzzle-one-trump-missing',

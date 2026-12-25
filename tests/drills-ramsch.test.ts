@@ -3,10 +3,11 @@ import { describe, expect, it } from 'vitest';
 import { adviseRamsch } from '../src/ai/ramschPlay.ts';
 import type { KontraAdvice } from '../src/ai/types.ts';
 import { doubling, kontraQuestion, stillOut, throwQuestion } from '../src/app/drills/gen/ramsch.ts';
-import { opinionOn, stakes } from '../src/app/drills/judge.ts';
-import { explainKontra } from '../src/coach/index.ts';
+import { opinionInRamsch, stakes } from '../src/app/drills/judge.ts';
+import { explainKontra, settle } from '../src/coach/index.ts';
 import {
   type Card,
+  cardText,
   isFull,
   isJack,
   leadOf,
@@ -62,18 +63,42 @@ describe('which card is the danger', () => {
 
   it('gets a verdict and a reason for every card', () => {
     let decided = 0;
+    const seen = { fine: 0, costs: 0 };
     for (const seed of SEEDS.slice(0, 6)) {
       const { view, legal } = throwQuestion(seed, 1);
-      const advice = adviseRamsch(view, { layouts: 60, budget: 10_000, atLeast: 60 });
+      const advice = settle(view, adviseRamsch(view, { layouts: 60, budget: 10_000, atLeast: 60 }));
+      const best = advice.options[0]!.card;
       if (stakes(advice) >= 0.06) decided++;
       for (const c of legal) {
-        const o = opinionOn(view, c, advice);
+        const o = opinionInRamsch(view, c, advice);
+        const at = `seed ${seed}, ${cardText(c)}: ${o.text}`;
         clean(o.text);
         expect(['right', 'close', 'wrong']).toContain(o.outcome);
-        if (c === advice.options[0]!.card) expect(o.outcome).toBe('right');
+        expect(o.best).toBe(best);
+        if (c === best) expect(o.outcome).toBe('right');
+        // One measure: the number in the text is the one on the card.
+        const n = o.behind.get(c) ?? 0;
+        const said = /you have to pay in about (\d+) more of 100 deals\.$/.exec(o.text)?.[1];
+        if (o.outcome === 'right' || n === 0) expect(said, at).toBeUndefined();
+        else {
+          seen.costs++;
+          expect(Number(said), at).toBe(n);
+          expect(o.text, at).not.toMatch(/On average that costs|more likely that you are the one who pays/);
+        }
+        // Numbers only if enough layouts stand behind them.
+        const rough = opinionInRamsch(view, c, { ...advice, samples: 5 });
+        expect(rough.behind.size).toBe(0);
+        expect(rough.text).not.toMatch(/of 100 deals/);
+        // An accepted card is fine in the thoughts as well.
+        if (/^\S+ is fine/.test(o.thinking[0]!)) {
+          seen.fine++;
+          expect(o.outcome, at).toBe('right');
+          expect(c).not.toBe(best);
+        }
       }
     }
     expect(decided).toBeGreaterThan(2);
+    expect(seen.costs).toBeGreaterThan(5);
   });
 });
 

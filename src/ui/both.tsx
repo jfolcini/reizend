@@ -36,7 +36,7 @@ export const Count = ({
   n,
   side = false,
   mark,
-}: Layout & { of: LabelText; n: number; mark?: string }) => (
+}: Layout & { of: LabelText; n: number | '?'; mark?: string }) => (
   <span>
     <Label en={of} side={side} /> <b class={mark}>{n}</b>
   </span>

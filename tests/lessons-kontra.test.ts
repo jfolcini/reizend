@@ -615,7 +615,7 @@ describe('page and quiz', () => {
   it('has one right option per question, not always in the same place', () => {
     expect(page.description.length).toBeLessThan(500);
     expect(QUESTIONS.length).toBeGreaterThanOrEqual(8);
-    expect(QUESTIONS.length).toBeLessThanOrEqual(10);
+    expect(QUESTIONS.length).toBeLessThanOrEqual(11);
     for (const q of QUESTIONS) {
       expect(q.options[q.answer]).toBeTruthy();
       expect(new Set(q.options).size).toBe(q.options.length);
@@ -637,7 +637,7 @@ describe('page and quiz', () => {
     for (const q of asked) {
       const mine = H(q.cards!);
       // Only the ten cards of the leader are known to him, so any other hands will do for the others.
-      const rest = Array.from({ length: 32 }, (_, c) => c as Card).filter((c) => !mine.includes(c));
+      const rest = Array.from({ length: 32 }, (_, c) => c).filter((c) => !mine.includes(c));
       const [left, right, skat] = [rest.slice(0, 10), rest.slice(10, 20), rest.slice(20)].map((cards) =>
         cards.map(cardCode).join(' '),
       ) as [string, string, string];

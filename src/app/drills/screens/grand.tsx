@@ -1,5 +1,5 @@
 /** Level 6: which game, and is this Null suit watertight? */
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useMemo, useState } from 'preact/hooks';
 import type { BidAdvice } from '../../../ai/types.ts';
 import {
   type Card,
@@ -110,10 +110,12 @@ export function whyGame(chosen: Game, all: readonly Prospect[]): string {
 
 function Which({ run, q }: Props<GameQuestion, BidAdvice>) {
   const [chosen, setChosen] = useState<Game | null>(null);
-  const all = run.judged ? prospects(run.judged) : null;
+  const { judged } = run;
+  const all = useMemo(() => judged && prospects(judged), [judged]);
+  const outcome = chosen !== null && all ? gameOutcome(chosen, all) : null;
   useEffect(() => {
-    if (chosen !== null && all && !run.outcome) run.answer(gameOutcome(chosen, all));
-  }, [chosen, all !== null, run.outcome]);
+    if (outcome && !run.outcome) run.answer(outcome);
+  }, [outcome, run]);
   const done = run.outcome !== null && all !== null && chosen !== null;
   const forehand = nextSeat(q.view.dealer) === 0;
   // The four best, and in any case the one that was chosen.
@@ -207,6 +209,40 @@ function Attack({ suit }: { suit: readonly Card[] }) {
   );
 }
 
+/** One suit of the hand: a button to say that it leaks, and afterwards what became of it. */
+function OneSuit({
+  suit,
+  cards,
+  said,
+  onPick,
+}: {
+  suit: Suit;
+  cards: readonly Card[];
+  /** Null before the answer. */
+  said: 'leak' | 'not' | 'rest' | null;
+  onPick: () => void;
+}) {
+  if (!cards.length) return <p class="none">no {SUIT_NAME[suit]}</p>;
+  const inside = <CardRows cards={cards} cols={cards.length} label={SUIT_NAME[suit]!} />;
+  const n = { '--n': cards.length };
+  if (said !== null)
+    return (
+      <div class={said} style={n}>
+        {inside}
+      </div>
+    );
+  return (
+    <button
+      type="button"
+      style={n}
+      aria-label={`${SUIT_NAME[suit]}: ${cards.map((c) => cardText(c)).join(' ')}`}
+      onClick={onPick}
+    >
+      {inside}
+    </button>
+  );
+}
+
 function Water({ run, q }: Props<WaterQuestion>) {
   const [chosen, setChosen] = useState<Suit | null>(null);
   const done = run.outcome !== null;
@@ -275,33 +311,15 @@ function Water({ run, q }: Props<WaterQuestion>) {
     >
       {whole ? (
         <div class="d-clusters">
-          {([3, 2, 1, 0] as Suit[]).map((s) => {
-            const cards = sortHand(inSuit(s), NULL);
-            const cls = done ? (s === q.leak ? 'leak' : s === chosen ? 'not' : 'rest') : '';
-            const inside = <CardRows cards={cards} cols={cards.length} label={SUIT_NAME[s]!} />;
-            const n = { '--n': cards.length };
-            if (!cards.length)
-              return (
-                <p key={s} class="none">
-                  no {SUIT_NAME[s]}
-                </p>
-              );
-            return done ? (
-              <div key={s} class={cls} style={n}>
-                {inside}
-              </div>
-            ) : (
-              <button
-                type="button"
-                key={s}
-                style={n}
-                aria-label={`${SUIT_NAME[s]}: ${cards.map((c) => cardText(c)).join(' ')}`}
-                onClick={() => answer(s)}
-              >
-                {inside}
-              </button>
-            );
-          })}
+          {([3, 2, 1, 0] as Suit[]).map((s) => (
+            <OneSuit
+              key={s}
+              suit={s}
+              cards={sortHand(inSuit(s), NULL)}
+              said={done ? (s === q.leak ? 'leak' : s === chosen ? 'not' : 'rest') : null}
+              onPick={() => answer(s)}
+            />
+          ))}
         </div>
       ) : (
         <CardRows cards={q.hand} cols={q.hand.length} label="your cards in this suit" />

@@ -88,7 +88,7 @@ export const OUT_IN_TIME: Walkthrough = {
     },
     {
       do: 'HJ DJ CJ',
-      text: 'Left leads ♥J to get rid of it, Right follows with ♦J, and your ♣J has to go over both. Six points. A high jack on its own takes a trick sooner or later, and this one was cheap.',
+      text: 'Left leads ♥J to get rid of it. That is a gamble, and this time it works: Right follows with ♦J, and your ♣J has to go over both. Six points. A high jack on its own takes a trick sooner or later, and this one was cheap.',
     },
     {
       do: 'SK S10 S8',
@@ -96,12 +96,12 @@ export const OUT_IN_TIME: Walkthrough = {
       think: 'Left forty-nine, I have thirteen, Right still nothing.',
     },
     {
-      do: 'S7 HQ S9',
-      text: 'Left leads ♠7. Right has no spade and throws ♥Q. Both your spades win, so you take the nine: three points instead of six.',
+      do: 'S7 HA S9',
+      text: 'Left leads ♠7. Right has no spade and throws ♥A, the most expensive card. Both your spades win, so you take it with the nine and not with the queen: 11 points instead of 14.',
     },
     {
       ask: {
-        q: 'Three cards left, ♣A, ♠Q and ♥7, and you lead. You have 16, Left has 49. What now?',
+        q: 'Three cards left, ♣A, ♠Q and ♥7, and you lead. You have 24, Left has 49. What now?',
         options: [
           {
             text: '♥7',
@@ -110,8 +110,7 @@ export const OUT_IN_TIME: Walkthrough = {
           },
           {
             text: '♣A',
-            fine: true,
-            why: 'It cannot make you pay by itself: 16 and at most 33 are 49, and Left has that already. But they are waiting for it. ♦A and ♥A would land on your ace, and it would be 49 all with two tricks to go.',
+            why: 'They are waiting for it. ♦A and ♥K would land on your ace, 26 points, and that makes 50. Left has 49. And you would still be on lead, with a queen that wins as well.',
           },
           {
             text: '♠Q',
@@ -128,17 +127,17 @@ export const OUT_IN_TIME: Walkthrough = {
       say: 'wer-hat-dem',
     },
     {
-      do: 'DA HA SQ',
-      text: 'The last trick is ♦A, ♥A and your ♠Q, 25 more, and the skat brings five.',
+      do: 'DA HQ SQ',
+      text: 'The last trick is ♦A, ♥Q and your ♠Q, 17 more, and the skat brings five.',
       say: 'letzten-hunde',
     },
     {
-      text: '104 for Left, 16 for you, nothing for Right. Right has not won a single trick, that is a *Jungfrau*, and so Left pays double: minus 208. You write nothing.',
+      text: '96 for Left, 24 for you, nothing for Right. Right has not won a single trick, that is a *Jungfrau*, and so Left pays double: minus 192. You write nothing.',
     },
   ],
   takeaways: [
     'You had ♥7 from the first card on. It did nothing for seven tricks, and then it gave away three.',
-    'Aces and queens are only dangerous while you are on lead. Off lead you throw them.',
+    'As soon as Left was on lead, ♣A and ♠Q were harmless. Nobody had their suits left to lead.',
     'Count the others as well. That Left had 49 was half of the plan.',
   ],
 };
