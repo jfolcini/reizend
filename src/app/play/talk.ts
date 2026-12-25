@@ -117,9 +117,10 @@ function play(before: GameState, seat: Seat, c: Card, after: GameState, add: Add
   if (isJack(c) && suitOf(c) === 3) add('old-man', [...me, ...regulars(1, 2)], 0.12);
 
   const leads = before.trick.length === 0;
-  // Whoever has seen the skat can count that trumps are left out there. In a hand game nobody at the table knows.
-  const trumpsAgainst =
-    before.pickedUp && defenders.some((s) => before.hands[s].some((x) => isTrump(x, game)));
+  // Only as far as the learner can tell: as declarer by counting, once they have seen the skat, and as defender by their own
+  // trumps. A word about those of their partner would give them away.
+  const inSight: readonly Seat[] = declarer === 0 ? defenders : [0];
+  const trumpsAgainst = before.pickedUp && inSight.some((s) => before.hands[s].some((x) => isTrump(x, game)));
   if (leads && seat === declarer) {
     if (trump && number <= 3 && game < 4)
       add('draw-trump', [...me, ...regulars(...defenders)], 0.12, isJack(c) ? undefined : ['trumpf-seele']);
