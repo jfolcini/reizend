@@ -70,7 +70,7 @@ export interface KontraAdvice {
   declarerWins: number;
   /** Kontra pays below this chance, Re above it. A lost game counts double, so the even point is two in three. */
   even: number;
-  /** Layouts examined. 0 = rule of thumb only. */
+  /** Layouts examined. 0 = judged by the own cards alone, which is how a defender decides. */
   samples: number;
 }
 

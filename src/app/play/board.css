@@ -258,7 +258,7 @@
 /* the cards of the others cover the upper part of your place */
 .pl-slot.p0 .pl-empty {
   align-items: end;
-  padding-bottom: 18%;
+  padding-bottom: 5%;
   background: var(--f-table);
 }
 .pl-empty.mine {
@@ -501,33 +501,40 @@
   width: min(100%, 420px);
   z-index: 7;
 }
-/* Short screens: a saying goes beside the speaker, over the contract, so that the trick stays in sight. */
+/* Short screens: what is said during play goes beside the speaker, over the contract, so that the trick stays in sight. */
 @container pl (max-height: 659px) {
-  .pl-bubble.says:not(.from0) {
+  .pl-bubble.beside:not(.from0) {
     top: -72px;
-    width: auto;
+    max-width: none;
     padding: 6px 12px 8px;
   }
-  .pl-bubble.says.from1 {
+  .pl-bubble.beside.from1 {
     left: calc(clamp(48px, 14.4cqw, 60px) + 11px);
-    right: 0;
   }
-  .pl-bubble.says.from2 {
-    left: 0;
+  .pl-bubble.beside.from2 {
     right: calc(clamp(48px, 14.4cqw, 60px) + 11px);
   }
-  .pl-bubble.says:not(.from0)::before {
+  .pl-bubble.beside:not(.from0)::before {
     top: 16px;
     width: 10px;
     height: 18px;
     clip-path: polygon(0 20%, 100% 0, 100% 100%);
   }
-  .pl-bubble.says.from1::before {
+  .pl-bubble.beside.from1::before {
     left: -9px;
   }
-  .pl-bubble.says.from2::before {
+  .pl-bubble.beside.from2::before {
     right: -9px;
     clip-path: polygon(100% 20%, 0 0, 0 100%);
+  }
+  .pl-bubble.says:not(.from0) {
+    width: auto;
+  }
+  .pl-bubble.says.from1 {
+    right: 0;
+  }
+  .pl-bubble.says.from2 {
+    left: 0;
   }
   .pl-bubble.says .pl-say q {
     font-size: 20px;

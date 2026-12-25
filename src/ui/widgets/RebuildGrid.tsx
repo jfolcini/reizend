@@ -20,7 +20,7 @@ import { PickCard } from '../PickCard.tsx';
 import { rich } from '../rich.tsx';
 import { type PlayedTrick, Tags, TrickSheet } from './TrickSheet.tsx';
 
-export interface RebuildStep {
+interface RebuildStep {
   row: Lead;
   col: 'out' | 'decl';
   q: string;
@@ -36,6 +36,7 @@ export interface RebuildStep {
 export interface RebuildPuzzle {
   id: string;
   title: string;
+  titleDe: string;
   intro: string;
   /** Trump suit. */
   game: Suit;
@@ -56,6 +57,7 @@ export const PUZZLES: readonly RebuildPuzzle[] = [
   {
     id: 'one-clue',
     title: 'One card is enough',
+    titleDe: 'Eine Karte genügt',
     intro: 'Spades are trumps. Left plays alone, and you have just won the fourth trick.',
     game: 2,
     declarer: 1,
@@ -121,6 +123,7 @@ export const PUZZLES: readonly RebuildPuzzle[] = [
   {
     id: 'where-is-the-ace',
     title: 'Where is the ace?',
+    titleDe: 'Wo ist das Ass?',
     intro: 'Diamonds are trumps. Left plays alone. Seven tricks are over, three cards are left.',
     game: 0,
     declarer: 1,
@@ -205,6 +208,7 @@ export const PUZZLES: readonly RebuildPuzzle[] = [
   {
     id: 'the-small-trump',
     title: 'One loser left',
+    titleDe: 'Noch ein Verlierer',
     intro: 'Spades are trumps. Right plays alone. Six tricks are over, and you two have 49 points.',
     game: 2,
     declarer: 2,
@@ -327,7 +331,9 @@ export function RebuildGrid() {
         {PUZZLES.map((x, i) => (
           <button type="button" key={x.id} aria-pressed={i === n} onClick={() => setN(i)}>
             {i + 1}
-            <span class="rb-long">: {rich(x.title)}</span>
+            <span class="rb-long">
+              : <Both en={x.title} de={x.titleDe} side />
+            </span>
           </button>
         ))}
       </div>
@@ -428,7 +434,7 @@ function Rebuild({ p }: { p: RebuildPuzzle }) {
           </tfoot>
         </table>
         <div aria-live="polite" class="rb-talk">
-          {last && (
+          {last && tried.length === 0 && (
             <p class="fb">
               <b>Yes.</b> {rich(last.why)}
             </p>

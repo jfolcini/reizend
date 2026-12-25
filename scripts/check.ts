@@ -1,8 +1,8 @@
 /**
- * Everything a push has to pass, fast parts first. The jobs in .github/workflows/ci.yml run the same groups of the same
- * list, so what is green here is green there, and there is nothing to keep in step.
+ * Everything a push has to pass, fast parts first. The workflows in .github run the same groups of the same list, so
+ * what is green here is green there, and there is nothing to keep in step.
  *
- *   node scripts/check.ts                 all groups
+ *   node scripts/check.ts                 all groups but the last, which is for once a week
  *   node scripts/check.ts code lab        these groups
  *   node scripts/check.ts --fix [groups]  lets the tools repair what they can repair by themselves
  *   node scripts/check.ts --list          what there is
@@ -64,9 +64,15 @@ export const CHECKS: Readonly<Record<string, readonly Check[]>> = {
   ],
   browser: [
     { name: 'build', run: 'node scripts/build.ts' },
-    { name: 'browser tests', run: 'playwright test' },
+    { name: 'everything on a phone', run: 'playwright test --project=phone' },
+  ],
+  browsers: [
+    { name: 'build', run: 'node scripts/build.ts' },
+    { name: 'every device, Chrome, Safari, Firefox', run: 'ENGINES=all playwright test' },
   ],
 };
+/** These need browsers that nobody has on the desk, and half an hour. They run when they are asked for by name. */
+const ONLY_BY_NAME: readonly string[] = ['browsers'];
 
 const root = path.resolve(import.meta.dirname, '..');
 const folders = ['node_modules/.bin', '.venv/bin', '.cache/tools'].map((f) => path.join(root, f));
@@ -105,7 +111,9 @@ function main(): number {
     console.error(`No group "${unknown.join('", "')}". There are: ${Object.keys(CHECKS).join(', ')}.`);
     return 2;
   }
-  const groups = Object.entries(CHECKS).filter(([g]) => positionals.length === 0 || positionals.includes(g));
+  const groups = Object.entries(CHECKS).filter(([g]) =>
+    positionals.length === 0 ? !ONLY_BY_NAME.includes(g) : positionals.includes(g),
+  );
   if (values.list) {
     for (const [group, checks] of groups)
       console.log(`${group}\n${checks.map((c) => `  ${c.name.padEnd(44)} ${c.run}`).join('\n')}`);

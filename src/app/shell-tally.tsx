@@ -3,7 +3,7 @@
  * watched, drill trained and puzzle solved.
  */
 import type { ComponentChildren } from 'preact';
-import { LEVELS, type LevelId } from '../content/levels.ts';
+import { type LevelId, level } from '../content/levels.ts';
 import { SUIT_PATH } from '../ui/cards.tsx';
 
 /** A little unsteadiness, the same every time: -1 … 1. */
@@ -59,16 +59,14 @@ export function Tally({
   );
 }
 
-const LETTER: Partial<Record<LevelId, string>> = { kontra: 'K', grand: 'G', ouvert: 'O' };
-
-/** Suit or letter of a level, to be placed inside another SVG around the origin. */
+/** The suit of a level or its first letter, to be placed inside another SVG around the origin. */
 const Sign = ({ id }: { id: LevelId }) => {
-  const s = LEVELS.findIndex((l) => l.id === id);
-  return s < 4 ? (
-    <path d={SUIT_PATH[s]} transform="scale(1.62) translate(-12 -12)" />
+  const { n, de } = level(id);
+  return n <= 4 ? (
+    <path d={SUIT_PATH[n - 1]} transform="scale(1.62) translate(-12 -12)" />
   ) : (
     <text y="13.500" text-anchor="middle" font-size="42" font-weight="700" font-family="var(--gothic)">
-      {LETTER[id]}
+      {de.charAt(0)}
     </text>
   );
 };

@@ -19,18 +19,15 @@ import { Player, roleOf } from '../../../ui/TrickTable.tsx';
 import { Choices, Frame, NumberChoices } from '../frame.tsx';
 import { cap, gameWord, list, word } from '../gen/common.ts';
 import { tricksOf } from '../gen/endgame.ts';
+import { factText, type LastQuestion, lastQuestion, whyLast } from '../gen/last.ts';
 import {
   aboutRebuilt,
   type BlackJacks,
-  factText,
   jacksText,
-  type LastQuestion,
-  lastQuestion,
   type RebuildQuestion,
   rebuildQuestion,
   type StopQuestion,
   stopQuestion,
-  whyLast,
   whyRebuild,
   whyStop,
 } from '../gen/ouvert.ts';
@@ -102,8 +99,11 @@ function Stop({ run, q }: Props<StopQuestion>) {
     >
       <div class="d-duel">
         <p>
-          <b>{name}</b> {calls ? 'calls the numbers, Left says' : 'answers Right’s numbers with'}{' '}
-          <i lang="de">ja</i>:
+          {rich(
+            calls
+              ? `**${name}** calls the numbers, Left says *ja*:`
+              : `**${name}** answers Right’s numbers with *ja*:`,
+          )}
         </p>
         <ol class="num" aria-label={`Numbers up to ${q.stop}`}>
           {said.map((b) => (

@@ -1,5 +1,6 @@
 import { LAST_JACK, SEVEN_OF_SPADES } from '../content/games/grand.ts';
 import { parseCards } from '../engine/cards.ts';
+import { Both } from '../ui/both.tsx';
 import { Hand } from '../ui/cards.tsx';
 import { GameStepper } from '../ui/GameStepper.tsx';
 import { PickCard } from '../ui/PickCard.tsx';
@@ -150,7 +151,7 @@ export default function Grand() {
         ['wall', 'Watertight', 'Sicher'],
         ['holes', 'Holes', 'Lücken'],
         ['attack', 'Against a Null', 'Gegen einen Null'],
-        ['open', 'Open', 'Ouvert'],
+        ['open', 'Open cards', 'Offene Karten'],
         ['mat', 'Beer mat', 'Bierdeckel'],
         ['quiz', 'Quiz'],
       ]}
@@ -248,7 +249,7 @@ export default function Grand() {
           </li>
         </ul>
         <p>
-          The third case is where Grands are thrown away, because it feels like drawing trumps. We took the
+          The third case is where Grands are given away, because it feels like drawing trumps. We took the
           hand from the game below and dealt the other cards {KEEP_JACK.deals} times. In {KEEP_JACK.split}{' '}
           deals one defender had both missing jacks, so {rich('♣J')} caught only one of them. This is how
           those deals ended:
@@ -292,7 +293,9 @@ export default function Grand() {
             <T>That settles it: ♦J is not for attack. It stays until a fat diamond trick comes.</T>
           </p>
         </Think>
-        <h3>{LAST_JACK.title}</h3>
+        <h3>
+          <Both en={LAST_JACK.title} de={LAST_JACK.titleDe} side />
+        </h3>
         <p>{LAST_JACK.intro}</p>
         <div class="wide">
           <GameStepper game={LAST_JACK} />
@@ -383,7 +386,7 @@ export default function Grand() {
         </p>
         <CounterSuit />
         <Pause id="grand" title="That was the Grand">
-          A good place to put the phone away. The drill{' '}
+          A good place to stop for today. The drill{' '}
           <TrainerLink to="drill-grand-or-suit">Which game is it?</TrainerLink> is about what you have read so
           far. The second half of this page is another game altogether: Null.
         </Pause>
@@ -562,7 +565,9 @@ export default function Grand() {
             </T>
           </p>
         </Think>
-        <h3>{SEVEN_OF_SPADES.title}</h3>
+        <h3>
+          <Both en={SEVEN_OF_SPADES.title} de={SEVEN_OF_SPADES.titleDe} side />
+        </h3>
         <p>{SEVEN_OF_SPADES.intro}</p>
         <div class="wide">
           <GameStepper game={SEVEN_OF_SPADES} />

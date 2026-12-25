@@ -40,13 +40,18 @@ const WHO = `he|she|it|who|whoever|which|somebody|anybody|nobody|everybody|decla
 /** Words after which "lead", "bid" or "deal" is a thing. */
 const THE =
   "the|a|an|this|that|these|those|every|each|one|two|four|no|any|your|my|his|their|her|its|own|first|last|next|same|other|only|good|whole|per|\\w+[’']s";
+/** Words after which "lead" is a card or a right, not what somebody does, and the same for "leads". */
+const LEAD = `${THE}|opening|trump|quiet`;
+const LEADS = 'two|four|both|bids,';
+/** What makes "deal" an order at the start of a sentence. */
+const DEAL_THEM = 'the cards|the next|again|\\. Clockwise';
 const SUIT = 'clubs|spades|hearts|diamonds';
 /** What is counted and makes "ten" a number: ten tricks. */
 const COUNTED =
   'more|dealt|unknown|other|cards?|tricks?|points?|trumps?|games?|hands?|deals?|fulls?|hearts|spades|clubs|diamonds|seconds|minutes|percent|of|out|times|in|a|on one side';
 /** Words after which "trumps" is a number of cards, not what somebody does. */
 const HAVE =
-  "the|your|my|his|her|their|its|our|these|those|all|both|no|more|few|fewer|many|other|last|sure|small|high|highest|two|three|four|five|six|seven|eight|nine|ten|eleven|\\w+[’']s";
+  "the|your|my|his|her|their|its|our|these|those|all|both|no|more|few|fewer|many|other|last|sure|small|high|highest|of|two|three|four|five|six|seven|eight|nine|ten|eleven|\\w+[’']s";
 
 /** What may follow "with two" when jacks are counted: no jacks, no cards, no suits. */
 const COUNT_ENDS = '$|[,.:;?”]|and|are|cannot|cover|do|is|it|no|or without|takes|would|makes';
@@ -173,7 +178,7 @@ const CARDS: readonly Word[] = [
       'in your hand': 'auf der Hand',
       'in my hand': 'auf der Hand',
       'in his hand': 'auf der Hand',
-      '(the|a|this|your|my|his|that|whole|weak|good|sound|single|ten-card|trump|first|third|open|half) hand (!game|games|over|high|\\d)':
+      '(the|a|this|your|my|his|that|whole|weak|good|sound|single|ten-card|trump|first|third|open|half) hand (!game|games|step|over|high|\\d)':
         'Blatt',
       '(!off your) hands (!the|them|him|you)': 'Blätter',
     },
@@ -298,7 +303,11 @@ const CARDS: readonly Word[] = [
     de: 'die Punkte',
     sound: 'POONK-tuh',
     level: 'ouvert',
-    forms: { '(win brings 50) points': 'Punkte', '(what a) point': 'Punkt' },
+    forms: {
+      'points (per deal|on the sheet|on your own sheet)': 'Punkte',
+      '(win brings 50) points': 'Punkte',
+      '(what a) point': 'Punkt',
+    },
   },
   {
     en: 'card points',
@@ -320,7 +329,7 @@ const CARDS: readonly Word[] = [
       fulls: 'Volle',
       'full ones': 'Volle',
       'full cards': 'Volle',
-      '(a|another|which|every|no|his|your|the) full (!of|mat|game|games|auction)': 'Volle',
+      '(a|another|which|every|no|his|your|the) full (!of|mat|game|games|auction|annotated)': 'Volle',
     },
   },
   {
@@ -388,7 +397,7 @@ const AUCTION: readonly Word[] = [
     forms: {
       '(a) bid (of)': 'Reizwert',
       '(a) bid': 'Gebot',
-      [`(${THE}|lowest|highest|legal|sound) bid`]: 'Reizwert',
+      [`(${THE}|lowest|highest|legal|sound) bid (!by)`]: 'Reizwert',
       [`(${THE}|legal) bids`]: 'Reizwerte',
     },
     also: ['das Reizen'],
@@ -398,7 +407,13 @@ const AUCTION: readonly Word[] = [
     de: 'passen',
     sound: 'PAHSS-en',
     level: 'karo',
-    forms: { pass: 'passen', '(I) pass': 'passe', 'passes (!over)': 'passt', passed: 'gepasst' },
+    forms: {
+      pass: 'passen',
+      '(I) pass': 'passe',
+      'passes (!over)': 'passt',
+      passed: 'gepasst',
+      'passed in': 'eingepasst',
+    },
     also: ['weg'],
   },
   {
@@ -407,6 +422,19 @@ const AUCTION: readonly Word[] = [
     sound: 'HER-en',
     level: 'karo',
     forms: { 'listen (!and throw)': 'hören', listens: 'hört', listener: 'wer hört' },
+  },
+  {
+    en: 'to hand on',
+    de: 'weitergeben',
+    sound: 'VY-ter-gay-ben',
+    level: 'ramsch',
+    forms: {
+      [`(${DOES}|and) hand … on (!the table)`]: 'weitergeben',
+      'hand on (what|the two|these|those)': 'weitergeben',
+      '(and|or|forehand|middlehand|dealer|player|who|she|he) hands … on': 'gibt weiter',
+      'handed … on': 'weitergegeben',
+      'handing … on': 'weitergeben',
+    },
   },
   {
     en: 'to call the numbers',
@@ -452,6 +480,7 @@ const AUCTION: readonly Word[] = [
       [`(skat|${CARD}) put away`]: 'gedrückt',
       'two away': 'drücken',
     },
+    also: ['drückst'],
   },
   {
     en: 'with, without',
@@ -474,6 +503,7 @@ const AUCTION: readonly Word[] = [
     sound: 'HAHNT-shpeel',
     level: 'herz',
     forms: { 'hand game': 'Handspiel', 'hand games': 'Handspiele', 'from the hand': 'aus der Hand' },
+    also: ['Kreuz Hand', 'Pik Hand', 'Herz Hand', 'Karo Hand', 'Grand Hand', 'Null Hand'],
   },
   {
     en: 'to announce',
@@ -547,7 +577,7 @@ const PLAYING: readonly Word[] = [
     de: 'das Spiel',
     sound: 'shpeel',
     level: 'karo',
-    forms: { [`(${THE}|random|twice a) deal (!moves)`]: 'Spiel', deals: 'Spiele' },
+    forms: { [`(!${DOES}|and) deal (!with|number|moves|${DEAL_THEM})`]: 'Spiel', deals: 'Spiele' },
   },
   {
     en: 'to deal',
@@ -555,7 +585,9 @@ const PLAYING: readonly Word[] = [
     sound: 'GAY-ben',
     level: 'karo',
     forms: {
-      deal: 'geben',
+      [`(${DOES}|and) deal (!with)`]: 'geben',
+      [`deal (${DEAL_THEM})`]: 'geben',
+      'the deal (moves)': 'das Geben',
       '(dealer|who|player|he) deals': 'gibt',
       '(been|were|was|has) dealt': 'gegeben',
     },
@@ -580,6 +612,7 @@ const PLAYING: readonly Word[] = [
     sound: 'fair-DECKT',
     level: 'karo',
     forms: { 'face down': 'verdeckt' },
+    also: ['verdeckte'],
   },
   {
     en: 'trick',
@@ -587,6 +620,7 @@ const PLAYING: readonly Word[] = [
     sound: 'shtich',
     level: 'karo',
     forms: { trick: 'Stich', tricks: 'Stiche' },
+    also: ['Stichen'],
   },
   {
     en: 'to take a trick',
@@ -622,8 +656,8 @@ const PLAYING: readonly Word[] = [
     sound: 'OWSS-shpee-len',
     level: 'karo',
     forms: {
-      [`(!${THE}|quiet) lead`]: 'ausspielen',
-      leads: 'spielt aus',
+      [`(!${LEAD}) lead`]: 'ausspielen',
+      [`(!each card|${LEADS}) leads`]: 'spielt aus',
       led: 'ausgespielt',
       leading: 'ausspielen',
       'opens with': 'spielt aus',
@@ -636,8 +670,8 @@ const PLAYING: readonly Word[] = [
     sound: 'OWSS-shpeel',
     level: 'pik',
     forms: {
-      [`(${THE}|opening|trump|quiet) lead (!shrinks)`]: 'Ausspiel',
-      '(two|four|both) leads': 'Ausspiele',
+      [`(${LEAD}) lead (!shrinks)`]: 'Ausspiel',
+      [`(${LEADS}) leads`]: 'Ausspiele',
     },
   },
   {
@@ -645,7 +679,7 @@ const PLAYING: readonly Word[] = [
     de: 'am Spiel',
     sound: 'ahm shpeel',
     level: 'pik',
-    forms: { 'on lead': 'am Spiel' },
+    forms: { 'on lead': 'am Spiel', 'off lead': 'nicht am Spiel' },
   },
   {
     en: 'to follow suit',
@@ -654,8 +688,8 @@ const PLAYING: readonly Word[] = [
     level: 'karo',
     forms: {
       'follow suit': 'bedienen',
-      '(!exchanges) follow (!a game|what|one suit|each other)': 'bedienen',
-      'follows (!them)': 'bedient',
+      '(!exchanges) follow (!a game|an annotated game|what|one suit|each other)': 'bedienen',
+      '(!Ramsch) follows (!them)': 'bedient',
       followed: 'bedient',
     },
   },
@@ -665,12 +699,13 @@ const PLAYING: readonly Word[] = [
     sound: 'SHTECH-en',
     level: 'karo',
     forms: {
-      [`(${DOES}|and|by|declarer|me|still) trump`]: 'stechen',
+      [`(${DOES}|and|by|declarer|me|him|let it|may only|still) trump`]: 'stechen',
       '(!a|an|the|your|my|his|their|one|no) trump (it|the|a trick|fat|what|with|every)': 'stechen',
       [`(${WHO}) trumps`]: 'sticht',
       [`(!${HAVE}) trumps (it|them|my|your|${CARD})`]: 'sticht',
       trumped: 'gestochen',
       '(by|lives on|on) trumping': 'stechen',
+      ruff: 'Stechen',
     },
   },
   {

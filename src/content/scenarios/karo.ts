@@ -5,6 +5,7 @@ export const KARO_SCENARIOS: Scenario[] = [
     id: 'king-nine-and-you',
     level: 'karo',
     title: 'King, nine, and your turn',
+    titleDe: 'König, Neun, und du bist dran',
     kind: 'play',
     dealer: 2,
     hands: [
@@ -41,6 +42,7 @@ export const KARO_SCENARIOS: Scenario[] = [
     id: 'partner-leads-an-ace',
     level: 'karo',
     title: 'Your partner leads an ace',
+    titleDe: 'Dein Partner spielt ein Ass aus',
     kind: 'play',
     dealer: 0,
     hands: [
@@ -90,6 +92,7 @@ export const KARO_SCENARIOS: Scenario[] = [
     id: 'an-ace-you-cannot-follow',
     level: 'karo',
     title: 'An ace you cannot follow',
+    titleDe: 'Ein Ass, das du nicht bedienen kannst',
     kind: 'play',
     dealer: 1,
     hands: [
@@ -138,6 +141,7 @@ export const KARO_SCENARIOS: Scenario[] = [
     id: 'partner-leads-a-king',
     level: 'karo',
     title: 'Your partner leads a king',
+    titleDe: 'Dein Partner spielt einen König aus',
     kind: 'play',
     dealer: 0,
     hands: [
@@ -186,6 +190,7 @@ export const KARO_SCENARIOS: Scenario[] = [
     id: 'one-trump-missing',
     level: 'karo',
     title: 'One trump is missing',
+    titleDe: 'Ein Trumpf fehlt',
     kind: 'play',
     dealer: 2,
     hands: [
@@ -235,6 +240,7 @@ export const KARO_SCENARIOS: Scenario[] = [
     id: 'two-cards-left',
     level: 'karo',
     title: 'Two cards left',
+    titleDe: 'Noch zwei Karten',
     kind: 'play',
     dealer: 1,
     hands: [

@@ -1,5 +1,5 @@
 /** One learner with the app in front of him: opens screens, changes settings, taps cards. */
-import { test as base, expect, type Locator, type Page } from '@playwright/test';
+import { test as base, expect, type Page } from '@playwright/test';
 import type { Settings } from '../../src/app/progress.ts';
 import { misfits } from './misfits.ts';
 
@@ -43,12 +43,12 @@ export class App {
   /** Settings that are there when the page opens. Comes before `load`. */
   async settings(settings: Partial<Settings>): Promise<void> {
     await this.page.addInitScript(
-      ([key, settings]) => {
+      ([key, wanted]) => {
         const p = JSON.parse(localStorage.getItem(key) ?? '{}');
         const own = p.settings ?? {};
         localStorage.setItem(
           key,
-          JSON.stringify({ ...p, v: 1, at: p.at ?? 1, settings: { ...settings, ...own } }),
+          JSON.stringify({ ...p, v: 1, at: p.at ?? 1, settings: { ...wanted, ...own } }),
         );
       },
       [KEY, settings] as const,
@@ -119,11 +119,12 @@ export const test = base.extend<Fixtures>({
     });
     page.on('request', (r) => {
       const url = r.url();
-      if (!url.startsWith(`${baseURL}/`) && !/^(data|blob|about):/.test(url)) trouble.push(`asks for ${url}`);
+      if (!url.startsWith(baseURL ?? '-') && !/^(data|blob|about):/.test(url))
+        trouble.push(`asks for ${url}`);
     });
     await use(new App(page));
     expect(trouble).toEqual([]);
   },
 });
 
-export { expect, type Locator };
+export { expect } from '@playwright/test';

@@ -117,7 +117,7 @@ describe('helpers', () => {
       ['c', 'karo'],
       ['x', 'herz'],
     ] as const
-  ).map(([id, level]) => ({ id, level, title: id }));
+  ).map(([id, level]) => ({ id, level, title: id, titleDe: id }));
 
   it('goes to the next open puzzle of the level, then to the ones left behind', () => {
     expect(nextPuzzle('a', p({}), all)).toBe('b');
