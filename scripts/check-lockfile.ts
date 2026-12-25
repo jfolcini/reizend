@@ -8,7 +8,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
-import { fileURLToPath } from 'node:url';
+import { isMain } from './is-main.ts';
 
 const REGISTRY = 'https://registry.npmjs.org/';
 
@@ -79,7 +79,7 @@ export function wishes(manifest: Manifest, lock: Lockfile): string[] {
   });
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (isMain(import.meta.url)) {
   const read = (name: string): unknown =>
     JSON.parse(readFileSync(path.resolve(import.meta.dirname, '..', name), 'utf8'));
   const lock = read('package-lock.json') as Lockfile;

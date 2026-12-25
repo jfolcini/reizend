@@ -68,6 +68,7 @@ import {
   winningIndex,
 } from '../src/engine/index.ts';
 import { checkPush, checkRamschCard, checkWord, weakCard } from './check-house.ts';
+import { isMain } from './is-main.ts';
 
 const logistic = (x: number): number => 1 / (1 + Math.exp(-x));
 const codes = (cards: readonly Card[]): string => cards.map((c) => cardText(c)).join(' ');
@@ -891,5 +892,4 @@ async function main(args: string[]): Promise<void> {
   if (twice.length || reports.some((r) => r.problems.length > 0)) process.exitCode = 1;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)
-  await main(process.argv.slice(2));
+if (isMain(import.meta.url)) await main(process.argv.slice(2));
