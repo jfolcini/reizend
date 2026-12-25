@@ -8,6 +8,7 @@ import {
   type Game,
   type GameState,
   GRAND,
+  type HouseRules,
   NULL,
   newGame,
   parseCard,
@@ -30,6 +31,8 @@ export interface WalkStep {
    *   "pass; bid 18; hold; pass"   the auction
    *   "pickup"                     take the skat
    *   "declare D C10 CQ"           put ♣10 ♣Q away and play diamonds (D H S C G N; add "ouvert", "hand", "schneider", "schwarz")
+   *   "kontra left", "re"          a defender doubles, the declarer answers (house rules; "you", "left" or "right")
+   *   "push CA HK", "shove"        before a Schieberamsch: hand on two cards after "pickup", or the skat unseen
    *   "CJ D8 DJ"                   cards in the order played
    * Leave it out for a pause to think.
    */
@@ -54,6 +57,8 @@ export interface Walkthrough {
   dealer: Seat;
   hands: [string, string, string];
   skat: string;
+  /** What this table plays beyond the official rules, which know neither Kontra nor Ramsch. */
+  rules?: HouseRules;
   steps: WalkStep[];
   /** What to take away, one line each. */
   takeaways: string[];
@@ -78,6 +83,20 @@ function parseDeclare(words: string[]): { contract: Contract; discard?: [Card, C
   return cards.length === 2 ? { contract: c, discard: [cards[0]!, cards[1]!] } : { contract: c };
 }
 
+const SEAT_WORD: Record<string, Seat> = { you: 0, left: 1, right: 2 };
+
+function seatOf(word: string | undefined): Seat {
+  const seat = SEAT_WORD[word ?? ''];
+  if (seat === undefined) throw new Error(`"${word}" is no seat. Say who: you, left or right.`);
+  return seat;
+}
+
+function pairOf(words: string[]): [Card, Card] {
+  const [a, b, ...more] = words.map(parseCard);
+  if (a === undefined || b === undefined || more.length > 0) throw new Error('Two cards are handed on.');
+  return [a, b];
+}
+
 export function parseActions(text: string): Action[] {
   const out: Action[] = [];
   for (const part of text
@@ -87,19 +106,28 @@ export function parseActions(text: string): Action[] {
     const words = part.split(/\s+/);
     const head = words[0]!;
     if (head === 'bid') out.push({ type: 'bid', value: Number(words[1]) });
-    else if (head === 'hold' || head === 'pass' || head === 'pickup' || head === 'concede')
+    else if (
+      head === 'hold' ||
+      head === 'pass' ||
+      head === 'pickup' ||
+      head === 'concede' ||
+      head === 're' ||
+      head === 'shove'
+    )
       out.push({ type: head });
+    else if (head === 'kontra') out.push({ type: 'kontra', seat: seatOf(words[1]) });
+    else if (head === 'push') out.push({ type: 'push', cards: pairOf(words.slice(1)) });
     else if (head === 'declare') out.push({ type: 'declare', ...parseDeclare(words.slice(1)) });
     else for (const card of parseCards(part)) out.push({ type: 'play', card });
   }
   return out;
 }
 
-export function startOf(w: Pick<Walkthrough, 'hands' | 'skat' | 'dealer'>): GameState {
+export function startOf(w: Pick<Walkthrough, 'hands' | 'skat' | 'dealer' | 'rules'>): GameState {
   const hands = w.hands.map(parseCards) as [Card[], Card[], Card[]];
   const skat = parseCards(w.skat) as [Card, Card];
   if (hands.some((h) => h.length !== 10) || skat.length !== 2) throw new Error('A deal is 10-10-10-2.');
-  return newGame(0, w.dealer, { hands, skat });
+  return newGame(0, w.dealer, { hands, skat }, w.rules);
 }
 
 /** The state after each step; states[0] is the fresh deal, states[i + 1] the position after steps[i]. */

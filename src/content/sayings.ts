@@ -37,9 +37,10 @@ export type Cue =
   | 'just-made-it'
   | 'lost'
   | 'score'
-  // House rules: somebody doubles, everybody has passed, a fat trick in a Ramsch, who pays, all ten tricks.
+  /** House rules: somebody has just doubled, or doubled back. */
   | 'kontra'
   | 're'
+  /** Everybody has passed and the Ramsch begins; somebody picks up a fat trick in it; somebody has to pay; or takes all ten. */
   | 'ramsch'
   | 'ramsch-trick'
   | 'ramsch-lost'
@@ -406,7 +407,7 @@ export const SAYINGS: readonly Saying[] = [
     de: 'Hinten kackt die Ente.',
     en: 'The duck craps at the back.',
     means: 'It is not over until the last trick.',
-    cues: ['late-big-trick', 'lost'],
+    cues: ['late-big-trick', 'lost', 'ramsch-lost'],
     coarse: true,
     advice: false,
   },
@@ -441,7 +442,118 @@ export const SAYINGS: readonly Saying[] = [
     de: 'Holla, die Waldfee!',
     en: 'Whoa, the wood fairy!',
     means: 'Surprise at a card nobody expected.',
-    cues: ['big-trick'],
+    cues: ['big-trick', 'ramsch-trick'],
+    advice: false,
+  },
+  // House rules. Everyday proverbs that fit the moment; the game itself has brought up few sayings about them.
+  {
+    id: 'wers-glaubt',
+    de: "Wer's glaubt, wird selig.",
+    en: 'He who believes it will be blessed.',
+    means:
+      'I do not believe a word of it. It goes back to the Bible and has long been an everyday remark. The shortest explanation of a Kontra.',
+    cues: ['kontra'],
+    advice: false,
+  },
+  {
+    id: 'vertrauen-kontrolle',
+    de: 'Vertrauen ist gut, Kontrolle ist besser.',
+    en: 'Trust is good, checking is better.',
+    means: 'A proverb for people who want to see for themselves. Fits whoever has just doubled your game.',
+    cues: ['kontra'],
+    advice: false,
+  },
+  {
+    id: 'nicht-wagt',
+    de: 'Wer nicht wagt, der nicht gewinnt.',
+    en: 'He who does not dare does not win.',
+    means:
+      'Nothing ventured, nothing gained. For a bold Kontra, or for somebody who tries to take all ten tricks.',
+    cues: ['kontra', 'march'],
+    advice: false,
+  },
+  {
+    id: 'jetzt-erst-recht',
+    de: 'Jetzt erst recht!',
+    en: 'Now all the more!',
+    means:
+      'You are against it, so I do it even more. What many declarers feel when they say Re. It is not a reason.',
+    cues: ['re'],
+    advice: false,
+  },
+  {
+    id: 'hochmut',
+    de: 'Hochmut kommt vor dem Fall.',
+    en: 'Pride comes before the fall.',
+    means: 'The same proverb as in English. A game lost after Kontra and Re costs eight times its value.',
+    cues: ['re'],
+    advice: true,
+  },
+  {
+    id: 'rette-sich',
+    de: 'Rette sich, wer kann!',
+    en: 'Save yourself if you can!',
+    means: 'Everybody looks after number one. A Ramsch in four words.',
+    cues: ['ramsch'],
+    advice: false,
+  },
+  {
+    id: 'augen-zu',
+    de: 'Augen zu und durch.',
+    en: 'Eyes shut and through.',
+    means:
+      'Get it over with. For a Ramsch with a terrible hand, and for most other things you would rather not look at.',
+    cues: ['ramsch'],
+    advice: false,
+  },
+  {
+    id: 'letzten-hunde',
+    de: 'Den Letzten beißen die Hunde.',
+    en: 'The last one gets bitten by the dogs.',
+    means:
+      'A general proverb, and the best advice for a Ramsch: the last trick is the fattest, and the skat comes on top.',
+    cues: ['ramsch', 'ramsch-lost'],
+    advice: true,
+  },
+  {
+    id: 'wer-hat-dem',
+    de: 'Wer hat, dem wird gegeben.',
+    en: 'To him who has, more is given.',
+    means:
+      'Another line from the Bible. In a Ramsch for the player who has the most points already and gets the next fat trick as well.',
+    cues: ['ramsch-trick'],
+    advice: false,
+  },
+  {
+    id: 'einer-muss',
+    de: 'Einer muss es ja machen.',
+    en: 'Somebody has to do it.',
+    means: 'Dry comment on a trick nobody wanted.',
+    cues: ['ramsch-trick'],
+    advice: false,
+  },
+  {
+    id: 'schaden-spott',
+    de: 'Wer den Schaden hat, braucht für den Spott nicht zu sorgen.',
+    en: 'He who has the damage need not provide the mockery.',
+    means: 'The mockery comes by itself: from the two who do not have to pay.',
+    cues: ['ramsch-lost'],
+    advice: false,
+  },
+  {
+    id: 'pech-im-spiel',
+    de: 'Pech im Spiel, Glück in der Liebe.',
+    en: 'Bad luck at play, good luck in love.',
+    means: 'The usual consolation for whoever loses at cards.',
+    cues: ['lost', 'ramsch-lost'],
+    advice: false,
+  },
+  {
+    id: 'frechheit',
+    de: 'Frechheit siegt.',
+    en: 'Cheek wins.',
+    means: 'Boldness pays. For somebody who has really taken all ten tricks.',
+    cues: ['march'],
     advice: false,
   },
 ];

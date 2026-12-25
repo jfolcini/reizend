@@ -28,7 +28,7 @@ export const SAY_GROUPS: readonly { id: SayGroup; title: string; short: string }
   { id: 'alone', title: 'Playing alone', short: 'Playing alone' },
   { id: 'defense', title: 'Defending', short: 'Defending' },
   { id: 'result', title: 'The result', short: 'The result' },
-  { id: 'pub', title: 'Kontra and Ramsch', short: 'Pub rules' },
+  { id: 'pub', title: 'Kontra, Re and Ramsch', short: 'Kontra, Ramsch' },
 ];
 
 const BY_CUE: Record<Cue, SayGroup> = {
