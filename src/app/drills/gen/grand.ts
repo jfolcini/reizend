@@ -1,10 +1,13 @@
 /** Level 6: is a Null suit watertight, and which game does a hand want to be? */
+import { adviseBid } from '../../../ai/bidding.ts';
 import { countGrand, countSuitGame } from '../../../ai/handcount.ts';
 import { estimateWinMask } from '../../../ai/handEval.ts';
+import type { BidAdvice } from '../../../ai/types.ts';
 import {
   type Card,
   cardText,
   DECK,
+  type Game,
   GRAND,
   NULL,
   newGame,
@@ -140,14 +143,38 @@ export interface GameQuestion {
   view: View;
   /** Ten cards, jacks first. */
   hand: Card[];
+  /** What the computer player thinks of every game, the best one first. */
+  games: Prospect[];
+}
+
+export interface Prospect {
+  game: Game;
+  value: number;
+  win: number;
+  /** Average score per deal: a loss counts double. */
+  brings: number;
 }
 
 /** What a game brings on average on the sheet: a loss counts double. */
 export const onAverage = (value: number, win: number): number => value * (3 * win - 2);
 
+/** All games by what they bring on average, best first. */
+export function prospects(a: BidAdvice): Prospect[] {
+  return a.games
+    .map((g) => ({ game: g.game, value: g.value, win: g.win, brings: onAverage(g.value, g.win) }))
+    .sort((x, y) => y.brings - x.brings);
+}
+
+/** The best game is worth playing. On the first step it stands out, on the second one another comes close. */
+function keepsPromise([best, second]: readonly Prospect[], step: number): boolean {
+  if (!best || !second || best.brings < 3) return false;
+  const gap = best.brings - second.brings;
+  return step <= 1 ? gap >= 10 : gap >= 2 && gap <= 14;
+}
+
 /**
- * A hand somebody would play. Whether two games come close is for the computer player to say; here the counts of the
- * club players keep the hopeless hands out and Grand, suit and Null in balance.
+ * A hand somebody would play. The counts of the club players keep the hopeless hands out and Grand, suit and Null in balance,
+ * and the computer player says whether two games come close.
  */
 export function gameQuestion(seed: number, step: number): GameQuestion {
   const r = stream('grand-or-suit', seed);
@@ -169,6 +196,9 @@ export function gameQuestion(seed: number, step: number): GameQuestion {
           : want === 'both'
             ? suit >= 9 && grand >= 5
             : estimateWinMask(toMask(ten), 0, NULL, first, 0) > 0.5;
-    if (fits) return { view: viewOf(g, 0), hand: sortHand(ten, GRAND) };
+    if (!fits) continue;
+    const view = viewOf(g, 0);
+    const games = prospects(adviseBid(view));
+    if (keepsPromise(games, step)) return { view, hand: sortHand(ten, GRAND), games };
   }
 }

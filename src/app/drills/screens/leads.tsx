@@ -1,15 +1,6 @@
 /** Which card do you lead? Level 5 asks it against suit games, level 6 against Grand and Null. */
-import { useCallback } from 'preact/hooks';
 import { SEAT_NAME } from '../../../content/labels.ts';
-import {
-  type Card,
-  type Game,
-  NULL,
-  nextSeat,
-  type Seat,
-  spokenBid,
-  type View,
-} from '../../../engine/index.ts';
+import { type Game, NULL, nextSeat, type Seat, spokenBid, type View } from '../../../engine/index.ts';
 import { Both, Label } from '../../../ui/both.tsx';
 import { NoneLeft } from '../../seen.tsx';
 import { Frame } from '../frame.tsx';
@@ -71,8 +62,7 @@ function OrderStrip({ declarer, game, view }: { declarer: Seat; game: Game; view
 
 function Lead({ run, q }: { run: Run<CardQuestion>; q: CardQuestion }) {
   const { view, state } = q;
-  const opine = useCallback((c: Card) => opinionOn(q, c), [q]);
-  const choice = useCardChoice(run, view, q.legal, opine);
+  const choice = useCardChoice(run, view, q.legal, (c) => opinionOn(q, c));
   const { game } = state.contract!;
   const first = view.tricks.length === 0;
   const hint =
@@ -90,7 +80,7 @@ function Lead({ run, q }: { run: Run<CardQuestion>; q: CardQuestion }) {
           : 'You defend, have won a trick and lead for the first time. Which card?'
       }
       panel={<p class="d-hint">{hint}</p>}
-      feedback={cardFeedback(run.outcome, choice)}
+      feedback={cardFeedback(choice)}
     >
       <OrderStrip declarer={state.declarer!} game={game} view={view} />
       {first ? (
@@ -103,7 +93,7 @@ function Lead({ run, q }: { run: Run<CardQuestion>; q: CardQuestion }) {
       ) : (
         <SoFar view={view} />
       )}
-      <ChoiceHand choice={choice} outcome={run.outcome} hand={q.hand} legal={q.legal} />
+      <ChoiceHand choice={choice} hand={q.hand} legal={q.legal} />
     </Frame>
   );
 }
