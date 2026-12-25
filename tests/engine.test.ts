@@ -36,6 +36,7 @@ import {
   tournamentScores,
   trumpOrder,
   viewOf,
+  whyIllegal,
   winningIndex,
 } from '../src/engine/index.ts';
 
@@ -52,6 +53,7 @@ describe('cards', () => {
     expect(H(cardsCode(DECK))).toEqual([...DECK]);
     expect(C('♥T')).toBe(C('H10'));
     expect(() => C('X7')).toThrow();
+    expect(() => C('Dconstructor')).toThrow();
     expect(() => H('CJ CJ')).toThrow();
   });
   it('counts bits', () => {
@@ -84,6 +86,10 @@ describe('trumps and tricks', () => {
     expect(cardsCode(legalCards(H('SJ S7 DA'), H('HA'), 1))).toBe('SJ');
     // In Null the jack is just another spade.
     expect(cardsCode(legalCards(H('SJ H7 DA'), H('SA'), NULL))).toBe('SJ');
+  });
+  it('says why a jack has to stay in the hand, and does not call it a trump in Null', () => {
+    expect(whyIllegal(C('SJ'), H('SJ H7'), H('HA'), 2)).toMatch(/follow suit\. A jack is a trump/);
+    expect(whyIllegal(C('SJ'), H('SJ H7'), H('HA'), NULL)).toMatch(/follow suit\.$/);
   });
   it('sorts a hand with trumps first', () => {
     expect(cardsCode(sortHand(H('D7 SA HJ H9 CJ HA C10 S7'), 1))).toBe('CJ HJ HA H9 C10 SA S7 D7');

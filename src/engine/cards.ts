@@ -56,23 +56,19 @@ export const nullRank = (c: Card): number => NULL_RANK[c & 7]!;
 
 export const sumPoints = (cards: readonly Card[]): number => cards.reduce((n, c) => n + pointsOf(c), 0);
 
-const SUIT_PARSE: Record<string, Suit> = { D: 0, H: 1, S: 2, C: 3, '♦': 0, '♥': 1, '♠': 2, '♣': 3 };
-const RANK_PARSE: Record<string, number> = {
-  '7': R7,
-  '8': R8,
-  '9': R9,
-  Q: RQ,
-  K: RK,
-  '10': R10,
-  T: R10,
-  A: RA,
-  J: RJ,
-};
+const SUIT_PARSE: ReadonlyMap<string, Suit> = new Map([
+  ...SUITS.map((s): [string, Suit] => [SUIT_LETTER[s]!, s]),
+  ...SUITS.map((s): [string, Suit] => [SUIT_SYMBOL[s]!, s]),
+]);
+const RANK_PARSE: ReadonlyMap<string, number> = new Map([
+  ...RANK_LABEL.map((label, rank): [string, number] => [label, rank]),
+  ['T', R10],
+]);
 
 /** Parses one card, suit first: "CJ", "♣J", "H10", "HT", "D7". Throws on anything else. */
 export function parseCard(text: string): Card {
-  const suit = SUIT_PARSE[text.slice(0, 1)];
-  const rank = RANK_PARSE[text.slice(1)];
+  const suit = SUIT_PARSE.get(text.slice(0, 1));
+  const rank = RANK_PARSE.get(text.slice(1));
   if (suit === undefined || rank === undefined) throw new Error(`Not a card: "${text}"`);
   return card(suit, rank);
 }
