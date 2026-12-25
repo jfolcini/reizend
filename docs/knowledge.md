@@ -298,7 +298,7 @@ trainer plays as "Pub". Checked against pagat.com, German Wikipedia, skat.eu, sk
 | Get rid of the jacks early | −5, ♦J −8 | wrong: wait for a higher jack (again −3.9 ± 0.2 in `docs/coach.md`) |
 | Take a cheap trick with a jack | −5 | half true, see the rule below |
 
-- One rule for jacks, the same words in lesson, coach and drills (`JACKS_IN_A_RAMSCH` in `src/content/house.ts`): the highest jack that is still
+- One rule for jacks, the same words in lesson, coach and drills (`src/content/said-alike.ts`): the highest jack that is still
   out takes a trick in any case. Let it be an empty one, as long as you keep a small card to get out afterwards. Every other jack waits until a
   higher one falls. None of them may be your last card.
 - Measured for a trick of at most four points in a suit you do not have, the jack against the best other card (`data/lab/ramsch-hands.json`, 264
