@@ -18,9 +18,28 @@ import {
 import { adviseBid, adviseSkat, type DeclareSettings, declareSteps } from './bidding.ts';
 import { convention } from './conventions.ts';
 import { CLUB, MASTER, type Patience, type PlaySettings, playSteps, seedOf } from './play.ts';
-import { bidAction, SimpleAi, simpleBid, simpleDeclare, simplePlay } from './simple.ts';
+import { isRamsch, simplePush, simpleRamsch } from './ramsch.ts';
+import {
+  bidAction,
+  pushAction,
+  SimpleAi,
+  simpleBid,
+  simpleDeclare,
+  simpleKontra,
+  simplePlay,
+} from './simple.ts';
 import { load, moveValues } from './solver.ts';
-import type { Ai, BidAdvice, DeclareAdvice, OpenValue, PlayAdvice, SkatAdvice, Strength } from './types.ts';
+import type {
+  Ai,
+  BidAdvice,
+  DeclareAdvice,
+  KontraAdvice,
+  OpenValue,
+  PlayAdvice,
+  PushAdvice,
+  SkatAdvice,
+  Strength,
+} from './types.ts';
 
 interface Level {
   play: PlaySettings;
@@ -90,7 +109,16 @@ export class DirectAi implements Ai {
     return this.think((p) => declareSteps(v, LEVELS[strength].declare, undefined, p));
   }
 
+  async push(v: View, _strength: Strength = 'master'): Promise<PushAdvice> {
+    return simplePush(v);
+  }
+
+  async kontra(v: View, _strength: Strength = 'master'): Promise<KontraAdvice> {
+    return simpleKontra(v);
+  }
+
   async play(v: View, strength: Strength = 'master'): Promise<PlayAdvice> {
+    if (isRamsch(v)) return simpleRamsch(v);
     if (strength === 'beginner') return simplePlay(v);
     return this.think((p) => playSteps(v, LEVELS[strength].play, undefined, p));
   }
@@ -115,9 +143,12 @@ export class DirectAi implements Ai {
         const best = (await this.declare(v, strength)).options[0]!;
         return { type: 'declare', contract: best.contract, discard: best.discard! };
       }
+      case 'push':
+        return pushAction(await this.push(v, strength));
       default: {
         const advice = await this.play(v, strength);
-        const card = random() < level.slips ? slip(v, advice) : advice.options[0]!.card;
+        const err = !isRamsch(v) && random() < level.slips;
+        const card = err ? slip(v, advice) : advice.options[0]!.card;
         return { type: 'play', card };
       }
     }

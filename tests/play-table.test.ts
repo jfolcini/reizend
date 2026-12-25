@@ -416,23 +416,31 @@ describe('a skipped auction', () => {
   });
 });
 
+/** The rule-of-thumb player with some of its answers replaced. */
+const fakeAi = (replaced: Partial<Ai>): Ai => ({
+  bid: (v) => simple.bid(v),
+  skat: (v) => simple.skat(v),
+  declare: (v) => simple.declare(v),
+  push: (v) => simple.push(v),
+  kontra: (v) => simple.kontra(v),
+  play: (v) => simple.play(v),
+  act: (v) => simple.act(v),
+  openValues: async () => [],
+  dispose() {},
+  ...replaced,
+});
+
 describe('late, wrong and missing answers', () => {
   /** An AI whose answers come only when told to. */
   function slowAi() {
     const waiting: (() => void)[] = [];
     const gate = (): Promise<void> => new Promise((r) => waiting.push(r));
-    const ai: Ai = {
-      bid: (v) => simple.bid(v),
-      skat: (v) => simple.skat(v),
-      declare: (v) => simple.declare(v),
-      play: (v) => simple.play(v),
+    const ai = fakeAi({
       act: async (v) => {
         await gate();
         return simple.act(v);
       },
-      openValues: async () => [],
-      dispose() {},
-    };
+    });
     return {
       ai,
       waiting,
@@ -480,17 +488,7 @@ describe('late, wrong and missing answers', () => {
       { act: () => new Promise(() => {}), play: () => new Promise(() => {}) },
     ];
     for (const [i, b] of broken.entries()) {
-      const ai: Ai = {
-        bid: (v) => simple.bid(v),
-        skat: (v) => simple.skat(v),
-        declare: (v) => simple.declare(v),
-        play: (v) => simple.play(v),
-        act: (v) => simple.act(v),
-        openValues: async () => [],
-        dispose() {},
-        ...b,
-      };
-      const { table } = rig(20 + i, { ai, patience: 4 });
+      const { table } = rig(20 + i, { ai: fakeAi(b), patience: 4 });
       await table.next({ seed: 31, dealer: 0 });
       await playOut(table);
       expect(table.state.game!.phase).toBe('done');
@@ -503,10 +501,7 @@ describe('a learner in a hurry', () => {
     // Like the real one: a card of a regular interrupts whatever the coach is counting.
     let cut: (() => void) | null = null;
     let interrupted = 0;
-    const ai: Ai = {
-      bid: (v) => simple.bid(v),
-      skat: (v) => simple.skat(v),
-      declare: (v) => simple.declare(v),
+    const ai = fakeAi({
       act: (v) => {
         cut?.();
         return simple.act(v);
@@ -523,9 +518,7 @@ describe('a learner in a hurry', () => {
         cut = null;
         return { ...(await simple.play(v)), samples };
       },
-      openValues: async () => [],
-      dispose() {},
-    };
+    });
     const r = rig(80, { ai, patience: 5000 });
     for (let i = 0; i < 4; i++) {
       await r.table.next();

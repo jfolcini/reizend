@@ -1,4 +1,4 @@
-import type { Action, Card, Contract, Game, GameState, View } from '../engine/index.ts';
+import type { Action, Card, Contract, Game, GameState, Pair, View } from '../engine/index.ts';
 
 /** beginner: rules of thumb only. club: samples a few layouts and errs now and then. master: full effort. */
 export type Strength = 'beginner' | 'club' | 'master';
@@ -8,12 +8,18 @@ export interface PlayOption {
   /**
    * Share (0..1) of the plausible layouts in which the acting player's side wins after this card, if everybody saw all
    * cards from here on. Right for comparing cards. As a forecast it is too kind to the defenders; use `chance` for that.
+   * In a Ramsch: the chance that somebody else has to pay.
    */
   win: number;
   /** The honest forecast: `win`, corrected by what became of such positions in played games. For display. */
   chance?: number;
-  /** Expected final card points of the acting player's side, 0..120 (declarer: including the skat). 0 in Null. */
+  /**
+   * Expected final card points of the acting player's side, 0..120 (declarer: including the skat). 0 in Null. In a Ramsch
+   * the points this player is likely to end up with, which should be few.
+   */
   points: number;
+  /** Only in a Ramsch: average score on the sheet for this player, from minus the own points (doubled) to plus 120. */
+  expected?: number;
   /** Ranking value: win chance first, then points and convention as small tie-breakers. */
   score: number;
 }
@@ -56,6 +62,26 @@ export interface DeclareAdvice {
   options: GameEstimate[];
 }
 
+/** Whether to double: Kontra for a defender who may still say it, Re for a declarer who has heard it. */
+export interface KontraAdvice {
+  /** Worth saying. */
+  say: boolean;
+  /** Chance that the declarer wins this game, as this player sees it before the first card. */
+  declarerWins: number;
+  /** Kontra pays below this chance, Re above it. A lost game counts double, so the even point is two in three. */
+  even: number;
+  /** Layouts examined. 0 = rule of thumb only. */
+  samples: number;
+}
+
+/** Before a Schieberamsch: what to do with the skat. */
+export interface PushAdvice {
+  /** Look at the skat and exchange cards. Handing it on unseen doubles the deal. */
+  look: boolean;
+  /** After looking: which two cards to hand on, best first. Empty before that. */
+  options: { cards: Pair; win: number; expected: number }[];
+}
+
 export interface OpenValue {
   card: Card;
   /** Final declarer card points with perfect play by everyone and all cards face up (Null: 1 = lost, 0 = won). */
@@ -67,10 +93,12 @@ export interface Ai {
   bid(view: View, strength?: Strength): Promise<BidAdvice>;
   skat(view: View, strength?: Strength): Promise<SkatAdvice>;
   declare(view: View, strength?: Strength): Promise<DeclareAdvice>;
+  push(view: View, strength?: Strength): Promise<PushAdvice>;
+  kontra(view: View, strength?: Strength): Promise<KontraAdvice>;
   play(view: View, strength?: Strength): Promise<PlayAdvice>;
-  /** What a computer player of this strength does here. */
+  /** What a computer player of this strength does when it is their turn. Kontra and Re are asked for with `kontra`. */
   act(view: View, strength?: Strength): Promise<Action>;
-  /** Exact values with all cards open for the player to move. */
+  /** Exact values with all cards open for the player to move. Empty in a Ramsch. */
   openValues(state: GameState): Promise<OpenValue[]>;
   /** Asks for the answers to everything still running now. They arrive soon, with what has been found so far. */
   hurry?(): void;

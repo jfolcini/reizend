@@ -4,9 +4,19 @@
  */
 import type { Action, GameState, View } from '../engine/index.ts';
 import { DirectAi } from './direct.ts';
-import type { Ai, BidAdvice, DeclareAdvice, OpenValue, PlayAdvice, SkatAdvice, Strength } from './types.ts';
+import type {
+  Ai,
+  BidAdvice,
+  DeclareAdvice,
+  KontraAdvice,
+  OpenValue,
+  PlayAdvice,
+  PushAdvice,
+  SkatAdvice,
+  Strength,
+} from './types.ts';
 
-export type Method = 'bid' | 'skat' | 'declare' | 'play' | 'act' | 'openValues' | 'hurry';
+export type Method = 'bid' | 'skat' | 'declare' | 'push' | 'kontra' | 'play' | 'act' | 'openValues' | 'hurry';
 export interface Request {
   id: number;
   method: Method;
@@ -110,6 +120,8 @@ export class WorkerAi implements Ai {
   bid = (v: View, s?: Strength): Promise<BidAdvice> => this.ask('bid', v, s);
   skat = (v: View, s?: Strength): Promise<SkatAdvice> => this.ask('skat', v, s);
   declare = (v: View, s?: Strength): Promise<DeclareAdvice> => this.ask('declare', v, s);
+  push = (v: View, s?: Strength): Promise<PushAdvice> => this.ask('push', v, s);
+  kontra = (v: View, s?: Strength): Promise<KontraAdvice> => this.ask('kontra', v, s);
   play = (v: View, s?: Strength): Promise<PlayAdvice> => this.ask('play', v, s);
   act = (v: View, s?: Strength): Promise<Action> => this.ask('act', v, s);
   openValues = (g: GameState): Promise<OpenValue[]> => this.ask('openValues', g);

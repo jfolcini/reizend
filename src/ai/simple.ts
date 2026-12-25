@@ -36,14 +36,17 @@ import {
   winningIndex,
 } from '../engine/index.ts';
 import { countGrand, countSuitGame } from './handcount.ts';
+import { isRamsch, simplePush, simpleRamsch } from './ramsch.ts';
 import type {
   Ai,
   BidAdvice,
   DeclareAdvice,
   GameEstimate,
+  KontraAdvice,
   OpenValue,
   PlayAdvice,
   PlayOption,
+  PushAdvice,
   SkatAdvice,
 } from './types.ts';
 
@@ -213,7 +216,20 @@ function trumpScore(v: View, k: Knowledge, c: Card): number {
   return -pts * 1.6 - (trump ? 4 : 0);
 }
 
+/** Where a doubled game breaks even: a win counts once, a loss twice. */
+export const EVEN = 2 / 3;
+
+/** Kontra on four trumps with a top one among them, never Re. */
+export function simpleKontra(v: View): KontraAdvice {
+  const game = v.contract?.game ?? NULL;
+  const trumps = v.hand.filter((c) => isTrump(c, game));
+  const top = trumps.some((c) => isJack(c) && suitOf(c) >= 2);
+  const say = v.seat !== v.declarer && top && trumps.length >= (game === GRAND ? 2 : 4);
+  return { say, declarerWins: say ? 0.5 : 0.75, even: EVEN, samples: 0 };
+}
+
 export function simplePlay(v: View): PlayAdvice {
+  if (isRamsch(v)) return simpleRamsch(v);
   const scored = thumbScores(v).sort((a, b) => b.score - a.score);
   const best = scored[0]?.score ?? 0;
   const options: PlayOption[] = scored.map(({ card, score }) => ({
@@ -234,6 +250,13 @@ export function bidAction(v: View, limit: number): Action {
   return min !== null && min <= limit ? { type: 'bid', value: min } : { type: 'pass' };
 }
 
+/** Turns advice into what is done with the skat before a Schieberamsch. */
+export function pushAction(a: PushAdvice): Action {
+  const best = a.options[0];
+  if (best) return { type: 'push', cards: best.cards };
+  return { type: a.look ? 'pickup' : 'shove' };
+}
+
 export class SimpleAi implements Ai {
   async bid(v: View): Promise<BidAdvice> {
     return simpleBid(v);
@@ -249,11 +272,18 @@ export class SimpleAi implements Ai {
   async declare(v: View): Promise<DeclareAdvice> {
     return { options: simpleDeclare(v) };
   }
+  async push(v: View): Promise<PushAdvice> {
+    return simplePush(v);
+  }
+  async kontra(v: View): Promise<KontraAdvice> {
+    return simpleKontra(v);
+  }
   async play(v: View): Promise<PlayAdvice> {
     return simplePlay(v);
   }
   async act(v: View): Promise<Action> {
     if (v.phase === 'bidding') return bidAction(v, simpleBid(v).limit);
+    if (v.phase === 'push') return pushAction(simplePush(v));
     if (v.phase === 'skat') return { type: 'pickup' };
     if (v.phase === 'declare') {
       const best = simpleDeclare(v)[0]!;
