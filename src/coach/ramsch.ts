@@ -315,8 +315,8 @@ function criticize({ p, chosen, mine, best, advice, found }: Case): Verdictless 
   );
   const [missed] = forBest.filter((f) => !f.hit.pro.includes(chosen) && !f.hit.also?.(chosen));
   // What was wrong with this card says more than what is right about the other one.
-  const [difference] = warned ? [] : contrasts(p, best.card, chosen);
-  const why = warned?.hit.but?.(chosen) ?? difference?.text ?? missed?.hit.why(best.card);
+  const [contrast] = warned ? [] : contrasts(p, best.card, chosen);
+  const why = warned?.hit.but?.(chosen) ?? contrast?.text ?? missed?.hit.why(best.card);
   // Two cards that look alike: then the numbers are all there is to say.
   const alike = why ? null : numbers(advice, best.card, chosen);
   const lesson = warned ?? missed;
