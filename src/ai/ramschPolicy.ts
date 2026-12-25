@@ -32,6 +32,13 @@ function rank(seat: number): number {
   return (points[(seat + 1) % 3]! < p ? 1 : 0) + (points[(seat + 2) % 3]! < p ? 1 : 0);
 }
 
+/** Steps that numbers fall into: points in the trick, cards in hand, own points so far. */
+const steps = (size: number, from: readonly number[]): Uint8Array =>
+  Uint8Array.from({ length: size }, (_, n) => from.filter((x) => n >= x).length);
+const POT = steps(23, [1, 5, 10, 15]);
+const PHASE = steps(11, [8, 5]).map((x) => 2 - x);
+const LOAD = steps(121, [10, 25, 40]);
+
 /** How much the fast player likes each card it was last asked about. Only differences mean anything. */
 export const liking = new Int32Array(32);
 
@@ -50,30 +57,14 @@ export function favorite(moves: number): number {
   const out = at[LEFT]! & ~mine;
 
   // The trick so far: its best card, who has it, what it is worth.
-  let top = 0;
-  let pot = 0;
-  let winner = 0;
-  let decision = 0;
-  if (place > 0) {
-    top = at[FIRST]!;
-    pot = POINTS[top]!;
-    let holder = leader;
-    if (place > 1) {
-      const second = at[SECOND]!;
-      pot += POINTS[second]!;
-      if (beats(second, top)) {
-        top = second;
-        holder = (leader + 1) % 3;
-      }
-    }
-    winner = rank(holder);
-    decision = place * 2 - ((moves & LANE[at[FIRST]!]!) !== 0 ? 1 : 0);
-  }
-  const worth = pot === 0 ? 0 : pot < 5 ? 1 : pot < 10 ? 2 : pot < 15 ? 3 : 4;
-  const cards = count(mine);
-  const phase = cards >= 8 ? 0 : cards >= 5 ? 1 : 2;
-  const own = points[seat]!;
-  const load = own < 10 ? 0 : own < 25 ? 1 : own < 40 ? 2 : 3;
+  const overtaken = place > 1 && beats(at[SECOND]!, at[FIRST]!);
+  const top = at[overtaken ? SECOND : FIRST]!;
+  const winner = place > 0 ? rank((leader + (overtaken ? 1 : 0)) % 3) : 0;
+  const worth = place > 0 ? POT[POINTS[at[FIRST]!]! + (place > 1 ? POINTS[at[SECOND]!]! : 0)]! : 0;
+  // Leads, follows as the second, is free as the second, and the same as the third.
+  const decision = place > 0 ? place * 2 - ((moves & LANE[at[FIRST]!]!) !== 0 ? 1 : 0) : 0;
+  const phase = PHASE[count(mine)]!;
+  const load = LOAD[points[seat]!]!;
   const place3 = rank(seat);
   const base = decision * WIDTH;
 
