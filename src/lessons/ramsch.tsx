@@ -431,8 +431,8 @@ export default function Ramsch() {
             <b class="num">{holding('2 aces outside')}</b>.
           </p>
           <p>
-            <b>“The word gives your trumps away.”</b> We had 159 such games played twice. In silence the
-            declarer won 43 of 100, after the Kontra 45. Nobody could measure a difference there.
+            <b>“The word gives your trumps away.”</b> We had 188 such games played twice. In silence the
+            declarer won 46 of 100, after the Kontra 50. That is too small a difference to be sure of.
           </p>
         </Fold>
         <h3>Would you say it?</h3>
