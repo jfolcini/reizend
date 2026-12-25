@@ -266,7 +266,7 @@ export function CardFace({ c, german }: CardFaceProps) {
 }
 
 /** Card back in the blue of the course, with a lozenge pattern. */
-export const CardBackFace = () => (
+const CardBackFace = () => (
   <svg viewBox="0 0 100 144" aria-hidden="true">
     <rect
       x=".6"
@@ -360,6 +360,8 @@ export interface HandProps {
   disabled?: boolean;
   align?: 'center' | 'left';
   label?: string;
+  /** A span where only text may stand, as in the line that opens a <details>. */
+  as?: 'div' | 'span';
 }
 
 /** As many cards as a phone can show side by side with enough of each to hit it. More than that get two rows there. */
@@ -376,13 +378,14 @@ export function Hand({
   disabled,
   align,
   label,
+  as: Box = 'div',
 }: HandProps) {
   const cw = typeof size === 'number' ? `${size}px` : size;
   const flat = !onPick && picked.length === 0;
   const half = !flat && cards.length > ONE_ROW ? Math.ceil(cards.length / 2) : null;
   const roving = useRoving(cards, (c) => c !== null && !dim.includes(c));
   return (
-    <div
+    <Box
       class={`hand${flat ? ' flat' : ''}${half ? ' long' : ''}${align === 'left' ? ' left' : ''}`}
       style={{ '--n': Math.max(cards.length, 2), '--half': half, '--cw': cw }}
       role="group"
@@ -402,7 +405,7 @@ export function Hand({
           {...(onPick && c !== null ? { stop: roving(c) } : {})}
         />
       ))}
-    </div>
+    </Box>
   );
 }
 

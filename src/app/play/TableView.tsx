@@ -56,7 +56,6 @@ function useKeyboardFocus(yours: boolean, position: string): RefObject<HTMLEleme
   }, []);
   useEffect(() => {
     // The position is not used, but every new one is a new question.
-    void position;
     if (!yours || !byKey.current) return;
     if (document.activeElement && document.activeElement !== document.body) return;
     frame.current
@@ -80,7 +79,7 @@ export function TableView({ table, onLeave }: { table: Table; onLeave?: (() => v
   // A long silence on your side gets a comment now and then.
   const waiting = myTurn && !open && settings.chatter;
   useEffect(() => {
-    void position;
+    // The silence begins anew with every position.
     if (!waiting) return;
     const t = setTimeout(() => table.nudge(), LONG_SILENCE);
     return () => clearTimeout(t);
@@ -88,7 +87,6 @@ export function TableView({ table, onLeave }: { table: Table; onLeave?: (() => v
 
   // Whatever was open belongs to a position that is gone.
   useEffect(() => {
-    void position;
     setOpen((o) => (isOfTheMoment(o) ? null : o));
   }, [position]);
 

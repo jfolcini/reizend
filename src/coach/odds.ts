@@ -3,7 +3,7 @@ import { isVoid, type Seat, type Suit } from '../engine/index.ts';
 import { type Pos, skatHidden } from './read.ts';
 
 /** n over k, small numbers only. */
-export function choose(n: number, k: number): number {
+function choose(n: number, k: number): number {
   if (k < 0 || k > n) return 0;
   let r = 1;
   for (let i = 1; i <= k; i++) r = (r * (n - k + i)) / i;
@@ -25,6 +25,3 @@ export function goesRound(p: Pos, suit: Suit): number | null {
   const without = (n: number): number => choose(all - m, n) / choose(all, n);
   return 1 - without(a) - without(b) + without(a + b);
 }
-
-/** Chance that the skat holds at least one of n useful cards, seen from a hand of ten. Exact. */
-export const skatHolds = (n: number): number => 1 - choose(22 - n, 2) / choose(22, 2);

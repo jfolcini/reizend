@@ -34,7 +34,7 @@ import {
 import type { Names } from './types.ts';
 
 /** A card thrown away by somebody who could not follow. */
-export interface Discard {
+interface Discard {
   seat: Seat;
   /** What was led. */
   on: Lead;
@@ -233,7 +233,7 @@ export function higherOut(p: Pos, c: Card): Card[] {
 export const isBoss = (p: Pos, c: Card): boolean => higherOut(p, c).length === 0;
 export const isTrumpCard = (p: Pos, c: Card): boolean => isTrump(c, p.game);
 
-/** Two cards of mine that do the same job: neighbours with nothing unseen between them, worth the same. */
+/** Two cards of mine that do the same job: neighbors with nothing unseen between them, worth the same. */
 export function sameCard(p: Pos, a: Card, b: Card): boolean {
   if (a === b) return true;
   const { game } = p;

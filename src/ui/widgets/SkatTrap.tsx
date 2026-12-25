@@ -14,7 +14,7 @@ export const TRAP_SKATS = [
   { id: 'CJ', label: '♣J', de: 'Kreuz-Bube', cards: 'CJ D7' },
   { id: 'both', label: '♣J and ♠J', de: 'Beide', cards: 'CJ SJ' },
 ] as const;
-export const TRAP_BIDS = [22, 30, 33] as const;
+const TRAP_BIDS = [22, 30, 33] as const;
 
 const SCALE = 48;
 const g = SPADES;

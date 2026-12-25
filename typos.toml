@@ -2,23 +2,40 @@
 # pass. German words that look like a mistyped English one are listed here.
 
 [files]
-extend-exclude = ["package-lock.json", "tools/requirements.txt", "lab/weights*.txt", "src/ai/weights.ts"]
+extend-exclude = ["package-lock.json", "tools/requirements.txt", "lab/weights*.txt", "src/ai/weights.ts", "data/drills"]
 
 [default]
 locale = "en-us"
+extend-ignore-re = [
+  # German that is marked as such: de: "…", titleDe: `…`, de="…", <i lang="de">…</i>
+  "\\b\\w*[dD]e(?:: |=)\\{?(?:'[^'\\n]*'|\"[^\"\\n]*\"|`[^`]*`)",
+  "lang=\"de\">[^<{]*<",
+]
 
 [default.extend-words]
-# German
+# German outside of such marks
+alle = "alle"
+als = "als"
+blankes = "blankes"
+deine = "deine"
 dran = "dran"
 ein = "ein"
+ende = "ende"
+ine = "ine"
 ist = "ist"
+muh = "muh"
 oder = "oder"
+passt = "passt"
+sie = "sie"
 stich = "stich"
 unter = "unter"
+vor = "vor"
 # how "ü" is written without an umlaut (search in the phrasebook)
 ue = "ue"
 # style names of the widget NullDiscard
 nd = "nd"
+# the tool behind the accessibility test
+axe = "axe"
 
 [type.c.extend-words]
 # trumps of the opponents

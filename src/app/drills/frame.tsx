@@ -1,6 +1,6 @@
 /** The look all exercises share: step and streak, the task, the table, and a panel in reach of the thumb. */
 import './drills.css';
-import type { ComponentChildren, CSSProperties } from 'preact';
+import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 import { saying } from '../../content/sayings.ts';
 import { Both, Label } from '../../ui/both.tsx';
@@ -45,7 +45,7 @@ const VERDICT: Record<Outcome, string> = { right: 'Yes', close: 'Playable', wron
 const VERDICT_DE: Record<Outcome, string> = { right: 'Ja', close: 'Geht auch', wrong: 'Nein' };
 
 /** "Yes, 46." "No, it is 46." "Playable, but the best is ♣10." */
-export function verdictLine(o: Outcome, f: Pick<Feedback, 'answer' | 'says' | 'verdict'>): string {
+function verdictLine(o: Outcome, f: Pick<Feedback, 'answer' | 'says' | 'verdict'>): string {
   if (f.verdict) return f.verdict;
   if (f.says) return `${VERDICT[o]}, ${f.says}.`;
   if (!f.answer) return `${VERDICT[o]}.`;
@@ -67,6 +67,17 @@ const Mark = ({ kind }: { kind: Outcome }) => (
   </svg>
 );
 
+/** The box around the exercise that scrolls when there is more to see than fits. */
+function scrollerOf(el: HTMLElement): HTMLElement {
+  for (let box = el.parentElement; box && box !== document.body; box = box.parentElement)
+    if (/(auto|scroll)/.test(getComputedStyle(box).overflowY)) return box;
+  return document.documentElement;
+}
+
+/** Where the visible part of a scrolling box begins, seen from the window. */
+const topOf = (scroller: HTMLElement): number =>
+  scroller === document.documentElement ? 0 : scroller.getBoundingClientRect().top;
+
 /**
  * Lets the exercise use the rest of the screen it was put into, whoever built that screen: the table grows, and
  * the panel ends up at the bottom, where the thumb is.
@@ -76,20 +87,14 @@ function useRoom() {
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
-    let box = el.parentElement;
+    const scroller = scrollerOf(el);
     let below = 0;
-    while (box && box !== document.body) {
-      const s = getComputedStyle(box);
-      below += Number.parseFloat(s.paddingBottom) || 0;
-      if (/(auto|scroll)/.test(s.overflowY)) break;
-      box = box.parentElement;
+    for (let box = el.parentElement; box && box !== document.body; box = box.parentElement) {
+      below += Number.parseFloat(getComputedStyle(box).paddingBottom) || 0;
+      if (box === scroller) break;
     }
-    const scroller = box && box !== document.body ? box : document.documentElement;
     const measure = (): void => {
-      const top =
-        scroller === document.documentElement
-          ? el.getBoundingClientRect().top + scroller.scrollTop
-          : el.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop;
+      const top = el.getBoundingClientRect().top - topOf(scroller) + scroller.scrollTop;
       el.style.setProperty('--room', `${Math.max(0, Math.floor(scroller.clientHeight - top - below))}px`);
     };
     measure();
@@ -100,26 +105,45 @@ function useRoom() {
   return ref;
 }
 
+/**
+ * Brings the button to go on into view. What has to make room for it goes completely, first the question, then what lies
+ * on the table from the top: half a line of it under the title bar looks like a mistake.
+ */
+function reveal(button: HTMLElement, table: HTMLElement): void {
+  const scroller = scrollerOf(button);
+  const top = topOf(scroller);
+  const hidden = button.getBoundingClientRect().bottom - top - scroller.clientHeight;
+  if (hidden <= 0) return;
+  const bar = Number.parseFloat(getComputedStyle(scroller).scrollPaddingTop) || 0;
+  const first = [table, ...table.children].find((x) => x.getBoundingClientRect().top - top - bar >= hidden);
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  (first ?? button).scrollIntoView({
+    block: first ? 'start' : 'nearest',
+    behavior: still ? 'auto' : 'smooth',
+  });
+}
+
 export function Frame({ run, task, children, panel, feedback }: FrameProps) {
   const info = infoOf(run.id);
   const root = useRoom();
   const question = useRef<HTMLHeadingElement>(null);
+  const table = useRef<HTMLDivElement>(null);
   const nextButton = useRef<HTMLButtonElement>(null);
   const answered = feedback !== null && run.outcome !== null;
 
   // A new question: start reading at the top. The first one leaves the focus where it was.
   useEffect(() => {
-    if (run.n > 1) question.current?.focus({ preventScroll: true });
+    if (run.n === 1) return;
+    question.current?.focus({ preventScroll: true });
     const box = root.current;
-    if (run.n > 1 && box && box.getBoundingClientRect().top < 0) box.scrollIntoView({ block: 'start' });
-  }, [run.n]);
+    if (box && box.getBoundingClientRect().top < 0) box.scrollIntoView({ block: 'start' });
+  }, [run.n, root]);
 
   // Answered: the way on is one tap or one key away, and the reason is on the screen.
   useEffect(() => {
-    if (!answered) return;
-    nextButton.current?.focus({ preventScroll: true });
-    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    nextButton.current?.scrollIntoView({ block: 'nearest', behavior: still ? 'auto' : 'smooth' });
+    if (!answered || !nextButton.current || !table.current) return;
+    nextButton.current.focus({ preventScroll: true });
+    reveal(nextButton.current, table.current);
   }, [answered]);
 
   const { streak, best, outcome } = run;
@@ -167,7 +191,9 @@ export function Frame({ run, task, children, panel, feedback }: FrameProps) {
       <h2 class="d-task" tabIndex={-1} ref={question}>
         <Glossed>{task}</Glossed>
       </h2>
-      <div class="d-table">{children}</div>
+      <div class="d-table" ref={table}>
+        {children}
+      </div>
       <div class={`d-panel${answered ? ` is-${outcome}` : ''}`}>
         <div class="d-say" aria-live="polite">
           {answered && (
@@ -264,7 +290,7 @@ export function Choices({
   return (
     <div
       class={`d-choices${big ? ' big num' : ''}`}
-      style={{ '--cols': cols } as CSSProperties}
+      style={{ '--cols': cols }}
       role="group"
       aria-label={label ?? 'Answers'}
     >

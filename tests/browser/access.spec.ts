@@ -28,6 +28,10 @@ for (const colorScheme of ['light', 'dark'] as const) {
   test(`nothing to complain about in the ${colorScheme} theme`, async ({ app }) => {
     await app.page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
     await app.load();
+    // The letters on the cards are part of a drawing. A card is called by its name: "ten of hearts".
+    await app.page.evaluate(() =>
+      document.styleSheets[0]!.insertRule('.card svg text { visibility: hidden }'),
+    );
     for (const route of SCREENS) {
       await app.open(route);
       const { violations } = await new AxeBuilder({ page: app.page })

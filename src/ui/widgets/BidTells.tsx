@@ -20,7 +20,7 @@ const pct = (x: number): number => Math.round(x * 100);
 const stop = (bid: number): Stop => tells.stops.find((s) => s.stopsAt === bid)!;
 
 /** Numbers that are rare in the simulation (fewer than 150 hands) are left out. */
-export const TELL_BIDS = [18, 20, 22, 23, 24, 27, 30, 33, 36, 46, 48] as const;
+const TELL_BIDS = [18, 20, 22, 23, 24, 27, 30, 33, 36, 46, 48] as const;
 
 export const TELLS: readonly TellRow[] = TELL_BIDS.map((bid) => {
   const s = stop(bid);

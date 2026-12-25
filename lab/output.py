@@ -22,7 +22,7 @@ type Row = dict[str, Any]
 
 PLAYED = (
     "Played out by three simulated players who do not see each other's cards: each decision deals the unseen cards "
-    "8 to 12 times (respecting everything the play has shown; defenders favour layouts in which the declarer's bid and "
+    "8 to 12 times (respecting everything the play has shown; defenders favor layouts in which the declarer's bid and "
     "discard make sense), solves every layout with open cards and takes the card that wins most often."
 )
 OPENED = "Open cards: after the choice being compared everybody sees all cards and plays perfectly."

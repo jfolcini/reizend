@@ -37,7 +37,7 @@ function role(g: GameState, s: Seat): LabelText | false {
 }
 
 /** The game on a white chip: suit and name, or just the name. */
-export const GameChip = ({ g }: { g: GameState }) => {
+const GameChip = ({ g }: { g: GameState }) => {
   const c = g.contract!;
   const doubled = g.kontra ? (g.kontra.re ? ', Kontra, Re' : ', Kontra') : '';
   return (
@@ -190,7 +190,7 @@ function Auction({ g }: { g: GameState }) {
 }
 
 /** A card named on a white tag, readable on the brown table. */
-export const Mini = ({ c, win }: { c: Card; win?: boolean }) => (
+const Mini = ({ c, win }: { c: Card; win?: boolean }) => (
   <span class={`pz-mini on-card${win ? ' won' : ''}`}>
     <CardRef c={c} />
   </span>
@@ -305,7 +305,7 @@ const Fan = ({ g, s, title }: { g: GameState; s: Seat; title?: ComponentChildren
         cards={sortHand(g.hands[s], sortGame(g))}
         size={46}
         align="left"
-        label={`cards of the player on your ${SEAT_NAME[s]!.toLowerCase()}`}
+        label={`cards of the player on your ${SEAT_NAME[s].toLowerCase()}`}
       />
     ) : (
       <p class="cap">

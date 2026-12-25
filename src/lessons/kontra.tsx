@@ -1,14 +1,14 @@
-import { DEAD_LINES, KONTRA_SPOTS, SEVENS_LINES, SHARP_LINES, SIXTY_GAME } from '../content/games/kontra.ts';
-import { Both } from '../ui/both.tsx';
+import { KONTRA_SPOTS, SEVENS_LINES, SHARP_LINES, SIXTY_GAME } from '../content/games/kontra.ts';
 import { GameStepper } from '../ui/GameStepper.tsx';
 import { rich } from '../ui/rich.tsx';
-import { SpeakButton } from '../ui/speak.tsx';
-import { LabPairs, labGroup, labTest, pct } from '../ui/widgets/LabPairs.tsx';
+import { DeadSuit } from '../ui/widgets/DeadSuit.tsx';
+import { outOf, rule, wins } from '../ui/widgets/defense-lab.ts';
+import { FirstCards, type Holding } from '../ui/widgets/FirstCards.tsx';
 import { LeadBySeat } from '../ui/widgets/LeadBySeat.tsx';
-import { LeadChart } from '../ui/widgets/LeadChart.tsx';
 import { BothWays, SpotPick } from '../ui/widgets/Spot.tsx';
 import { VoidDrill, type VoidRound } from '../ui/widgets/VoidDrill.tsx';
-import { Keep, Lesson, Mat, type Question, Quiz, Say, Section, Table, Think } from './kit.tsx';
+import { Keep, Lesson, Mat, type Question, Quiz, Say, Section, Sentences, Think } from './kit.tsx';
+import { KontraWord, WORD_LINE, WORD_QUESTION } from './kontra-word.tsx';
 
 export const page = {
   title: 'Skat level 5: defending together',
@@ -16,29 +16,53 @@ export const page = {
     'Fifth of eight Skat lessons in English for people who play with German friends. How two defenders beat the declarer: what to lead and why the seat matters, when to put fulls on your partner’s trick, what to throw away, how to count to 60 as a pair. With positions to solve, an annotated game and a quiz.',
 };
 
-/** What an opening from this holding is about. Rules from docs/knowledge.md, section 6; the numbers are in the chart below it. */
-export const HOLDINGS: readonly [string, string, string][] = [
-  [
-    'A single card',
-    'yes',
-    'Your partner may hold the ace, and next time you trump. Best when he plays next.',
-  ],
-  ['An ace', 'yes', 'If it holds, you keep the lead and have seen two cards.'],
-  ['King or queen from a long suit', 'yes', 'But not the queen when the declarer plays next.'],
-  ['A small one from a long suit', 'yes', 'The standard when the declarer plays next.'],
-  [
-    'A small one while you hold the ace',
-    'no',
-    'The declarer wins the round cheaply, and the next time he trumps your ace. The exception is at the top of this page: five of the suit. There he often has none, and the ace would be trumped at once.',
-  ],
-  ['The small one from ten-small', 'no', 'Your ten is bare afterwards, and the next round catches it.'],
-  ['The ten without its ace', 'no', 'Somebody has the ace, and it may well be the declarer.'],
-  [
-    'A nine because nothing else comes to mind',
-    'no',
-    'A new suit without an idea helps the one who has a plan.',
-  ],
-  ['A trump', 'no', 'You draw two trumps for him, your own and your partner’s.'],
+/** What a first card is about: the one to look for, the ones that depend on the seat, the ones to leave alone. */
+export const HOLDINGS: readonly Holding[] = [
+  {
+    lead: 'single card',
+    what: 'A single card',
+    why: 'Your partner may have the ace, and next time you trump.',
+  },
+  {
+    lead: 'small from a long suit',
+    what: 'A small card from a long suit',
+    why: 'The standard when he plays next. A king or queen without the ten asks the same question and gives points away.',
+  },
+  {
+    lead: 'king with the ten',
+    what: 'The king from king and ten',
+    why: 'It drives out the ace, and your ten becomes the best card.',
+  },
+  {
+    lead: 'ace from one or two cards',
+    what: 'An ace, alone or with one small card',
+    why: 'For when he plays last. If he has none of the suit, it costs him a trump.',
+  },
+  {
+    lead: 'small from two',
+    what: 'A small card from two',
+    why: 'You are soon out of the suit and can trump.',
+  },
+  {
+    lead: 'ace from three or four',
+    what: 'An ace with more cards beside it',
+    why: 'The more you have, the fewer he has.',
+  },
+  {
+    lead: 'small beside an ace or a ten',
+    what: 'The small card beside an ace or a ten',
+    why: 'He wins it cheaply. Next time he trumps your ace, or he catches your ten, which is bare now: alone, without another card of its suit.',
+  },
+  {
+    lead: 'ten without the ace',
+    what: 'A ten without its ace',
+    why: 'Somebody has the ace, and it may well be the declarer.',
+  },
+  {
+    lead: 'trump',
+    what: 'A trump',
+    why: 'You draw two trumps for him, your own and your partner’s. People name two exceptions: many trumps in your hand, or few in his. We tested both, and it was worse even then.',
+  },
 ];
 
 /** Openings from games between simulated players, seen from the chair of a defender. */
@@ -78,29 +102,33 @@ export const VOID_ROUNDS: readonly VoidRound[] = [
   },
 ];
 
-/** Said after the last trick. Plain German, with the English beside it. */
-const AFTERWARDS: [string, string][] = [
-  ['Warum hast du nicht Herz gespielt?', 'Why did you not play hearts?'],
-  ['Ich hatte kein Herz mehr.', 'I had no hearts left.'],
-  ['Ich dachte, du hast das Ass.', 'I thought you had the ace.'],
-  ['Was hätte ich spielen sollen?', 'What should I have played?'],
-  ['Das war mein Fehler.', 'That was my mistake.'],
+/** Said after the last trick: the German, what it means, and a rough respelling with the signs of level 1. */
+const AFTERWARDS: [string, string, string][] = [
+  [
+    'Warum hast du nicht Herz gespielt?',
+    'Why did you not play hearts?',
+    'vah-ROOM hahst doo nicht hairts guh-SHPEELT',
+  ],
+  ['Ich hatte kein Herz mehr.', 'I had no hearts left.', 'ich HAHT-tuh kine hairts mair'],
+  ['Ich dachte, du hast das Ass.', 'I thought you had the ace.', 'ich DAHKH-tuh, doo hahst dahss ahss'],
+  ['Was hätte ich spielen sollen?', 'What should I have played?', 'vahss HET-tuh ich SHPEE-len ZOLL-en'],
+  ['Das war mein Fehler.', 'That was my mistake.', 'dahss vahr mine FAY-ler'],
 ];
 
 export const QUESTIONS: Question[] = [
   {
-    q: 'Hearts are trumps and you lead to the first trick. Your partner plays next, the declarer last. What do you lead?',
+    q: 'Hearts are trumps and you lead to the first trick. The declarer plays next. What do you lead?',
     cards: 'HQ H8 SK SQ S9 S7 C9 DA D8 D7',
     options: ['♠K, from the long suit', '♣9, the single card', '♥8, a trump', '♦7'],
     answer: 1,
-    why: 'Short to the friend. If your partner has ♣A he takes it and brings clubs back, and you trump.',
+    why: 'First look for a single card, then for his seat. If your partner has ♣A, he takes it and brings clubs back, and you trump.',
   },
   {
-    q: 'You lead and the declarer plays right after you. Which of these is the worst idea?',
-    cards: 'H8 H7 SA SK S9 C10 C8 DQ D9 D7',
-    options: ['♠A', '♦9, from three', '♣8, to keep the ten'],
-    answer: 2,
-    why: 'It leaves your ten bare, right in front of the declarer. The next club catches it.',
+    q: 'Hearts are trumps, the declarer plays next, and you have no single card. What do you lead?',
+    cards: 'H8 H7 SA S9 C10 C8 DK DQ D9 D7',
+    options: ['♠A', '♦7, from four', '♣8, to keep the ten'],
+    answer: 1,
+    why: 'He plays next, so it is the long suit, and a small card of it. ♣8 leaves your ten bare in front of him: the next club catches it.',
   },
   {
     q: 'Hearts are trumps. Your partner leads ♠K, and the declarer still has to play after you. You have no spades. What do you play?',
@@ -123,11 +151,18 @@ export const QUESTIONS: Question[] = [
     why: 'Second hand high. The declarer has played already, so with the king the trick is yours, and your partner can put a full on it.',
   },
   {
-    q: 'Hearts are trumps. You won a trick and have to lead. Your partner opened spades at the start and won with the ace. ♣A and ♣10 have been played. What now?',
+    q: 'Hearts are trumps. The declarer leads ♠7, you have no spades, and your partner plays last. What do you play?',
+    cards: 'HJ C10 C9 D8',
+    options: ['♥J, to win it', '♣9, and wait', '♣10, before my partner has played'],
+    answer: 2,
+    why: 'Who leads a seven does not expect to win. Your partner will probably take this trick, so give him the ten in advance. The jack is too good for an empty trick.',
+  },
+  {
+    q: 'Hearts are trumps. You won a trick and have to lead. Your partner opened spades at the start and won with the ace. ♣A and ♣10 are gone, and the declarer, who plays last, has no clubs left. What now?',
     cards: 'CK S9 DQ H8',
     options: ['♠9, back to my partner', '♣K, it is the highest club', '♦Q, something new', '♥8'],
     answer: 0,
-    why: 'When you know nothing better, bring your partner’s suit back. Clubs are dead, a new suit helps somebody and you do not know whom, and a trump helps the declarer.',
+    why: 'When you know nothing better, bring your partner’s suit back. ♣K is a present for a declarer in last seat: he trumps it or throws a loser on it. A new suit helps somebody and you do not know whom, and a trump helps the declarer.',
   },
   {
     q: 'You two have 39 points. All the declarer holds are high trumps and one diamond. You lead and hold ♦10 ♦8. Which one?',
@@ -142,182 +177,107 @@ export const QUESTIONS: Question[] = [
     why: 'He has no diamonds, he parts with clubs. What he keeps is spades. Do not help him there.',
   },
   {
-    q: 'The declarer has no spades. You hold ♠K ♠Q ♠9 and four trumps, and you are on lead. What is the plan?',
+    q: 'You lead and hold ♠K ♠Q ♠9. The declarer has no spades, and neither has your partner. The declarer plays next. What is the plan?',
     options: [
       'Spades, again and again',
+      'Any suit but spades, he would only trump them',
       'Trumps, while I still have some',
-      'A new suit to find my partner’s ace',
     ],
     answer: 0,
-    why: 'Each spade costs him a trump or a trick. If he has five trumps, you have the longer ones after two rounds.',
+    why: 'He has to decide before your partner does. If he trumps, your partner can trump higher. If he throws something away, the trick is yours. In last seat he would like your spades much better.',
   },
+  WORD_QUESTION,
 ];
 
-const LENGTH = labTest('suit-length');
-const TRUMP_LEAD = labTest('trump-lead');
-const DEAD = labTest('leave-suit');
-
-const Pips = ({ n, of }: { n: number; of: number }) => (
-  <span class="pips" role="img" aria-label={`${n} trumps`}>
-    {Array.from({ length: of }, (_, i) => (
-      <i key={i} class={i < n ? '' : 'spent'} />
-    ))}
-  </span>
-);
-
-/** Trumps left after the declarer had to trump your suit. */
-function Force() {
-  return (
-    <Table caption="You lead your long suit, he has none of it. Every time he trumps, he has one trump less, and you still have all of yours.">
-      <div class="force num">
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">
-                <Both en="He trumped" de="Er hat gestochen" />
-              </th>
-              <th scope="col">
-                <Both en="The declarer has" de="Der Alleinspieler hat" />
-              </th>
-              <th scope="col">
-                <Both en="You have" de="Du hast" />
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {[0, 1, 2].map((k) => (
-              <tr key={k}>
-                <th scope="row">{['not yet', 'once', 'twice'][k]}</th>
-                <td class={5 - k > 4 ? 'longer' : ''}>
-                  <Pips n={5 - k} of={5} />
-                </td>
-                <td class={5 - k < 4 ? 'longer' : ''}>
-                  <Pips n={4} of={4} />
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </Table>
-  );
-}
+/** A suit the declarer is out of, against another suit; and two habits of the second seat. */
+const LEFT_ALONE = rule('void', 'he plays last');
+const PARTNER_OUT = rule('void', 'he plays next, partner out of the suit too');
+const PARTNER_FOLLOWS = rule('void', 'he plays next, partner not known to be out');
+const JACK = rule('jack');
+const ADVANCE = rule('advance', 'he led a small card');
 
 export default function Kontra() {
-  const next = labGroup(LENGTH.played, 'declarer plays next');
-  const last = labGroup(LENGTH.played, 'partner plays next');
   return (
     <Lesson
       id="kontra"
-      lead="You play alone in one deal out of three. In the other two you have a partner and may not say a word to him. This page is about the cards that say it for you."
+      lead="In two deals out of three you have a partner and may not say a word to him. This page is about the cards that say it for you. Its title is the one word that many tables allow: Kontra, I do not believe in this game."
       hero={<LeadBySeat />}
       toc={[
-        ['seat', 'His seat', 'Sein Platz'],
         ['lead', 'What to lead', 'Was ausspielen?'],
+        ['seat', 'His seat', 'Sein Platz'],
         ['smear', 'Smearing', 'Schmieren'],
         ['partner', 'Whose trick?', 'Wessen Stich?'],
         ['work', 'His work', 'Seine Arbeit'],
-        ['force', 'Forcing', 'Zum Stechen zwingen'],
+        ['force', 'Go on?', 'Weiterspielen?'],
         ['throw', 'Discards', 'Abwerfen'],
         ['read', 'Reading him', 'Sein Blatt lesen'],
         ['sixty', 'Sixty', 'Sechzig'],
         ['game', 'A whole game', 'Ein ganzes Spiel'],
         ['manners', 'Manners', 'Benehmen'],
+        ['kontra-re', 'Kontra and Re', 'Kontra und Re'],
         ['mat', 'Beer mat', 'Bierdeckel'],
         ['quiz', 'Quiz'],
       ]}
     >
-      <Section id="seat" title="First question: where does he sit?">
+      <Section id="lead" title="First the card, then the seat">
+        <p>Nobody has shown anything yet. Go through your hand in this order:</p>
+        <ol>
+          <li>
+            <b>A single card.</b> Look for it first, wherever the declarer sits.
+          </li>
+          <li>
+            <b>None? Then his seat decides.</b> He plays next: a small card from your long suit. He plays
+            last: your short suit, and if you hold its ace, the ace.
+          </li>
+          <li>
+            <b>Leave alone what helps him:</b> a trump, a ten without its ace, the small card beside an ace or
+            a ten.
+          </li>
+        </ol>
+        <FirstCards holdings={HOLDINGS} />
         <p>
-          If the declarer plays right after you, that is the short way. He has to choose a card before your
-          partner does, and your partner can still answer it, with a higher trump or with points. If he plays
-          last, the long way, your partner has to commit himself first, and the declarer has the last word.
+          <b>An ace is played early or not at all.</b> Declarers get rid of the suits in which they miss the
+          ace. With up to three cards of the suit in your hand, he had none of it in {outOf('trick 1')} of a
+          hundred first tricks, and in {outOf('trick 3 or later')} from the third trick on.
+        </p>
+        <Say id="neun-aufmachen">
+          Do not open a suit only because you do not know what else to do. A single nine is different, as you
+          saw at the top.
+        </Say>
+      </Section>
+
+      <Section id="seat" title="Where does the declarer sit?">
+        <p>
+          If he plays next, he has to choose before your partner does, and your partner can still answer with
+          a higher trump or with points. If he plays last, your partner commits himself first, and the
+          declarer has the last word.
         </p>
         <p>
-          The deal at the top shows it. With him in the middle, any of your suits beats him, the long one most
-          clearly. With him in last seat the same diamond gives him the game, and of the four leads only the
-          single club still works.
+          The deal at the top shows it. When he plays next, every card of yours beats him, the long diamonds
+          most clearly. When he plays last, the same ♦7 gives him the game, and ♣9 still beats him.
         </p>
         <Say id="freunde-kurz" />
         <p>
-          The <b>short</b> suit is good because you run out of it: your partner brings it back, and you trump.
-          The <b>long</b> suit is good because the declarer is probably short in it and has to decide in the
-          middle.
+          In your <b>long suit</b> he is probably short, and when he plays next he has to decide first. The{' '}
+          <b>short suit</b> is for when he plays last: you run out of it, your partner brings it back, and you
+          trump.
         </p>
-        <h3>How much is the rule worth?</h3>
-        <LabPairs
-          rows={[
-            { title: { en: 'Declarer plays next', de: 'Alleinspieler als Nächster' }, ...next },
-            { title: { en: 'Partner plays next', de: 'Partner als Nächster' }, ...last },
-          ]}
-          first={{ en: 'long suit', de: 'lange Farbe' }}
-          second={{ en: 'short suit', de: 'kurze Farbe' }}
-        >
-          Games won by the defenders out of 100. {LENGTH.played.n.toLocaleString('en-US')} deals, each played
-          out with both leads by three simulated players who do not see each other’s cards. Differences below
-          3 or 4 may be chance.
-        </LabPairs>
         <p>
-          Not much, says the simulation. The long suit was slightly better on the short way and no better on
-          the long way, all of it within chance. Learn the rule anyway, because your partner knows it. From
-          your seat and your first card he concludes whether you are short or long, and plans with it. A
-          convention is worth something when both keep it.
+          In our simulation only the first half of the saying was worth something. Learn both anyway: your
+          partner knows them, and reads your first card by them.
         </p>
       </Section>
 
-      <Section id="lead" title="What to lead from what">
-        <p>
-          The kind of card matters more than the length of the suit. A good short suit is a single card, not
-          ten and small:
-        </p>
-        <LeadChart />
-        <Say id="neun-aufmachen" />
-        <table class="facts">
-          <thead>
-            <tr>
-              <th>
-                <Both en="You hold" de="Du hast" />
-              </th>
-              <th>
-                <Both en="Lead it?" de="Ausspielen?" />
-              </th>
-              <th>
-                <Both en="Why" de="Warum" />
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {HOLDINGS.map(([what, ok, why]) => (
-              <tr key={what}>
-                <td>{what}</td>
-                <td>
-                  <b>{ok}</b>
-                </td>
-                <td>{rich(why)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        <p>
-          The trump lead has its own test, and it failed. Compared with the best side suit it cost the
-          defenders {pct(-TRUMP_LEAD.played.diff)} games out of 100 when played out, and{' '}
-          {pct(-TRUMP_LEAD.openCards.diff)} with open cards. There are exceptions: you hold so many trumps
-          that he will run out, or he has few himself and lives on trumping small cards. On average it was
-          worse even then: with four or more trumps in the leader’s hand, and against a declarer with only
-          four or five. So have a reason you can say in one sentence.
-        </p>
-      </Section>
-
-      <Section id="smear" title="Butter the safe trick">
+      <Section id="smear" title="Smear the safe trick">
         <p>
           {rich(
-            'Your partner wins the trick, and you put a ten on it. Germans say *schmieren*, to grease, or *buttern*. This is how two hands with few trumps get to 60.',
+            'Your partner wins the trick, and you put a ten on it. That is smearing, *schmieren* in German, and some say *buttern*. This is how two hands with few trumps get to 60.',
           )}
         </p>
         <Say id="gut-schmiert" />
         <p>
-          The trick has to be safe. That means one of two things: the declarer has already played, or he
-          cannot beat what is lying there. A full on a trick he can still take is a present.
+          The trick has to be safe: the declarer has already played, or he cannot beat what is lying there. A
+          full on any other trick is a present.
         </p>
         <h3>Safe trick: which full goes first?</h3>
         <SpotPick
@@ -342,13 +302,19 @@ export default function Kontra() {
         </SpotPick>
         <ol>
           <li>
-            <b>A bare ten</b> whose ace has not been seen.
+            <b>A bare ten</b> whose ace has not been seen. Level 3 called it lonely.
           </li>
           <li>
             <b>The ace from ace and ten.</b> One point more, and the ten is the best card of the suit from
             then on.
           </li>
-          <li>Last of all an ace that will take a trick by itself. Keep it.</li>
+          <li>
+            <b>The ace of a suit he is out of.</b> He would trump it later.
+          </li>
+          <li>
+            <b>A ten whose ace is gone</b>, if it cannot win a trick any more. It still can if he has led the
+            suit himself and has more of it: then a smaller card is enough today.
+          </li>
         </ol>
         <h3>Not safe yet</h3>
         <SpotPick
@@ -380,8 +346,7 @@ export default function Kontra() {
       <Section id="partner" title="Whose trick is it?">
         <p>
           The first question of level 1 is the most important one for defenders: who is winning this trick
-          right now? If it is your partner and the declarer cannot change it any more, it is your trick too.
-          You do not need to win it a second time.
+          right now? If it is your partner, and the declarer cannot change it any more, it is your trick too.
         </p>
         <SpotPick
           spot={KONTRA_SPOTS.leaveIt}
@@ -409,7 +374,8 @@ export default function Kontra() {
         <h3>Second hand high</h3>
         <p>
           When the declarer leads something small and you play second, go up. He has played already, so nobody
-          can hurt you, and your partner sees at once that the trick is safe.
+          can hurt you, and your partner sees at once that the trick is safe. High means high in the suit, and
+          only as high as you need: if the king is enough, the ace stays for another trick.
         </p>
         <Say id="zweiter-mann" />
         <SpotPick
@@ -429,74 +395,66 @@ export default function Kontra() {
           <p>{rich('The declarer leads ♦8. You play second, your partner last.')}</p>
           <p>Which one?</p>
         </SpotPick>
-        <h3>Taking over on purpose</h3>
         <p>
-          Sometimes you should take a trick your partner already owns. One reason is that you want to lead
-          next. Another is a card that has no future:
+          <b>And if you have none of the suit?</b> Your partner still plays. Do not spend a jack on an empty
+          trick; in our simulation that cost {wins(JACK.diff)} games of a hundred. A small card is a card he
+          expects to lose, so your partner will probably win it: put points on it in advance. That brought{' '}
+          {wins(ADVANCE.diff)}.
         </p>
-        <SpotPick
-          spot={KONTRA_SPOTS.takeOver}
-          facts={[['You two', 24]]}
-          answers={{
-            CA: {
-              best: true,
-              text: 'The declarer has just shown that he has no clubs. In the next round he would trump your ace. Here it is safe: 25 points in one trick.',
-            },
-            C9: {
-              text: 'Polite, and expensive. ♣A will never win a trick again, because he has no clubs and still has a trump.',
-            },
-          }}
-          otherwise="Clubs were led and you hold two of them, ♣A and ♣9."
-        >
-          <p>{rich('Your partner led ♣10, the declarer threw ♠K away. You play last.')}</p>
-          <p>Ace or nine?</p>
-        </SpotPick>
       </Section>
 
       <Section id="work" title="Do not do his work for him">
-        <p>You won a trick and have to lead. Four things the declarer would love to see:</p>
+        <p>You won a trick and have to lead again. Three suits are good for you two:</p>
+        <ul>
+          <li>
+            <b>The one your partner can trump</b> while the declarer has to follow. Go back to it at once.
+          </li>
+          <li>
+            <b>The one your partner opened.</b> A new suit helps somebody, and you do not know whom.
+          </li>
+          <li>
+            <b>A quiet one.</b> You hold only sevens, eights and nines there, so nothing of yours can be
+            caught.
+          </li>
+        </ul>
+        <p>And two things the declarer would love to see:</p>
         <ul>
           <li>
             <b>Trumps.</b> He wants them gone. Let him spend his own lead on it.
           </li>
           <li>
-            <b>A new suit.</b> It helps somebody, and you do not know whom. If you have no better idea, go
-            back to the suit your partner opened.
-          </li>
-          <li>
             <b>The suit he keeps.</b> If he throws clubs on diamonds, he is strong in spades. Do not open
             them.
           </li>
-          <li>
-            <b>A dead suit.</b> Ace and ten are gone, so the trick is thin, and he throws a loser on it.
-          </li>
         </ul>
-        <Say id="ass-und-zehn" />
-        <p>The last one is hard to believe, because your card looks so good. Play it both ways:</p>
-        <BothWays
-          spot={KONTRA_SPOTS.dead}
-          title={rich(
-            'Three cards left. ♠A and ♠10 are gone, ♠Q is the highest spade. You two have 45. What do you lead?',
-          )}
-          lines={DEAD_LINES}
-        />
-        <p class="cap">
-          After your first card everybody plays as well as possible. In the simulation, going on with a dead
-          suit did {pct(-DEAD.played.diff)} games out of 100 worse than switching. With {DEAD.played.n} deals
-          that is a hint, not a proof.
-        </p>
       </Section>
 
-      <Section id="force" title="Make him trump until it hurts">
+      <Section id="force" title="He is out of a suit: go on or leave it?">
         <p>
-          You have a long suit and he has none of it. Lead it again and again. Each time he has two bad
-          choices: spend a trump, or leave you the trick.
+          Two rules seem to contradict each other. Leave a suit when its ace and ten are gone, says the one.
+          Make him trump, says the other. Both are right, and the question is once more where he sits.
         </p>
-        <Force />
-        <p>
-          After two rounds you have the longer trumps. He cannot draw them all any more, and at the end your
-          small ones win. It works best with four trumps in your hand. With fewer it still costs him jacks, as
-          you will see in the game below.
+        <ul>
+          <li>
+            <b>He plays last: leave it.</b> He sees both cards first. Then he trumps, or he throws a loser on
+            it, whichever suits him.
+          </li>
+          <li>
+            <b>He plays next: a close call.</b> Go on if a trump hurts him more than a loser helps him. It
+            hurts when your partner is out of the suit as well and can trump higher.
+          </li>
+        </ul>
+        <Say id="ass-und-zehn">
+          With ace and ten gone there are few points left in the suit, and he throws a loser on it for
+          nothing. True above all when he plays last.
+        </Say>
+        <p>Play the same cards twice, once with him in last seat and once with him next:</p>
+        <DeadSuit />
+        <p class="cap">
+          After your first card everybody plays as well as possible. In {LEFT_ALONE.n.toLocaleString('en-US')}{' '}
+          positions of our simulation his empty suit cost you two {wins(LEFT_ALONE.diff)} games of a hundred
+          when he played last. When he played next, it brought {wins(PARTNER_OUT.diff)} if your partner was
+          out of it as well, and cost {wins(PARTNER_FOLLOWS.diff)} if not.
         </p>
       </Section>
 
@@ -509,29 +467,22 @@ export default function Kontra() {
           )}
           lines={SEVENS_LINES}
         />
-        <p>Three habits, and one agreement:</p>
+        <p>Three habits:</p>
         <ul>
           <li>
             <b>Clear the short suit.</b> A last single card only forces you to follow. Without it you can
             trump or smear the next time that suit is led, and your partner has seen it go.
           </li>
           <li>
-            <b>Keep the cover of a ten.</b> Ten and queen stay together until the ace is gone.
+            <b>Keep the small card beside a ten or an ace</b>, as long as the ace or the ten of that suit is
+            out. A bare one has to fall on the next small card.
           </li>
           <li>
-            <b>No points on his trick.</b> A seven, not a king.
-          </li>
-          <li>
-            <b>The order of small cards.</b> Many club players throw them from high to low on the partner’s
-            lead and from low to high on the declarer’s. That is a convention, not a rule. Ask before you rely
-            on it.
+            <b>No points on his trick.</b> A seven, not a king. Only if the seven is the last card beside your
+            ace or ten, three points are cheaper.
           </li>
         </ul>
         <Say id="langsam-lang" />
-        <p>
-          Whatever you throw, throw it in the same rhythm. The declarer reads your cards as well as you read
-          his.
-        </p>
       </Section>
 
       <Section id="read" title="One trick, and you know half his hand">
@@ -553,10 +504,10 @@ export default function Kontra() {
           </p>
           <p>{rich('I have one club and two spades myself. When clubs are led, I see the next piece.')}</p>
         </Think>
-        <Keep title="One bit per player and suit">
+        <Keep title="One tick per player and suit">
           <p>
             For each of the other two, remember what he is <b>out of</b>. It is a yes or a no, and it costs
-            nothing: somebody does not follow, and you tick a box. With these few bits you know before you
+            nothing: somebody does not follow, and you tick a box. With these few ticks you know before you
             lead who is going to trump.
           </p>
           <p>
@@ -611,43 +562,31 @@ export default function Kontra() {
       <Section id="manners" title="Not a word until the last trick">
         <p>
           During play the cards are the only language. No sigh when your partner leads, no “oh”, no looking at
-          the ceiling, and nothing about what you hold. That goes for helpful remarks as well.
+          the ceiling, and nothing about what you hold.
         </p>
         <p>
           After the last trick everybody talks at once. The post-mortem is part of the game, and nobody means
-          it personally. You will hear “<i lang="de">Warum hast du nicht …?</i>”, why did you not. Answer with
-          a reason, in one sentence, or ask back. People love to be asked.
+          it personally. Answer with a reason, in one sentence, or ask back. People love to be asked.
         </p>
-        <table class="facts">
-          <tbody>
-            {AFTERWARDS.map(([de, en]) => (
-              <tr key={de}>
-                <td lang="de">
-                  <b>{de}</b>
-                </td>
-                <td>{en}</td>
-                <td class="r" style={{ paddingBlock: '0', width: '44px' }}>
-                  <SpeakButton text={de} />
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <Sentences lines={AFTERWARDS} />
       </Section>
+
+      <KontraWord />
 
       <Mat
         title="Kontra, zu zweit"
         en="Kontra, the two of you"
         lines={[
-          'Declarer next: **long** suit. Partner next: **short** suit',
-          'Good first cards: a single card, an ace. Bad ones: a ten without its ace, a trump',
+          'First a single card. Never a trump or a ten without its ace',
+          'None? He plays next: **long** suit. He plays last: **short** suit, its ace early',
           'Smear only when the declarer has played or cannot beat it',
-          'Bare ten first, then the ace from ace-ten',
-          'Your partner’s trick is your trick. Leave it alone and pay in',
-          'The declarer leads small: second hand high',
-          'Ace and ten gone: leave the suit. No idea: your partner’s suit',
-          'Remember who is out of what. One bit per player and suit',
+          'Bare ten first, then the ace from ace-ten. A ten whose ace is gone: can it still win?',
+          'Your partner’s trick is your trick. Leave it alone and put points on it',
+          'He leads small: second hand high. None of the suit: points, no jack',
+          'Ace and ten gone, and he plays last: leave the suit. No idea: your partner’s suit',
+          'Remember who is out of what. One tick per player and suit',
           'You need **60** together. Always know how much is missing',
+          WORD_LINE,
         ]}
       />
 
