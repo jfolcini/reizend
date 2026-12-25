@@ -198,7 +198,7 @@ each time, 60 layouts 0.8, 600 0.1 and 1,500 0.05 (400 positions).
 
 159 games in which a club player would say it, each played twice by the same three: once in silence, once with everybody knowing.
 
-- The declarer won 43 % in silence and 45 % after the word (+1.9 ± 2.9). What he learns from it is worth little at this level.
+- The declarer won 43 % in silence and 45 % after the word (+1.9 ± 2.9). What he learns from it is too little to measure in so few games.
 - A Kontra earned the defenders 18.3 ± 3.6 points if nobody drew any conclusions, 16.5 ± 5.5 if everybody did, and **11.4 ± 6.6** once the declarer had said Re in one game out of six.
 
 So it pays, but the last number is less than two standard errors from nothing. With the line at 65 % instead of 55 % only 4 ± 6 points would be left (236 games).
