@@ -1,10 +1,11 @@
 /** Endless "who takes the trick?" – the first skill anybody needs. */
-import { useState } from 'preact/hooks'
+import { shallowRef } from 'vue'
 
 import { type Card, DECK, isJack, isTrump, leadOf, rng, winningIndex } from '../../engine/index.ts'
 import { type Game, GRAND } from '../../engine/rules.ts'
 import { Label, TrumpIs } from '../both.tsx'
 import { PlayingCard } from '../cards.tsx'
+import { component } from '../component.ts'
 import { useFocusOn } from '../focus.ts'
 import { glossed } from '../gloss.tsx'
 import { rich } from '../rich.tsx'
@@ -36,79 +37,83 @@ export function trickQuestion(seed: number): TrickQuestion {
 
 const SEATS = ['leads', 'second', 'last'] as const
 
-export function WhoTakesIt({
-  first = 1,
-  onAnswer,
-}: {
-  first?: number
-  onAnswer?: (right: boolean) => void
-}) {
-  const [seed, setSeed] = useState(first)
-  const [picked, setPicked] = useState<number | null>(null)
-  const [streak, setStreak] = useState(0)
-  const { game, cards } = trickQuestion(seed)
-  const w = winningIndex(cards, game)
-  const right = picked === w
-  const head = useFocusOn<HTMLParagraphElement>(seed, true, true)
-  return glossed(
-    <div class="table who">
-      <p class="whohead" ref={head} tabIndex={-1}>
-        <strong class="chip on-card">
-          <TrumpIs game={game} />
-        </strong>
-        {streak > 1 && <span class="num">{streak} in a row</span>}
-      </p>
-      <div class="trick" style={{ '--cw': 'clamp(78px, 24vw, 104px)' }}>
-        {cards.map((c, i) => (
-          <figure key={c}>
-            <PlayingCard
-              c={c}
-              onClick={() => {
-                if (picked !== null) return
-                setPicked(i)
-                setStreak(i === w ? streak + 1 : 0)
-                onAnswer?.(i === w)
-              }}
-              win={picked !== null && i === w}
-              dim={picked !== null && i !== w}
-            />
-            <figcaption>
-              <Label en={SEATS[i]!} />
-            </figcaption>
-          </figure>
-        ))}
-      </div>
-      <div class="whofoot" aria-live="polite">
-        {picked === null ? (
-          <p>
-            Tap the card that takes the trick.
-            <span class="whohint">
-              {game === GRAND
-                ? 'This is a Grand: the four jacks are the only trumps. Without a jack, the highest card of the suit led wins.'
-                : 'Any trump beats any other suit. Without a trump, the highest card of the suit led wins.'}
-            </span>
+export const WhoTakesIt = component(
+  (props: { first?: number; onAnswer?: (right: boolean) => void }) => {
+    const seed = shallowRef(props.first ?? 1)
+    const picked = shallowRef<number | null>(null)
+    const streak = shallowRef(0)
+    const head = useFocusOn<HTMLParagraphElement>(
+      () => seed.value,
+      () => true,
+      true,
+    )
+    return () => {
+      const { onAnswer } = props
+      const { game, cards } = trickQuestion(seed.value)
+      const w = winningIndex(cards, game)
+      const right = picked.value === w
+      return glossed(
+        <div class="table who">
+          <p class="whohead" ref={head} tabindex={-1}>
+            <strong class="chip on-card">
+              <TrumpIs game={game} />
+            </strong>
+            {streak.value > 1 && <span class="num">{streak.value} in a row</span>}
           </p>
-        ) : (
-          <>
-            <p>
-              <strong>
-                <Label en={right ? 'Right.' : 'No.'} side />
-              </strong>{' '}
-              {rich(whyWins(cards, game))}
-            </p>
-            <button
-              type="button"
-              class="btn primary"
-              onClick={() => {
-                setSeed(seed + 1)
-                setPicked(null)
-              }}
-            >
-              <Label en="Next trick" />
-            </button>
-          </>
-        )}
-      </div>
-    </div>,
-  )
-}
+          <div class="trick" style={{ '--cw': 'clamp(78px, 24vw, 104px)' }}>
+            {cards.map((c, i) => (
+              <figure key={c}>
+                <PlayingCard
+                  c={c}
+                  onClick={() => {
+                    if (picked.value !== null) return
+                    picked.value = i
+                    streak.value = i === w ? streak.value + 1 : 0
+                    onAnswer?.(i === w)
+                  }}
+                  win={picked.value !== null && i === w}
+                  dim={picked.value !== null && i !== w}
+                />
+                <figcaption>
+                  <Label en={SEATS[i]!} />
+                </figcaption>
+              </figure>
+            ))}
+          </div>
+          <div class="whofoot" aria-live="polite">
+            {picked.value === null ? (
+              <p>
+                Tap the card that takes the trick.
+                <span class="whohint">
+                  {game === GRAND
+                    ? 'This is a Grand: the four jacks are the only trumps. Without a jack, the highest card of the suit led wins.'
+                    : 'Any trump beats any other suit. Without a trump, the highest card of the suit led wins.'}
+                </span>
+              </p>
+            ) : (
+              <>
+                <p>
+                  <strong>
+                    <Label en={right ? 'Right.' : 'No.'} side />
+                  </strong>{' '}
+                  {rich(whyWins(cards, game))}
+                </p>
+                <button
+                  type="button"
+                  class="btn primary"
+                  onClick={() => {
+                    seed.value = seed.value + 1
+                    picked.value = null
+                  }}
+                >
+                  <Label en="Next trick" />
+                </button>
+              </>
+            )}
+          </div>
+        </div>,
+      )
+    }
+  },
+  ['first', 'onAnswer'],
+)

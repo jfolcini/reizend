@@ -1,9 +1,10 @@
 /** Full games against Renate and Jupp, with a coach. The logic is in table.ts, the picture in TableView.tsx. */
 import './styles.css'
-import { Component, type ComponentChildren, Fragment, type JSX } from 'preact'
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
+import { computed, Fragment, onErrorCaptured, shallowRef } from 'vue'
 
 import type { GameState } from '../../engine/index.ts'
+import { component, type Slotted, whenDrawn } from '../../ui/component.ts'
+import { inHandler } from '../shell.tsx'
 import type { Wish } from './state.ts'
 import { puzzleTable, theTable } from './store.ts'
 import type { Table } from './table.ts'
@@ -20,50 +21,44 @@ export interface PlayScreenProps {
   onLeave?: () => void
 }
 
-function useTable(from: GameState | undefined): Table {
-  const table = useMemo(() => (from ? puzzleTable(from) : theTable()), [from])
-  const [, tick] = useState(0)
-  useEffect(() => {
-    const off = table.subscribe(() => tick((n) => n + 1))
-    table.wake()
-    return () => {
-      off()
-      table.sleep()
-    }
-  }, [table])
-  return table
-}
-
 /**
  * A deal kept by an older version, or damaged in the store, must not lock anybody out of the table: on the first error
  * the cards are put away and the screen starts again. A second error goes on to the app.
  */
-class Guard extends Component<{ table: Table; children: ComponentChildren }, { failed: number }> {
-  override state = { failed: 0 }
-  override componentDidCatch(error: Error): void {
-    if (this.state.failed > 0 || !this.props.table.state.deal) throw error
-    console.warn('The cards on the table could not be shown and were put away.', error)
-    this.props.table.leave()
-    this.setState({ failed: 1 })
-  }
-  override render(): JSX.Element {
-    return <Fragment key={this.state.failed}>{this.props.children}</Fragment>
-  }
-}
+const Guard = component(
+  (props: { table: Table }, { slots }: Slotted) => {
+    const failed = shallowRef(0)
+    onErrorCaptured((error, _who, where) => {
+      if (inHandler(where) || failed.value > 0 || !props.table.state.deal) return
+      console.warn('The cards on the table could not be shown and were put away.', error)
+      props.table.leave()
+      failed.value = 1
+      return false
+    })
+    return () => <Fragment key={failed.value}>{slots.default?.()}</Fragment>
+  },
+  ['table'],
+)
 
-export function PlayScreen({ from, wish, onWished, onLeave }: PlayScreenProps) {
-  const table = useTable(from)
-  const wished = useRef(onWished)
-  wished.current = onWished
-  useEffect(() => {
-    if (!wish) return
-    table.setPrefs({ wish })
-    if (table.over) table.leave()
-    wished.current?.()
-  }, [table, wish])
-  return (
-    <Guard table={table}>
-      <TableView table={table} onLeave={onLeave} />
-    </Guard>
-  )
-}
+export const PlayScreen = component(
+  (props: PlayScreenProps) => {
+    const table = computed(() => (props.from ? puzzleTable(props.from) : theTable()))
+    whenDrawn([table], (clean) => {
+      const here = table.value
+      here.wake()
+      clean(() => here.sleep())
+    })
+    whenDrawn([table, () => props.wish], () => {
+      if (!props.wish) return
+      table.value.setPrefs({ wish: props.wish })
+      if (table.value.over) table.value.leave()
+      props.onWished?.()
+    })
+    return () => (
+      <Guard table={table.value}>
+        <TableView table={table.value} onLeave={props.onLeave} />
+      </Guard>
+    )
+  },
+  ['from', 'wish', 'onWished', 'onLeave'],
+)

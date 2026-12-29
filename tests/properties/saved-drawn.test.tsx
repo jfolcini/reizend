@@ -3,12 +3,12 @@
  * What the coach has said is an exception: if that cannot be drawn, the cards are put away (`Guard` in play/index.tsx).
  */
 import * as fc from 'fast-check'
-import { renderToString } from 'preact-render-to-string'
 import { beforeAll, describe, expect, it } from 'vitest'
 
 import { readSaved, type Saved } from '../../src/app/play/saved.ts'
 import { TableView } from '../../src/app/play/TableView.tsx'
 import { viewOf } from '../../src/engine/index.ts'
+import { renderToString } from '../helpers/draw.ts'
 import { playOut, ready, rig, simple } from '../helpers/table-rig.ts'
 import { forAll } from './property.ts'
 

@@ -1,5 +1,5 @@
 /** What is this game worth? Choose jacks, game and extras; the count is written on a beer mat, in German and English. */
-import { useState } from 'preact/hooks'
+import { shallowRef } from 'vue'
 
 import {
   type Card,
@@ -19,6 +19,7 @@ import {
 } from '../../engine/index.ts'
 import { Both } from '../both.tsx'
 import { PlayingCard, SuitIcon } from '../cards.tsx'
+import { component } from '../component.ts'
 import { glossed } from '../gloss.tsx'
 import { rich } from '../rich.tsx'
 import { SpeakButton } from '../speak.tsx'
@@ -145,76 +146,98 @@ export function toggleExtra(on: ReadonlySet<Extra>, x: Extra): Set<Extra> {
   return next
 }
 
-export function ValueCalculator({ game: startGame = 1 }: { game?: Game }) {
-  const [held, setHeld] = useState<Card[]>(JACKS.slice(0, 2))
-  const [game, setGame] = useState<Game>(startGame)
-  const [on, setOn] = useState<ReadonlySet<Extra>>(new Set())
-  const c = contract(game, {
-    hand: on.has('hand'),
-    schneiderAnnounced: on.has('schneiderAnnounced'),
-    schwarzAnnounced: on.has('schwarzAnnounced'),
-    ouvert: on.has('ouvert'),
-  })
-  // In a suit game the run could go on into the ace of trumps. Here the ace is the opposite of the last jack, so it never does.
-  const ace = game === GRAND ? [] : held.includes(JACKS[3]!) ? [] : [game * 8 + 6]
-  const cards = [...held, ...ace]
-  const m = matadors(cards, game)
-  const bill = chant(cards, c, { schneider: on.has('schneider'), schwarz: on.has('schwarz') })
-  const chip = ([x, en, de]: Chip) => (
-    <button
-      type="button"
-      key={x}
-      aria-pressed={on.has(x)}
-      onClick={() => setOn(toggleExtra(on, x))}
-    >
-      <Both en={en} de={de} />
-    </button>
-  )
-  return glossed(
-    <div class="table calc">
-      <p class="calc-top">
-        <span id="calc-q">Tap the jacks you hold</span>
-        <span class="calc-total num" aria-hidden="true">
-          worth <b>{bill.value}</b>
-        </span>
-      </p>
-      <fieldset class="calc-jacks" aria-labelledby="calc-q">
-        {JACKS.map((j, i) => (
-          <span key={j}>
-            <PlayingCard
-              c={j}
-              dim={!held.includes(j)}
-              pressed={held.includes(j)}
-              onClick={() => setHeld(held.includes(j) ? held.filter((x) => x !== j) : [...held, j])}
-            />
-            <span class={`calc-tick num${i < m.count ? '' : ' off'}`} aria-hidden="true">
-              {i < m.count ? i + 1 : ''}
+export const ValueCalculator = component(
+  (props: { game?: Game }) => {
+    const held = shallowRef<Card[]>(JACKS.slice(0, 2))
+    const game = shallowRef<Game>(props.game ?? 1)
+    const on = shallowRef<ReadonlySet<Extra>>(new Set())
+    return () => {
+      const c = contract(game.value, {
+        hand: on.value.has('hand'),
+        schneiderAnnounced: on.value.has('schneiderAnnounced'),
+        schwarzAnnounced: on.value.has('schwarzAnnounced'),
+        ouvert: on.value.has('ouvert'),
+      })
+      // In a suit game the run could go on into the ace of trumps. Here the ace is the opposite of the last jack, so it never does.
+      const ace =
+        game.value === GRAND ? [] : held.value.includes(JACKS[3]!) ? [] : [game.value * 8 + 6]
+      const cards = [...held.value, ...ace]
+      const m = matadors(cards, game.value)
+      const bill = chant(cards, c, {
+        schneider: on.value.has('schneider'),
+        schwarz: on.value.has('schwarz'),
+      })
+      const chip = ([x, en, de]: Chip) => (
+        <button
+          type="button"
+          key={x}
+          aria-pressed={on.value.has(x)}
+          onClick={() => {
+            on.value = toggleExtra(on.value, x)
+          }}
+        >
+          <Both en={en} de={de} />
+        </button>
+      )
+      return glossed(
+        <div class="table calc">
+          <p class="calc-top">
+            <span id="calc-q">Tap the jacks you hold</span>
+            <span class="calc-total num" aria-hidden="true">
+              worth <b>{bill.value}</b>
             </span>
-          </span>
-        ))}
-      </fieldset>
-      <fieldset class="seg calc-games" aria-label="Game">
-        {GAMES.map((g) => (
-          <button type="button" key={g} aria-pressed={game === g} onClick={() => setGame(g)}>
-            {g !== GRAND && <SuitIcon suit={g as Suit} plain />}
-            <Both en={<span class="num">{BASE[g]}</span>} de={GAME_NAME_DE[g]!} />
-          </button>
-        ))}
-      </fieldset>
-      <fieldset class="seg" aria-label="Extras">
-        {ALWAYS.map(chip)}
-        {on.has('hand') && HAND_ONLY.map(chip)}
-      </fieldset>
-      <div aria-live="polite">
-        <Bill chant={bill} />
-        {m.count === 4 && game !== GRAND && (
-          <p class="calc-more">
-            {m.with
-              ? 'If you hold the ace of trumps as well, it is with five, and so on down the suit.'
-              : 'If the ace of trumps is missing too, it is without five, and so on down the suit.'}
           </p>
-        )}
-      </div>
-    </div>,
-  )
-}
+          <fieldset class="calc-jacks" aria-labelledby="calc-q">
+            {JACKS.map((j, i) => (
+              <span key={j}>
+                <PlayingCard
+                  c={j}
+                  dim={!held.value.includes(j)}
+                  pressed={held.value.includes(j)}
+                  onClick={() => {
+                    held.value = held.value.includes(j)
+                      ? held.value.filter((x) => x !== j)
+                      : [...held.value, j]
+                  }}
+                />
+                <span class={`calc-tick num${i < m.count ? '' : ' off'}`} aria-hidden="true">
+                  {i < m.count ? i + 1 : ''}
+                </span>
+              </span>
+            ))}
+          </fieldset>
+          <fieldset class="seg calc-games" aria-label="Game">
+            {GAMES.map((g) => (
+              <button
+                type="button"
+                key={g}
+                aria-pressed={game.value === g}
+                onClick={() => {
+                  game.value = g
+                }}
+              >
+                {g !== GRAND && <SuitIcon suit={g as Suit} plain />}
+                <Both en={<span class="num">{BASE[g]}</span>} de={GAME_NAME_DE[g]!} />
+              </button>
+            ))}
+          </fieldset>
+          <fieldset class="seg" aria-label="Extras">
+            {ALWAYS.map(chip)}
+            {on.value.has('hand') && HAND_ONLY.map(chip)}
+          </fieldset>
+          <div aria-live="polite">
+            <Bill chant={bill} />
+            {m.count === 4 && game.value !== GRAND && (
+              <p class="calc-more">
+                {m.with
+                  ? 'If you hold the ace of trumps as well, it is with five, and so on down the suit.'
+                  : 'If the ace of trumps is missing too, it is without five, and so on down the suit.'}
+              </p>
+            )}
+          </div>
+        </div>,
+      )
+    }
+  },
+  ['game'],
+)

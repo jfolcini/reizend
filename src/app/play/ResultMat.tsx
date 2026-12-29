@@ -1,5 +1,5 @@
 /** The result on a beer mat. */
-import type { ComponentChildren } from 'preact'
+import type { VNodeChild } from 'vue'
 
 import {
   type Contract,
@@ -13,6 +13,7 @@ import {
   tournamentScores,
 } from '../../engine/index.ts'
 import { Both } from '../../ui/both.tsx'
+import type { Slotted } from '../../ui/component.ts'
 import { Scope } from '../../ui/gloss.tsx'
 import { SayingLine } from './Coach.tsx'
 import { Headline } from './Headline.tsx'
@@ -183,34 +184,27 @@ function Written(f: Finished) {
 const WON = { de: 'Gewonnen', en: 'you win' }
 const LOST = { de: 'Verloren', en: 'you lose' }
 
-const Mat = ({
-  g,
-  field,
-  title,
-  children,
-}: {
-  g: GameState
-  field: string
-  title: { de: string; en: string }
-  children: ComponentChildren
-}) => (
+const Mat = (
+  {
+    g,
+    field,
+    title,
+  }: {
+    g: GameState
+    field: string
+    title: { de: string; en: string }
+  },
+  { slots }: Slotted,
+) => (
   <Scope class="pl-mat" style={{ '--field': field }}>
     <Faces g={g} />
     <Headline {...title} />
-    {children}
+    {slots.default?.()}
   </Scope>
 )
 
 /** `jump`: the way down to the review. */
-export function ResultMat({
-  s,
-  g,
-  jump,
-}: {
-  s: TableState
-  g: GameState
-  jump: ComponentChildren
-}) {
+export function ResultMat({ s, g, jump }: { s: TableState; g: GameState; jump: VNodeChild }) {
   const practice = s.deal?.practice ?? null
   const said = s.bubbles.flatMap((b) => (b?.say ? [{ n: b.n, seat: b.seat, id: b.say }] : []))
   const below = (

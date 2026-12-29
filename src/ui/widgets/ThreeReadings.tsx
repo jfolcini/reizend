@@ -1,5 +1,5 @@
 /** One hand, three readings: the same ten cards sorted as a suit game, a Grand and a Null. */
-import { useMemo, useState } from 'preact/hooks'
+import { computed, shallowRef } from 'vue'
 
 import {
   type Card,
@@ -20,6 +20,7 @@ import {
 } from '../../engine/index.ts'
 import { Both, SuitName } from '../both.tsx'
 import { Hand } from '../cards.tsx'
+import { component } from '../component.ts'
 import { glossed } from '../gloss.tsx'
 import { rich } from '../rich.tsx'
 
@@ -138,63 +139,77 @@ export const READINGS: readonly Reading[] = [
   },
 ]
 
-export function ThreeReadings() {
-  const [k, setK] = useState(0)
-  const [tab, setTab] = useState(0)
-  const r = READINGS[k]!
-  const hand = useMemo(() => parseCards(r.cards), [r])
-  const games: Game[] = [r.suit, GRAND, NULL]
-  const game = games[tab]!
-  const o = r.results[tab]!
-  const value = gameValue(hand, contract(game)).value
-  return glossed(
-    <div class="table tr">
-      <fieldset class="seg tr-tabs" aria-label="Read the hand as">
-        {games.map((g, i) => (
-          <button type="button" key={g} aria-pressed={i === tab} onClick={() => setTab(i)}>
-            {g === GRAND ? 'Grand' : g === NULL ? 'Null' : <SuitName suit={g as Suit} plain />}
-          </button>
-        ))}
-      </fieldset>
-      <div class="tr-groups">
-        {readHand(hand, game).map((x) => (
-          <div key={x.label} class={x.good ? 'tr-group' : 'tr-group bad'}>
-            <p>{x.label}</p>
-            {x.cards.length > 0 ? (
-              <Hand cards={x.cards} size="clamp(46px, 13.5vw, 60px)" align="left" label={x.label} />
-            ) : (
-              <p class="tr-none">none</p>
-            )}
+export const ThreeReadings = component(() => {
+  const k = shallowRef(0)
+  const tab = shallowRef(0)
+  const hand = computed(() => parseCards(READINGS[k.value]!.cards))
+  return () => {
+    const r = READINGS[k.value]!
+    const games: Game[] = [r.suit, GRAND, NULL]
+    const game = games[tab.value]!
+    const o = r.results[tab.value]!
+    const value = gameValue(hand.value, contract(game)).value
+    return glossed(
+      <div class="table tr">
+        <fieldset class="seg tr-tabs" aria-label="Read the hand as">
+          {games.map((g, i) => (
+            <button
+              type="button"
+              key={g}
+              aria-pressed={i === tab.value}
+              onClick={() => {
+                tab.value = i
+              }}
+            >
+              {g === GRAND ? 'Grand' : g === NULL ? 'Null' : <SuitName suit={g as Suit} plain />}
+            </button>
+          ))}
+        </fieldset>
+        <div class="tr-groups">
+          {readHand(hand.value, game).map((x) => (
+            <div key={x.label} class={x.good ? 'tr-group' : 'tr-group bad'}>
+              <p>{x.label}</p>
+              {x.cards.length > 0 ? (
+                <Hand
+                  cards={x.cards}
+                  size="clamp(46px, 13.5vw, 60px)"
+                  align="left"
+                  label={x.label}
+                />
+              ) : (
+                <p class="tr-none">none</p>
+              )}
+            </div>
+          ))}
+        </div>
+        <dl class="tr-facts num">
+          <div>
+            <dt>Worth</dt>
+            <dd>{value}</dd>
           </div>
-        ))}
-      </div>
-      <dl class="tr-facts num">
-        <div>
-          <dt>Worth</dt>
-          <dd>{value}</dd>
-        </div>
-        <div>
-          <dt>Wins, of 100</dt>
-          <dd>{o.win > 99 ? '>99' : o.win}</dd>
-        </div>
-        <div>
-          <dt>Per deal</dt>
-          <dd>{signed(o.average)}</dd>
-        </div>
-      </dl>
-      <p class="tr-says" aria-live="polite">
-        {rich(r.says[tab]!)}
-      </p>
-      <button
-        type="button"
-        class="btn"
-        onClick={() => {
-          setK((k + 1) % READINGS.length)
-          setTab(0)
-        }}
-      >
-        <Both en="Another hand" de="Ein anderes Blatt" />
-      </button>
-    </div>,
-  )
-}
+          <div>
+            <dt>Wins, of 100</dt>
+            <dd>{o.win > 99 ? '>99' : o.win}</dd>
+          </div>
+          <div>
+            <dt>Per deal</dt>
+            <dd>{signed(o.average)}</dd>
+          </div>
+        </dl>
+        <p class="tr-says" aria-live="polite">
+          {rich(r.says[tab.value]!)}
+        </p>
+        <button
+          type="button"
+          class="btn"
+          onClick={() => {
+            k.value = (k.value + 1) % READINGS.length
+            tab.value = 0
+          }}
+        >
+          <Both en="Another hand" de="Ein anderes Blatt" />
+        </button>
+      </div>,
+    )
+  }
+})

@@ -1,5 +1,5 @@
 /** Rebuild the declarer's hand by filling in a grid: what is still out in each suit, and where it can be. */
-import { useMemo, useState } from 'preact/hooks'
+import { computed, shallowRef } from 'vue'
 
 import {
   type Card,
@@ -16,6 +16,7 @@ import {
 } from '../../engine/index.ts'
 import { Both, Label, SuitName } from '../both.tsx'
 import { Hand, SuitIcon } from '../cards.tsx'
+import { component } from '../component.ts'
 import { glossed } from '../gloss.tsx'
 import { PickCard } from '../PickCard.tsx'
 import { rich } from '../rich.tsx'
@@ -323,173 +324,192 @@ export function countGrid(p: RebuildPuzzle) {
 const key = (row: Lead, col: 'out' | 'decl'): string => `${row}${col}`
 const NUMBERS = [0, 1, 2, 3, 4, 5, 6, 7]
 
-export function RebuildGrid() {
-  const [n, setN] = useState(0)
-  const p = PUZZLES[n]!
-  return glossed(
-    <div class="rb">
-      <div class="seg" role="group" aria-label="Choose a position">
-        {PUZZLES.map((x, i) => (
-          <button type="button" key={x.id} aria-pressed={i === n} onClick={() => setN(i)}>
-            {i + 1}
-            <span class="rb-long">
-              : <Both en={x.title} de={x.titleDe} side />
-            </span>
-          </button>
-        ))}
-      </div>
-      <Rebuild key={p.id} p={p} />
-    </div>,
-  )
-}
-
-function Rebuild({ p }: { p: RebuildPuzzle }) {
-  const g = useMemo(() => countGrid(p), [p])
-  const [k, setK] = useState(0)
-  /** Wrong numbers tried for the open question. */
-  const [tried, setTried] = useState<number[]>([])
-  const step = p.steps[k]
-  const last = k > 0 ? p.steps[k - 1]! : null
-  const filled = new Set(p.steps.slice(0, k).map((s) => key(s.row, s.col)))
-  const complete = !step
-  const show = (row: Lead, col: 'out' | 'decl'): string =>
-    complete || filled.has(key(row, col)) ? String(g[col][row]) : ''
-  const answer = (x: number): void => {
-    if (!step) return
-    if (x === step.answer) {
-      setK(k + 1)
-      setTried([])
-    } else setTried([...tried, x])
+export const RebuildGrid = component(() => {
+  const n = shallowRef(0)
+  return () => {
+    const p = PUZZLES[n.value]!
+    return glossed(
+      <div class="rb">
+        <div class="seg" role="group" aria-label="Choose a position">
+          {PUZZLES.map((x, i) => (
+            <button
+              type="button"
+              key={x.id}
+              aria-pressed={i === n.value}
+              onClick={() => {
+                n.value = i
+              }}
+            >
+              {i + 1}
+              <span class="rb-long">
+                : <Both en={x.title} de={x.titleDe} side />
+              </span>
+            </button>
+          ))}
+        </div>
+        <Rebuild key={p.id} p={p} />
+      </div>,
+    )
   }
-  return glossed(
-    <div class="rb-in">
-      <div class="table rb-table">
-        <p>
-          <b>
-            {p.title}
-            {p.title.endsWith('?') ? '' : '.'}
-          </b>{' '}
-          {rich(p.intro)}
-        </p>
-        <TrickSheet
-          tricks={puzzleTricks(p)}
-          declarer={p.declarer}
-          mark={step?.mark ? parseCards(step.mark) : []}
-        />
-        <p class="xray-mine">
-          <span>You still hold</span>{' '}
-          <Tags cards={g.mine} mark={step?.mark ? parseCards(step.mark) : []} label="Your cards" />
-        </p>
-      </div>
-      <div class="rb-work">
-        <table class="rb-grid num">
-          <thead>
-            <tr>
-              <th scope="col">
-                <span class="vh">Suit</span>
-              </th>
-              <th scope="col">
-                <Both en="Still out" de="Noch draußen" />
-              </th>
-              <th scope="col">
-                <Label en="Declarer" />
-              </th>
-              <th scope="col">
-                <Both en="Partner, skat" de="Partner, Skat" />
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {g.rows.map((r) => {
-              const both = show(r, 'out') !== '' && show(r, 'decl') !== ''
-              return (
-                <tr key={r}>
-                  <th scope="row">
-                    {r === TRUMP ? (
-                      <>
-                        <SuitIcon suit={p.game} /> <Label en="Trumps" />
-                      </>
-                    ) : (
-                      <SuitName suit={r as Suit} />
-                    )}
-                  </th>
-                  {(['out', 'decl'] as const).map((c) => (
-                    <td
-                      key={c}
-                      class={step && step.row === r && step.col === c ? 'open' : undefined}
-                    >
-                      {step && step.row === r && step.col === c ? '?' : show(r, c)}
-                    </td>
-                  ))}
-                  <td class="rest">{both ? g.out[r] - g.decl[r] : ''}</td>
-                </tr>
-              )
-            })}
-          </tbody>
-          <tfoot>
-            <tr>
-              <th scope="row">
-                <Both en="Cards" de="Karten" />
-              </th>
-              <td>{g.unseen}</td>
-              <td>{g.theirs.length}</td>
-              <td>{g.unseen - g.theirs.length}</td>
-            </tr>
-          </tfoot>
-        </table>
-        <div aria-live="polite" class="rb-talk">
-          {last && tried.length === 0 && (
-            <p class="fb">
-              <b>Yes.</b> {rich(last.why)}
+})
+
+const Rebuild = component(
+  (props: { p: RebuildPuzzle }) => {
+    const g = computed(() => countGrid(props.p))
+    const k = shallowRef(0)
+    /** Wrong numbers tried for the open question. */
+    const tried = shallowRef<number[]>([])
+    return () => {
+      const { p } = props
+      const step = p.steps[k.value]
+      const last = k.value > 0 ? p.steps[k.value - 1]! : null
+      const filled = new Set(p.steps.slice(0, k.value).map((s) => key(s.row, s.col)))
+      const complete = !step
+      const show = (row: Lead, col: 'out' | 'decl'): string =>
+        complete || filled.has(key(row, col)) ? String(g.value[col][row]) : ''
+      const answer = (x: number): void => {
+        if (!step) return
+        if (x === step.answer) {
+          k.value = k.value + 1
+          tried.value = []
+        } else tried.value = [...tried.value, x]
+      }
+      return glossed(
+        <div class="rb-in">
+          <div class="table rb-table">
+            <p>
+              <b>
+                {p.title}
+                {p.title.endsWith('?') ? '' : '.'}
+              </b>{' '}
+              {rich(p.intro)}
             </p>
-          )}
-          {step ? (
-            <>
-              <p class="q">{rich(step.q)}</p>
-              {tried.length > 0 && (
+            <TrickSheet
+              tricks={puzzleTricks(p)}
+              declarer={p.declarer}
+              mark={step?.mark ? parseCards(step.mark) : []}
+            />
+            <p class="xray-mine">
+              <span>You still hold</span>{' '}
+              <Tags
+                cards={g.value.mine}
+                mark={step?.mark ? parseCards(step.mark) : []}
+                label="Your cards"
+              />
+            </p>
+          </div>
+          <div class="rb-work">
+            <table class="rb-grid num">
+              <thead>
+                <tr>
+                  <th scope="col">
+                    <span class="vh">Suit</span>
+                  </th>
+                  <th scope="col">
+                    <Both en="Still out" de="Noch draußen" />
+                  </th>
+                  <th scope="col">
+                    <Label en="Declarer" />
+                  </th>
+                  <th scope="col">
+                    <Both en="Partner, skat" de="Partner, Skat" />
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {g.value.rows.map((r) => {
+                  const both = show(r, 'out') !== '' && show(r, 'decl') !== ''
+                  return (
+                    <tr key={r}>
+                      <th scope="row">
+                        {r === TRUMP ? (
+                          <>
+                            <SuitIcon suit={p.game} /> <Label en="Trumps" />
+                          </>
+                        ) : (
+                          <SuitName suit={r as Suit} />
+                        )}
+                      </th>
+                      {(['out', 'decl'] as const).map((c) => (
+                        <td
+                          key={c}
+                          class={step && step.row === r && step.col === c ? 'open' : undefined}
+                        >
+                          {step && step.row === r && step.col === c ? '?' : show(r, c)}
+                        </td>
+                      ))}
+                      <td class="rest">{both ? g.value.out[r] - g.value.decl[r] : ''}</td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+              <tfoot>
+                <tr>
+                  <th scope="row">
+                    <Both en="Cards" de="Karten" />
+                  </th>
+                  <td>{g.value.unseen}</td>
+                  <td>{g.value.theirs.length}</td>
+                  <td>{g.value.unseen - g.value.theirs.length}</td>
+                </tr>
+              </tfoot>
+            </table>
+            <div aria-live="polite" class="rb-talk">
+              {last && tried.value.length === 0 && (
                 <p class="fb">
-                  <b class="no">Not {tried.at(-1)}.</b> {rich(step.hint)}
+                  <b>Yes.</b> {rich(last.why)}
                 </p>
               )}
-            </>
-          ) : (
-            <>
-              <p class="fb">{rich(p.done)}</p>
-              <Hand
-                cards={g.theirs}
-                size="clamp(46px, 14vw, 62px)"
-                align="left"
-                label="The declarer holds"
-              />
-            </>
-          )}
-        </div>
-        {step && (
-          <div class="rb-keys" role="group" aria-label="Your number">
-            {NUMBERS.map((x) => (
-              <button
-                type="button"
-                key={x}
-                class="num"
-                disabled={tried.includes(x)}
-                onClick={() => answer(x)}
-              >
-                {x}
-              </button>
-            ))}
+              {step ? (
+                <>
+                  <p class="q">{rich(step.q)}</p>
+                  {tried.value.length > 0 && (
+                    <p class="fb">
+                      <b class="no">Not {tried.value.at(-1)}.</b> {rich(step.hint)}
+                    </p>
+                  )}
+                </>
+              ) : (
+                <>
+                  <p class="fb">{rich(p.done)}</p>
+                  <Hand
+                    cards={g.value.theirs}
+                    size="clamp(46px, 14vw, 62px)"
+                    align="left"
+                    label="The declarer holds"
+                  />
+                </>
+              )}
+            </div>
+            {step && (
+              <div class="rb-keys" role="group" aria-label="Your number">
+                {NUMBERS.map((x) => (
+                  <button
+                    type="button"
+                    key={x}
+                    class="num"
+                    disabled={tried.value.includes(x)}
+                    onClick={() => answer(x)}
+                  >
+                    {x}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
-        )}
-      </div>
-      {complete && (
-        <div class="rb-ask">
-          <PickCard
-            prompt={rich(p.ask)}
-            hand={cardsCode(g.mine)}
-            answers={p.answers}
-            otherwise={p.otherwise}
-          />
-        </div>
-      )}
-    </div>,
-  )
-}
+          {complete && (
+            <div class="rb-ask">
+              <PickCard
+                prompt={rich(p.ask)}
+                hand={cardsCode(g.value.mine)}
+                answers={p.answers}
+                otherwise={p.otherwise}
+              />
+            </div>
+          )}
+        </div>,
+      )
+    }
+  },
+  ['p'],
+)

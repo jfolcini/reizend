@@ -19,10 +19,11 @@ export interface PageParts {
 const hash = (text: string): string =>
   `'sha256-${createHash('sha256').update(text, 'utf8').digest('base64')}'`
 
-/** The characters that preact-render-to-string and the page template write as entities. The ampersand comes last. */
+/** The characters that Vue and the page template write as entities. The ampersand comes last. */
 const decode = (attribute: string): string =>
   attribute
     .replaceAll('&quot;', '"')
+    .replaceAll('&#39;', "'")
     .replaceAll('&lt;', '<')
     .replaceAll('&gt;', '>')
     .replaceAll('&amp;', '&')

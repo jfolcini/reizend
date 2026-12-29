@@ -6,6 +6,8 @@
  * makes running work obsolete (a card, a take-back, a new deal) raises `turn`; whoever comes back from an
  * `await` and finds another number there simply stops.
  */
+import { type ShallowRef, shallowRef } from 'vue'
+
 import { heardBy } from '../../ai/defense.ts'
 import type { Ai, Strength } from '../../ai/types.ts'
 import {
@@ -99,13 +101,13 @@ function isMine(g: GameState, a: Action, myTurn: boolean): boolean {
 }
 
 export class Table {
-  state: TableState
+  /** Whoever reads it while drawing is drawn again when something happens at the table. */
+  private readonly now: ShallowRef<TableState>
   /** Raised by everything that happens at the table. */
   turn = 0
   private readonly deps: Deps
   private readonly regulars: Regulars
   private readonly judge: Judge
-  private readonly listeners = new Set<() => void>()
   private count = 0
   private skip: (() => void) | null = null
   /** A saying was just heard: give it a moment before the next card. */
@@ -118,7 +120,7 @@ export class Table {
     const patience = new Patience(deps.patience)
     this.regulars = new Regulars(deps.ai, () => deps.settings().strength, patience)
     this.judge = new Judge(this, deps.ai, patience)
-    this.state = this.opened(saved ?? null)
+    this.now = shallowRef(this.opened(saved ?? null))
   }
 
   /** The table as it was left, or an empty one. */
@@ -146,7 +148,6 @@ export class Table {
     this.skip?.()
     this.forget()
     this.state = this.opened(saved)
-    for (const f of this.listeners) f()
     // Plays on, and asks for the opinions that had not arrived in the other window.
     if (!this.asleep) this.wake()
   }
@@ -157,15 +158,16 @@ export class Table {
    */
   takeOver({ sheet, dealer, recent, streaks }: Saved): void {
     this.state = { ...this.state, sheet, dealer, recent, streaks }
-    // oxlint-disable-next-line unicorn/no-useless-spread -- a copy, because a listener may leave while it is called
-    for (const f of [...this.listeners]) f()
   }
 
   // -- outside view -----------------------------------------------------------------------------------------
 
-  subscribe(f: () => void): () => void {
-    this.listeners.add(f)
-    return () => this.listeners.delete(f)
+  get state(): TableState {
+    return this.now.value
+  }
+
+  private set state(next: TableState) {
+    this.now.value = next
   }
 
   /** What has to survive a reload. */
@@ -769,7 +771,5 @@ export class Table {
       s.streaks !== old.streaks
     )
       this.deps.save(this.snapshot())
-    // oxlint-disable-next-line unicorn/no-useless-spread -- a copy, because a listener may leave while it is called
-    for (const f of [...this.listeners]) f()
   }
 }

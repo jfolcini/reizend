@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { watch } from 'vue'
 
 import type { Ai } from '../src/ai/types.ts'
 import { openingText } from '../src/app/play/opening.ts'
@@ -325,12 +326,16 @@ describe('a skipped auction', () => {
   it('stays behind closed doors until the game is named, and comes back the same', async () => {
     const { table: t, saved } = rig(12, {}, null, { auction: 'skip' })
     let hidden = 0
-    t.subscribe(() => {
-      if (t.state.game && t.state.game.phase !== 'play' && t.state.game.phase !== 'done') {
-        expect(skipping(t.state)).toBe(true)
-        hidden++
-      }
-    })
+    watch(
+      () => t.state,
+      () => {
+        if (t.state.game && t.state.game.phase !== 'play' && t.state.game.phase !== 'done') {
+          expect(skipping(t.state)).toBe(true)
+          hidden++
+        }
+      },
+      { flush: 'sync' },
+    )
     await t.next({ seed: 4711 })
     await ready(t)
     expect(hidden).toBeGreaterThan(0)
@@ -469,7 +474,7 @@ describe('a learner in a hurry', () => {
           if (m.advice?.kind === 'play' && m.advice.data.options.length > 1)
             expect(m.advice.data.samples).toBe(90)
       }
-      const off = r.table.subscribe(check)
+      const off = watch(() => r.table.state, check, { flush: 'sync' })
       await playOut(r.table)
       const cards = () => r.table.state.deal!.moves.filter((m) => m.action.type === 'play')
       await until(() => cards().every((m) => m.review), 'the last verdicts')
@@ -521,7 +526,11 @@ describe('another tab of the app', () => {
     there.table.wake()
     await playOut(there.table)
     let drawn = 0
-    here.table.subscribe(() => drawn++)
+    watch(
+      () => here.table.state,
+      () => drawn++,
+      { flush: 'sync' },
+    )
     here.table.reopen(there.saved())
     expect(drawn).toBeGreaterThan(0)
     expect(here.table.state.sheet).toEqual(there.table.state.sheet)

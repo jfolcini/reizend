@@ -7,8 +7,7 @@
  */
 import assert from 'node:assert/strict'
 
-import { Fragment, h } from 'preact'
-import { renderToString } from 'preact-render-to-string'
+import { Fragment, h } from 'vue'
 
 import { reached, rulesOf, skipsAuction, strengthOf } from '../../src/app/learn-next.ts'
 import { dealNumber, readDealNumber } from '../../src/app/play/deal-number.ts'
@@ -21,6 +20,7 @@ import { LEVELS } from '../../src/content/levels.ts'
 import { parseActions } from '../../src/content/walkthrough.ts'
 import { apply, cardsCode, newGame, parseCards } from '../../src/engine/index.ts'
 import { rich } from '../../src/ui/rich.tsx'
+import { renderToString } from '../helpers/draw.ts'
 import { written } from '../helpers/written.ts'
 
 /** What the parsers may say no with: a sentence for whoever wrote the text, and no accident on the way. */

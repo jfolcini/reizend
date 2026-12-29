@@ -1,5 +1,5 @@
 /** Opening lead: the same thirty cards, once with the declarer right after you and once with him last. */
-import { useState } from 'preact/hooks'
+import { shallowRef } from 'vue'
 
 import { LEAD_CHOICES, LEAD_DEAL, type LeadLine } from '../../content/games/kontra.ts'
 import type { LabelText } from '../../content/labels.ts'
@@ -13,6 +13,7 @@ import {
 } from '../../engine/index.ts'
 import { Both, Label } from '../both.tsx'
 import { Hand, PlayingCard } from '../cards.tsx'
+import { component } from '../component.ts'
 import { glossed } from '../gloss.tsx'
 import { rich } from '../rich.tsx'
 import { TrumpChip } from './Spot.tsx'
@@ -93,33 +94,39 @@ function Panel({
   )
 }
 
-export function LeadBySeat() {
-  const [led, setLed] = useState<Card | null>(null)
-  const choice = LEAD_CHOICES.find((x) => led !== null && parseCards(x.cards).includes(led))
-  return glossed(
-    <div class="table lbs">
-      <p class="lbs-head">
-        <TrumpChip game={HEARTS} />
-      </p>
-      <Hand
-        cards={YOURS}
-        size="clamp(54px, 16vw, 76px)"
-        align="left"
-        onPick={setLed}
-        picked={led === null ? [] : [led]}
-        label="your ten cards, tap the one you would lead"
-      />
-      <p class="lbs-ask">
-        {led !== null && choice ? (
-          <>You lead {rich(`${cardText(led)}, ${choice.kind}`)}. Same cards, two seats:</>
-        ) : (
-          <strong>You defend and lead. Tap the card you would play.</strong>
-        )}
-      </p>
-      <div class="lbs-panels" aria-live="polite">
-        <Panel seat="next" led={led} line={choice?.next} />
-        <Panel seat="last" led={led} line={choice?.last} />
-      </div>
-    </div>,
-  )
-}
+export const LeadBySeat = component(() => {
+  const led = shallowRef<Card | null>(null)
+  return () => {
+    const choice = LEAD_CHOICES.find(
+      (x) => led.value !== null && parseCards(x.cards).includes(led.value),
+    )
+    return glossed(
+      <div class="table lbs">
+        <p class="lbs-head">
+          <TrumpChip game={HEARTS} />
+        </p>
+        <Hand
+          cards={YOURS}
+          size="clamp(54px, 16vw, 76px)"
+          align="left"
+          onPick={(next) => {
+            led.value = next
+          }}
+          picked={led.value === null ? [] : [led.value]}
+          label="your ten cards, tap the one you would lead"
+        />
+        <p class="lbs-ask">
+          {led.value !== null && choice ? (
+            <>You lead {rich(`${cardText(led.value)}, ${choice.kind}`)}. Same cards, two seats:</>
+          ) : (
+            <strong>You defend and lead. Tap the card you would play.</strong>
+          )}
+        </p>
+        <div class="lbs-panels" aria-live="polite">
+          <Panel seat="next" led={led.value} line={choice?.next} />
+          <Panel seat="last" led={led.value} line={choice?.last} />
+        </div>
+      </div>,
+    )
+  }
+})

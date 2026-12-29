@@ -1,7 +1,6 @@
 /** Renders every screen to a string, without a browser. The build does the same for the first paint. */
-import type { ComponentChild } from 'preact'
-import { renderToString } from 'preact-render-to-string'
 import { beforeEach, describe, expect, it } from 'vitest'
+import type { VNodeChild } from 'vue'
 
 import { DRILLS } from '../src/app/drills/index.tsx'
 import { levelSteps } from '../src/app/learn-next.ts'
@@ -24,6 +23,7 @@ import { SAYINGS } from '../src/content/sayings.ts'
 import { gameAtQuestion } from '../src/content/scenario.ts'
 import { SCENARIOS } from '../src/content/scenarios/index.ts'
 import { BIDS } from '../src/engine/index.ts'
+import { renderToString } from './helpers/draw.ts'
 
 const text = (html: string): string =>
   html
@@ -33,8 +33,8 @@ const text = (html: string): string =>
     .replace(/\s+/g, ' ')
 
 /** Renders and looks for the usual accidents: missing values, leftover markup, untyped objects. */
-function show(node: ComponentChild): string {
-  const html = renderToString(node as never)
+function show(node: VNodeChild): string {
+  const html = renderToString(node)
   const t = text(html)
   expect(t).not.toMatch(/undefined|NaN|\[object|\*\*|\*[A-Za-zÄÖÜäöüß]/)
   return t

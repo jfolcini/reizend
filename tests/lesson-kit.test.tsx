@@ -1,5 +1,4 @@
 /** The parts that every lesson is made of: the choices at its foot, the quiz, the words of the level, the label over a section. */
-import { renderToString as html } from 'preact-render-to-string'
 import { describe, expect, it } from 'vitest'
 
 import { LEVELS } from '../src/content/levels.ts'
@@ -17,6 +16,7 @@ import {
 import { LevelWords, wordsOf } from '../src/lessons/level-words.tsx'
 import { GermanLetters } from '../src/ui/cards.tsx'
 import { GermanWords } from '../src/ui/gloss.tsx'
+import { renderToString as html } from './helpers/draw.ts'
 
 /** The text of the button that is pressed. */
 const pressed = (page: string): string[] =>
@@ -28,22 +28,22 @@ describe('a switch at the foot of a lesson', () => {
   it('shows what is chosen now', () => {
     const letters = (german: boolean): string =>
       html(
-        <SetLetters.Provider value={() => {}}>
-          <GermanLetters.Provider value={german}>
+        <SetLetters.Share value={() => {}}>
+          <GermanLetters.Share value={german}>
             <LettersSwitch />
-          </GermanLetters.Provider>
-        </SetLetters.Provider>,
+          </GermanLetters.Share>
+        </SetLetters.Share>,
       )
     expect(pressed(letters(false))).toEqual(['J Q K A'])
     expect(pressed(letters(true))).toEqual(['B D K A'])
 
     const words = (shown: boolean): string =>
       html(
-        <SetGermanWords.Provider value={() => {}}>
-          <GermanWords.Provider value={shown}>
+        <SetGermanWords.Share value={() => {}}>
+          <GermanWords.Share value={shown}>
             <WordsSwitch />
-          </GermanWords.Provider>
-        </SetGermanWords.Provider>,
+          </GermanWords.Share>
+        </SetGermanWords.Share>,
       )
     expect(pressed(words(true))).toEqual(['Shown Sichtbar'])
     expect(pressed(words(false))).toEqual(['Hidden Ausgeblendet'])
@@ -57,9 +57,9 @@ describe('a switch at the foot of a lesson', () => {
   it('has its name beside it at the top, in both languages, and only for screen readers at the foot', () => {
     const at = (onTop: boolean): string =>
       html(
-        <SetGermanWords.Provider value={() => {}}>
+        <SetGermanWords.Share value={() => {}}>
           <WordsSwitch onTop={onTop} />
-        </SetGermanWords.Provider>,
+        </SetGermanWords.Share>,
       )
     expect(at(true)).toMatch(
       /<legend.*German words in the text.*Deutsche Wörter im Text.*<\/legend>/,

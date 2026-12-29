@@ -1,7 +1,6 @@
 /** Practice: the mixed set on top, and for every level its lesson, games, drills and puzzles. */
 
-import type { ComponentChildren } from 'preact'
-import { useMemo } from 'preact/hooks'
+import { computed, type VNodeChild } from 'vue'
 
 import { GAMES } from '../content/games/index.ts'
 import type { LabelText } from '../content/labels.ts'
@@ -21,6 +20,7 @@ import {
 import { LevelMark } from '../lessons/kit.tsx'
 import { Both, Label } from '../ui/both.tsx'
 import { CardFace } from '../ui/cards.tsx'
+import { component } from '../ui/component.ts'
 import { Scope } from '../ui/gloss.tsx'
 import { rich } from '../ui/rich.tsx'
 import { DRILLS, type Drill } from './drills/index.tsx'
@@ -33,7 +33,7 @@ import {
   tableOffers,
 } from './learn-next.ts'
 import { progressText, promise } from './learn.tsx'
-import { type Progress, useProgress } from './progress.ts'
+import { type Progress, progress } from './progress.ts'
 import { Icon } from './shell-icons.tsx'
 import { Coaster, LevelMat, Tally } from './shell-tally.tsx'
 import { CONTENT, go, OptionsLink } from './shell.tsx'
@@ -47,7 +47,7 @@ const Corner = ({ c }: { c: Card }) => (
 )
 
 export function TrainScreen() {
-  const p = useProgress()
+  const p = progress()
   const run = loadRun((id) => CONTENT.scenarios.some((s) => s.id === id))
   const going = run && run.results.length > 0 && run.results.length < run.ids.length ? run : null
   const missed = CONTENT.scenarios.filter((s) => p.missed[s.id])
@@ -178,35 +178,35 @@ const State = ({ state, done = STATE.done }: { state: Step['state']; done?: Labe
   )
 }
 
-const Row = ({
-  href,
-  pic,
-  title,
-  sub,
-  side,
-  onClick,
-}: {
-  href: string
-  pic: ComponentChildren
-  title: ComponentChildren
-  sub?: ComponentChildren
-  side: ComponentChildren
-  onClick?: () => void
-}) => (
-  <li>
-    <a class="a-item" href={href} {...(onClick ? { onClick } : {})}>
-      {pic}
-      <span class="a-item-t">
-        <b>{title}</b>
-        {sub && <small>{sub}</small>}
-      </span>
-      {side}
-    </a>
-  </li>
+const Row = component(
+  (props: {
+    href: string
+    pic: VNodeChild
+    title: VNodeChild
+    sub?: VNodeChild
+    side: VNodeChild
+    onClick?: () => void
+  }) =>
+    () => {
+      const { href, pic, title, sub, side, onClick } = props
+      return (
+        <li>
+          <a class="a-item" href={href} {...(onClick ? { onClick } : {})}>
+            {pic}
+            <span class="a-item-t">
+              <b>{title}</b>
+              {sub && <small>{sub}</small>}
+            </span>
+            {side}
+          </a>
+        </li>
+      )
+    },
+  ['href', 'pic', 'title', 'sub', 'side', 'onClick'],
 )
 
 export function LevelScreen({ id }: { id: LevelId }) {
-  const p = useProgress()
+  const p = progress()
   const l = level(id)
   const steps = levelSteps(id, p, CONTENT)
   const state = (kind: Step['kind'], key: string): Step['state'] =>
@@ -303,10 +303,13 @@ export function LevelScreen({ id }: { id: LevelId }) {
   )
 }
 
-function GameCorner({ game }: { game: Walkthrough }) {
-  const c = useMemo(() => replay(game).at(-1)!.tricks[0]?.cards[0], [game])
-  return <Corner c={c ?? 31} />
-}
+const GameCorner = component(
+  (props: { game: Walkthrough }) => {
+    const c = computed(() => replay(props.game).at(-1)!.tricks[0]?.cards[0])
+    return () => <Corner c={c.value ?? 31} />
+  },
+  ['game'],
+)
 
 function DrillRow({ d, p, state }: { d: Drill; p: Progress; state: Step['state'] }) {
   const r = p.drills[d.id]
@@ -351,24 +354,31 @@ export function roleLine(s: Scenario, g: GameState): string {
   return `You defend against ${TRUMP_WORD(g)}`
 }
 
-function PuzzleRow({ s, i, state }: { s: Scenario; i: number; state: Step['state'] }) {
-  const { pic, sub } = useMemo(() => {
-    const g = gameAtQuestion(s)
-    // The card on the table if there is one, else what the skat brought, else one of the hand, never the same.
-    const hand = g.hands[0]
-    const c = g.trick[0] ?? (g.phase === 'declare' ? g.dealt.skat[0] : hand[(i * 3) % hand.length]!)
-    return { pic: <Corner c={c} />, sub: roleLine(s, g) }
-  }, [s, i])
-  return (
-    <Row
-      href={`#puzzle-${s.id}`}
-      pic={pic}
-      title={<Both en={s.title} de={s.titleDe} />}
-      sub={rich(sub)}
-      side={<State state={state} />}
-    />
-  )
-}
+const PuzzleRow = component(
+  (props: { s: Scenario; i: number; state: Step['state'] }) => {
+    const look = computed(() => {
+      const g = gameAtQuestion(props.s)
+      // The card on the table if there is one, else what the skat brought, else one of the hand, never the same.
+      const hand = g.hands[0]
+      const c =
+        g.trick[0] ?? (g.phase === 'declare' ? g.dealt.skat[0] : hand[(props.i * 3) % hand.length]!)
+      return { c, role: roleLine(props.s, g) }
+    })
+    return () => {
+      const { s, state } = props
+      return (
+        <Row
+          href={`#puzzle-${s.id}`}
+          pic={<Corner c={look.value.c} />}
+          title={<Both en={s.title} de={s.titleDe} />}
+          sub={rich(look.value.role)}
+          side={<State state={state} />}
+        />
+      )
+    }
+  },
+  ['s', 'i', 'state'],
+)
 
 /** Below the lists: on to the next level, or to the table. */
 function LevelEnd({ id, steps }: { id: LevelId; steps: readonly Step[] }) {

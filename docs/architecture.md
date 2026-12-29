@@ -1,7 +1,7 @@
 # Architecture
 
 Reizend is a set of static, self-contained HTML pages: eight lessons and one trainer app that has all lessons inside. No server, no account, no
-framework beyond Preact. Everything that knows about Skat is plain TypeScript without DOM access, so it runs the same in the page, in a web
+framework beyond Vue. Everything that knows about Skat is plain TypeScript without DOM access, so it runs the same in the page, in a web
 worker, in tests and in scripts.
 
 ```text
@@ -50,6 +50,23 @@ Inside the trainer the address after the `#` decides what is on the screen (`she
 passing: `#play-null` for certain cards, `#lesson-grand-null` for a section, `#read-grand` to note that a lesson has been read. That is done once, and
 then the plain address takes its place, so that a reload or a bookmark does not ask again.
 
+## Components
+
+The pages are Vue 3, written in TSX. There are no single-file components: the types reach into the markup, and oxlint, oxfmt, knip and TypeScript 7 read all of it.
+Their checker (Vue-tsc) does not run with TypeScript 7 yet.
+
+- A component that remembers nothing is a function that returns markup. What it gets between its tags is `slots.default?.()`.
+- Everything else is `component((props) => { …; return () => <p>…</p> }, ['seed', 'step'])` from `ui/component.ts`. The outer function runs once, the
+  inner one draws. The list names the props, because Vue has to know them at run time; the compiler complains if one is missing.
+- State is a `shallowRef`, and it is replaced, never changed inside. `props.x` read in the outer function is the first value for ever: read it while
+  drawing, or in a `computed`.
+- `whenDrawn([…], run)` is for what needs the page: focus, scrolling, storage, timers. It does not run while a page is rendered ahead of time.
+- What many components need, such as the letters on the cards, is `shared(…)` from `ui/shared.ts`: `use()` while drawing, `follow()` for a `computed`,
+  `share()` or `<X.Share value>` to say something else from here on inwards.
+- Attributes have the names of HTML (`tabindex`, `colspan`), listeners those of Vue (`onKeydown`).
+
+`ui/jsx-runtime.ts` stands between TSX and Vue, because Vue's own version writes "false" on the page for a lone `{seen && <Tick />}`.
+
 ## A lesson in two places
 
 A lesson is a component. It asks `Where` (`lessons/place.ts`) for every address it needs: other lessons, its own sections, screens of the trainer. On a
@@ -64,8 +81,9 @@ No English word of the game stands on a page without its German. There is one to
 - `<Both en="Take back" de="zurück" />` for everything that is a name: buttons, headings, labels. Both languages are always there. What occurs in several
   places is in `content/labels.ts` and drawn with `<Label>`, `<Count>` or `<Nth>`. Levels, exercises, puzzles and games have a `titleDe` next to their `title`.
 - `<Scope>` for what is read in one go, such as a section, a puzzle or one step of a game. Inside it every word of the dictionary (`content/words.ts`)
-  carries its German where it comes up first. Which text gets it is settled while drawing from top to bottom, so the server and the browser agree. A label or
-  a phrase that the author has written in German counts as said. With `page` set to a new value a scope starts afresh.
+  carries its German where it comes up first. Which text gets it is settled while drawing from top to bottom, so the server and the browser agree. What is
+  drawn later comes in any order, and then the new texts are asked once more from top to bottom (`settle` in `ui/gloss.tsx`). A label or a phrase that
+  the author has written in German counts as said. With `page` set to a new value a scope starts afresh.
 - `<LongText>` around a whole lesson, so that it can still be read. A word from an earlier level has its German once on the page, a word of this level once in
   every section, whatever scopes there are inside. What is folded away in a `<details>` counts only for itself: nobody has to open it to learn a word.
 - `return glossed(<div>…</div>)` at the end of a component, because a scope does not look into components. Strings from data go through `rich()`.

@@ -1,9 +1,10 @@
 /** Which trump do I lead first? Depends on the jacks you hold and the ones you miss. */
-import { useState } from 'preact/hooks'
+import { shallowRef } from 'vue'
 
 import { cardText, parseCards } from '../../engine/index.ts'
 import { Both } from '../both.tsx'
 import { Hand, SuitIcon } from '../cards.tsx'
+import { component } from '../component.ts'
 import { glossed } from '../gloss.tsx'
 import { rich } from '../rich.tsx'
 
@@ -99,60 +100,69 @@ export const TRUMP_STARTS: readonly TrumpStart[] = [
   },
 ]
 
-export function FirstTrump() {
-  const [k, setK] = useState(0)
-  const t = TRUMP_STARTS[k]!
-  const best = parseCards(t.lead)[0]!
-  return glossed(
-    <div class="table first">
-      <fieldset class="seg">
-        <legend class="cap">
-          <Both en="Jacks in your hand" de="Buben auf der Hand" side />
-        </legend>
-        {TRUMP_STARTS.map((x, i) => (
-          <button
-            type="button"
-            key={x.trumps}
-            aria-pressed={k === i}
-            aria-label={
-              x.jacks.length > 0
-                ? x.jacks.map((s) => ['diamonds', 'hearts', 'spades', 'clubs'][s]).join(' and ')
-                : 'none'
-            }
-            onClick={() => setK(i)}
-          >
-            {x.jacks.length > 0 ? (
-              x.jacks.map((s) => <SuitIcon key={s} suit={s} plain />)
-            ) : (
-              <Both en="none" de="keinen" />
-            )}
-          </button>
-        ))}
-      </fieldset>
-      <Hand cards={parseCards(t.trumps)} size="clamp(56px, 16vw, 78px)" align="left" win={[best]} />
-      <div class="first-text" aria-live="polite">
-        <p>
-          <strong>{rich(t.head)}</strong> {rich(t.text)}
-        </p>
-      </div>
-      <div>
-        <p class="cap">Games lost out of 100, by first card</p>
-        <ul class="first-bars num">
-          {t.lost.map(([c, n]) => {
-            const card = parseCards(c)[0]!
-            const pct = Math.round((n / START_N) * 100)
-            return (
-              <li key={c} class={card === best ? 'best' : ''}>
-                <span>{rich(cardText(card))}</span>
-                <span class="track">
-                  <span style={{ width: `${pct * 1.9}%` }} />
-                  {pct}
-                </span>
-              </li>
-            )
-          })}
-        </ul>
-      </div>
-    </div>,
-  )
-}
+export const FirstTrump = component(() => {
+  const k = shallowRef(0)
+  return () => {
+    const t = TRUMP_STARTS[k.value]!
+    const best = parseCards(t.lead)[0]!
+    return glossed(
+      <div class="table first">
+        <fieldset class="seg">
+          <legend class="cap">
+            <Both en="Jacks in your hand" de="Buben auf der Hand" side />
+          </legend>
+          {TRUMP_STARTS.map((x, i) => (
+            <button
+              type="button"
+              key={x.trumps}
+              aria-pressed={k.value === i}
+              aria-label={
+                x.jacks.length > 0
+                  ? x.jacks.map((s) => ['diamonds', 'hearts', 'spades', 'clubs'][s]).join(' and ')
+                  : 'none'
+              }
+              onClick={() => {
+                k.value = i
+              }}
+            >
+              {x.jacks.length > 0 ? (
+                x.jacks.map((s) => <SuitIcon key={s} suit={s} plain />)
+              ) : (
+                <Both en="none" de="keinen" />
+              )}
+            </button>
+          ))}
+        </fieldset>
+        <Hand
+          cards={parseCards(t.trumps)}
+          size="clamp(56px, 16vw, 78px)"
+          align="left"
+          win={[best]}
+        />
+        <div class="first-text" aria-live="polite">
+          <p>
+            <strong>{rich(t.head)}</strong> {rich(t.text)}
+          </p>
+        </div>
+        <div>
+          <p class="cap">Games lost out of 100, by first card</p>
+          <ul class="first-bars num">
+            {t.lost.map(([c, n]) => {
+              const card = parseCards(c)[0]!
+              const pct = Math.round((n / START_N) * 100)
+              return (
+                <li key={c} class={card === best ? 'best' : ''}>
+                  <span>{rich(cardText(card))}</span>
+                  <span class="track">
+                    <span style={{ width: `${pct * 1.9}%` }} />
+                    {pct}
+                  </span>
+                </li>
+              )
+            })}
+          </ul>
+        </div>
+      </div>,
+    )
+  }
+})

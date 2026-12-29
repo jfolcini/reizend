@@ -1,5 +1,6 @@
 /** The rules of the pub at the table: who may double when, what waits for whom, and how a Ramsch is dealt and written down. */
 import { describe, expect, it } from 'vitest'
+import { watch } from 'vue'
 
 import type { Ai } from '../src/ai/types.ts'
 import { rulesFor } from '../src/app/play/dealing.ts'
@@ -178,12 +179,16 @@ describe('the learner as a defender', () => {
       const { table: t } = pub(5, ANYONE, { ...against, ...silent })
       t.playFrom(named(clubs(1, dealer, ANYONE), 1), false)
       let early = false
-      t.subscribe(() => {
-        if (!early && t.state.thinking !== null && mayKontra(t.state.game)) {
-          early = true
-          expect(t.act({ type: 'kontra', seat: 0 })).toBeNull()
-        }
-      })
+      watch(
+        () => t.state,
+        () => {
+          if (!early && t.state.thinking !== null && mayKontra(t.state.game)) {
+            early = true
+            expect(t.act({ type: 'kontra', seat: 0 })).toBeNull()
+          }
+        },
+        { flush: 'sync' },
+      )
       t.wake()
       await ready(t)
       if (!early) expect(t.act({ type: 'kontra', seat: 0 })).toBeNull()

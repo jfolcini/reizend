@@ -37,7 +37,7 @@ async function bundle(target: string): Promise<string> {
     format: 'esm',
     platform: 'node',
     jsx: 'automatic',
-    jsxImportSource: 'preact',
+    jsxImportSource: '#ui',
     loader: { '.css': 'empty' },
     sourcemap: 'inline',
     logLevel: 'error',

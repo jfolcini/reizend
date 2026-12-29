@@ -1,7 +1,8 @@
 /** Slide the declarer's points from 0 to 120 and see what the count means. */
-import { useState } from 'preact/hooks'
+import { shallowRef } from 'vue'
 
 import { Both, Count } from '../both.tsx'
+import { component } from '../component.ts'
 import { glossed } from '../gloss.tsx'
 
 function verdict(p: number): { head: string; de: string; text: string } {
@@ -50,40 +51,44 @@ function verdict(p: number): { head: string; de: string; text: string } {
   }
 }
 
-export function ScoreBar() {
-  const [p, setP] = useState(61)
-  const v = verdict(p)
-  return glossed(
-    <div class="scorebar">
-      <p class="sb-head num">
-        <Count of="Declarer" n={p} />
-        <Count of="Defenders" n={120 - p} />
-      </p>
-      <div class="sb-bar" aria-hidden="true">
-        <span class="sb-fill" style={{ width: `${(p / 120) * 100}%` }} />
-        {[31, 61, 90].map((m) => (
-          <span key={m} class="sb-mark num" style={{ left: `${(m / 120) * 100}%` }}>
-            {m}
-          </span>
-        ))}
-      </div>
-      <label class="vh" for="declarer-points">
-        Declarer's card points
-      </label>
-      <input
-        id="declarer-points"
-        type="range"
-        min="0"
-        max="120"
-        value={p}
-        onInput={(e) => setP(Number(e.currentTarget.value))}
-      />
-      <p aria-live="polite">
-        <strong>
-          <Both en={v.head} de={v.de} side />
-        </strong>{' '}
-        {v.text}
-      </p>
-    </div>,
-  )
-}
+export const ScoreBar = component(() => {
+  const p = shallowRef(61)
+  return () => {
+    const v = verdict(p.value)
+    return glossed(
+      <div class="scorebar">
+        <p class="sb-head num">
+          <Count of="Declarer" n={p.value} />
+          <Count of="Defenders" n={120 - p.value} />
+        </p>
+        <div class="sb-bar" aria-hidden="true">
+          <span class="sb-fill" style={{ width: `${(p.value / 120) * 100}%` }} />
+          {[31, 61, 90].map((m) => (
+            <span key={m} class="sb-mark num" style={{ left: `${(m / 120) * 100}%` }}>
+              {m}
+            </span>
+          ))}
+        </div>
+        <label class="vh" for="declarer-points">
+          Declarer's card points
+        </label>
+        <input
+          id="declarer-points"
+          type="range"
+          min="0"
+          max="120"
+          value={p.value}
+          onInput={(e) => {
+            p.value = Number((e.currentTarget as HTMLInputElement).value)
+          }}
+        />
+        <p aria-live="polite">
+          <strong>
+            <Both en={v.head} de={v.de} side />
+          </strong>{' '}
+          {v.text}
+        </p>
+      </div>,
+    )
+  }
+})

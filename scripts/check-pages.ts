@@ -14,19 +14,19 @@ import { isMain } from './is-main.ts'
 
 /**
  * What a phone may have to download, in KB after gzip. A little above the size on the day the number was written; raise
- * one only together with the reason for it. Fonts are about 130 KB of every page.
+ * one only together with the reason for it. Fonts are about 130 KB of every page, and Vue about 25.
  */
 const BUDGET: Readonly<Record<string, number>> = {
   // All lessons are part of the trainer.
-  index: 645,
-  karo: 205,
-  herz: 215,
-  pik: 230,
-  kreuz: 225,
-  kontra: 225,
-  grand: 240,
-  ouvert: 230,
-  ramsch: 225,
+  index: 655,
+  karo: 225,
+  herz: 230,
+  pik: 245,
+  kreuz: 240,
+  kontra: 240,
+  grand: 255,
+  ouvert: 250,
+  ramsch: 235,
 }
 
 /** A page of scripts/build.ts, taken apart again. */

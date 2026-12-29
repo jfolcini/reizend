@@ -1,7 +1,6 @@
 /** Puzzle player: look at the table, decide, then hear why. */
 import './scenario.css'
-import type { ComponentChildren, Ref } from 'preact'
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
+import { computed, type ShallowRef, shallowRef, type VNodeChild } from 'vue'
 
 import { level } from '../content/levels.ts'
 import {
@@ -28,9 +27,10 @@ import {
 import { Both, Label } from '../ui/both.tsx'
 import { CardLegend } from '../ui/CardLegend.tsx'
 import { Hand, SuitIcon } from '../ui/cards.tsx'
+import { component, whenDrawn } from '../ui/component.ts'
 import { Glossed, Scope } from '../ui/gloss.tsx'
 import { AnswerMark } from '../ui/mark.tsx'
-import { markDone, markMissed, type Progress, progress, useProgress } from './progress.ts'
+import { markDone, markMissed, type Progress, progress } from './progress.ts'
 import {
   type Answer,
   asksForGame,
@@ -113,26 +113,29 @@ function restore(s: Scenario, g: GameState): Given | null {
 export interface PuzzlePlayerProps {
   s: Scenario
   /** The way on after the answer. */
-  next: { label: ComponentChildren } & ({ href: string } | { onClick: () => void })
+  next: { label: VNodeChild } & ({ href: string } | { onClick: () => void })
   onJudged?: (v: Verdict) => void
   /** Ask in any case, even if this was the last puzzle answered. */
   afresh?: boolean
 }
 
 /** "Solve it again" starts a new player, so that nothing of the first try is left over. */
-export function PuzzlePlayer(props: PuzzlePlayerProps) {
-  const [round, setRound] = useState(0)
-  return (
-    <Round
-      key={round}
-      {...props}
-      again={() => {
-        keepAnswer(null)
-        setRound(round + 1)
-      }}
-    />
-  )
-}
+export const PuzzlePlayer = component(
+  (props: PuzzlePlayerProps) => {
+    const round = shallowRef(0)
+    return () => (
+      <Round
+        key={round.value}
+        {...props}
+        again={() => {
+          keepAnswer(null)
+          round.value = round.value + 1
+        }}
+      />
+    )
+  },
+  ['s', 'next', 'onJudged', 'afresh'],
+)
 
 /** The rest of the deal. The question stands without it, so a mistake in it takes nothing else away. */
 function framesOf(s: Scenario, g: GameState): Frame[] {
@@ -172,234 +175,265 @@ function selection(a: Answer | undefined): { cards: Card[]; game: Game | null } 
 
 /** The answer in the making: what lies ready, what may be added, and what has been given. */
 function useAnswer(s: Scenario, g: GameState, before: Given | null, onGiven: (v: Verdict) => void) {
-  const [picked, setPicked] = useState(() => selection(before?.answer).cards)
-  const [game, setGame] = useState(() => selection(before?.answer).game)
-  const [given, setGiven] = useState(before)
+  const picked = shallowRef(selection(before?.answer).cards)
+  const game = shallowRef(selection(before?.answer).game)
+  const given = shallowRef(before)
   /** Why something that was tapped is not possible. */
-  const [note, setNote] = useState('')
-  const givenAt = useRef(0)
+  const note = shallowRef('')
+  let givenAt = 0
 
   const wanted = twoCards(s) ? 2 : 1
   const legal = allowed(s, g)
   const give = (answer: Answer): void => {
-    if (given) return
+    if (given.value) return
     const judged = judge(s, g, answer)
     const right = judged.verdict !== 'bad'
     const { done, missed } = progress()
-    givenAt.current = Date.now()
+    givenAt = Date.now()
     keepAnswer({ id: s.id, answer })
-    setGiven({ answer, judged, stroke: right && (!done[s.id] || !!missed[s.id]) })
-    setNote('')
+    given.value = { answer, judged, stroke: right && (!done[s.id] || !!missed[s.id]) }
+    note.value = ''
     if (right) markDone(s.id)
     else markMissed(s.id)
     onGiven(judged.verdict)
   }
   const confirm = (): void => {
-    if (s.kind === 'play') give({ kind: 'play', card: picked[0]! })
-    else give({ kind: 'discard', cards: [picked[0]!, picked[1]!], game })
+    const [one, two] = picked.value
+    if (s.kind === 'play') give({ kind: 'play', card: one! })
+    else give({ kind: 'discard', cards: [one!, two!], game: game.value })
   }
   const pick = (c: Card): void => {
-    setNote(legal.includes(c) ? '' : whyNot(s, g, c))
+    note.value = legal.includes(c) ? '' : whyNot(s, g, c)
     if (!legal.includes(c)) return
-    if (s.kind === 'play' && picked[0] === c) confirm()
-    else if (picked.includes(c)) setPicked(picked.filter((x) => x !== c))
-    else setPicked([...picked, c].slice(-wanted))
+    if (s.kind === 'play' && picked.value[0] === c) confirm()
+    else if (picked.value.includes(c)) picked.value = picked.value.filter((x) => x !== c)
+    else picked.value = [...picked.value, c].slice(-wanted)
   }
-  const name = (x: Game): void => {
-    setNote('')
-    setGame(x)
+  return {
+    picked,
+    legal,
+    game,
+    given,
+    note,
+    ready: () => picked.value.length === wanted && (!asksForGame(s) || game.value !== null),
+    /** The second tap of a double tap must not skip the reasons. */
+    tooSoon: () => Date.now() - givenAt < 500,
+    give,
+    confirm,
+    pick,
+    name: (x: Game): void => {
+      note.value = ''
+      game.value = x
+    },
+    refuse: (why: string): void => {
+      note.value = why
+    },
   }
-  const ready = picked.length === wanted && (!asksForGame(s) || game !== null)
-  return { picked, legal, game, given, note, ready, givenAt, give, confirm, pick, name, setNote }
 }
 
-// oxlint-disable-next-line eslint/complexity -- one condition for each part of the puzzle that may be in sight
-function Round({ s, next, onJudged, afresh, again }: PuzzlePlayerProps & { again: () => void }) {
-  const g = useMemo(() => gameAtQuestion(s), [s])
-  const frames = useMemo(() => framesOf(s, g), [s, g])
-  const options = useMemo(() => optionOrder(s), [s])
-  // Only what was there when the puzzle came up counts, not the answer given in the meantime.
-  const [before] = useState(() => (afresh ? null : restore(s, g)))
-  /** The first thought of a good player, for whoever does not know where to start. */
-  const [hint, setHint] = useState(false)
-  const [open, setOpen] = useState(false)
-  const [past, setPast] = useState(false)
-  /** Step of the rest of the deal, or null while the question is on the table. */
-  const [step, setStep] = useState<number | null>(null)
-  const table = useRef<HTMLDivElement>(null)
-  const choices = useRef<HTMLDivElement>(null)
-  const verdict = useRef<HTMLHeadingElement>(null)
-  const byCard = s.kind === 'play' || twoCards(s)
-  const a = useAnswer(s, g, before, (v) => {
-    // An open list of tricks would push the verdict off the screen.
-    setPast(false)
-    onJudged?.(v)
-  })
-  const { given, picked, game, note } = a
+const Round = component(
+  (props: PuzzlePlayerProps & { again: () => void }) => {
+    const g = computed(() => gameAtQuestion(props.s))
+    const frames = computed(() => framesOf(props.s, g.value))
+    const options = computed(() => optionOrder(props.s))
+    // Only what was there when the puzzle came up counts, not the answer given in the meantime.
+    const before = props.afresh ? null : restore(props.s, g.value)
+    /** The first thought of a good player, for whoever does not know where to start. */
+    const hint = shallowRef(false)
+    const open = shallowRef(false)
+    const past = shallowRef(false)
+    /** Step of the rest of the deal, or null while the question is on the table. */
+    const step = shallowRef<number | null>(null)
+    const table = shallowRef<HTMLDivElement | null>(null)
+    const choices = shallowRef<HTMLDivElement | null>(null)
+    const verdict = shallowRef<HTMLHeadingElement | null>(null)
+    const a = useAnswer(props.s, g.value, before, (v) => {
+      // An open list of tricks would push the verdict off the screen.
+      past.value = false
+      props.onJudged?.(v)
+    })
 
-  // The question has done its work: bring the table to the top, so that the reasons appear right below it. The button
-  // that had the focus is gone, so the keyboard goes on from the verdict.
-  useEffect(() => {
-    if (!given || given === before) return
-    reveal((byCard ? table : choices).current)
-    verdict.current?.focus({ preventScroll: true })
-  }, [given, byCard, before])
+    // The question has done its work: bring the table to the top, so that the reasons appear right below it. The button
+    // that had the focus is gone, so the keyboard goes on from the verdict.
+    const byCard = props.s.kind === 'play' || twoCards(props.s)
+    whenDrawn([a.given], () => {
+      if (!a.given.value || a.given.value === before) return
+      reveal((byCard ? table : choices).value)
+      verdict.value?.focus({ preventScroll: true })
+    })
+    // oxlint-disable-next-line eslint/complexity -- one condition for each part of the puzzle that may be in sight
+    return () => {
+      const { s, next, again } = props
+      const [given, picked, game, note] = [
+        a.given.value,
+        a.picked.value,
+        a.game.value,
+        a.note.value,
+      ]
 
-  const show = (n: number | null): void => {
-    setStep(n)
-    setPast(false)
-    reveal(table.current)
-  }
-  const frame = step === null ? null : frames[step]!
-  const help = (
-    <Help
-      thought={s.think.length > 1 ? s.think[0]! : null}
-      prompt={byCard ? promptFor(s, picked.length, game) : null}
-      note={note}
-      hint={hint}
-      onHint={() => setHint(true)}
-    />
-  )
-
-  return (
-    <Scope class={`pz${given ? ' is-judged' : ''}`}>
-      <div class="pz-ask">
-        <p>{text(s.situation)}</p>
-        <h2>{text(s.question)}</h2>
-      </div>
-
-      <div class="pz-left" ref={table}>
-        <PuzzleTable
-          g={frame?.state ?? g}
-          trick={frame?.trick ?? null}
-          open={open}
-          past={past}
-          covered={s.level === 'ouvert' && !given}
-          onPast={() => setPast(!past)}
-          hand={
-            frame ? (
-              <Remaining g={frame.state} />
-            ) : (
-              <Hand
-                cards={sortHand(g.hands[0], sortGame(g))}
-                size="var(--hand, 66px)"
-                label="your hand"
-                picked={picked}
-                {...(byCard &&
-                  !given && {
-                    onPick: a.pick,
-                    dim: g.hands[0].filter((c) => !a.legal.includes(c)),
-                  })}
-                {...(byCard && given && { win: pickCards(given.judged.best.pick) })}
-              />
-            )
-          }
-          foot={
-            frame && (
-              <Steps
-                words={frame.text}
-                at={step!}
-                of={frames.length}
-                onStep={setStep}
-                onLeave={() => show(null)}
-              />
-            )
-          }
+      const show = (n: number | null): void => {
+        step.value = n
+        past.value = false
+        reveal(table.value)
+      }
+      const frame = step.value === null ? null : frames.value[step.value]!
+      const help = (
+        <Help
+          thought={s.think.length > 1 ? s.think[0]! : null}
+          prompt={byCard ? promptFor(s, picked.length, game) : null}
+          note={note}
+          hint={hint.value}
+          onHint={() => {
+            hint.value = true
+          }}
         />
-      </div>
+      )
 
-      <div class="pz-right">
-        {!byCard && (
-          <Choices
-            s={s}
-            g={g}
-            options={options}
-            given={given}
-            onSay={(pick) => a.give({ kind: 'say', pick })}
-            box={choices}
-          />
-        )}
-        {!byCard && !given && help}
-        {asksForGame(s) && !given && (
-          <GamePicker g={g} value={game} onPick={a.name} onRefuse={a.setNote} />
-        )}
-        <div class="pz-verdict" aria-live="polite">
-          {given && <VerdictText s={s} g={g} given={given} heading={verdict} />}
-        </div>
-        {given && (
-          <Reasons
-            s={s}
-            g={g}
-            given={given}
-            open={open}
-            onOpen={() => {
-              setOpen(!open)
-              if (!open) reveal(table.current)
-            }}
-            onWatch={frames.length > 0 && step === null ? () => show(0) : null}
-            again={again}
-          >
-            {text(s.takeaway)}
-          </Reasons>
-        )}
-      </div>
+      return (
+        <Scope class={`pz${given ? ' is-judged' : ''}`}>
+          <div class="pz-ask">
+            <p>{text(s.situation)}</p>
+            <h2>{text(s.question)}</h2>
+          </div>
 
-      {given && <Onward next={next} since={a.givenAt} />}
-      {!given && byCard && (
-        <div class="pz-bar">
-          {(!a.ready || note) && help}
-          {a.ready && (
-            <button type="button" class="btn primary" onClick={a.confirm}>
-              <ConfirmText s={s} cards={picked} game={game} />
+          <div class="pz-left" ref={table}>
+            <PuzzleTable
+              g={frame?.state ?? g.value}
+              trick={frame?.trick ?? null}
+              open={open.value}
+              past={past.value}
+              covered={s.level === 'ouvert' && !given}
+              onPast={() => {
+                past.value = !past.value
+              }}
+              hand={
+                frame ? (
+                  <Remaining g={frame.state} />
+                ) : (
+                  <Hand
+                    cards={sortHand(g.value.hands[0], sortGame(g.value))}
+                    size="var(--hand, 66px)"
+                    label="your hand"
+                    picked={picked}
+                    {...(byCard &&
+                      !given && {
+                        onPick: a.pick,
+                        dim: g.value.hands[0].filter((c) => !a.legal.includes(c)),
+                      })}
+                    {...(byCard && given && { win: pickCards(given.judged.best.pick) })}
+                  />
+                )
+              }
+              foot={
+                frame && (
+                  <Steps
+                    words={frame.text}
+                    at={step.value!}
+                    of={frames.value.length}
+                    onStep={(n) => {
+                      step.value = n
+                    }}
+                    onLeave={() => show(null)}
+                  />
+                )
+              }
+            />
+          </div>
+
+          <div class="pz-right">
+            {!byCard && (
+              <Choices
+                s={s}
+                g={g.value}
+                options={options.value}
+                given={given}
+                onSay={(pick) => a.give({ kind: 'say', pick })}
+                box={choices}
+              />
+            )}
+            {!byCard && !given && help}
+            {asksForGame(s) && !given && (
+              <GamePicker g={g.value} value={game} onPick={a.name} onRefuse={a.refuse} />
+            )}
+            <div class="pz-verdict" aria-live="polite">
+              {given && <VerdictText s={s} g={g.value} given={given} heading={verdict} />}
+            </div>
+            {given && (
+              <Reasons
+                s={s}
+                g={g.value}
+                given={given}
+                open={open.value}
+                onOpen={() => {
+                  open.value = !open.value
+                  if (!open.value) reveal(table.value)
+                }}
+                onWatch={frames.value.length > 0 && step.value === null ? () => show(0) : null}
+                again={again}
+              >
+                {text(s.takeaway)}
+              </Reasons>
+            )}
+          </div>
+
+          {given && <Onward next={next} tooSoon={a.tooSoon} />}
+          {!given && byCard && (
+            <div class="pz-bar">
+              {(!a.ready() || note) && help}
+              {a.ready() && (
+                <button type="button" class="btn primary" onClick={a.confirm}>
+                  <ConfirmText s={s} cards={picked} game={game} />
+                </button>
+              )}
+            </div>
+          )}
+        </Scope>
+      )
+    }
+  },
+  ['s', 'next', 'onJudged', 'afresh', 'again'],
+)
+
+/** What to do next, why a card is not allowed, or a first thought for whoever asks for it. */
+const Help = component(
+  (props: {
+    /** Null if the puzzle has only one, because that would be the whole solution. */
+    thought: string | null
+    prompt: string | null
+    note: string
+    hint: boolean
+    onHint: () => void
+  }) =>
+    () => {
+      const { thought, prompt, note, hint, onHint } = props
+      let words: VNodeChild = prompt && <Glossed>{prompt}</Glossed>
+      if (note) words = text(note)
+      else if (hint && thought)
+        words = (
+          <>
+            <b>
+              <Both en="First thought" de="Erster Gedanke" side />:
+            </b>{' '}
+            {text(thought)}
+          </>
+        )
+      return (
+        <div class="pz-prompt">
+          {words && (
+            <p aria-live="polite" class={note || hint ? 'pz-note' : undefined}>
+              {words}
+            </p>
+          )}
+          {!hint && thought && (
+            <button type="button" class="pz-hint" onClick={onHint}>
+              <Label en="Hint" />
             </button>
           )}
         </div>
-      )}
-    </Scope>
-  )
-}
-
-/** What to do next, why a card is not allowed, or a first thought for whoever asks for it. */
-function Help({
-  thought,
-  prompt,
-  note,
-  hint,
-  onHint,
-}: {
-  /** Null if the puzzle has only one, because that would be the whole solution. */
-  thought: string | null
-  prompt: string | null
-  note: string
-  hint: boolean
-  onHint: () => void
-}) {
-  let words: ComponentChildren = prompt && <Glossed>{prompt}</Glossed>
-  if (note) words = text(note)
-  else if (hint && thought)
-    words = (
-      <>
-        <b>
-          <Both en="First thought" de="Erster Gedanke" side />:
-        </b>{' '}
-        {text(thought)}
-      </>
-    )
-  return (
-    <div class="pz-prompt">
-      {words && (
-        <p aria-live="polite" class={note || hint ? 'pz-note' : undefined}>
-          {words}
-        </p>
-      )}
-      {!hint && thought && (
-        <button type="button" class="pz-hint" onClick={onHint}>
-          <Label en="Hint" />
-        </button>
-      )}
-    </div>
-  )
-}
+      )
+    },
+  ['thought', 'prompt', 'note', 'hint', 'onHint'],
+)
 
 /** Your cards in the rest of the deal: to look at, not to play. */
 const Remaining = ({ g }: { g: GameState }) =>
@@ -410,44 +444,43 @@ const Remaining = ({ g }: { g: GameState }) =>
   )
 
 /** The way through the rest of the deal, trick by trick. */
-function Steps({
-  words,
-  at,
-  of,
-  onStep,
-  onLeave,
-}: {
-  words: string
-  at: number
-  of: number
-  /** Null leads back to the question. */
-  onStep: (n: number | null) => void
-  /** The same after the last step, and the table comes into view again. */
-  onLeave: () => void
-}) {
-  return (
-    <div class="pz-steps">
-      <p aria-live="polite">{text(words)}</p>
-      <div class="a-row">
-        <button type="button" class="btn" onClick={() => onStep(at > 0 ? at - 1 : null)}>
-          <Label en="Back" />
-        </button>
-        {at < of - 1 ? (
-          <button type="button" class="btn primary" onClick={() => onStep(at + 1)}>
-            <Label en="Next trick" />
-          </button>
-        ) : (
-          <button type="button" class="btn primary" onClick={onLeave}>
-            <Label en="Back to the question" />
-          </button>
-        )}
-        <span class="num">
-          {at + 1} of {of}
-        </span>
-      </div>
-    </div>
-  )
-}
+const Steps = component(
+  (props: {
+    words: string
+    at: number
+    of: number
+    /** Null leads back to the question. */
+    onStep: (n: number | null) => void
+    /** The same after the last step, and the table comes into view again. */
+    onLeave: () => void
+  }) =>
+    () => {
+      const { words, at, of, onStep, onLeave } = props
+      return (
+        <div class="pz-steps">
+          <p aria-live="polite">{text(words)}</p>
+          <div class="a-row">
+            <button type="button" class="btn" onClick={() => onStep(at > 0 ? at - 1 : null)}>
+              <Label en="Back" />
+            </button>
+            {at < of - 1 ? (
+              <button type="button" class="btn primary" onClick={() => onStep(at + 1)}>
+                <Label en="Next trick" />
+              </button>
+            ) : (
+              <button type="button" class="btn primary" onClick={onLeave}>
+                <Label en="Back to the question" />
+              </button>
+            )}
+            <span class="num">
+              {at + 1} of {of}
+            </span>
+          </div>
+        </div>
+      )
+    },
+  ['words', 'at', 'of', 'onStep', 'onLeave'],
+)
 
 /** After the answer the best option and the learner's own get a mark; the others step back. */
 function markOf(o: ScenarioOption, given: Given | null): 'right' | 'okay' | 'wrong' | 'off' | null {
@@ -458,55 +491,43 @@ function markOf(o: ScenarioOption, given: Given | null): 'right' | 'okay' | 'wro
 }
 
 /** Bids, words and written options, one button each. */
-function Choices({
-  s,
-  g,
-  options,
-  given,
-  onSay,
-  box,
-}: {
-  s: Scenario
-  g: GameState
-  options: readonly ScenarioOption[]
-  given: Given | null
-  onSay: (pick: string) => void
-  box: Ref<HTMLDivElement>
-}) {
-  return (
-    <div class="opts" ref={box}>
-      {options.map((o) => {
-        const mark = markOf(o, given)
-        return (
-          <button
-            key={o.pick}
-            type="button"
-            class={`opt${mark ? ` ${mark}` : ''}`}
-            data-pick={o.pick}
-            aria-disabled={given ? 'true' : undefined}
-            onClick={() => onSay(o.pick)}
-          >
-            {spoken(s) ? <BidText pick={o.pick} g={g} /> : <span>{text(o.pick)}</span>}
-            {mark && mark !== 'off' && <AnswerMark is={mark} />}
-          </button>
-        )
-      })}
-    </div>
-  )
-}
+const Choices = component(
+  (props: {
+    s: Scenario
+    g: GameState
+    options: readonly ScenarioOption[]
+    given: Given | null
+    onSay: (pick: string) => void
+    box: Readonly<ShallowRef<HTMLDivElement | null>>
+  }) =>
+    () => {
+      const { s, g, options, given, onSay, box } = props
+      return (
+        <div class="opts" ref={box}>
+          {options.map((o) => {
+            const mark = markOf(o, given)
+            return (
+              <button
+                key={o.pick}
+                type="button"
+                class={`opt${mark ? ` ${mark}` : ''}`}
+                data-pick={o.pick}
+                aria-disabled={given ? 'true' : undefined}
+                onClick={() => onSay(o.pick)}
+              >
+                {spoken(s) ? <BidText pick={o.pick} g={g} /> : <span>{text(o.pick)}</span>}
+                {mark && mark !== 'off' && <AnswerMark is={mark} />}
+              </button>
+            )
+          })}
+        </div>
+      )
+    },
+  ['s', 'g', 'options', 'given', 'onSay', 'box'],
+)
 
-/**
- * The way on. It takes the place of the button that gave the answer, and the second tap of a double tap must not skip
- * the reasons.
- */
-function Onward({
-  next,
-  since,
-}: {
-  next: PuzzlePlayerProps['next']
-  since: { readonly current: number }
-}) {
-  const tooSoon = (): boolean => Date.now() - since.current < 500
+/** The way on. It takes the place of the button that gave the answer. */
+function Onward({ next, tooSoon }: { next: PuzzlePlayerProps['next']; tooSoon: () => boolean }) {
   return (
     <div class="pz-bar">
       {'href' in next ? (
@@ -537,43 +558,43 @@ function Onward({
 /** The six games to choose from after picking up the skat. */
 const GAME_CHOICES = [0, 1, 2, 3, GRAND, NULL] as const
 
-function GamePicker({
-  g,
-  value,
-  onPick,
-  onRefuse,
-}: {
-  g: GameState
-  value: Game | null
-  onPick: (x: Game) => void
-  /** Called with the reason when a game is not possible. */
-  onRefuse: (why: string) => void
-}) {
-  const two = g.hands[0].slice(0, 2)
-  return (
-    <fieldset class="seg pz-games">
-      <legend>
-        <Both en="And what do you play?" de="Und was spielst du?" side />
-      </legend>
-      {GAME_CHOICES.map((x) => {
-        // Null has a fixed value; if the bid was higher, it is not on offer.
-        const no = whyNotDeclare(g, contract(x), two)
-        return (
-          <button
-            key={x}
-            type="button"
-            aria-pressed={value === x}
-            aria-disabled={no ? 'true' : undefined}
-            onClick={() => (no ? onRefuse(no) : onPick(x))}
-          >
-            {x < 4 && <SuitIcon suit={x as Suit} />}
-            <span lang="de">{GAME_NAME_DE[x]}</span>
-          </button>
-        )
-      })}
-    </fieldset>
-  )
-}
+const GamePicker = component(
+  (props: {
+    g: GameState
+    value: Game | null
+    onPick: (x: Game) => void
+    /** Called with the reason when a game is not possible. */
+    onRefuse: (why: string) => void
+  }) =>
+    () => {
+      const { g, value, onPick, onRefuse } = props
+      const two = g.hands[0].slice(0, 2)
+      return (
+        <fieldset class="seg pz-games">
+          <legend>
+            <Both en="And what do you play?" de="Und was spielst du?" side />
+          </legend>
+          {GAME_CHOICES.map((x) => {
+            // Null has a fixed value; if the bid was higher, it is not on offer.
+            const no = whyNotDeclare(g, contract(x), two)
+            return (
+              <button
+                key={x}
+                type="button"
+                aria-pressed={value === x}
+                aria-disabled={no ? 'true' : undefined}
+                onClick={() => (no ? onRefuse(no) : onPick(x))}
+              >
+                {x < 4 && <SuitIcon suit={x as Suit} />}
+                <span lang="de">{GAME_NAME_DE[x]}</span>
+              </button>
+            )
+          })}
+        </fieldset>
+      )
+    },
+  ['g', 'value', 'onPick', 'onRefuse'],
+)
 
 /** The next puzzle of the same level that is not solved yet, looking forward first. */
 export function nextPuzzle(id: string, p: Progress, all = CONTENT.scenarios): string | null {
@@ -585,7 +606,7 @@ export function nextPuzzle(id: string, p: Progress, all = CONTENT.scenarios): st
 }
 
 export function PuzzleScreen({ id }: { id: string }) {
-  const p = useProgress()
+  const p = progress()
   const s = scenarioById(id)
   if (!s) return <Missing what="puzzle" />
   const l = level(s.level)

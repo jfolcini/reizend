@@ -2,9 +2,8 @@
  * The exercises about one card: leads, and what to put on partner's trick. Their questions are dealt and counted in advance
  * (scripts/deal-drills.ts), so every single one a learner can get is checked here, with every card he can choose.
  */
-import { h } from 'preact'
-import { renderToString } from 'preact-render-to-string'
 import { describe, expect, it } from 'vitest'
+import { h } from 'vue'
 
 import { recount } from '../scripts/deal-drills.ts'
 import {
@@ -47,6 +46,7 @@ import {
   viewOf,
   winningIndex,
 } from '../src/engine/index.ts'
+import { renderToString } from './helpers/draw.ts'
 
 type Id = keyof typeof STACKS
 const LEVEL: Record<Id, LevelId> = {

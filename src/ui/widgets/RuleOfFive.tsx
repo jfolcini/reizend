@@ -1,10 +1,11 @@
 /** Four hands: Grand or not? The reader decides first, then the rule of five is counted on the cards. */
-import { useMemo, useState } from 'preact/hooks'
+import { computed, shallowRef } from 'vue'
 
 import { countGrand } from '../../ai/handcount.ts'
 import { type Card, isJack, parseCards, RA, rankOf } from '../../engine/index.ts'
 import { Both, Label, Nth } from '../both.tsx'
 import { Hand } from '../cards.tsx'
+import { component } from '../component.ts'
 import { useFocusOn } from '../focus.ts'
 import { Scope } from '../gloss.tsx'
 import { rich } from '../rich.tsx'
@@ -64,91 +65,124 @@ function leadNote(h: FiveHand, lead: boolean): string {
 const marked = (cards: readonly Card[]): Card[] =>
   cards.filter((c) => isJack(c) || rankOf(c) === RA)
 
-export function RuleOfFive() {
-  const [k, setK] = useState(0)
-  const [said, setSaid] = useState<boolean | null>(null)
-  const [fore, setFore] = useState(FIVE_HANDS[0]!.forehand)
-  const h = FIVE_HANDS[k]!
-  const cards = useMemo(() => parseCards(h.cards), [h])
-  const count = countGrand(cards, fore)
-  const win = fore ? h.win.lead : h.win.other
-  const head = useFocusOn<HTMLParagraphElement>(k, true, true)
-  const next = (): void => {
-    const n = (k + 1) % FIVE_HANDS.length
-    setK(n)
-    setSaid(null)
-    setFore(FIVE_HANDS[n]!.forehand)
-  }
-  return (
-    <Scope class="quiz rf" page={k}>
-      <p class="count num">
-        <Nth what="Hand" n={k + 1} of={FIVE_HANDS.length} side />
-      </p>
-      <p class="q" ref={head} tabIndex={-1}>
-        {fore ? 'You are in forehand and lead.' : 'You are in middlehand, somebody else leads.'} Is
-        this a Grand?
-      </p>
-      <div class="cards">
-        <Hand cards={cards} size={66} align="left" picked={said === null ? [] : marked(cards)} />
-      </div>
-      {said === null ? (
-        <div class="rf-ask">
-          <button type="button" class="btn" onClick={() => setSaid(true)}>
-            Grand
-          </button>
-          <button type="button" class="btn" onClick={() => setSaid(false)}>
-            <Both en="Not a Grand" de="Kein Grand" />
-          </button>
+export const RuleOfFive = component(() => {
+  const k = shallowRef(0)
+  const said = shallowRef<boolean | null>(null)
+  const fore = shallowRef(FIVE_HANDS[0]!.forehand)
+  const cards = computed(() => parseCards(FIVE_HANDS[k.value]!.cards))
+  const head = useFocusOn<HTMLParagraphElement>(
+    () => k.value,
+    () => true,
+    true,
+  )
+  return () => {
+    const h = FIVE_HANDS[k.value]!
+    const count = countGrand(cards.value, fore.value)
+    const win = fore.value ? h.win.lead : h.win.other
+    const next = (): void => {
+      const n = (k.value + 1) % FIVE_HANDS.length
+      k.value = n
+      said.value = null
+      fore.value = FIVE_HANDS[n]!.forehand
+    }
+    return (
+      <Scope class="quiz rf" page={k.value}>
+        <p class="count num">
+          <Nth what="Hand" n={k.value + 1} of={FIVE_HANDS.length} side />
+        </p>
+        <p class="q" ref={head} tabindex={-1}>
+          {fore.value
+            ? 'You are in forehand and lead.'
+            : 'You are in middlehand, somebody else leads.'}{' '}
+          Is this a Grand?
+        </p>
+        <div class="cards">
+          <Hand
+            cards={cards.value}
+            size={66}
+            align="left"
+            picked={said.value === null ? [] : marked(cards.value)}
+          />
         </div>
-      ) : (
-        <div aria-live="polite">
-          <table class="facts rf-count num">
-            <tbody>
-              {count.lines.map((l) => (
-                <tr key={l.label}>
-                  <td>
-                    {rich(l.label.replace('jack of clubs counts double', '♣J counts double'))}
-                  </td>
-                  <td class="r">{l.points}</td>
-                </tr>
-              ))}
-              <tr class="sum">
-                <td>
-                  {count.total >= 6 ? 'Play it' : count.total === 5 ? 'Consider it' : 'Leave it'},
-                  says the rule
-                </td>
-                <td class="r">{count.total}</td>
-              </tr>
-            </tbody>
-          </table>
-          {fore === h.forehand ? (
-            <p class="fb">
-              <b class={said === h.play ? '' : 'no'}>
-                <Label en={said === h.play ? 'Yes.' : 'Think again.'} side />
-              </b>{' '}
-              {rich(h.why)}
-            </p>
-          ) : (
-            <p class="fb">{leadNote(h, fore)}</p>
-          )}
-          <p class="rf-win num">
-            Wins about <b>{win}</b> of 100 {fore ? 'when you lead' : 'when somebody else leads'}.{' '}
-            <span class="cap">Simulated, skat picked up, 1,000 deals per seat.</span>
-          </p>
+        {said.value === null ? (
           <div class="rf-ask">
-            <button type="button" class="btn" aria-pressed={!fore} onClick={() => setFore(!fore)}>
-              {fore ? (
-                <Both en="Take the lead away" de="Ohne Ausspiel" />
-              ) : (
-                <Both en="Give me the lead" de="Mit Ausspiel" />
-              )}
+            <button
+              type="button"
+              class="btn"
+              onClick={() => {
+                said.value = true
+              }}
+            >
+              Grand
             </button>
-            <button type="button" class="btn primary" onClick={next}>
-              <Label en={k + 1 < FIVE_HANDS.length ? 'Next hand' : 'From the start'} />
+            <button
+              type="button"
+              class="btn"
+              onClick={() => {
+                said.value = false
+              }}
+            >
+              <Both en="Not a Grand" de="Kein Grand" />
             </button>
           </div>
-        </div>
-      )}
-    </Scope>
-  )
-}
+        ) : (
+          <div aria-live="polite">
+            <table class="facts rf-count num">
+              <tbody>
+                {count.lines.map((l) => (
+                  <tr key={l.label}>
+                    <td>
+                      {rich(l.label.replace('jack of clubs counts double', '♣J counts double'))}
+                    </td>
+                    <td class="r">{l.points}</td>
+                  </tr>
+                ))}
+                <tr class="sum">
+                  <td>
+                    {count.total >= 6 ? 'Play it' : count.total === 5 ? 'Consider it' : 'Leave it'},
+                    says the rule
+                  </td>
+                  <td class="r">{count.total}</td>
+                </tr>
+              </tbody>
+            </table>
+            {fore.value === h.forehand ? (
+              <p class="fb">
+                <b class={said.value === h.play ? '' : 'no'}>
+                  <Label en={said.value === h.play ? 'Yes.' : 'Think again.'} side />
+                </b>{' '}
+                {rich(h.why)}
+              </p>
+            ) : (
+              <p class="fb">{leadNote(h, fore.value)}</p>
+            )}
+            <p class="rf-win num">
+              Wins about <b>{win}</b> of 100{' '}
+              {fore.value ? 'when you lead' : 'when somebody else leads'}.{' '}
+              <span class="cap">Simulated, skat picked up, 1,000 deals per seat.</span>
+            </p>
+            <div class="rf-ask">
+              <button
+                type="button"
+                class="btn"
+                aria-pressed={!fore.value}
+                onClick={() => {
+                  fore.value = !fore.value
+                }}
+              >
+                {fore.value ? (
+                  <Both en="Take the lead away" de="Ohne Ausspiel" />
+                ) : (
+                  <Both en="Give me the lead" de="Mit Ausspiel" />
+                )}
+              </button>
+              <button type="button" class="btn primary" onClick={next}>
+                <Label en={k.value + 1 < FIVE_HANDS.length ? 'Next hand' : 'From the start'} />
+              </button>
+            </div>
+          </div>
+        )}
+      </Scope>
+    )
+  }
+})

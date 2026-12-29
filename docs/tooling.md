@@ -60,7 +60,7 @@ Vitest, then a build, then a look at the finished pages: size after gzip against
 somewhere (`scripts/check-pages.ts`), and valid HTML (html-validate). A test that checks nothing fails.
 
 The pages are minified. `node scripts/build.ts --readable` keeps names and line breaks, which helps when something is wrong in a finished page. The
-trainer weighs about 620 KB after gzip (25 December 2026) and may weigh 645. The budgets of all pages are in `scripts/check-pages.ts`, and one goes up
+trainer weighs about 650 KB after gzip (29 December 2026) and may weigh 655. The budgets of all pages are in `scripts/check-pages.ts`, and one goes up
 only together with the reason for it.
 
 ### Groups `browser` and `browsers`
@@ -112,7 +112,7 @@ Whoever takes over a package or an action can run code on our machines. So:
 - **Python tools** come as wheels only, each file with its checksum, from [`uv.lock`](../uv.lock). What we ask
   for is in `pyproject.toml`; `uv lock --upgrade` raises all of it.
 - **Programs that are neither** (uv, actionlint, gitleaks, osv-scanner, lychee) are release files with a SHA-256 in [`tools/binaries.json`](../tools/binaries.json).
-- **What the pages contain** is Preact and two fonts. Everything else is a tool.
+- **What the pages contain** is Vue and two fonts. Everything else is a tool.
 
 `overrides` in `package.json` raise three packages deep inside Stryker and Jazzer.js (minimatch, qs, tar), because npm audit reports holes in the
 versions those two ask for. They can go when the two have moved on: remove them, run `npm install` and `npm audit`.

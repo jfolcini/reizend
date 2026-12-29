@@ -1,5 +1,5 @@
 /** Level 7: what a bid gives away, which cards must be where, and the last three tricks. */
-import { useState } from 'preact/hooks'
+import { shallowRef } from 'vue'
 
 import { SEAT_NAME } from '../../../content/labels.ts'
 import {
@@ -17,6 +17,7 @@ import {
 } from '../../../engine/index.ts'
 import { Both, Label } from '../../../ui/both.tsx'
 import { Hand } from '../../../ui/cards.tsx'
+import { component } from '../../../ui/component.ts'
 import { rich } from '../../../ui/rich.tsx'
 import { Player, roleOf } from '../../../ui/TrickTable.tsx'
 import { Choices, Frame, NumberChoices } from '../frame.tsx'
@@ -52,10 +53,13 @@ const STOPS: Spec<StopQuestion, null> = {
   make: stopQuestion,
 }
 
-export function WhatTheBidGivesAway(p: DrillProps) {
-  const run = useRun(STOPS, p)
-  return <Stop key={run.n} run={run} q={run.q} />
-}
+export const WhatTheBidGivesAway = component(
+  (p: DrillProps) => {
+    const run = useRun(STOPS, p)
+    return () => <Stop key={run.n} run={run} q={run.q} />
+  },
+  ['seed', 'step'],
+)
 
 const JACKS: readonly BlackJacks[] = ['both', 'clubs', 'spades', 'neither']
 
@@ -149,183 +153,202 @@ const REBUILD: Spec<RebuildQuestion, null> = {
   make: rebuildQuestion,
 }
 
-export function RebuildTheHand(p: DrillProps) {
-  const run = useRun(REBUILD, p)
-  return <Rebuild key={run.n} run={run} q={run.q} />
-}
+export const RebuildTheHand = component(
+  (p: DrillProps) => {
+    const run = useRun(REBUILD, p)
+    return () => <Rebuild key={run.n} run={run} q={run.q} />
+  },
+  ['seed', 'step'],
+)
 
 /** Cards as small white tags that can be switched on and off. */
-function TagPicker({
-  cards,
-  picked,
-  onToggle,
-}: {
-  cards: readonly Card[]
-  picked: readonly Card[]
-  onToggle: (c: Card) => void
-}) {
-  return (
-    <div
-      class="d-picker"
-      style={{ '--cols': cards.length > 10 ? 6 : Math.ceil(cards.length / 2) }}
-      role="group"
-      aria-label="Cards still out"
-    >
-      {cards.map((c) => (
-        <button
-          type="button"
-          key={c}
-          class="d-pick on-card"
-          aria-pressed={picked.includes(c)}
-          onClick={() => onToggle(c)}
+const TagPicker = component(
+  (props: { cards: readonly Card[]; picked: readonly Card[]; onToggle: (c: Card) => void }) =>
+    () => {
+      const { cards, picked, onToggle } = props
+      return (
+        <div
+          class="d-picker"
+          style={{ '--cols': cards.length > 10 ? 6 : Math.ceil(cards.length / 2) }}
+          role="group"
+          aria-label="Cards still out"
         >
-          {rich(cardText(c))}
-        </button>
-      ))}
-    </div>
-  )
-}
+          {cards.map((c) => (
+            <button
+              type="button"
+              key={c}
+              class="d-pick on-card"
+              aria-pressed={picked.includes(c)}
+              onClick={() => onToggle(c)}
+            >
+              {rich(cardText(c))}
+            </button>
+          ))}
+        </div>
+      )
+    },
+  ['cards', 'picked', 'onToggle'],
+)
 
-function Rebuild({ run, q }: Props<RebuildQuestion>) {
-  const memory = run.step >= 3
-  const reel = useReel(memory ? q.tricks : [])
-  const [picked, setPicked] = useState<Card[]>([])
-  const done = run.outcome !== null
-  const count = run.step <= 1
-  const partner = SEAT_NAME[q.partner]
-  const toggle = (c: Card): void =>
-    setPicked(picked.includes(c) ? picked.filter((x) => x !== c) : [...picked, c])
-  const check = (): void =>
-    run.answer(
-      picked.length === q.must.length && picked.every((c) => q.must.includes(c))
-        ? 'right'
-        : 'wrong',
-    )
-  const picker = (
-    <>
-      <TagPicker cards={q.unseen} picked={picked} onToggle={toggle} />
-      <button type="button" class="btn primary d-go" disabled={picked.length === 0} onClick={check}>
-        <Label en="Check" />
-      </button>
-    </>
-  )
-  return (
-    <Frame
-      run={run}
-      task={
-        reel.watching ? (
-          <>
-            Watch the tricks.
-            <small>
-              {SEAT_NAME[q.declarer]} plays {gameWord(q.game)}, {partner} is your partner. Who runs
-              out of what?
-            </small>
-          </>
-        ) : (
-          <>
-            {count
-              ? 'How many trumps does the declarer still hold?'
-              : 'Which cards must the declarer still hold?'}
-            <small>
-              {SEAT_NAME[q.declarer]} plays {gameWord(q.game)}, {partner} is your partner.{' '}
-              {cap(word(q.cardsLeft))} cards each are left. No trump and no ace lies in the skat.
-            </small>
-          </>
+const Rebuild = component(
+  (props: Props<RebuildQuestion>) => {
+    const reel = useReel(props.run.step >= 3 ? props.q.tricks : [])
+    const picked = shallowRef<Card[]>([])
+    return () => {
+      const { run, q } = props
+      const memory = run.step >= 3
+      const done = run.outcome !== null
+      const count = run.step <= 1
+      const partner = SEAT_NAME[q.partner]
+      const toggle = (c: Card): void => {
+        picked.value = picked.value.includes(c)
+          ? picked.value.filter((x) => x !== c)
+          : [...picked.value, c]
+      }
+      const check = (): void =>
+        run.answer(
+          picked.value.length === q.must.length && picked.value.every((c) => q.must.includes(c))
+            ? 'right'
+            : 'wrong',
         )
-      }
-      panel={
-        reel.watching ? (
-          <Watching reel={reel} total={q.tricks.length} hint="" />
-        ) : count ? (
-          <NumberChoices
-            cols={4}
-            options={[0, 1, 2, 3, 4, 5, 6, 7]}
-            onPick={(n) => run.answer(n === q.trumps ? 'right' : 'wrong')}
-          />
-        ) : memory ? (
-          <Asking reel={reel}>{picker}</Asking>
-        ) : (
-          picker
-        )
-      }
-      feedback={
-        done
-          ? {
-              ...(count
-                ? { answer: String(q.trumps) }
-                : run.outcome === 'wrong'
-                  ? { answer: list(q.must.map((c) => cardText(c))) }
-                  : {}),
-              why: count ? whyRebuild(q) : aboutRebuilt(q, picked),
-            }
-          : null
-      }
-    >
-      {reel.watching ? (
-        <ReelTable
-          tricks={q.tricks}
-          reel={reel}
-          hand={q.hand}
-          game={q.game}
-          declarer={q.declarer}
-        />
-      ) : (
+      const picker = (
         <>
-          {(!memory || done) && (
-            <TrickList
-              tricks={q.tricks}
-              declarer={q.declarer}
-              strong={(c, seat, i) => {
-                const t = q.tricks[i]!
-                const led = t.cards[0]!
-                // Afterwards: the moments in which partner could not follow.
-                return (
-                  done &&
-                  seat === q.partner &&
-                  seat !== t.leader &&
-                  kind(c, q.game) !== kind(led, q.game)
-                )
-              }}
-            />
-          )}
-          {count && (
-            <div class="d-mine">
-              <p class="cap">
-                <Both en="You still hold" de="Du hast noch" side />
-              </p>
-              <p class="d-tags">
-                {q.now.map((c) => (
-                  <CardTag key={c} c={c} />
-                ))}
-              </p>
-            </div>
-          )}
-          {done && (
-            <div class="d-mine">
-              <p class="cap">
-                <Both en="The declarer really held" de="Der Alleinspieler hatte wirklich" side />
-              </p>
-              <p class="d-tags">
-                {q.truth.map((c) => (
-                  <CardTag key={c} c={c} class={q.must.includes(c) ? 'strong' : ''} />
-                ))}
-              </p>
-            </div>
-          )}
-          {memory && !done && (
-            <div class="d-pile">
-              <Hand
-                cards={q.tricks.map(() => null)}
-                size="var(--reel)"
-                label={`${q.tricks.length} tricks, face down`}
-              />
-            </div>
-          )}
+          <TagPicker cards={q.unseen} picked={picked.value} onToggle={toggle} />
+          <button
+            type="button"
+            class="btn primary d-go"
+            disabled={picked.value.length === 0}
+            onClick={check}
+          >
+            <Label en="Check" />
+          </button>
         </>
-      )}
-    </Frame>
-  )
-}
+      )
+      return (
+        <Frame
+          run={run}
+          task={
+            reel.watching ? (
+              <>
+                Watch the tricks.
+                <small>
+                  {SEAT_NAME[q.declarer]} plays {gameWord(q.game)}, {partner} is your partner. Who
+                  runs out of what?
+                </small>
+              </>
+            ) : (
+              <>
+                {count
+                  ? 'How many trumps does the declarer still hold?'
+                  : 'Which cards must the declarer still hold?'}
+                <small>
+                  {SEAT_NAME[q.declarer]} plays {gameWord(q.game)}, {partner} is your partner.{' '}
+                  {cap(word(q.cardsLeft))} cards each are left. No trump and no ace lies in the
+                  skat.
+                </small>
+              </>
+            )
+          }
+          panel={
+            reel.watching ? (
+              <Watching reel={reel} total={q.tricks.length} hint="" />
+            ) : count ? (
+              <NumberChoices
+                cols={4}
+                options={[0, 1, 2, 3, 4, 5, 6, 7]}
+                onPick={(n) => run.answer(n === q.trumps ? 'right' : 'wrong')}
+              />
+            ) : memory ? (
+              <Asking reel={reel}>{picker}</Asking>
+            ) : (
+              picker
+            )
+          }
+          feedback={
+            done
+              ? {
+                  ...(count
+                    ? { answer: String(q.trumps) }
+                    : run.outcome === 'wrong'
+                      ? { answer: list(q.must.map((c) => cardText(c))) }
+                      : {}),
+                  why: count ? whyRebuild(q) : aboutRebuilt(q, picked.value),
+                }
+              : null
+          }
+        >
+          {reel.watching ? (
+            <ReelTable
+              tricks={q.tricks}
+              reel={reel}
+              hand={q.hand}
+              game={q.game}
+              declarer={q.declarer}
+            />
+          ) : (
+            <>
+              {(!memory || done) && (
+                <TrickList
+                  tricks={q.tricks}
+                  declarer={q.declarer}
+                  strong={(c, seat, i) => {
+                    const t = q.tricks[i]!
+                    const led = t.cards[0]!
+                    // Afterwards: the moments in which partner could not follow.
+                    return (
+                      done &&
+                      seat === q.partner &&
+                      seat !== t.leader &&
+                      kind(c, q.game) !== kind(led, q.game)
+                    )
+                  }}
+                />
+              )}
+              {count && (
+                <div class="d-mine">
+                  <p class="cap">
+                    <Both en="You still hold" de="Du hast noch" side />
+                  </p>
+                  <p class="d-tags">
+                    {q.now.map((c) => (
+                      <CardTag key={c} c={c} />
+                    ))}
+                  </p>
+                </div>
+              )}
+              {done && (
+                <div class="d-mine">
+                  <p class="cap">
+                    <Both
+                      en="The declarer really held"
+                      de="Der Alleinspieler hatte wirklich"
+                      side
+                    />
+                  </p>
+                  <p class="d-tags">
+                    {q.truth.map((c) => (
+                      <CardTag key={c} c={c} class={q.must.includes(c) ? 'strong' : ''} />
+                    ))}
+                  </p>
+                </div>
+              )}
+              {memory && !done && (
+                <div class="d-pile">
+                  <Hand
+                    cards={q.tricks.map(() => null)}
+                    size="var(--reel)"
+                    label={`${q.tricks.length} tricks, face down`}
+                  />
+                </div>
+              )}
+            </>
+          )}
+        </Frame>
+      )
+    }
+  },
+  ['run', 'q'],
+)
 
 const kind = (c: Card, game: Game): number => (isTrump(c, game) ? 4 : c >> 3)
 
@@ -337,121 +360,150 @@ const LAST: Spec<LastQuestion, null> = {
   make: lastQuestion,
 }
 
-export function LastThree(p: DrillProps) {
-  const run = useRun(LAST, p)
-  return <Last key={run.n} run={run} q={run.q} />
-}
+export const LastThree = component(
+  (p: DrillProps) => {
+    const run = useRun(LAST, p)
+    return () => <Last key={run.n} run={run} q={run.q} />
+  },
+  ['seed', 'step'],
+)
 
-function Last({ run, q }: Props<LastQuestion>) {
-  const [chosen, setChosen] = useState<Card | null>(null)
-  /** Which line is on the sheet after a wrong answer. */
-  const [mineShown, setMineShown] = useState(true)
-  const done = run.outcome !== null && chosen !== null
-  const alone = q.declarer === 0
-  const { ending } = q
-  const inside = ending.trick.length > 0
-  const choose = (c: Card): void => {
-    if (!q.legal.includes(c)) return
-    setChosen(c)
-    run.answer(c === q.answer ? 'right' : 'wrong')
-  }
-  // After a wrong answer: first what happens to the chosen card, then the line that wins.
-  const wrong = done && chosen !== q.answer
-  const shown = wrong && mineShown ? chosen : q.answer
-  const line = q.lines.get(shown)!
-  const open = q.closed === null || done
-  const marks = new Map<Card, CardMark>(
-    done ? [[chosen, chosen === q.answer ? 'yes' : 'no'] as [Card, CardMark]] : [],
-  )
-  const sheet = tricksOf(ending, line.cards)
-  const mine = (winner: Seat): boolean => (winner === q.declarer) === alone
-  return (
-    <Frame
-      run={run}
-      task={
-        <>
-          You need {q.need} of the {q.left} points that are left.
-          <small>
-            {alone
-              ? `You play ${gameWord(q.game)} alone`
-              : `You defend against ${gameWord(q.game)}, ${SEAT_NAME[q.declarer]} plays alone`}
-            {inside ? '. It is your turn.' : '. You lead.'} One card gets there.
-          </small>
-        </>
+const Last = component(
+  (props: Props<LastQuestion>) => {
+    const chosen = shallowRef<Card | null>(null)
+    /** Which line is on the sheet after a wrong answer. */
+    const mineShown = shallowRef(true)
+    return () => {
+      const { run, q } = props
+      const done = run.outcome !== null && chosen.value !== null
+      const alone = q.declarer === 0
+      const { ending } = q
+      const inside = ending.trick.length > 0
+      const choose = (c: Card): void => {
+        if (!q.legal.includes(c)) return
+        chosen.value = c
+        run.answer(c === q.answer ? 'right' : 'wrong')
       }
-      panel={
-        <p class="d-hint">
-          {q.closed
-            ? 'Place the other cards first, then play it through in your head.'
-            : 'Play it through in your head before you touch a card.'}
-        </p>
-      }
-      feedback={done ? { answer: cardText(q.answer), why: whyLast(q, chosen) } : null}
-    >
-      {open ? (
-        <div class="d-ends">
-          {([1, 2] as Seat[]).map((s) => (
-            <div key={s}>
-              <p>
-                <Player seat={s} tags={[roleOf(s, q.declarer)]} />
-              </p>
-              <CardRows
-                cards={sortHand(ending.hands[s], q.game)}
-                cols={3}
-                label={`${SEAT_NAME[s]} holds`}
-              />
+      // After a wrong answer: first what happens to the chosen card, then the line that wins.
+      const mine = chosen.value
+      const wrong = mine !== null && done && mine !== q.answer
+      const shown = wrong && mineShown.value ? mine : q.answer
+      const line = q.lines.get(shown)!
+      const open = q.closed === null || done
+      const marks = new Map<Card, CardMark>(
+        done && mine !== null ? [[mine, mine === q.answer ? 'yes' : 'no'] as [Card, CardMark]] : [],
+      )
+      const sheet = tricksOf(ending, line.cards)
+      const ours = (winner: Seat): boolean => (winner === q.declarer) === alone
+      return (
+        <Frame
+          run={run}
+          task={
+            <>
+              You need {q.need} of the {q.left} points that are left.
+              <small>
+                {alone
+                  ? `You play ${gameWord(q.game)} alone`
+                  : `You defend against ${gameWord(q.game)}, ${SEAT_NAME[q.declarer]} plays alone`}
+                {inside ? '. It is your turn.' : '. You lead.'} One card gets there.
+              </small>
+            </>
+          }
+          panel={
+            <p class="d-hint">
+              {q.closed
+                ? 'Place the other cards first, then play it through in your head.'
+                : 'Play it through in your head before you touch a card.'}
+            </p>
+          }
+          feedback={
+            done && mine !== null ? { answer: cardText(q.answer), why: whyLast(q, mine) } : null
+          }
+        >
+          {open ? (
+            <div class="d-ends">
+              {([1, 2] as Seat[]).map((s) => (
+                <div key={s}>
+                  <p>
+                    <Player seat={s} tags={[roleOf(s, q.declarer)]} />
+                  </p>
+                  <CardRows
+                    cards={sortHand(ending.hands[s], q.game)}
+                    cols={3}
+                    label={`${SEAT_NAME[s]} holds`}
+                  />
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
-      ) : (
-        <div class="d-facts">
-          <p>
-            {ending.hands[1].length === ending.hands[2].length
-              ? `Still out, ${word(ending.hands[1].length)} each:`
-              : `Left holds ${word(ending.hands[1].length)} of these, Right ${word(ending.hands[2].length)}:`}
-          </p>
-          <p class="d-tags is-row">
-            {q.closed!.unseen.map((c) => (
-              <CardTag key={c} c={c} />
-            ))}
-          </p>
-          {factText(q).map((x) => (
-            <p key={x}>{x}</p>
-          ))}
-        </div>
-      )}
-      {inside && !done && <OnTable cards={ending.trick} leader={ending.leader} />}
-      {wrong && (
-        <div class="d-seg" role="group" aria-label="How it goes on">
-          <button type="button" aria-pressed={mineShown} onClick={() => setMineShown(true)}>
-            <Both en={<>After {rich(cardText(chosen))}</>} de={`Nach ${cardNameDe(chosen)}`} />
-          </button>
-          <button type="button" aria-pressed={!mineShown} onClick={() => setMineShown(false)}>
-            <Both en={<>After {rich(cardText(q.answer))}</>} de={`Nach ${cardNameDe(q.answer)}`} />
-          </button>
-        </div>
-      )}
-      {done ? (
-        <TrickList
-          tricks={sheet}
-          declarer={q.declarer}
-          head={{ en: 'you get', de: 'du bekommst' }}
-          strong={(c) => c === shown}
-          lines={sheet.map((t, i) => ({
-            change: mine(t.winner) ? `+${t.points}` : undefined,
-            after: sheet.slice(0, i + 1).reduce((n, x) => n + (mine(x.winner) ? x.points : 0), 0),
-          }))}
-        />
-      ) : null}
-      <CardRows
-        cards={q.hand}
-        cols={3}
-        onTap={choose}
-        disabled={done}
-        marks={marks}
-        glow={(c) => done && c === q.answer}
-        dim={(c) => !q.legal.includes(c)}
-      />
-    </Frame>
-  )
-}
+          ) : (
+            <div class="d-facts">
+              <p>
+                {ending.hands[1].length === ending.hands[2].length
+                  ? `Still out, ${word(ending.hands[1].length)} each:`
+                  : `Left holds ${word(ending.hands[1].length)} of these, Right ${word(ending.hands[2].length)}:`}
+              </p>
+              <p class="d-tags is-row">
+                {q.closed!.unseen.map((c) => (
+                  <CardTag key={c} c={c} />
+                ))}
+              </p>
+              {factText(q).map((x) => (
+                <p key={x}>{x}</p>
+              ))}
+            </div>
+          )}
+          {inside && !done && <OnTable cards={ending.trick} leader={ending.leader} />}
+          {wrong && (
+            <div class="d-seg" role="group" aria-label="How it goes on">
+              <button
+                type="button"
+                aria-pressed={mineShown.value}
+                onClick={() => {
+                  mineShown.value = true
+                }}
+              >
+                <Both en={<>After {rich(cardText(mine))}</>} de={`Nach ${cardNameDe(mine)}`} />
+              </button>
+              <button
+                type="button"
+                aria-pressed={!mineShown.value}
+                onClick={() => {
+                  mineShown.value = false
+                }}
+              >
+                <Both
+                  en={<>After {rich(cardText(q.answer))}</>}
+                  de={`Nach ${cardNameDe(q.answer)}`}
+                />
+              </button>
+            </div>
+          )}
+          {done ? (
+            <TrickList
+              tricks={sheet}
+              declarer={q.declarer}
+              head={{ en: 'you get', de: 'du bekommst' }}
+              strong={(c) => c === shown}
+              lines={sheet.map((t, i) => ({
+                change: ours(t.winner) ? `+${t.points}` : undefined,
+                after: sheet
+                  .slice(0, i + 1)
+                  .reduce((n, x) => n + (ours(x.winner) ? x.points : 0), 0),
+              }))}
+            />
+          ) : null}
+          <CardRows
+            cards={q.hand}
+            cols={3}
+            onTap={choose}
+            disabled={done}
+            marks={marks}
+            glow={(c) => done && c === q.answer}
+            dim={(c) => !q.legal.includes(c)}
+          />
+        </Frame>
+      )
+    }
+  },
+  ['run', 'q'],
+)

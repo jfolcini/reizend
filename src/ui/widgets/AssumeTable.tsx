@@ -1,9 +1,10 @@
 /** Three cards left, one card nobody can place. Every lead against both possible worlds. */
-import { useState } from 'preact/hooks'
+import { shallowRef } from 'vue'
 
 import { type Card, cardText, parseCard, parseCards } from '../../engine/index.ts'
 import { Both, Label } from '../both.tsx'
 import { Hand } from '../cards.tsx'
+import { component } from '../component.ts'
 import { Scope } from '../gloss.tsx'
 import { rich } from '../rich.tsx'
 
@@ -45,77 +46,81 @@ export const ASSUME_LINES: readonly AssumeLine[] = [
   },
 ]
 
-export function AssumeTable() {
-  const [picked, setPicked] = useState<Card | null>(null)
-  const line = ASSUME_LINES.find((l) => parseCard(l.card) === picked)
-  return (
-    <Scope class="quiz as">
-      <p class="count">Hearts are trumps. Left plays alone and is next. Three cards each.</p>
-      <ul>
-        <li>{rich('You two have **34** points and need 26 more.')}</li>
-        <li>{rich('The declarer holds the last other trump, ♥9, and ♦K.')}</li>
-        <li>{rich('Your partner has ♣Q and ♠7. No more trumps.')}</li>
-        <li>
-          {rich(
-            '♦10 and ♦9 are missing. Each of them has one, and you do not know which way round.',
-          )}
-        </li>
-      </ul>
-      <p class="q">You lead. Which card?</p>
-      <div class="cards">
-        <Hand
-          cards={parseCards(ASSUME.you)}
-          size={66}
-          align="left"
-          onPick={setPicked}
-          picked={picked === null ? [] : [picked]}
-        />
-      </div>
-      <div aria-live="polite">
-        {line ? (
-          <>
-            <p class="fb">
-              <b class={line.card === 'H8' ? '' : 'no'}>
-                <Label en={line.card === 'H8' ? 'Yes.' : 'Lost.'} side />
-              </b>{' '}
-              {rich(line.text)}
-            </p>
-            <table class="facts as-t">
-              <thead>
-                <tr>
-                  <th scope="col">
-                    <Both en="Your lead" de="Dein Ausspiel" />
-                  </th>
-                  <th scope="col" class="r">
-                    {rich('♦10 with your partner')}
-                  </th>
-                  <th scope="col" class="r">
-                    {rich('♦10 with the declarer')}
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {ASSUME_LINES.map((l) => (
-                  <tr key={l.card} class={l === line ? 'here' : undefined}>
-                    <th scope="row">{rich(cardText(parseCard(l.card)))}</th>
-                    {l.points.map((x, i) => (
-                      <td key={i} class={`r${x >= 60 ? ' won' : ''}`}>
-                        {x}
-                        <small>
-                          {' '}
-                          <Label en={x >= 60 ? 'won' : 'lost'} side />
-                        </small>
-                      </td>
-                    ))}
+export const AssumeTable = component(() => {
+  const picked = shallowRef<Card | null>(null)
+  return () => {
+    const line = ASSUME_LINES.find((l) => parseCard(l.card) === picked.value)
+    return (
+      <Scope class="quiz as">
+        <p class="count">Hearts are trumps. Left plays alone and is next. Three cards each.</p>
+        <ul>
+          <li>{rich('You two have **34** points and need 26 more.')}</li>
+          <li>{rich('The declarer holds the last other trump, ♥9, and ♦K.')}</li>
+          <li>{rich('Your partner has ♣Q and ♠7. No more trumps.')}</li>
+          <li>
+            {rich(
+              '♦10 and ♦9 are missing. Each of them has one, and you do not know which way round.',
+            )}
+          </li>
+        </ul>
+        <p class="q">You lead. Which card?</p>
+        <div class="cards">
+          <Hand
+            cards={parseCards(ASSUME.you)}
+            size={66}
+            align="left"
+            onPick={(next) => {
+              picked.value = next
+            }}
+            picked={picked.value === null ? [] : [picked.value]}
+          />
+        </div>
+        <div aria-live="polite">
+          {line ? (
+            <>
+              <p class="fb">
+                <b class={line.card === 'H8' ? '' : 'no'}>
+                  <Label en={line.card === 'H8' ? 'Yes.' : 'Lost.'} side />
+                </b>{' '}
+                {rich(line.text)}
+              </p>
+              <table class="facts as-t">
+                <thead>
+                  <tr>
+                    <th scope="col">
+                      <Both en="Your lead" de="Dein Ausspiel" />
+                    </th>
+                    <th scope="col" class="r">
+                      {rich('♦10 with your partner')}
+                    </th>
+                    <th scope="col" class="r">
+                      {rich('♦10 with the declarer')}
+                    </th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </>
-        ) : (
-          <p class="fb cap">Tap a card and see what it brings in both cases.</p>
-        )}
-      </div>
-    </Scope>
-  )
-}
+                </thead>
+                <tbody>
+                  {ASSUME_LINES.map((l) => (
+                    <tr key={l.card} class={l === line ? 'here' : undefined}>
+                      <th scope="row">{rich(cardText(parseCard(l.card)))}</th>
+                      {l.points.map((x, i) => (
+                        <td key={i} class={`r${x >= 60 ? ' won' : ''}`}>
+                          {x}
+                          <small>
+                            {' '}
+                            <Label en={x >= 60 ? 'won' : 'lost'} side />
+                          </small>
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </>
+          ) : (
+            <p class="fb cap">Tap a card and see what it brings in both cases.</p>
+          )}
+        </div>
+      </Scope>
+    )
+  }
+})

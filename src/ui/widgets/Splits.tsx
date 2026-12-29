@@ -1,8 +1,9 @@
 /** How the missing trumps lie: exact odds as bars, and what pulling them would cost you. */
-import { useState } from 'preact/hooks'
+import { shallowRef } from 'vue'
 
 import { percent, splits } from '../../content/odds.ts'
 import { Both } from '../both.tsx'
+import { component } from '../component.ts'
 import { glossed } from '../gloss.tsx'
 
 const COMMENT: Record<number, string> = {
@@ -12,60 +13,69 @@ const COMMENT: Record<number, string> = {
   8: 'Two rounds are enough four times out of five.',
 }
 
-export function Splits() {
-  const [mine, setMine] = useState(6)
-  const out = 11 - mine
-  const rows = splits(out).toSorted((a, b) => a.more - b.more)
-  return glossed(
-    <figure class="splits">
-      <fieldset class="seg num" aria-label="Trumps in your hand">
-        <legend class="cap">You hold</legend>
-        {[5, 6, 7, 8].map((n) => (
-          <button type="button" key={n} aria-pressed={mine === n} onClick={() => setMine(n)}>
-            <Both en={`${n} trumps`} de="Trümpfe" />
-          </button>
-        ))}
-      </fieldset>
-      <table class="splits-t num" aria-live="polite">
-        <caption class="cap">{out} are out. They lie …</caption>
-        <thead class="vh">
-          <tr>
-            <th scope="col">Split</th>
-            <th scope="col">Chance</th>
-            <th scope="col">After pulling them all</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r) => (
-            <tr key={r.more}>
-              <th scope="row">
-                {r.more}-{r.fewer}
-                <span class="splits-pips" aria-hidden="true">
-                  {'●'.repeat(r.more)}
-                  <i />
-                  {'●'.repeat(r.fewer)}
-                </span>
-              </th>
-              <td class="splits-bar">
-                <span style={{ width: `${Math.max(r.chance * 100, 0.8)}%` }} />
-                <b>{percent(r.chance)}</b>
-              </td>
-              <td class="splits-left">
-                {mine - r.more > 0
-                  ? `${r.more} rounds, ${mine - r.more} left`
-                  : `${r.more} rounds, none left`}
-              </td>
-            </tr>
+export const Splits = component(() => {
+  const mine = shallowRef(6)
+  return () => {
+    const out = 11 - mine.value
+    const rows = splits(out).toSorted((a, b) => a.more - b.more)
+    return glossed(
+      <figure class="splits">
+        <fieldset class="seg num" aria-label="Trumps in your hand">
+          <legend class="cap">You hold</legend>
+          {[5, 6, 7, 8].map((n) => (
+            <button
+              type="button"
+              key={n}
+              aria-pressed={mine.value === n}
+              onClick={() => {
+                mine.value = n
+              }}
+            >
+              <Both en={`${n} trumps`} de="Trümpfe" />
+            </button>
           ))}
-        </tbody>
-      </table>
-      <figcaption>
-        <p>{COMMENT[mine]}</p>
-        <p>
-          Exact, for two hands of ten unknown cards. If both others were bidding, expect it to be
-          worse.
-        </p>
-      </figcaption>
-    </figure>,
-  )
-}
+        </fieldset>
+        <table class="splits-t num" aria-live="polite">
+          <caption class="cap">{out} are out. They lie …</caption>
+          <thead class="vh">
+            <tr>
+              <th scope="col">Split</th>
+              <th scope="col">Chance</th>
+              <th scope="col">After pulling them all</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.more}>
+                <th scope="row">
+                  {r.more}-{r.fewer}
+                  <span class="splits-pips" aria-hidden="true">
+                    {'●'.repeat(r.more)}
+                    <i />
+                    {'●'.repeat(r.fewer)}
+                  </span>
+                </th>
+                <td class="splits-bar">
+                  <span style={{ width: `${Math.max(r.chance * 100, 0.8)}%` }} />
+                  <b>{percent(r.chance)}</b>
+                </td>
+                <td class="splits-left">
+                  {mine.value - r.more > 0
+                    ? `${r.more} rounds, ${mine.value - r.more} left`
+                    : `${r.more} rounds, none left`}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <figcaption>
+          <p>{COMMENT[mine.value]}</p>
+          <p>
+            Exact, for two hands of ten unknown cards. If both others were bidding, expect it to be
+            worse.
+          </p>
+        </figcaption>
+      </figure>,
+    )
+  }
+})

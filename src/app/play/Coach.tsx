@@ -1,6 +1,5 @@
 /** The coach's panel: what to have in mind, then, on request, the recommendation with reasons, thoughts and bars. */
-import type { ComponentChildren } from 'preact'
-import { useMemo, useState } from 'preact/hooks'
+import { computed, shallowRef, type VNodeChild } from 'vue'
 
 import type { BidAdvice, DeclareAdvice, KontraAdvice } from '../../ai/types.ts'
 import {
@@ -31,6 +30,7 @@ import {
   viewOf,
 } from '../../engine/index.ts'
 import { Both } from '../../ui/both.tsx'
+import { component, type Slotted } from '../../ui/component.ts'
 import { useFocusOn } from '../../ui/focus.ts'
 import { glossed } from '../../ui/gloss.tsx'
 import { rich } from '../../ui/rich.tsx'
@@ -38,7 +38,7 @@ import { SpeakButton } from '../../ui/speak.tsx'
 import { isWide } from '../../ui/wide.ts'
 import { Ask } from '../ask.tsx'
 import { describeBidding, describeDeclaring, describePosition } from '../describe.ts'
-import { useProgress } from '../progress.ts'
+import { progress } from '../progress.ts'
 import { Icon } from './icons.tsx'
 import { NAMES } from './people.ts'
 import { stake } from './review.ts'
@@ -47,7 +47,7 @@ import { callDe, gameDe, gameEn, gameLabel, pct } from './words.ts'
 
 export interface BarRow {
   key: string
-  label: ComponentChildren
+  label: VNodeChild
   /** 0..1 */
   win: number
   note?: string
@@ -293,7 +293,7 @@ export function suggestion(
 
 /** A saying that fits, in German with a button to hear it. "Polite" in the settings covers the coach as well. */
 export function SayingLine({ id }: { id: string }) {
-  const { settings } = useProgress()
+  const { settings } = progress()
   const s = saying(id)
   if (s.coarse && !settings.coarse) return null
   return (
@@ -343,30 +343,31 @@ export function Note({ note }: { note: CoachNote }) {
 
 /** What is open stays open for the next decision. On a wide screen there is room for everything. */
 const unfolded: Record<string, boolean | undefined> = {}
-function Fold({
-  id,
-  title,
-  de,
-  children,
-}: {
-  id: string
-  title: string
-  de?: string
-  children: ComponentChildren
-}) {
+function Fold(
+  {
+    id,
+    title,
+    de,
+  }: {
+    id: string
+    title: string
+    de?: string
+  },
+  { slots }: Slotted,
+) {
   return glossed(
     <details
       class="pl-fold"
       open={unfolded[id] ?? isWide()}
       onToggle={(e) => {
-        unfolded[id] = e.currentTarget.open
+        unfolded[id] = (e.currentTarget as HTMLDetailsElement).open
       }}
     >
       <summary>
         {de ? <Both en={title} de={de} /> : title}
         <Icon name="next" />
       </summary>
-      {children}
+      {slots.default?.()}
     </details>,
   )
 }
@@ -459,115 +460,121 @@ const KIND_OF: Record<GameState['phase'], Advice['kind']> = {
 const kontraFirst = (advice: Advice | null, doubling: KontraAdvice | null): Advice | null =>
   doubling && advice?.kind === 'play' ? { kind: 'kontra', data: doubling } : null
 
-export function CoachBody({
-  g,
-  game = null,
-  position,
-  advice,
-  doubling = null,
-  open,
-  onOpen,
-}: {
-  g: GameState
-  /** The game the learner has picked while naming it: in a Null other things count. */
-  game?: Game | null
-  /** Changes with every decision; a conversation about one position does not carry over to the next. */
-  position: string
-  advice: Advice | null
-  /** The opinion on Kontra, as long as the learner may say it beside playing a card. */
-  doubling?: KontraAdvice | null
-  open: boolean
-  onOpen: () => void
-}) {
-  const facts = useMemo(() => {
-    try {
-      return situation(viewOf(g, 0), NAMES, game)
-    } catch {
-      return []
-    }
-  }, [g, game])
-  const note = useMemo(() => advice && noteFor(g, advice), [g, advice])
-  const kontra = useMemo(() => kontraFirst(advice, doubling), [advice, doubling])
-  const onKontra = useMemo(() => kontra && noteFor(g, kontra), [g, kontra])
-  const kind = advice?.kind ?? KIND_OF[g.phase]
-  const answer = useFocusOn<HTMLDivElement>(open, open)
-  return (
-    <div class="pl-coach">
-      {facts.length > 0 && (
-        <section>
-          <h3>
-            <Both side en="Have this in mind" de="im Kopf behalten" />
-          </h3>
-          <ul class="pl-facts">
-            {facts.map((f) => (
-              <li key={f}>{rich(f)}</li>
-            ))}
-          </ul>
-        </section>
-      )}
-      {!open ? (
-        <button type="button" class="btn primary pl-reveal" onClick={onOpen}>
-          {kind === 'play' && !kontra ? (
-            <Both side en="Show me the card" de="zeig mir die Karte" />
-          ) : (
-            <Both side en="Show me the answer" de="zeig mir die Antwort" />
+export const CoachBody = component(
+  (props: {
+    g: GameState
+    /** The game the learner has picked while naming it: in a Null other things count. */
+    game?: Game | null
+    /** Changes with every decision; a conversation about one position does not carry over to the next. */
+    position: string
+    advice: Advice | null
+    /** The opinion on Kontra, as long as the learner may say it beside playing a card. */
+    doubling?: KontraAdvice | null
+    open: boolean
+    onOpen: () => void
+  }) => {
+    const facts = computed(() => {
+      try {
+        return situation(viewOf(props.g, 0), NAMES, props.game ?? null)
+      } catch {
+        return []
+      }
+    })
+    const note = computed(() => props.advice && noteFor(props.g, props.advice))
+    const kontra = computed(() => kontraFirst(props.advice, props.doubling ?? null))
+    const onKontra = computed(() => kontra.value && noteFor(props.g, kontra.value))
+    const answer = useFocusOn<HTMLDivElement>(
+      () => props.open,
+      () => props.open,
+    )
+    return () => {
+      const { g, position, advice, open, onOpen } = props
+      const kind = advice?.kind ?? KIND_OF[g.phase]
+      return (
+        <div class="pl-coach">
+          {facts.value.length > 0 && (
+            <section>
+              <h3>
+                <Both side en="Have this in mind" de="im Kopf behalten" />
+              </h3>
+              <ul class="pl-facts">
+                {facts.value.map((f) => (
+                  <li key={f}>{rich(f)}</li>
+                ))}
+              </ul>
+            </section>
           )}
-        </button>
-      ) : (
-        // One element from the moment the button goes until the answer is there, or nobody would hear the change.
-        <div class="pl-answer" aria-live="polite" ref={answer} tabIndex={-1}>
-          {advice && note ? (
-            <>
-              {kontra && onKontra && (
-                <>
-                  <section class="pl-first">
-                    <h3>
-                      <Both side en="First: Kontra or not?" de="erst einmal: Kontra?" />
-                    </h3>
-                    <Answer note={onKontra} />
-                    <Odds id="doubling" of={rowsFor(g, kontra)} />
-                  </section>
-                  <h3>
-                    <Both side en="Then the card" de="danach die Karte" />
-                  </h3>
-                </>
+          {!open ? (
+            <button type="button" class="btn primary pl-reveal" onClick={onOpen}>
+              {kind === 'play' && !kontra.value ? (
+                <Both side en="Show me the card" de="zeig mir die Karte" />
+              ) : (
+                <Both side en="Show me the answer" de="zeig mir die Antwort" />
               )}
-              <Answer note={note} />
-              <Odds id="odds" of={rowsFor(g, advice)} />
-            </>
+            </button>
           ) : (
-            <p class="pl-wait">The coach is still counting.</p>
+            // One element from the moment the button goes until the answer is there, or nobody would hear the change.
+            <div class="pl-answer" aria-live="polite" ref={answer} tabindex={-1}>
+              {advice && note.value ? (
+                <>
+                  {kontra.value && onKontra.value && (
+                    <>
+                      <section class="pl-first">
+                        <h3>
+                          <Both side en="First: Kontra or not?" de="erst einmal: Kontra?" />
+                        </h3>
+                        <Answer note={onKontra.value} />
+                        <Odds id="doubling" of={rowsFor(g, kontra.value)} />
+                      </section>
+                      <h3>
+                        <Both side en="Then the card" de="danach die Karte" />
+                      </h3>
+                    </>
+                  )}
+                  <Answer note={note.value} />
+                  <Odds id="odds" of={rowsFor(g, advice)} />
+                </>
+              ) : (
+                <p class="pl-wait">The coach is still counting.</p>
+              )}
+            </div>
           )}
+          <Ask key={position} facts={() => factsFor(g, advice)} suggestions={QUESTIONS[kind]} />
         </div>
-      )}
-      <Ask key={position} facts={() => factsFor(g, advice)} suggestions={QUESTIONS[kind]} />
-    </div>
-  )
-}
+      )
+    }
+  },
+  ['g', 'game', 'position', 'advice', 'doubling', 'open', 'onOpen'],
+)
 
 /** Keeps "show the answer" open only for the position it was asked in. */
-export function useReveal(key: string): [boolean, () => void] {
-  const [at, setAt] = useState<string | null>(null)
-  return [at === key, () => setAt(key)]
+export function useReveal(key: () => string): [isOpen: () => boolean, open: () => void] {
+  const at = shallowRef<string | null>(null)
+  return [
+    () => at.value === key(),
+    () => {
+      at.value = key()
+    },
+  ]
 }
 
 /** Does what the coach would do. */
-export function TakeOver({
-  g,
-  advice,
-  doubling,
-  onAct,
-}: {
-  g: GameState
-  advice: Advice
-  doubling: KontraAdvice | null
-  onAct: (a: Action) => void
-}) {
-  const kontra = kontraFirst(advice, doubling)
-  const x = (kontra && suggestion(g, kontra)) ?? suggestion(g, advice)
-  return x ? (
-    <button type="button" class="btn primary" onClick={() => onAct(x.action)}>
-      <Both side en={rich(x.label)} de={x.de} />
-    </button>
-  ) : null
-}
+export const TakeOver = component(
+  (props: {
+    g: GameState
+    advice: Advice
+    doubling: KontraAdvice | null
+    onAct: (a: Action) => void
+  }) =>
+    () => {
+      const { g, advice, doubling, onAct } = props
+      const kontra = kontraFirst(advice, doubling)
+      const x = (kontra && suggestion(g, kontra)) ?? suggestion(g, advice)
+      return x ? (
+        <button type="button" class="btn primary" onClick={() => onAct(x.action)}>
+          <Both side en={rich(x.label)} de={x.de} />
+        </button>
+      ) : null
+    },
+  ['g', 'advice', 'doubling', 'onAct'],
+)

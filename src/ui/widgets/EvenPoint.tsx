@@ -1,8 +1,9 @@
 /** Kontra and Re in money: what a game brings the declarer on average, plain, doubled and doubled twice. */
-import { useState } from 'preact/hooks'
+import { shallowRef } from 'vue'
 
 import { kontraFactor, signed } from '../../engine/index.ts'
 import { Both } from '../both.tsx'
+import { component } from '../component.ts'
 import { glossed } from '../gloss.tsx'
 import { rich } from '../rich.tsx'
 
@@ -31,50 +32,53 @@ export function verdict(won: number): string {
     : 'The declarer wins in the long run. Now a Kontra is a present, and a Re doubles it.'
 }
 
-export function EvenPoint() {
-  const [won, setWon] = useState(55)
-  return glossed(
-    <figure class="evens">
-      <label>
-        <span>
-          The declarer wins <b class="num">{won}</b> of 100
-        </span>
-        <input
-          type="range"
-          min={LOW}
-          max={HIGH}
-          value={won}
-          aria-label="Games won by the declarer, out of 100"
-          onInput={(e) => setWon(Number(e.currentTarget.value))}
-        />
-      </label>
-      <dl class="num" aria-live="polite">
-        {WORDS.map((w) => {
-          const x = perDeal(VALUE, won, w.factor)
-          const share = (Math.abs(x) / FULL) * 50
-          return (
-            <div key={w.label}>
-              <dt>
-                <Both en={w.label} de={w.de} />
-              </dt>
-              <dd>
-                <span class="evens-track">
-                  <i
-                    class={x < 0 ? 'minus' : 'plus'}
-                    style={{ width: `${share}%`, left: x < 0 ? `${50 - share}%` : '50%' }}
-                  />
-                </span>
-                <b>{signed(x)}</b>
-              </dd>
-            </div>
-          )
-        })}
-      </dl>
-      <p class="evens-says">{rich(verdict(won))}</p>
-      <figcaption>
-        What a game worth {VALUE} brings the declarer per deal on average. Won: plus {VALUE}. Lost:
-        minus {2 * VALUE}.
-      </figcaption>
-    </figure>,
-  )
-}
+export const EvenPoint = component(() => {
+  const won = shallowRef(55)
+  return () =>
+    glossed(
+      <figure class="evens">
+        <label>
+          <span>
+            The declarer wins <b class="num">{won.value}</b> of 100
+          </span>
+          <input
+            type="range"
+            min={LOW}
+            max={HIGH}
+            value={won.value}
+            aria-label="Games won by the declarer, out of 100"
+            onInput={(e) => {
+              won.value = Number((e.currentTarget as HTMLInputElement).value)
+            }}
+          />
+        </label>
+        <dl class="num" aria-live="polite">
+          {WORDS.map((w) => {
+            const x = perDeal(VALUE, won.value, w.factor)
+            const share = (Math.abs(x) / FULL) * 50
+            return (
+              <div key={w.label}>
+                <dt>
+                  <Both en={w.label} de={w.de} />
+                </dt>
+                <dd>
+                  <span class="evens-track">
+                    <i
+                      class={x < 0 ? 'minus' : 'plus'}
+                      style={{ width: `${share}%`, left: x < 0 ? `${50 - share}%` : '50%' }}
+                    />
+                  </span>
+                  <b>{signed(x)}</b>
+                </dd>
+              </div>
+            )
+          })}
+        </dl>
+        <p class="evens-says">{rich(verdict(won.value))}</p>
+        <figcaption>
+          What a game worth {VALUE} brings the declarer per deal on average. Won: plus {VALUE}.
+          Lost: minus {2 * VALUE}.
+        </figcaption>
+      </figure>,
+    )
+})

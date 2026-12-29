@@ -1,11 +1,12 @@
 /** The trainer: one frame, four tabs, and a screen for every address. */
 import '../ui/styles.css'
-import { useEffect, useMemo, useState } from 'preact/hooks'
+import { computed, onMounted } from 'vue'
 
 import { GAMES } from '../content/games/index.ts'
 import { inlineTitle, level } from '../content/levels.ts'
 import { gameAtQuestion } from '../content/scenario.ts'
 import { GermanLetters } from '../ui/cards.tsx'
+import { component, whenDrawn } from '../ui/component.ts'
 import { GermanWords } from '../ui/gloss.tsx'
 import { DRILLS } from './drills/index.tsx'
 import { lessonKey } from './learn-next.ts'
@@ -14,7 +15,7 @@ import { LessonScreen } from './lesson.tsx'
 import { OptionsScreen } from './options.tsx'
 import { PhrasesScreen } from './phrases.tsx'
 import { PlayScreen } from './play/index.tsx'
-import { connectStore, markDone, useProgress } from './progress.ts'
+import { connectStore, markDone, progress } from './progress.ts'
 import { PuzzleScreen } from './scenario.tsx'
 import { hashOf, parseRoute, type Route } from './shell-route.ts'
 import {
@@ -63,15 +64,24 @@ function DrillScreen({ id }: { id: string }) {
 const toPath = (): void => go({ at: 'path' })
 
 /** Plays out the position of a puzzle. The table is set up once per position, so hand over the same object. */
-function PuzzleTable({ id }: { id: string }) {
-  const s = scenarioById(id)
-  const from = useMemo(() => s && gameAtQuestion(s), [s])
-  // Out of a mixed set and back into it; from anywhere else to the puzzle itself.
-  const [back] = useState<Route>(
-    placeBefore() === '#mixed' ? { at: 'mixed' } : { at: 'puzzle', id },
-  )
-  return from ? <PlayScreen from={from} onLeave={() => go(back)} /> : <Missing what="position" />
-}
+const PuzzleTable = component(
+  (props: { id: string }) => {
+    const from = computed(() => {
+      const s = scenarioById(props.id)
+      return s && gameAtQuestion(s)
+    })
+    // Out of a mixed set and back into it; from anywhere else to the puzzle itself.
+    const back: Route =
+      placeBefore() === '#mixed' ? { at: 'mixed' } : { at: 'puzzle', id: props.id }
+    return () =>
+      from.value ? (
+        <PlayScreen from={from.value} onLeave={() => go(back)} />
+      ) : (
+        <Missing what="position" />
+      )
+  },
+  ['id'],
+)
 
 function Screen({ route: r }: { route: Route }) {
   switch (r.at) {
@@ -133,28 +143,26 @@ function titleOf(r: Route): string {
   return name ? `Reizend: ${name}` : page.title
 }
 
-export default function App() {
+const App = component(() => {
   const route = useRoute()
-  const { settings } = useProgress()
-  useEffect(() => {
-    document.title = titleOf(route)
-  }, [route])
-  useEffect(() => {
+  GermanLetters.share(() => progress().settings.germanLetters)
+  GermanWords.share(() => progress().settings.germanWords)
+  whenDrawn([route], () => {
+    document.title = titleOf(route.value)
+  })
+  onMounted(() => {
     const arrival = parseRoute(location.hash)
     const read = arrival.at === 'level' && arrival.read ? lessonKey(arrival.level) : null
     if (read) settle(arrival)
     // First what other devices know, then what is new: otherwise a fresh device would overrule their settings.
     void connectStore().then(() => read && markDone(read))
-  }, [])
-  return (
-    <GermanLetters.Provider value={settings.germanLetters}>
-      <GermanWords.Provider value={settings.germanWords}>
-        <Shell route={route}>
-          <Net name={hashOf(route)}>
-            <Screen route={route} />
-          </Net>
-        </Shell>
-      </GermanWords.Provider>
-    </GermanLetters.Provider>
+  })
+  return () => (
+    <Shell route={route.value}>
+      <Net name={hashOf(route.value)}>
+        <Screen route={route.value} />
+      </Net>
+    </Shell>
   )
-}
+})
+export default App

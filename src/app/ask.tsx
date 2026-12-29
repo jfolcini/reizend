@@ -4,8 +4,9 @@
  * that the answer rests on them instead of on memory.
  */
 import './ask.css'
-import { useEffect, useRef, useState } from 'preact/hooks'
+import { onBeforeUnmount, onMounted, shallowRef } from 'vue'
 
+import { component } from '../ui/component.ts'
 import { rich } from '../ui/rich.tsx'
 
 type Sample = (
@@ -35,106 +36,120 @@ export interface AskProps {
   suggestions?: readonly string[]
 }
 
-export function Ask({
-  facts,
-  suggestions = [
-    'Why is that the best card?',
-    'What can I know about the other hands?',
-    'What would a club player think here?',
-  ],
-}: AskProps) {
-  const [sample, setSample] = useState<Sample | null>(null)
-  const [text, setText] = useState('')
-  const [answer, setAnswer] = useState('')
-  const [state, setState] = useState<'idle' | 'busy' | 'error'>('idle')
-  const talk = useRef<{ role: 'user' | 'assistant'; content: string }[]>([])
-  const stop = useRef<AbortController | null>(null)
+export const Ask = component(
+  (props: AskProps) => {
+    const sample = shallowRef<Sample | null>(null)
+    const text = shallowRef('')
+    const answer = shallowRef('')
+    const state = shallowRef<'idle' | 'busy' | 'error'>('idle')
+    let talk: { role: 'user' | 'assistant'; content: string }[] = []
+    let stop: AbortController | null = null
 
-  useEffect(() => {
-    let live = true
-    void sampler().then((s) => live && s && setSample(() => s))
-    return () => {
-      live = false
-      stop.current?.abort()
-    }
-  }, [])
-
-  if (!sample) return null
-
-  const ask = async (question: string): Promise<void> => {
-    const q = question.trim()
-    if (!q || state === 'busy') return
-    if (talk.current.length === 0)
-      talk.current = [
-        { role: 'user', content: `${INSTRUCTIONS}\n\nThe position:\n${facts()}\n\nQuestion: ${q}` },
-      ]
-    else talk.current.push({ role: 'user', content: q })
-    stop.current = new AbortController()
-    setState('busy')
-    setAnswer('')
-    setText('')
-    try {
-      const r = await sample(talk.current, {
-        cache: false,
-        signal: stop.current.signal,
-        onText: (x) => setAnswer(x.text),
+    onMounted(() => {
+      void sampler().then((s) => {
+        sample.value = s
       })
-      setAnswer(r.text)
-      talk.current.push({ role: 'assistant', content: r.text })
-      setState('idle')
-    } catch (e) {
-      talk.current.pop()
-      const code = (e as { code?: string }).code
-      if (code === 'not_granted') setSample(null)
-      setAnswer(
-        code === 'rate_limited'
-          ? 'Too many questions at once. Try again in a minute.'
-          : 'No answer this time. The coach above still knows why.',
-      )
-      setState('error')
-    }
-  }
+    })
+    onBeforeUnmount(() => stop?.abort())
+    return () => {
+      const {
+        facts,
+        suggestions = [
+          'Why is that the best card?',
+          'What can I know about the other hands?',
+          'What would a club player think here?',
+        ],
+      } = props
 
-  return (
-    <div class="ask">
-      {/* no form: a sandbox without allow-forms would swallow the question */}
-      <div>
-        <label for="ask-input">Ask Claude about this position</label>
-        <div class="ask-row">
-          <input
-            id="ask-input"
-            value={text}
-            maxLength={300}
-            placeholder="Why not trump here?"
-            onInput={(e) => setText(e.currentTarget.value)}
-            onKeyDown={(e) =>
-              e.key === 'Enter' && text.trim() && state !== 'busy' && void ask(text)
-            }
-            autocomplete="off"
-          />
-          <button
-            type="button"
-            class="btn primary"
-            disabled={state === 'busy' || !text.trim()}
-            onClick={() => void ask(text)}
-          >
-            Ask
-          </button>
+      const answerer = sample.value
+      if (!answerer) return null
+
+      const ask = async (question: string): Promise<void> => {
+        const q = question.trim()
+        if (!q || state.value === 'busy') return
+        if (talk.length === 0)
+          talk = [
+            {
+              role: 'user',
+              content: `${INSTRUCTIONS}\n\nThe position:\n${facts()}\n\nQuestion: ${q}`,
+            },
+          ]
+        else talk.push({ role: 'user', content: q })
+        stop = new AbortController()
+        state.value = 'busy'
+        answer.value = ''
+        text.value = ''
+        try {
+          const r = await answerer(talk, {
+            cache: false,
+            signal: stop.signal,
+            onText: (x) => {
+              answer.value = x.text
+            },
+          })
+          answer.value = r.text
+          talk.push({ role: 'assistant', content: r.text })
+          state.value = 'idle'
+        } catch (e) {
+          talk.pop()
+          const code = (e as { code?: string }).code
+          if (code === 'not_granted') sample.value = null
+          answer.value =
+            code === 'rate_limited'
+              ? 'Too many questions at once. Try again in a minute.'
+              : 'No answer this time. The coach above still knows why.'
+          state.value = 'error'
+        }
+      }
+
+      return (
+        <div class="ask">
+          {/* no form: a sandbox without allow-forms would swallow the question */}
+          <div>
+            <label for="ask-input">Ask Claude about this position</label>
+            <div class="ask-row">
+              <input
+                id="ask-input"
+                value={text.value}
+                maxlength={300}
+                placeholder="Why not trump here?"
+                onInput={(e) => {
+                  text.value = (e.currentTarget as HTMLInputElement).value
+                }}
+                onKeydown={(e) =>
+                  e.key === 'Enter' &&
+                  text.value.trim() &&
+                  state.value !== 'busy' &&
+                  void ask(text.value)
+                }
+                autocomplete="off"
+              />
+              <button
+                type="button"
+                class="btn primary"
+                disabled={state.value === 'busy' || !text.value.trim()}
+                onClick={() => void ask(text.value)}
+              >
+                Ask
+              </button>
+            </div>
+          </div>
+          {talk.length === 0 && state.value === 'idle' && (
+            <div class="ask-ideas">
+              {suggestions.map((s) => (
+                <button key={s} type="button" onClick={() => void ask(s)}>
+                  {s}
+                </button>
+              ))}
+            </div>
+          )}
+          <div aria-live="polite">
+            {state.value === 'busy' && !answer.value && <p class="cap">Thinking …</p>}
+            {answer.value.split(/\n{2,}/).map((p, i) => p && <p key={i}>{rich(p)}</p>)}
+          </div>
         </div>
-      </div>
-      {talk.current.length === 0 && state === 'idle' && (
-        <div class="ask-ideas">
-          {suggestions.map((s) => (
-            <button key={s} type="button" onClick={() => void ask(s)}>
-              {s}
-            </button>
-          ))}
-        </div>
-      )}
-      <div aria-live="polite">
-        {state === 'busy' && !answer && <p class="cap">Thinking …</p>}
-        {answer.split(/\n{2,}/).map((p, i) => p && <p key={i}>{rich(p)}</p>)}
-      </div>
-    </div>
-  )
-}
+      )
+    }
+  },
+  ['facts', 'suggestions'],
+)

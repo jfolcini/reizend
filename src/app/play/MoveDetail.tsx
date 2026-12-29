@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'preact/hooks'
+import { computed, shallowRef } from 'vue'
 
 import type { Ai, OpenValue } from '../../ai/types.ts'
 import type { MoveReview } from '../../coach/index.ts'
@@ -14,7 +14,8 @@ import {
   toAct,
 } from '../../engine/index.ts'
 import { Both } from '../../ui/both.tsx'
-import { CardRef } from '../../ui/cards.tsx'
+import { CardRef, CardFace } from '../../ui/cards.tsx'
+import { component, whenDrawn } from '../../ui/component.ts'
 import { Scope } from '../../ui/gloss.tsx'
 import { rich } from '../../ui/rich.tsx'
 import { Ask } from '../ask.tsx'
@@ -30,72 +31,78 @@ import {
   SayingLine,
 } from './Coach.tsx'
 import { TONE } from './Dot.tsx'
-import { Face } from './Face.tsx'
 import { nameOf } from './people.ts'
 import { missedChance, wordFor } from './review.ts'
 import { type Advice, type Deal, declarerGoal, type Move, replayLog } from './state.ts'
 import { gameEn } from './words.ts'
 
 /** With all cards open and nobody erring: what each card would have led to. */
-function OpenCards({ g, ai, played }: { g: GameState; ai: Ai; played: Card | null }) {
-  const [values, setValues] = useState<OpenValue[] | null | 'none'>(null)
-  useEffect(() => {
-    let live = true
-    setValues(null)
-    ai.openValues(g).then(
-      (v) => live && setValues(v.length > 0 ? v : 'none'),
-      () => live && setValues('none'),
-    )
+const OpenCards = component(
+  (props: { g: GameState; ai: Ai; played: Card | null }) => {
+    const values = shallowRef<OpenValue[] | null | 'none'>(null)
+    whenDrawn([() => props.g, () => props.ai], (clean) => {
+      let live = true
+      clean(() => {
+        live = false
+      })
+      values.value = null
+      const show = (found: OpenValue[]): void => {
+        if (live) values.value = found.length > 0 ? found : 'none'
+      }
+      props.ai.openValues(props.g).then(show, () => show([]))
+    })
     return () => {
-      live = false
-    }
-  }, [g, ai])
-  if (values === 'none') return null
-  const me = g.declarer === 0
-  const isNull = g.contract!.game === NULL
-  const goal = declarerGoal(g)
-  const groups = new Map<number, Card[]>()
-  if (values)
-    for (const v of values)
-      groups.set(v.declarerPoints, [...(groups.get(v.declarerPoints) ?? []), v.card])
-  const sorted = [...groups].toSorted((a, b) => (me ? b[0] - a[0] : a[0] - b[0]))
-  return (
-    <section class="pl-open">
-      <h3>
-        <Both side en="With open cards" de="mit offenen Karten" />
-      </h3>
-      {values === null ? (
-        <p class="pl-small">
-          <Both side en="Counting …" de="rechnet …" />
-        </p>
-      ) : (
-        <ul class="num">
-          {sorted.map(([p, cs]) => {
-            const mine = isNull ? 0 : me ? p : 120 - p
-            const made = isNull ? p === 0 : goal !== null && p >= goal
-            return (
-              <li key={p}>
-                <b>{isNull ? (p === 0 ? 'Null holds' : 'Null breaks') : mine}</b>
-                <span>
-                  {sortHand(cs, g.contract!.game).map((c) => (
-                    <span key={c} class={c === played ? 'yours' : ''}>
-                      <CardRef c={c} />{' '}
+      const { g, played } = props
+      if (values.value === 'none') return null
+      const me = g.declarer === 0
+      const isNull = g.contract!.game === NULL
+      const goal = declarerGoal(g)
+      const groups = new Map<number, Card[]>()
+      if (values.value)
+        for (const v of values.value)
+          groups.set(v.declarerPoints, [...(groups.get(v.declarerPoints) ?? []), v.card])
+      const sorted = [...groups].toSorted((a, b) => (me ? b[0] - a[0] : a[0] - b[0]))
+      return (
+        <section class="pl-open">
+          <h3>
+            <Both side en="With open cards" de="mit offenen Karten" />
+          </h3>
+          {values.value === null ? (
+            <p class="pl-small">
+              <Both side en="Counting …" de="rechnet …" />
+            </p>
+          ) : (
+            <ul class="num">
+              {sorted.map(([p, cs]) => {
+                const mine = isNull ? 0 : me ? p : 120 - p
+                const made = isNull ? p === 0 : goal !== null && p >= goal
+                return (
+                  <li key={p}>
+                    <b>{isNull ? (p === 0 ? 'Null holds' : 'Null breaks') : mine}</b>
+                    <span>
+                      {sortHand(cs, g.contract!.game).map((c) => (
+                        <span key={c} class={c === played ? 'yours' : ''}>
+                          <CardRef c={c} />{' '}
+                        </span>
+                      ))}
                     </span>
-                  ))}
-                </span>
-                {(isNull || goal !== null) && <small>{made === me ? 'wins' : 'loses'}</small>}
-              </li>
-            )
-          })}
-        </ul>
-      )}
-      <p class="pl-small">
-        {isNull ? 'What each card leads to' : 'Points for your side after each card'}, if everybody
-        saw all hands and nobody erred. You could not know this; it shows what was possible.
-      </p>
-    </section>
-  )
-}
+                    {(isNull || goal !== null) && <small>{made === me ? 'wins' : 'loses'}</small>}
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+          <p class="pl-small">
+            {isNull ? 'What each card leads to' : 'Points for your side after each card'}, if
+            everybody saw all hands and nobody erred. You could not know this; it shows what was
+            possible.
+          </p>
+        </section>
+      )
+    }
+  },
+  ['g', 'ai', 'played'],
+)
 
 const bare = (s: string): string =>
   s
@@ -131,7 +138,7 @@ function Before({ g, a, better }: { g: GameState; a: Action; better: Card | null
           {g.trick.map((c, i) => (
             <figure key={c}>
               <span class="card">
-                <Face c={c} />
+                <CardFace c={c} />
               </span>
               <figcaption>
                 {nameOf(((g.leader + i) % 3) as Seat)}
@@ -144,7 +151,7 @@ function Before({ g, a, better }: { g: GameState; a: Action; better: Card | null
       <div class="pl-row marked" style={{ '--n': Math.max(2, g.hands[0].length) }}>
         {sortHand(g.hands[0], game).map((c) => (
           <span key={c} class={`card ${mark(c)}`}>
-            <Face c={c} />
+            <CardFace c={c} />
           </span>
         ))}
       </div>
@@ -210,86 +217,93 @@ function Chances({
 }
 
 /** The coach's word on a Kontra or a Re that the learner did not say, if it would have paid. */
-export function MissedChance({ d, g }: { d: Deal; g: GameState }) {
-  const review = useMemo(() => missedChance(d, g), [d, g])
-  if (!review) return null
-  return (
-    <section>
-      <h2>{g.declarer === 0 ? 'Re' : 'Kontra'}</h2>
-      <p class={`pl-verdict ${TONE[review.verdict]}`}>
-        <Verdict r={review} both /> {rich(review.text)}
-      </p>
-      {review.reasons.length > 0 && (
-        <ul class="pl-reasons">
-          {review.reasons.map((x) => (
-            <li key={x.id}>{rich(x.text)}</li>
-          ))}
-        </ul>
-      )}
-    </section>
-  )
-}
+export const MissedChance = component(
+  (props: { d: Deal; g: GameState }) => {
+    const review = computed(() => missedChance(props.d, props.g))
+    return () => {
+      const { g } = props
+      if (!review.value) return null
+      return (
+        <section>
+          <h2>{g.declarer === 0 ? 'Re' : 'Kontra'}</h2>
+          <p class={`pl-verdict ${TONE[review.value.verdict]}`}>
+            <Verdict r={review.value} both /> {rich(review.value.text)}
+          </p>
+          {review.value.reasons.length > 0 && (
+            <ul class="pl-reasons">
+              {review.value.reasons.map((x) => (
+                <li key={x.id}>{rich(x.text)}</li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )
+    }
+  },
+  ['d', 'g'],
+)
 
-export function MoveDetail({
-  d,
-  m,
-  ai,
-  onReplay,
-}: {
-  d: Deal
-  m: Move
-  /** Only after the deal: solves the position with all cards open. */
-  ai?: Ai | undefined
-  onReplay?: (() => void) | undefined
-}) {
-  const { review: r, action: a, advice } = m
-  // Verdicts that arrive later change the deal, but not this position: it is solved once.
-  const { base, log } = d
-  const { at } = m
-  const g = useMemo(() => replayLog(base, log.slice(0, at)), [base, log, at])
-  const note = useMemo(() => advice && noteFor(g, advice), [g, advice])
-  const played = a.type === 'play' ? a.card : null
-  const better = r?.better !== undefined && r.better !== played ? r.better : null
-  return (
-    <Scope class="pl-detail">
-      <Before g={g} a={a} better={better} />
-      <Judged r={r} />
-      {note && (
-        <details class="pl-more">
-          <summary>
-            <Both en="What the coach would have thought" de="so hätte der Trainer gedacht" />
-          </summary>
-          <Note note={note} />
-        </details>
-      )}
-      {advice && <Chances g={g} advice={advice} played={played ?? undefined} />}
-      {ai && played !== null && g.phase === 'play' && toAct(g) === 0 && (
-        <OpenCards g={g} ai={ai} played={played} />
-      )}
-      {onReplay && (
-        <button type="button" class="btn" onClick={onReplay}>
-          <Both side en="Go back here and play on" de="ab hier weiterspielen" />
-        </button>
-      )}
-      <Ask
-        key={`${d.base.seed}/${m.id}`}
-        facts={() => {
-          const verdict = r ? ` The coach's verdict: ${wordFor(r)}. ${r.text}` : ''
-          return `${factsFor(g, advice)}\n${whatHappened(a)}${verdict}`
-        }}
-        suggestions={
-          a.type === 'play'
-            ? [
-                'Why was my card worse?',
-                'What could I know about the other hands?',
-                'What would a club player think here?',
-              ]
-            : QUESTIONS[advice?.kind ?? 'bid']
-        }
-      />
-    </Scope>
-  )
-}
+export const MoveDetail = component(
+  (props: {
+    d: Deal
+    m: Move
+    /** Only after the deal: solves the position with all cards open. */
+    ai?: Ai | undefined
+    onReplay?: (() => void) | undefined
+  }) => {
+    // Verdicts that arrive later change the deal, but not this position: it is solved once.
+    const base = computed(() => props.d.base)
+    const log = computed(() => props.d.log)
+    const g = computed(() => replayLog(base.value, log.value.slice(0, props.m.at)))
+    const note = computed(() => props.m.advice && noteFor(g.value, props.m.advice))
+    return () => {
+      const { d, m, ai, onReplay } = props
+      const { review: r, action: a, advice } = m
+      const played = a.type === 'play' ? a.card : null
+      const better = r?.better !== undefined && r.better !== played ? r.better : null
+      return (
+        <Scope class="pl-detail">
+          <Before g={g.value} a={a} better={better} />
+          <Judged r={r} />
+          {note.value && (
+            <details class="pl-more">
+              <summary>
+                <Both en="What the coach would have thought" de="so hätte der Trainer gedacht" />
+              </summary>
+              <Note note={note.value} />
+            </details>
+          )}
+          {advice && <Chances g={g.value} advice={advice} played={played ?? undefined} />}
+          {ai && played !== null && g.value.phase === 'play' && toAct(g.value) === 0 && (
+            <OpenCards g={g.value} ai={ai} played={played} />
+          )}
+          {onReplay && (
+            <button type="button" class="btn" onClick={onReplay}>
+              <Both side en="Go back here and play on" de="ab hier weiterspielen" />
+            </button>
+          )}
+          <Ask
+            key={`${d.base.seed}/${m.id}`}
+            facts={() => {
+              const verdict = r ? ` The coach's verdict: ${wordFor(r)}. ${r.text}` : ''
+              return `${factsFor(g.value, advice)}\n${whatHappened(a)}${verdict}`
+            }}
+            suggestions={
+              a.type === 'play'
+                ? [
+                    'Why was my card worse?',
+                    'What could I know about the other hands?',
+                    'What would a club player think here?',
+                  ]
+                : QUESTIONS[advice?.kind ?? 'bid']
+            }
+          />
+        </Scope>
+      )
+    }
+  },
+  ['d', 'm', 'ai', 'onReplay'],
+)
 
 /** The learner's decision for a question to Claude. */
 function whatHappened(a: Action): string {

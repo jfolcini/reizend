@@ -1,10 +1,10 @@
 /** What the history of all deals says about the learner. */
-import { renderToString } from 'preact-render-to-string'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { balance } from '../src/app/play/balance.ts'
 import { BalanceTable } from '../src/app/play/Balance.tsx'
 import { cleanSlate, type GameRecord, recordGame } from '../src/app/progress.ts'
+import { renderToString } from './helpers/draw.ts'
 
 let at = 1000
 const game = (over: Partial<GameRecord>): GameRecord => ({

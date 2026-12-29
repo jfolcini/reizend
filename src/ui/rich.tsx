@@ -1,8 +1,9 @@
-import type { JSX } from 'preact'
+import type { VNode } from 'vue'
 
 import { parseCard, type Suit } from '../engine/cards.ts'
 import { CardRef, Ranks, SuitIcon } from './cards.tsx'
-import { Gloss } from './gloss.tsx'
+import type { Slotted } from './component.ts'
+import { Gloss, textBetween } from './gloss.tsx'
 
 /**
  * Tiny markup for text that lives in data files:
@@ -16,22 +17,17 @@ const TOKEN =
   /(\*\*[^*]+\*\*|\*[^*]+\*|[♦♥♠♣](?:10|[789TJQKA](?![a-z]))?|\b(?:(?:10|[AKQJ987]) ){2,}(?:10|[AKQJ987])\b)/g
 const SUITS = '♦♥♠♣'
 
-export const rich = (text: string): (string | JSX.Element)[] => pieces(text, text, 0)
+export const rich = (text: string): (string | VNode)[] => pieces(text, text, 0)
 
 /** `at`: where the text begins in the whole string it was taken from. */
-function pieces(text: string, whole: string, at: number): (string | JSX.Element)[] {
+function pieces(text: string, whole: string, at: number): (string | VNode)[] {
   let next = at
   return text.split(TOKEN).map((part, i) => {
     const here = next
     next += part.length
     if (!part) return ''
     // What the pattern has found stands at the odd places. The rest is plain, an asterisk without a partner included.
-    if (i % 2 === 0)
-      return (
-        <Gloss key={i} within={whole} at={here}>
-          {part}
-        </Gloss>
-      )
+    if (i % 2 === 0) return <Gloss key={i} text={part} within={whole} at={here} />
     if (part.startsWith('**'))
       return <strong key={i}>{pieces(part.slice(2, -2), whole, here + 2)}</strong>
     if (part.startsWith('*'))
@@ -51,4 +47,4 @@ function pieces(text: string, whole: string, at: number): (string | JSX.Element)
 }
 
 /** Renders a string with the tiny markup above. */
-export const T = ({ children }: { children: string }) => <>{rich(children)}</>
+export const T = (_props: object, { slots }: Slotted) => <>{rich(textBetween(slots))}</>

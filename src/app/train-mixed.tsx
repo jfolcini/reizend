@@ -1,11 +1,12 @@
 /** Ten puzzles across the levels, the missed ones first, and a mat with the result. */
 
-import { useState } from 'preact/hooks'
+import { shallowRef } from 'vue'
 
 import { LABELS } from '../content/labels.ts'
 import { level } from '../content/levels.ts'
 import { cap } from '../engine/index.ts'
 import { Both, Label } from '../ui/both.tsx'
+import { component } from '../ui/component.ts'
 import { countWord } from './learn-next.ts'
 import { progress } from './progress.ts'
 import { lastAnswer, PuzzlePlayer, VerdictIcon } from './scenario.tsx'
@@ -17,83 +18,95 @@ const MIXED = { title: 'Mixed set', titleDe: LABELS['Mixed set'] }
 const known = (id: string): boolean => scenarioById(id) !== undefined
 const fresh = (): Run => ({ ids: mixedTen(progress(), CONTENT, Date.now()), results: [] })
 
-export function MixedScreen() {
-  const [run, setRun] = useState<Run>(() => {
-    const r = loadRun(known) ?? fresh()
-    saveRun(r)
-    return r
-  })
+export const MixedScreen = component(() => {
+  const run = shallowRef<Run>(
+    (() => {
+      const r = loadRun(known) ?? fresh()
+      saveRun(r)
+      return r
+    })(),
+  )
   /**
    * Which puzzle is on the screen. It stays there after the answer until "Next", also when its position was played out
    * in between.
    */
-  const [at, setAt] = useState(() => {
-    const n = run.results.length
-    return n > 0 && lastAnswer(run.ids[n - 1]!) ? n - 1 : n
-  })
-  const change = (r: Run): void => {
-    saveRun(r)
-    setRun(r)
-  }
+  const at = shallowRef(
+    (() => {
+      const n = run.value.results.length
+      return n > 0 && lastAnswer(run.value.ids[n - 1]!) ? n - 1 : n
+    })(),
+  )
+  return () => {
+    const change = (r: Run): void => {
+      saveRun(r)
+      run.value = r
+    }
 
-  if (run.ids.length === 0)
-    return (
-      <div class="ipage">
-        <InnerHead back="#train" backLabel="Back to practice" {...MIXED} />
-        <div class="a-note">
-          <p>
-            No puzzles have been written yet. Until then, play a deal: every card you play is a
-            question.
-          </p>
-          <p class="a-row">
-            <a class="btn primary" href="#play">
-              <Label en="Play a deal" />
-            </a>
-          </p>
+    if (run.value.ids.length === 0)
+      return (
+        <div class="ipage">
+          <InnerHead back="#train" backLabel="Back to practice" {...MIXED} />
+          <div class="a-note">
+            <p>
+              No puzzles have been written yet. Until then, play a deal: every card you play is a
+              question.
+            </p>
+            <p class="a-row">
+              <a class="btn primary" href="#play">
+                <Label en="Play a deal" />
+              </a>
+            </p>
+          </div>
         </div>
+      )
+
+    if (at.value >= run.value.ids.length)
+      return (
+        <Result
+          run={run.value}
+          again={() => {
+            change(fresh())
+            at.value = 0
+          }}
+        />
+      )
+
+    const s = scenarioById(run.value.ids[at.value]!)!
+    const right = run.value.results.filter((v) => v !== 'bad').length
+    const last = at.value === run.value.ids.length - 1
+    return (
+      <div class={`ipage lv-${s.level}`}>
+        <InnerHead back="#train" backLabel="Back to practice" {...MIXED}>
+          {right > 0 && (
+            <Tally
+              n={right}
+              fresh={run.value.results.length > at.value && run.value.results[at.value] !== 'bad'}
+            />
+          )}
+          <span>
+            {at.value + 1} of {run.value.ids.length}
+          </span>
+        </InnerHead>
+        <PuzzlePlayer
+          key={`${at.value}-${s.id}`}
+          s={s}
+          afresh={run.value.results.length <= at.value}
+          onJudged={(v) => {
+            // The first answer counts, however often the puzzle is solved again.
+            if (run.value.results.length <= at.value)
+              change({ ...run.value, results: [...run.value.results, v] })
+          }}
+          next={{
+            label: <Label en={last ? 'See the result' : 'Next puzzle'} />,
+            onClick: () => {
+              at.value = at.value + 1
+            },
+          }}
+        />
       </div>
     )
-
-  if (at >= run.ids.length)
-    return (
-      <Result
-        run={run}
-        again={() => {
-          change(fresh())
-          setAt(0)
-        }}
-      />
-    )
-
-  const s = scenarioById(run.ids[at]!)!
-  const right = run.results.filter((v) => v !== 'bad').length
-  const last = at === run.ids.length - 1
-  return (
-    <div class={`ipage lv-${s.level}`}>
-      <InnerHead back="#train" backLabel="Back to practice" {...MIXED}>
-        {right > 0 && (
-          <Tally n={right} fresh={run.results.length > at && run.results[at] !== 'bad'} />
-        )}
-        <span>
-          {at + 1} of {run.ids.length}
-        </span>
-      </InnerHead>
-      <PuzzlePlayer
-        key={`${at}-${s.id}`}
-        s={s}
-        afresh={run.results.length <= at}
-        onJudged={(v) => {
-          // The first answer counts, however often the puzzle is solved again.
-          if (run.results.length <= at) change({ ...run, results: [...run.results, v] })
-        }}
-        next={{
-          label: <Label en={last ? 'See the result' : 'Next puzzle'} />,
-          onClick: () => setAt(at + 1),
-        }}
-      />
-    </div>
-  )
-}
+  }
+})
 
 /** What the count means, without flattery. */
 export function resultText(results: readonly Verdict[]): string {

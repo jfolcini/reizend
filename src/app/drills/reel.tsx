@@ -2,8 +2,7 @@
  * Tricks that go by one after another, at the pace of the learner, seen from their chair. Afterwards the cards are
  * turned over and the question comes. "Show again" starts from the beginning, as often as you like.
  */
-import type { ComponentChildren } from 'preact'
-import { useState } from 'preact/hooks'
+import { shallowRef, type VNodeChild } from 'vue'
 
 import { type Card, type Game, type Seat, sortHand, type Trick } from '../../engine/index.ts'
 import { Both, Label } from '../../ui/both.tsx'
@@ -14,23 +13,34 @@ import { bySeat } from './gen/sim.ts'
 
 export interface Reel {
   /** Index of the trick on the table, or null once they are turned over. */
-  at: number | null
-  watching: boolean
+  readonly at: number | null
+  readonly watching: boolean
   forward: () => void
   again: () => void
   /** Is this the last one, before they are turned over? */
-  last: boolean
+  readonly last: boolean
 }
 
+/** To be called while a component is set up, with tricks that stay the same. */
 export function useReel(tricks: readonly Trick[]): Reel {
-  const [at, setAt] = useState(0)
+  const at = shallowRef(0)
   const n = tricks.length
   return {
-    at: at < n ? at : null,
-    watching: at < n,
-    forward: () => setAt(Math.min(n, at + 1)),
-    again: () => setAt(0),
-    last: at >= n - 1,
+    get at() {
+      return at.value < n ? at.value : null
+    },
+    get watching() {
+      return at.value < n
+    },
+    forward: () => {
+      at.value = Math.min(n, at.value + 1)
+    },
+    again: () => {
+      at.value = 0
+    },
+    get last() {
+      return at.value >= n - 1
+    },
   }
 }
 
@@ -54,7 +64,7 @@ export function ReelTable({
   game: Game
   declarer: Seat
   /** Shown beside the hand, e.g. the skat. */
-  extra?: ComponentChildren
+  extra?: VNodeChild
 }) {
   const upTo = reel.at === null ? tricks.length : reel.at + 1
   const gone = new Set(tricks.slice(0, upTo).flatMap((trick) => trick.cards))
@@ -74,7 +84,7 @@ export function ReelTable({
   return (
     <div class="d-reel">
       {t ? (
-        <div key={reel.at} class={`d-fall lead-${t.leader}`}>
+        <div key={reel.at ?? 0} class={`d-fall lead-${t.leader}`}>
           <TrickTable
             cards={bySeat(t.leader, t.cards)}
             names={perSeat((seat) => (

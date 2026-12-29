@@ -1,5 +1,5 @@
 /** Level 3: is it a game, and what goes into the skat? */
-import { useEffect, useMemo, useState } from 'preact/hooks'
+import { computed, shallowRef } from 'vue'
 
 import lab from '../../../../data/lab/handcount.json' with { type: 'json' }
 import hands from '../../../../data/lab/hands.json' with { type: 'json' }
@@ -24,6 +24,7 @@ import {
   sumPoints,
 } from '../../../engine/index.ts'
 import { Both, Label } from '../../../ui/both.tsx'
+import { component, whenDrawn } from '../../../ui/component.ts'
 import { rich } from '../../../ui/rich.tsx'
 import type { Outcome } from '../climb.ts'
 import { Frame, Waiting } from '../frame.tsx'
@@ -55,10 +56,13 @@ const HAND: Spec<HandQuestion, null> = {
   make: handQuestion,
 }
 
-export function IsItAGame(p: DrillProps) {
-  const run = useRun(HAND, p)
-  return <TenCards key={run.n} run={run} q={run.q} />
-}
+export const IsItAGame = component(
+  (p: DrillProps) => {
+    const run = useRun(HAND, p)
+    return () => <TenCards key={run.n} run={run} q={run.q} />
+  },
+  ['seed', 'step'],
+)
 
 /** Two wins out of three pay for the third game, which counts double. */
 const BREAK_EVEN = 2 / 3
@@ -257,100 +261,117 @@ const PUT: Spec<DiscardQuestion, DeclareAdvice> = {
   judge: (q) => discardAdvice(q.view, q.game),
 }
 
-export function WhatToPutAway(p: DrillProps) {
-  const run = useRun(PUT, p)
-  return <TwoOfTwelve key={run.n} run={run} q={run.q} />
-}
+export const WhatToPutAway = component(
+  (p: DrillProps) => {
+    const run = useRun(PUT, p)
+    return () => <TwoOfTwelve key={run.n} run={run} q={run.q} />
+  },
+  ['seed', 'step'],
+)
 
-function TwoOfTwelve({ run, q }: Props<DiscardQuestion, DeclareAdvice>) {
-  const [picked, setPicked] = useState<Card[]>([])
-  const [gone, setGone] = useState<Pair | null>(null)
-  const advice = run.judged
-  const opinion = useMemo(
-    () => (gone && advice ? opinionOnDiscard(q.view, q.game, gone, advice) : null),
-    [gone, advice, q],
-  )
-  const outcome = opinion?.outcome
-  useEffect(() => {
-    if (outcome && !run.outcome) run.answer(outcome)
-  }, [outcome, run])
-  const done = run.outcome !== null && opinion !== null
-  const tap = (c: Card): void =>
-    setPicked(picked.includes(c) ? picked.filter((x) => x !== c) : [...picked, c].slice(-2))
-  const marks = new Map<Card, CardMark>()
-  if (done) {
-    for (const c of opinion.best) marks.set(c, gone!.includes(c) ? 'yes' : 'also')
-    for (const c of gone!)
-      if (!opinion.best.includes(c)) marks.set(c, run.outcome === 'wrong' ? 'no' : 'yes')
-  }
-  const best = advice?.options[0]
-  const others = done
-    ? advice!.options
-        .slice(0, 3)
-        .map((o) => `${o.discard!.map((c) => cardText(c)).join(' ')} ${pct(o.win)}`)
-    : []
-  return (
-    <Frame
-      run={run}
-      task={<>You play {gameWord(q.game)}. Which two cards go into the skat?</>}
-      panel={
-        gone ? (
-          <Waiting />
-        ) : (
-          <>
-            <p class="d-hint">
-              {picked.length === 0
-                ? q.game === NULL
-                  ? 'Get rid of what you cannot duck with. Keep the sevens.'
-                  : 'Points that would be caught, or a short suit without the ace.'
-                : rich(
-                    `${list(picked.map((c) => cardText(c)))}: ${sumPoints(picked) || 'no'} points for the skat.`,
-                  )}
-            </p>
-            <button
-              type="button"
-              class="btn primary d-go"
-              disabled={picked.length !== 2}
-              onClick={() => setGone([picked[0]!, picked[1]!])}
-            >
-              <Label en="Put them away" />
-            </button>
-          </>
-        )
+const TwoOfTwelve = component(
+  (props: Props<DiscardQuestion, DeclareAdvice>) => {
+    const picked = shallowRef<Card[]>([])
+    const gone = shallowRef<Pair | null>(null)
+    const opinionNow = computed(() =>
+      gone.value && props.run.judged
+        ? opinionOnDiscard(props.q.view, props.q.game, gone.value, props.run.judged)
+        : null,
+    )
+    const outcome = (): Outcome | undefined => opinionNow.value?.outcome
+    whenDrawn([outcome], () => {
+      const now = outcome()
+      if (now && !props.run.outcome) props.run.answer(now)
+    })
+    return () => {
+      const { run, q } = props
+      const advice = run.judged
+      const opinion = opinionNow.value
+      const done = run.outcome !== null && opinion !== null
+      const tap = (c: Card): void => {
+        picked.value = picked.value.includes(c)
+          ? picked.value.filter((x) => x !== c)
+          : [...picked.value, c].slice(-2)
       }
-      feedback={
-        done
-          ? {
-              ...(run.outcome === 'right'
-                ? {}
-                : { answer: list(opinion.best.map((c) => cardText(c))) }),
-              why: (
-                <>
-                  <p>{rich(opinion.text)}</p>
-                  {best && others.length > 1 && (
-                    <p class="cap num">{rich(`Wins with ${others.join(', ')}.`)}</p>
-                  )}
-                </>
-              ),
-            }
-          : null
+      const marks = new Map<Card, CardMark>()
+      if (done) {
+        for (const c of opinion.best) marks.set(c, gone.value!.includes(c) ? 'yes' : 'also')
+        for (const c of gone.value!)
+          if (!opinion.best.includes(c)) marks.set(c, run.outcome === 'wrong' ? 'no' : 'yes')
       }
-    >
-      <p class="d-info">
-        <GameChip game={q.game} />
-        <span class="num">
-          worth <b>{q.value}</b>
-        </span>
-      </p>
-      <CardRows
-        cards={q.hand}
-        onTap={tap}
-        disabled={gone !== null}
-        picked={done ? [] : (gone ?? picked)}
-        marks={marks}
-        dim={(c) => done && !marks.has(c)}
-        label="your twelve cards"
-      />
-    </Frame>
-  )
-}
+      const best = advice?.options[0]
+      const others = done
+        ? advice!.options
+            .slice(0, 3)
+            .map((o) => `${o.discard!.map((c) => cardText(c)).join(' ')} ${pct(o.win)}`)
+        : []
+      return (
+        <Frame
+          run={run}
+          task={<>You play {gameWord(q.game)}. Which two cards go into the skat?</>}
+          panel={
+            gone.value ? (
+              <Waiting />
+            ) : (
+              <>
+                <p class="d-hint">
+                  {picked.value.length === 0
+                    ? q.game === NULL
+                      ? 'Get rid of what you cannot duck with. Keep the sevens.'
+                      : 'Points that would be caught, or a short suit without the ace.'
+                    : rich(
+                        `${list(picked.value.map((c) => cardText(c)))}: ${sumPoints(picked.value) || 'no'} points for the skat.`,
+                      )}
+                </p>
+                <button
+                  type="button"
+                  class="btn primary d-go"
+                  disabled={picked.value.length !== 2}
+                  onClick={() => {
+                    gone.value = [picked.value[0]!, picked.value[1]!]
+                  }}
+                >
+                  <Label en="Put them away" />
+                </button>
+              </>
+            )
+          }
+          feedback={
+            done
+              ? {
+                  ...(run.outcome === 'right'
+                    ? {}
+                    : { answer: list(opinion.best.map((c) => cardText(c))) }),
+                  why: (
+                    <>
+                      <p>{rich(opinion.text)}</p>
+                      {best && others.length > 1 && (
+                        <p class="cap num">{rich(`Wins with ${others.join(', ')}.`)}</p>
+                      )}
+                    </>
+                  ),
+                }
+              : null
+          }
+        >
+          <p class="d-info">
+            <GameChip game={q.game} />
+            <span class="num">
+              worth <b>{q.value}</b>
+            </span>
+          </p>
+          <CardRows
+            cards={q.hand}
+            onTap={tap}
+            disabled={gone.value !== null}
+            picked={done ? [] : (gone.value ?? picked.value)}
+            marks={marks}
+            dim={(c) => done && !marks.has(c)}
+            label="your twelve cards"
+          />
+        </Frame>
+      )
+    }
+  },
+  ['run', 'q'],
+)

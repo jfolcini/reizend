@@ -1,5 +1,4 @@
 /** The lessons inside the trainer: every address in them has to lead somewhere inside. */
-import { renderToString } from 'preact-render-to-string'
 import { describe, expect, it } from 'vitest'
 
 import { DRILLS } from '../src/app/drills/index.tsx'
@@ -9,14 +8,15 @@ import { GAMES } from '../src/content/games/index.ts'
 import { LEVELS, type LevelId } from '../src/content/levels.ts'
 import { SCENARIOS } from '../src/content/scenarios/index.ts'
 import { Where } from '../src/lessons/place.ts'
+import { renderToString } from './helpers/draw.ts'
 
 async function html(id: LevelId, inside: boolean): Promise<string> {
   const { default: Page } = await PAGES[id]()
   if (!inside) return renderToString(<Page />)
   return renderToString(
-    <Where.Provider value={inTrainer(id, () => {})}>
+    <Where.Share value={inTrainer(id, () => {})}>
       <Page />
-    </Where.Provider>,
+    </Where.Share>,
   )
 }
 const all = (page: string, pattern: RegExp): string[] =>

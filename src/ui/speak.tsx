@@ -2,7 +2,9 @@
  * Says German phrases aloud. Inside a claude.ai artifact it uses the platform's voice if the page may;
  * elsewhere the browser's own German voice. If there is neither, the button does not appear.
  */
-import { useEffect, useState } from 'preact/hooks'
+import { onMounted, type ShallowRef, shallowRef } from 'vue'
+
+import { component } from './component.ts'
 
 interface ClaudeTts {
   speak: (text: string, opts?: { language?: string; rate?: number }) => Promise<void>
@@ -12,16 +14,16 @@ interface ClaudeHost {
 }
 
 let hostVoice: ClaudeTts | null = null
-/** Buttons that have not found a voice yet. */
-const listeners = new Set<() => void>()
+/** Is there a voice? Unknown until the page is there, so that it is drawn as it was rendered ahead of time. */
+const found = shallowRef(false)
 
 const germanVoice = (): SpeechSynthesisVoice | undefined =>
   typeof speechSynthesis === 'undefined'
     ? undefined
     : speechSynthesis.getVoices().find((v) => v.lang.toLowerCase().startsWith('de'))
 const canSpeak = (): boolean => hostVoice !== null || germanVoice() !== undefined
-const tellAll = (): void => {
-  if (canSpeak()) for (const tell of listeners) tell()
+const look = (): void => {
+  if (canSpeak()) found.value = true
 }
 
 let asked = false
@@ -30,12 +32,12 @@ export function prepare(): void {
   if (asked) return
   asked = true
   if (typeof speechSynthesis !== 'undefined')
-    speechSynthesis.addEventListener?.('voiceschanged', tellAll)
+    speechSynthesis.addEventListener?.('voiceschanged', look)
   const { claude } = globalThis as { claude?: ClaudeHost }
   void Promise.resolve(claude?.use?.('tts')).then(
     (voice) => {
       hostVoice = (voice as ClaudeTts | null | undefined) ?? null
-      tellAll()
+      look()
     },
     // Not on this page, then: the voice of the browser it is.
     () => undefined,
@@ -106,34 +108,35 @@ export function speakInTurn(words: string, isCall: boolean): void {
   if (!speaking) void sayNext()
 }
 
-export function useSpeech(): boolean {
-  const [can, setCan] = useState(false)
-  useEffect(() => {
-    const on = (): void => setCan(true)
-    listeners.add(on)
+/** Can German be said aloud here? To be asked while a component is set up. */
+export function useSpeech(): Readonly<ShallowRef<boolean>> {
+  onMounted(() => {
     prepare()
-    if (canSpeak()) on()
-    return () => {
-      listeners.delete(on)
-    }
-  }, [])
-  return can
+    look()
+  })
+  return found
 }
 
 /** Round loudspeaker button; renders nothing where no German voice is available. */
-export function SpeakButton({ text, label }: { text: string; label?: string }) {
-  const can = useSpeech()
-  if (!can) return null
-  return (
-    <button
-      type="button"
-      class="iconbtn"
-      onClick={() => void speakGerman(text)}
-      aria-label={label ?? `Say "${text}"`}
-    >
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M3 9v6h4l5.500 4.500v-15L7 9zM15.500 8.200a5 5 0 0 1 0 7.600l1.300 1.500a7 7 0 0 0 0-10.600zM18.400 5a9.200 9.200 0 0 1 0 14l1.300 1.500a11.200 11.200 0 0 0 0-17z" />
-      </svg>
-    </button>
-  )
-}
+export const SpeakButton = component(
+  (props: { text: string; label?: string }) => {
+    const can = useSpeech()
+    return () => {
+      const { text, label } = props
+      if (!can.value) return null
+      return (
+        <button
+          type="button"
+          class="iconbtn"
+          onClick={() => void speakGerman(text)}
+          aria-label={label ?? `Say "${text}"`}
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 9v6h4l5.500 4.500v-15L7 9zM15.500 8.200a5 5 0 0 1 0 7.600l1.300 1.500a7 7 0 0 0 0-10.600zM18.400 5a9.200 9.200 0 0 1 0 14l1.300 1.500a11.200 11.200 0 0 0 0-17z" />
+          </svg>
+        </button>
+      )
+    }
+  },
+  ['text', 'label'],
+)

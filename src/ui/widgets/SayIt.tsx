@@ -1,10 +1,11 @@
 /** "Would you say it?": a real hand, what was said before, and the measured chance of the declarer. */
-import { useState } from 'preact/hooks'
+import { shallowRef } from 'vue'
 
 import type { SpokenHand } from '../../content/house.ts'
 import { parseCards, sortHand } from '../../engine/index.ts'
 import { Both, Label, Nth } from '../both.tsx'
 import { Hand } from '../cards.tsx'
+import { component } from '../component.ts'
 import { useFocusOn } from '../focus.ts'
 import { Scope } from '../gloss.tsx'
 import { rich } from '../rich.tsx'
@@ -52,73 +53,91 @@ function Verdict({ h, said }: { h: SpokenHand; said: boolean }) {
   )
 }
 
-export function SayIt({ hands, source }: { hands: readonly SpokenHand[]; source: string }) {
-  const [k, setK] = useState(0)
-  const [said, setSaid] = useState<boolean | null>(null)
-  const [right, setRight] = useState(0)
-  const h = hands[k]
-  const head = useFocusOn<HTMLParagraphElement>(k, true, true)
-  const onward = useFocusOn<HTMLButtonElement>(`${k}/${said !== null}`, said !== null)
-  const answer = (x: boolean): void => {
-    setSaid(x)
-    if (h && isRight(h, x)) setRight(right + 1)
-  }
-  const go = (to: number): void => {
-    setK(to)
-    setSaid(null)
-    if (to === 0) setRight(0)
-  }
-  if (!h)
-    return (
-      <Scope class="quiz" page={k}>
-        <p class="q" ref={head} tabIndex={-1}>
-          {right} of {hands.length} right.
-        </p>
-        <p class="fb">
-          {right === hands.length
-            ? 'You can say it out loud now.'
-            : 'The line is at two in three. When a hand is near it, silence costs nothing.'}
-        </p>
-        <button type="button" class="btn next" onClick={() => go(0)}>
-          <Label en="From the start" />
-        </button>
-      </Scope>
+export const SayIt = component(
+  (props: { hands: readonly SpokenHand[]; source: string }) => {
+    const k = shallowRef(0)
+    const said = shallowRef<boolean | null>(null)
+    const right = shallowRef(0)
+    const head = useFocusOn<HTMLParagraphElement>(
+      () => k.value,
+      () => true,
+      true,
     )
-  const words = WORDS[h.word]
-  return (
-    <Scope class="quiz say-it" page={k}>
-      <p class="count num">
-        <Nth what="Hand" n={k + 1} of={hands.length} side />
-      </p>
-      <p class="q" ref={head} tabIndex={-1}>
-        {rich(h.story)}
-      </p>
-      <div class="cards">
-        <Hand
-          cards={sortHand(parseCards(h.cards), h.game)}
-          size={62}
-          align="left"
-          label="your cards"
-        />
-      </div>
-      {said === null ? (
-        <div class="say-it-nav">
-          <button type="button" class="btn primary" onClick={() => answer(true)}>
-            <Both en={words.double} de={h.word} />
-          </button>
-          <button type="button" class="btn" onClick={() => answer(false)}>
-            <Both en={words.nothing} de={words.nichts} />
-          </button>
-        </div>
-      ) : (
-        <>
-          <Verdict h={h} said={said} />
-          <button type="button" class="btn primary next" ref={onward} onClick={() => go(k + 1)}>
-            <Label en={k + 1 < hands.length ? 'Next hand' : 'See the result'} />
-          </button>
-        </>
-      )}
-      <p class="cap say-it-source">{source}</p>
-    </Scope>
-  )
-}
+    const onward = useFocusOn<HTMLButtonElement>(
+      () => `${k.value}/${said.value !== null}`,
+      () => said.value !== null,
+    )
+    return () => {
+      const { hands, source } = props
+      const h = hands[k.value]
+      const answer = (x: boolean): void => {
+        said.value = x
+        if (h && isRight(h, x)) right.value = right.value + 1
+      }
+      const go = (to: number): void => {
+        k.value = to
+        said.value = null
+        if (to === 0) right.value = 0
+      }
+      if (!h)
+        return (
+          <Scope class="quiz" page={k.value}>
+            <p class="q" ref={head} tabindex={-1}>
+              {right.value} of {hands.length} right.
+            </p>
+            <p class="fb">
+              {right.value === hands.length
+                ? 'You can say it out loud now.'
+                : 'The line is at two in three. When a hand is near it, silence costs nothing.'}
+            </p>
+            <button type="button" class="btn next" onClick={() => go(0)}>
+              <Label en="From the start" />
+            </button>
+          </Scope>
+        )
+      const words = WORDS[h.word]
+      return (
+        <Scope class="quiz say-it" page={k.value}>
+          <p class="count num">
+            <Nth what="Hand" n={k.value + 1} of={hands.length} side />
+          </p>
+          <p class="q" ref={head} tabindex={-1}>
+            {rich(h.story)}
+          </p>
+          <div class="cards">
+            <Hand
+              cards={sortHand(parseCards(h.cards), h.game)}
+              size={62}
+              align="left"
+              label="your cards"
+            />
+          </div>
+          {said.value === null ? (
+            <div class="say-it-nav">
+              <button type="button" class="btn primary" onClick={() => answer(true)}>
+                <Both en={words.double} de={h.word} />
+              </button>
+              <button type="button" class="btn" onClick={() => answer(false)}>
+                <Both en={words.nothing} de={words.nichts} />
+              </button>
+            </div>
+          ) : (
+            <>
+              <Verdict h={h} said={said.value} />
+              <button
+                type="button"
+                class="btn primary next"
+                ref={onward}
+                onClick={() => go(k.value + 1)}
+              >
+                <Label en={k.value + 1 < hands.length ? 'Next hand' : 'See the result'} />
+              </button>
+            </>
+          )}
+          <p class="cap say-it-source">{source}</p>
+        </Scope>
+      )
+    }
+  },
+  ['hands', 'source'],
+)

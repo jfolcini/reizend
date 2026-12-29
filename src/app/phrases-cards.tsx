@@ -1,7 +1,6 @@
 /** The cards by name: what is printed on them, what Germans call them, and any card read aloud. */
 
-import type { ComponentChildren } from 'preact'
-import { useState } from 'preact/hooks'
+import { shallowRef, type VNodeChild } from 'vue'
 
 import { TERMS } from '../content/glossary.ts'
 import { WORDS, type Word } from '../content/words.ts'
@@ -22,6 +21,7 @@ import {
 } from '../engine/index.ts'
 import { Both } from '../ui/both.tsx'
 import { Hand, PlayingCard, SuitIcon } from '../ui/cards.tsx'
+import { component } from '../ui/component.ts'
 import { Plain, Scope } from '../ui/gloss.tsx'
 import { SpeakButton } from '../ui/speak.tsx'
 import { text } from './shell-text.tsx'
@@ -46,7 +46,7 @@ function onTheCard(c: Card): string {
 
 interface NameProps {
   word: Word
-  picture: ComponentChildren
+  picture: VNodeChild
   /** What is printed on the card. */
   print?: string
 }
@@ -80,13 +80,13 @@ function Name({ word, picture, print }: NameProps) {
 }
 
 /** Tap a card and hear how it is called. */
-function AnyCard() {
-  const [c, setC] = useState(parseCard('H10'))
-  return (
+const AnyCard = component(() => {
+  const c = shallowRef(parseCard('H10'))
+  return () => (
     <div class="any-card">
       <p class="any-card-name" aria-live="polite">
-        <b lang="de">{cardNameDe(c)}</b> <span>{cardName(c)}</span>
-        <SpeakButton text={cardNameDe(c)} />
+        <b lang="de">{cardNameDe(c.value)}</b> <span>{cardName(c.value)}</span>
+        <SpeakButton text={cardNameDe(c.value)} />
       </p>
       {SUITS_DOWN.map((s) => (
         <Hand
@@ -97,14 +97,16 @@ function AnyCard() {
           )}
           size="clamp(54px, 15vw, 72px)"
           align="left"
-          onPick={setC}
-          picked={[c]}
+          onPick={(next) => {
+            c.value = next
+          }}
+          picked={[c.value]}
           label={SUIT_NAME[s]!}
         />
       ))}
     </div>
   )
-}
+})
 
 export const CardNames = () => (
   <>

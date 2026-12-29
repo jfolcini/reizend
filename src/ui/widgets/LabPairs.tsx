@@ -1,10 +1,9 @@
 /** Two ways to play the same deals, as measured by the lab: win rates side by side. */
 
-import type { ComponentChildren } from 'preact'
-
 import data from '../../../data/lab/sayings.json' with { type: 'json' }
 import { per100 } from '../../engine/index.ts'
 import { Both } from '../both.tsx'
+import type { Slotted } from '../component.ts'
 import { glossed } from '../gloss.tsx'
 
 export interface LabGroup {
@@ -55,17 +54,18 @@ export interface PairRow {
   second: number
 }
 
-export function LabPairs({
-  rows,
-  first,
-  second,
-  children,
-}: {
-  rows: readonly PairRow[]
-  first: Named
-  second: Named
-  children: ComponentChildren
-}) {
+export function LabPairs(
+  {
+    rows,
+    first,
+    second,
+  }: {
+    rows: readonly PairRow[]
+    first: Named
+    second: Named
+  },
+  { slots }: Slotted,
+) {
   const bar = (label: Named, value: number, better: boolean) => (
     <div class={`pair${better ? ' better' : ''}`}>
       <dt>
@@ -90,7 +90,7 @@ export function LabPairs({
           </dl>
         </div>
       ))}
-      <figcaption>{children}</figcaption>
+      <figcaption>{slots.default?.()}</figcaption>
     </figure>,
   )
 }

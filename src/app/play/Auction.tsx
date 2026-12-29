@@ -1,5 +1,5 @@
 /** The auction: what is being asked, and two big answers in both languages. */
-import type { ComponentChildren } from 'preact'
+import type { VNodeChild } from 'vue'
 
 import {
   type Action,
@@ -9,6 +9,7 @@ import {
   positionOf,
   type Seat,
 } from '../../engine/index.ts'
+import { component } from '../../ui/component.ts'
 import { nameOf } from './people.ts'
 import { callDe } from './words.ts'
 
@@ -39,62 +40,66 @@ export function auctionText(g: GameState): string {
   return `${caller} asks ${listener}. You sit in ${here} and get the winner.`
 }
 
-export const BigButton = ({
-  de,
-  en,
-  yes,
-  full,
-  disabled,
-  onClick,
-}: {
-  de: string
-  en: ComponentChildren
-  yes?: boolean
-  full?: boolean
-  disabled?: boolean
-  onClick: () => void
-}) => (
-  <button
-    type="button"
-    class={`pl-big${yes ? ' yes' : ''}${full ? ' full' : ''}`}
-    disabled={disabled}
-    onClick={onClick}
-  >
-    <b lang="de">{de}</b>
-    <span>{en}</span>
-  </button>
+export const BigButton = component(
+  (props: {
+    de: string
+    en: VNodeChild
+    yes?: boolean
+    full?: boolean
+    disabled?: boolean
+    onClick: () => void
+  }) =>
+    () => {
+      const { de, en, yes, full, disabled, onClick } = props
+      return (
+        <button
+          type="button"
+          class={`pl-big${yes ? ' yes' : ''}${full ? ' full' : ''}`}
+          disabled={disabled}
+          onClick={onClick}
+        >
+          <b lang="de">{de}</b>
+          <span>{en}</span>
+        </button>
+      )
+    },
+  ['de', 'en', 'yes', 'full', 'disabled', 'onClick'],
 )
 
-export function AuctionButtons({ g, onAct }: { g: GameState; onAct: (a: Action) => void }) {
-  const b = g.bidding
-  const on = b.turn === (0 as Seat) && b.stage !== 'done'
-  const next = b.stage === 'fore-alone' ? 18 : minimumCall(b)
-  const listens = b.listener === 0 && b.stage !== 'fore-alone'
-  return (
-    <div class={`pl-bigs${on ? '' : ' off'}`}>
-      <BigButton
-        de="Weg"
-        en={b.stage === 'fore-alone' ? 'throw it in' : 'pass'}
-        disabled={!on}
-        onClick={() => onAct({ type: 'pass' })}
-      />
-      {listens ? (
+export const AuctionButtons = component(
+  (props: { g: GameState; onAct: (a: Action) => void }) => () => {
+    const { g, onAct } = props
+    const b = g.bidding
+    const on = b.turn === (0 as Seat) && b.stage !== 'done'
+    const next = b.stage === 'fore-alone' ? 18 : minimumCall(b)
+    const listens = b.listener === 0 && b.stage !== 'fore-alone'
+    return (
+      <div class={`pl-bigs${on ? '' : ' off'}`}>
         <BigButton
-          de="Ja"
-          en={b.value ? `yes to ${b.value}` : 'yes'}
-          yes
+          de="Weg"
+          en={b.stage === 'fore-alone' ? 'throw it in' : 'pass'}
           disabled={!on}
-          onClick={() => onAct({ type: 'hold' })}
+          onClick={() => onAct({ type: 'pass' })}
         />
-      ) : (
-        <BigButton
-          de={next ? callDe(next) : 'Ja'}
-          en={next ? `say ${next}` : ''}
-          yes
-          disabled={!on || !next}
-          onClick={() => next && onAct({ type: 'bid', value: next })}
-        />
-      )}
-    </div>
-  )
-}
+        {listens ? (
+          <BigButton
+            de="Ja"
+            en={b.value ? `yes to ${b.value}` : 'yes'}
+            yes
+            disabled={!on}
+            onClick={() => onAct({ type: 'hold' })}
+          />
+        ) : (
+          <BigButton
+            de={next ? callDe(next) : 'Ja'}
+            en={next ? `say ${next}` : ''}
+            yes
+            disabled={!on || !next}
+            onClick={() => next && onAct({ type: 'bid', value: next })}
+          />
+        )}
+      </div>
+    )
+  },
+  ['g', 'onAct'],
+)

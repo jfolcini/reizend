@@ -23,7 +23,8 @@ async function open() {
   const store = new Map<string, string>()
   const heard = new Map<string, Listener>()
   const listen = (name: string, f: Listener): void => void heard.set(name, f)
-  const page = { hidden: false, addEventListener: listen }
+  // Vue makes an element as soon as it is loaded.
+  const page = { hidden: false, addEventListener: listen, createElement: () => ({}) }
   vi.stubGlobal('localStorage', {
     getItem: (k: string) => store.get(k) ?? null,
     setItem: (k: string, v: string) => void store.set(k, v),

@@ -1,7 +1,6 @@
 /** The phrasebook: what they say at the table, the vocabulary, the numbers of the auction, a few sentences. */
 import './phrases.css'
-import type { ComponentChildren, ComponentType } from 'preact'
-import { useRef, useState } from 'preact/hooks'
+import { shallowRef, type VNodeChild } from 'vue'
 
 import {
   BID_MEANS,
@@ -16,7 +15,8 @@ import { LABELS, type LabelText } from '../content/labels.ts'
 import { type Cue, SAYINGS, type Saying } from '../content/sayings.ts'
 import { BIDS, germanNumber, spokenBid } from '../engine/index.ts'
 import { Both, Label } from '../ui/both.tsx'
-import { Plain, Scope } from '../ui/gloss.tsx'
+import { component, type Screen, type Slotted } from '../ui/component.ts'
+import { Plain, Scope, textBetween } from '../ui/gloss.tsx'
 import { SpeakButton } from '../ui/speak.tsx'
 import { DRILLS } from './drills/index.tsx'
 import { lower } from './learn-next.ts'
@@ -135,73 +135,79 @@ let lastQuery = ''
 type Kind = 'all' | 'advice' | 'music'
 let lastKind: Kind = 'all'
 
-export function PhrasesScreen({ part }: { part: Part }) {
-  const [q, setQ] = useState(lastQuery)
-  const input = useRef<HTMLInputElement>(null)
-  const change = (x: string): void => {
-    lastQuery = x
-    setQ(x)
-  }
-  const h = HEAD[part]
-  const Body = BODY[part]
-  return (
-    <div class="phr">
-      <div class="phr-top">
-        <header class="field-head">
-          <h1 lang="de">{h.de}</h1>
-          <Scope as="p">{h.en}</Scope>
-          <OptionsLink />
-        </header>
-        <div class="phr-search">
-          <Icon name="search" />
-          <input
-            id="phrase-search"
-            ref={input}
-            type="search"
-            value={q}
-            onInput={(e) => change(e.currentTarget.value)}
-            placeholder="German or English"
-            aria-label="Search sayings, words, numbers and sentences"
-            autocomplete="off"
-            autocapitalize="off"
-            spellcheck={false}
-          />
-          {q && (
-            <button
-              type="button"
-              class="iconbtn"
-              aria-label="Clear the search"
-              onClick={() => {
-                change('')
-                input.current?.focus()
-              }}
-            >
-              <Icon name="close" />
-            </button>
-          )}
+export const PhrasesScreen = component(
+  (props: { part: Part }) => {
+    const q = shallowRef(lastQuery)
+    const input = shallowRef<HTMLInputElement | null>(null)
+    return () => {
+      const { part } = props
+      const change = (x: string): void => {
+        lastQuery = x
+        q.value = x
+      }
+      const h = HEAD[part]
+      const Body = BODY[part]
+      return (
+        <div class="phr">
+          <div class="phr-top">
+            <header class="field-head">
+              <h1 lang="de">{h.de}</h1>
+              <Scope as="p">{h.en}</Scope>
+              <OptionsLink />
+            </header>
+            <div class="phr-search">
+              <Icon name="search" />
+              <input
+                id="phrase-search"
+                ref={input}
+                type="search"
+                value={q.value}
+                onInput={(e) => change((e.currentTarget as HTMLInputElement).value)}
+                placeholder="German or English"
+                aria-label="Search sayings, words, numbers and sentences"
+                autocomplete="off"
+                autocapitalize="off"
+                spellcheck={false}
+              />
+              {q.value && (
+                <button
+                  type="button"
+                  class="iconbtn"
+                  aria-label="Clear the search"
+                  onClick={() => {
+                    change('')
+                    input.value?.focus()
+                  }}
+                >
+                  <Icon name="close" />
+                </button>
+              )}
+            </div>
+          </div>
+          <nav class="phr-tabs" aria-label="Parts of the phrasebook">
+            {PARTS.map((id) => (
+              <a
+                key={id}
+                href={hashOf({ at: 'phrases', part: id })}
+                aria-current={id === part && !q.value.trim() ? 'page' : undefined}
+                onClick={() => change('')}
+              >
+                <Label en={TABS[id]} />
+              </a>
+            ))}
+          </nav>
+          <div class="a-sheet">{q.value.trim() ? <Found q={q.value.trim()} /> : <Body />}</div>
         </div>
-      </div>
-      <nav class="phr-tabs" aria-label="Parts of the phrasebook">
-        {PARTS.map((id) => (
-          <a
-            key={id}
-            href={hashOf({ at: 'phrases', part: id })}
-            aria-current={id === part && !q.trim() ? 'page' : undefined}
-            onClick={() => change('')}
-          >
-            <Label en={TABS[id]} />
-          </a>
-        ))}
-      </nav>
-      <div class="a-sheet">{q.trim() ? <Found q={q.trim()} /> : <Body />}</div>
-    </div>
-  )
-}
+      )
+    }
+  },
+  ['part'],
+)
 
 /** What an entry means: it stands under its German, so it needs no other. */
-const English = ({ children }: { children: string }) => (
+const English = (_props: object, { slots }: Slotted) => (
   <p class="ph-en">
-    <Plain>{text(children)}</Plain>
+    <Plain>{text(textBetween(slots))}</Plain>
   </p>
 )
 
@@ -228,60 +234,64 @@ function SayingItem({ s }: { s: Saying }) {
 const ADVICE = { en: 'Real advice', de: 'Ernst gemeint' }
 const MUSIC = { en: 'Table music', de: 'Begleitmusik' }
 
-function Sayings() {
-  const [kind, setKind] = useState<Kind>(lastKind)
-  const root = useRef<HTMLDivElement>(null)
-  const pick = (k: Kind): void => {
-    lastKind = k
-    setKind(k)
-  }
-  const shown = SAYINGS.filter((s) => kind === 'all' || s.advice === (kind === 'advice'))
-  const advice = SAYINGS.filter((s) => s.advice).length
-  const jump = (id: SayGroup): void => {
-    root.current?.querySelector(`[data-group="${id}"]`)?.scrollIntoView({ block: 'start' })
-  }
-  return (
-    <div ref={root}>
-      <div class="phr-tools">
-        <fieldset class="seg">
-          <legend class="vh">Which sayings</legend>
-          {(
-            [
-              ['all', { en: 'All', de: 'Alle' }, SAYINGS.length],
-              ['advice', ADVICE, advice],
-              ['music', MUSIC, SAYINGS.length - advice],
-            ] as const
-          ).map(([k, { en, de }, n]) => (
-            <button key={k} type="button" aria-pressed={kind === k} onClick={() => pick(k)}>
-              <Both en={`${en} ${n}`} de={de} />
-            </button>
-          ))}
-        </fieldset>
-        <nav class="phr-jump" aria-label="Situations">
-          {SAY_GROUPS.map(({ id, title, short: [en, de] = title }) => (
-            <button key={id} type="button" onClick={() => jump(id)}>
-              <Both en={en} de={de} />
-            </button>
-          ))}
-        </nav>
+const Sayings = component(() => {
+  const kind = shallowRef<Kind>(lastKind)
+  const root = shallowRef<HTMLDivElement | null>(null)
+  return () => {
+    const pick = (k: Kind): void => {
+      lastKind = k
+      kind.value = k
+    }
+    const shown = SAYINGS.filter(
+      (s) => kind.value === 'all' || s.advice === (kind.value === 'advice'),
+    )
+    const advice = SAYINGS.filter((s) => s.advice).length
+    const jump = (id: SayGroup): void => {
+      root.value?.querySelector(`[data-group="${id}"]`)?.scrollIntoView({ block: 'start' })
+    }
+    return (
+      <div ref={root}>
+        <div class="phr-tools">
+          <fieldset class="seg">
+            <legend class="vh">Which sayings</legend>
+            {(
+              [
+                ['all', { en: 'All', de: 'Alle' }, SAYINGS.length],
+                ['advice', ADVICE, advice],
+                ['music', MUSIC, SAYINGS.length - advice],
+              ] as const
+            ).map(([k, { en, de }, n]) => (
+              <button key={k} type="button" aria-pressed={kind.value === k} onClick={() => pick(k)}>
+                <Both en={`${en} ${n}`} de={de} />
+              </button>
+            ))}
+          </fieldset>
+          <nav class="phr-jump" aria-label="Situations">
+            {SAY_GROUPS.map(({ id, title, short: [en, de] = title }) => (
+              <button key={id} type="button" onClick={() => jump(id)}>
+                <Both en={en} de={de} />
+              </button>
+            ))}
+          </nav>
+        </div>
+        {SAY_GROUPS.map((x) => {
+          const list = shown.filter((s) => groupOf(s) === x.id)
+          if (list.length === 0) return null
+          return (
+            <Scope as="section" key={x.id} data-group={x.id}>
+              <Head en={x.title[0]} de={x.title[1]} />
+              <ul class="phs">
+                {list.map((s) => (
+                  <SayingItem key={s.id} s={s} />
+                ))}
+              </ul>
+            </Scope>
+          )
+        })}
       </div>
-      {SAY_GROUPS.map((x) => {
-        const list = shown.filter((s) => groupOf(s) === x.id)
-        if (list.length === 0) return null
-        return (
-          <Scope as="section" key={x.id} data-group={x.id}>
-            <Head en={x.title[0]} de={x.title[1]} />
-            <ul class="phs">
-              {list.map((s) => (
-                <SayingItem key={s.id} s={s} />
-              ))}
-            </ul>
-          </Scope>
-        )
-      })}
-    </div>
-  )
-}
+    )
+  }
+})
 
 const Head = ({ en, de }: { en: string; de: string }) => (
   <h2 class="a-h">
@@ -431,7 +441,7 @@ function Found({ q }: { q: string }) {
   const bids = HEARD.filter((n) => matches(q, String(n), spokenBid(n), germanNumber(n)))
   const sentences = SENTENCES.flatMap((g) => g.list).filter((s) => matches(q, s.de, s.en, s.when))
   const total = sayings.length + terms.length + bids.length + sentences.length
-  const part = (title: LabelText, n: number, body: ComponentChildren): ComponentChildren =>
+  const part = (title: LabelText, n: number, body: VNodeChild): VNodeChild =>
     n > 0 && (
       <Scope as="section">
         <Head en={title} de={LABELS[title]} />
@@ -485,7 +495,7 @@ function Found({ q }: { q: string }) {
   )
 }
 
-const BODY: Record<Part, ComponentType> = {
+const BODY: Record<Part, Screen> = {
   sayings: Sayings,
   words: Words,
   cards: CardNames,

@@ -1,9 +1,10 @@
 /** Level 2: matadors, values, the numbers of the auction, and how high a hand may go. */
-import { useEffect, useState } from 'preact/hooks'
+import { shallowRef } from 'vue'
 
 import { type Card, GRAND, matadors, NULL, trumpOrder } from '../../../engine/index.ts'
 import { Both, Label } from '../../../ui/both.tsx'
 import { CardRef } from '../../../ui/cards.tsx'
+import { component, whenDrawn } from '../../../ui/component.ts'
 import { rich } from '../../../ui/rich.tsx'
 import { SpeakButton, speakGerman, useSpeech } from '../../../ui/speak.tsx'
 import { gameDe } from '../../play/words.ts'
@@ -40,10 +41,13 @@ const MATADORS: Spec<MatadorQuestion, null> = {
   make: matadorQuestion,
 }
 
-export function WithOrWithout(p: DrillProps) {
-  const run = useRun(MATADORS, p)
-  return <Matadors key={run.n} run={run} q={run.q} />
-}
+export const WithOrWithout = component(
+  (p: DrillProps) => {
+    const run = useRun(MATADORS, p)
+    return () => <Matadors key={run.n} run={run} q={run.q} />
+  },
+  ['seed', 'step'],
+)
 
 const SIDES = [
   { with: true, en: 'with' },
@@ -111,10 +115,13 @@ const VALUE: Spec<ValueQuestion, null> = {
   make: valueQuestion,
 }
 
-export function WhatIsItWorth(p: DrillProps) {
-  const run = useRun(VALUE, p)
-  return <GameValue key={run.n} run={run} q={run.q} />
-}
+export const WhatIsItWorth = component(
+  (p: DrillProps) => {
+    const run = useRun(VALUE, p)
+    return () => <GameValue key={run.n} run={run} q={run.q} />
+  },
+  ['seed', 'step'],
+)
 
 function GameValue({ run, q }: Props<ValueQuestion>) {
   const done = run.outcome !== null
@@ -221,88 +228,97 @@ const NUMBERS: Spec<NumberQuestion, null> = {
 /** Whether the word is hidden and only spoken; kept while the page is open. */
 let byEar = false
 
-export function NumbersByEar(p: DrillProps) {
-  const run = useRun(NUMBERS, p)
-  return <SpokenNumber key={run.n} run={run} q={run.q} />
-}
+export const NumbersByEar = component(
+  (p: DrillProps) => {
+    const run = useRun(NUMBERS, p)
+    return () => <SpokenNumber key={run.n} run={run} q={run.q} />
+  },
+  ['seed', 'step'],
+)
 
-function SpokenNumber({ run, q }: Props<NumberQuestion>) {
-  const canSpeak = useSpeech()
-  const [ear, setEar] = useState(byEar)
-  const [number, setNumber] = useState<number | null>(null)
-  const done = run.outcome !== null
-  const hidden = ear && canSpeak && !done
-  // By ear, a new question speaks up by itself. It follows a tap, so the browser allows it.
-  useEffect(() => {
-    if (byEar && canSpeak) void speakGerman(q.word)
-  }, [canSpeak, q.word])
-  const pickNumber = (n: number): void => {
-    setNumber(n)
-    if (n !== q.value) run.answer('wrong')
-    else if (!q.behind) run.answer('right')
-  }
-  const asksGame = number === q.value && q.behind !== null && !done
-  const toggle = (): void => {
-    byEar = !ear
-    setEar(byEar)
-    if (byEar) void speakGerman(q.word)
-  }
-  return (
-    <Frame
-      run={run}
-      task={
-        asksGame ? `${q.value}, right. And what is usually behind it?` : 'Which number is that?'
+const SpokenNumber = component(
+  (props: Props<NumberQuestion>) => {
+    const ear = shallowRef(byEar)
+    const number = shallowRef<number | null>(null)
+    // By ear, a new question speaks up by itself. It follows a tap, so the browser allows it.
+    const canSpeak = useSpeech()
+    whenDrawn([canSpeak, () => props.q.word], () => {
+      if (byEar && canSpeak.value) void speakGerman(props.q.word)
+    })
+    return () => {
+      const { run, q } = props
+      const done = run.outcome !== null
+      const hidden = ear.value && canSpeak.value && !done
+      const pickNumber = (n: number): void => {
+        number.value = n
+        if (n !== q.value) run.answer('wrong')
+        else if (!q.behind) run.answer('right')
       }
-      panel={
-        asksGame ? (
-          <GameChoices onPick={(g) => run.answer(q.behind!.includes(g) ? 'right' : 'wrong')} />
-        ) : (
-          <NumberChoices options={q.options} onPick={pickNumber} />
-        )
+      const asksGame = number.value === q.value && q.behind !== null && !done
+      const toggle = (): void => {
+        byEar = !ear.value
+        ear.value = byEar
+        if (byEar) void speakGerman(q.word)
       }
-      feedback={
-        done
-          ? {
-              // The second question was about the game, so the answer is one, too.
-              answer:
-                number === q.value && q.behind
-                  ? q.behind.map(gameWord).join(' or ')
-                  : String(q.value),
-              why: whatIsBehind(q.value),
-            }
-          : null
-      }
-    >
-      <div class="d-word">
-        {q.after !== null && (
-          <p>
-            The last number was <b class="num">{q.after}</b>. Now you hear:
-          </p>
-        )}
-        {hidden ? (
-          <button type="button" class="d-hear" onClick={() => void speakGerman(q.word)}>
-            <Speaker />
-            <Both en="Hear it" de="Anhören" />
-          </button>
-        ) : (
-          <p class="d-wordline">
-            <q lang="de">{q.word}</q>
-            <SpeakButton text={q.word} />
-          </p>
-        )}
-        {canSpeak && !done && (
-          <button type="button" class="d-link" onClick={toggle}>
-            {ear ? (
-              <Both en="Show the word" de="Wort zeigen" side />
+      return (
+        <Frame
+          run={run}
+          task={
+            asksGame ? `${q.value}, right. And what is usually behind it?` : 'Which number is that?'
+          }
+          panel={
+            asksGame ? (
+              <GameChoices onPick={(g) => run.answer(q.behind!.includes(g) ? 'right' : 'wrong')} />
             ) : (
-              <Both en="Hide the word, by ear only" de="Nur hören" side />
+              <NumberChoices options={q.options} onPick={pickNumber} />
+            )
+          }
+          feedback={
+            done
+              ? {
+                  // The second question was about the game, so the answer is one, too.
+                  answer:
+                    number.value === q.value && q.behind
+                      ? q.behind.map(gameWord).join(' or ')
+                      : String(q.value),
+                  why: whatIsBehind(q.value),
+                }
+              : null
+          }
+        >
+          <div class="d-word">
+            {q.after !== null && (
+              <p>
+                The last number was <b class="num">{q.after}</b>. Now you hear:
+              </p>
             )}
-          </button>
-        )}
-      </div>
-    </Frame>
-  )
-}
+            {hidden ? (
+              <button type="button" class="d-hear" onClick={() => void speakGerman(q.word)}>
+                <Speaker />
+                <Both en="Hear it" de="Anhören" />
+              </button>
+            ) : (
+              <p class="d-wordline">
+                <q lang="de">{q.word}</q>
+                <SpeakButton text={q.word} />
+              </p>
+            )}
+            {canSpeak.value && !done && (
+              <button type="button" class="d-link" onClick={toggle}>
+                {ear.value ? (
+                  <Both en="Show the word" de="Wort zeigen" side />
+                ) : (
+                  <Both en="Hide the word, by ear only" de="Nur hören" side />
+                )}
+              </button>
+            )}
+          </div>
+        </Frame>
+      )
+    }
+  },
+  ['run', 'q'],
+)
 
 const Speaker = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -318,10 +334,13 @@ const HIGH: Spec<HowHighQuestion, null> = {
   make: howHighQuestion,
 }
 
-export function HowHigh(p: DrillProps) {
-  const run = useRun(HIGH, p)
-  return <Highest key={run.n} run={run} q={run.q} />
-}
+export const HowHigh = component(
+  (p: DrillProps) => {
+    const run = useRun(HIGH, p)
+    return () => <Highest key={run.n} run={run} q={run.q} />
+  },
+  ['seed', 'step'],
+)
 
 function Highest({ run, q }: Props<HowHighQuestion>) {
   const done = run.outcome !== null

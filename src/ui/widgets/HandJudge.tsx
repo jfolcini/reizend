@@ -1,5 +1,5 @@
 /** Is this a game? Decide first, then watch the club count being made on the cards themselves. */
-import { useState } from 'preact/hooks'
+import { shallowRef } from 'vue'
 
 import {
   type Card,
@@ -21,6 +21,7 @@ import {
 } from '../../engine/index.ts'
 import { Label, Nth } from '../both.tsx'
 import { Hand, SuitIcon } from '../cards.tsx'
+import { component } from '../component.ts'
 import { useFocusOn } from '../focus.ts'
 import { glossed } from '../gloss.tsx'
 import { rich } from '../rich.tsx'
@@ -194,87 +195,113 @@ export interface JudgeHand {
   verdict: string
 }
 
-export function HandJudge({ hands }: { hands: readonly JudgeHand[] }) {
-  const [i, setI] = useState(0)
-  const [said, setSaid] = useState<boolean | null>(null)
-  const [line, setLine] = useState<number | null>(null)
-  const h = hands[i]!
-  const cards = parseCards(h.cards)
-  const { steps, total } = countOnCards(cards, h.game, h.forehand)
-  const done = said !== null
-  const head = useFocusOn<HTMLParagraphElement>(i, true, true)
-  const onward = useFocusOn<HTMLButtonElement>(`${i}/${done}`, done)
-  return glossed(
-    <div class="table judge">
-      <p class="judge-head" ref={head} tabIndex={-1}>
-        <span>{h.forehand ? 'You are forehand.' : 'You are not on lead.'}</span>
-        <span class="num">
-          <Nth what="Hand" n={i + 1} of={hands.length} />
-        </span>
-      </p>
-      <CountedHand
-        hand={cards}
-        game={h.game}
-        forehand={h.forehand}
-        show={done}
-        only={done && line !== null ? steps[line]?.cards : undefined}
-      />
-      {!done ? (
-        <div class="judge-ask">
-          <p>
-            <strong>Would you play this alone?</strong> You have seen nothing but these ten cards.
+export const HandJudge = component(
+  (props: { hands: readonly JudgeHand[] }) => {
+    const i = shallowRef(0)
+    const said = shallowRef<boolean | null>(null)
+    const line = shallowRef<number | null>(null)
+    const head = useFocusOn<HTMLParagraphElement>(
+      () => i.value,
+      () => true,
+      true,
+    )
+    const isDone = (): boolean => said.value !== null
+    const onward = useFocusOn<HTMLButtonElement>(() => `${i.value}/${isDone()}`, isDone)
+    return () => {
+      const { hands } = props
+      const h = hands[i.value]!
+      const cards = parseCards(h.cards)
+      const { steps, total } = countOnCards(cards, h.game, h.forehand)
+      const done = isDone()
+      return glossed(
+        <div class="table judge">
+          <p class="judge-head" ref={head} tabindex={-1}>
+            <span>{h.forehand ? 'You are forehand.' : 'You are not on lead.'}</span>
+            <span class="num">
+              <Nth what="Hand" n={i.value + 1} of={hands.length} />
+            </span>
           </p>
-          <div class="judge-say">
-            <button type="button" class="btn primary" onClick={() => setSaid(true)}>
-              <Label en="Play" />
-            </button>
-            <button type="button" class="btn" onClick={() => setSaid(false)}>
-              <Label en="Pass" />
-            </button>
-          </div>
-        </div>
-      ) : (
-        <div class="judge-count" aria-live="polite">
-          <p class="cap">
-            The small numbers are the count that this page teaches, here for{' '}
-            <SuitIcon suit={h.game} plain /> {SUIT_NAME[h.game]}. Tap a line to see its cards.
-          </p>
-          <ul>
-            {steps.map((s, k) => (
-              <li key={s.text}>
+          <CountedHand
+            hand={cards}
+            game={h.game}
+            forehand={h.forehand}
+            show={done}
+            only={done && line.value !== null ? steps[line.value]?.cards : undefined}
+          />
+          {!done ? (
+            <div class="judge-ask">
+              <p>
+                <strong>Would you play this alone?</strong> You have seen nothing but these ten
+                cards.
+              </p>
+              <div class="judge-say">
                 <button
                   type="button"
-                  aria-pressed={line === k}
-                  disabled={s.cards.length === 0}
-                  onClick={() => setLine(line === k ? null : k)}
+                  class="btn primary"
+                  onClick={() => {
+                    said.value = true
+                  }}
                 >
-                  <span>{s.text}</span>
-                  <b class="num">{half(s.points)}</b>
+                  <Label en="Play" />
                 </button>
-              </li>
-            ))}
-          </ul>
-          <CountScale total={total} />
-          <p>
-            <strong>
-              {said === h.play ? 'Same here.' : h.play ? 'Too careful.' : 'Better not.'}
-            </strong>{' '}
-            {rich(h.verdict)}
-          </p>
-          <button
-            type="button"
-            class="btn primary"
-            ref={onward}
-            onClick={() => {
-              setI((i + 1) % hands.length)
-              setSaid(null)
-              setLine(null)
-            }}
-          >
-            <Label en={i + 1 < hands.length ? 'Next hand' : 'From the start'} />
-          </button>
-        </div>
-      )}
-    </div>,
-  )
-}
+                <button
+                  type="button"
+                  class="btn"
+                  onClick={() => {
+                    said.value = false
+                  }}
+                >
+                  <Label en="Pass" />
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div class="judge-count" aria-live="polite">
+              <p class="cap">
+                The small numbers are the count that this page teaches, here for{' '}
+                <SuitIcon suit={h.game} plain /> {SUIT_NAME[h.game]}. Tap a line to see its cards.
+              </p>
+              <ul>
+                {steps.map((s, k) => (
+                  <li key={s.text}>
+                    <button
+                      type="button"
+                      aria-pressed={line.value === k}
+                      disabled={s.cards.length === 0}
+                      onClick={() => {
+                        line.value = line.value === k ? null : k
+                      }}
+                    >
+                      <span>{s.text}</span>
+                      <b class="num">{half(s.points)}</b>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              <CountScale total={total} />
+              <p>
+                <strong>
+                  {said.value === h.play ? 'Same here.' : h.play ? 'Too careful.' : 'Better not.'}
+                </strong>{' '}
+                {rich(h.verdict)}
+              </p>
+              <button
+                type="button"
+                class="btn primary"
+                ref={onward}
+                onClick={() => {
+                  i.value = (i.value + 1) % hands.length
+                  said.value = null
+                  line.value = null
+                }}
+              >
+                <Label en={i.value + 1 < hands.length ? 'Next hand' : 'From the start'} />
+              </button>
+            </div>
+          )}
+        </div>,
+      )
+    }
+  },
+  ['hands'],
+)

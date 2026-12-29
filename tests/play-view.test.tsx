@@ -1,4 +1,3 @@
-import { renderToString } from 'preact-render-to-string'
 import { describe, expect, it } from 'vitest'
 
 import { SimpleAi } from '../src/ai/index.ts'
@@ -37,6 +36,7 @@ import {
   toAct,
   viewOf,
 } from '../src/engine/index.ts'
+import { renderToString } from './helpers/draw.ts'
 
 const simple = new SimpleAi()
 const tick = (): Promise<void> => new Promise((r) => setImmediate(r))

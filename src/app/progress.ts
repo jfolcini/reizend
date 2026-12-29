@@ -3,7 +3,7 @@
  * kept in the page's private per-person storage, so that phone and laptop share it. Everything here can fail
  * quietly: the app must work with an empty, read-only or missing store.
  */
-import { useEffect, useState } from 'preact/hooks'
+import { shallowRef } from 'vue'
 
 import type { Strength } from '../ai/types.ts'
 import { type HouseRules, PUB_RULES } from '../engine/index.ts'
@@ -276,8 +276,8 @@ export function merge(a: Progress, b: Progress): Progress {
   })
 }
 
-let state: Progress = readLocal()
-const listeners = new Set<() => void>()
+/** Whoever reads it while drawing is drawn again when it changes. */
+const state = shallowRef(readLocal())
 
 interface DocRef {
   get: () => Promise<{ exists: boolean; data: () => unknown; metadata?: { fromCache?: boolean } }>
@@ -289,7 +289,7 @@ let busy = false
 
 function keep(): void {
   try {
-    localStorage.setItem(KEY, JSON.stringify(state))
+    localStorage.setItem(KEY, JSON.stringify(state.value))
   } catch {
     /* private mode or full: keep going without */
   }
@@ -313,8 +313,7 @@ function sorted(x: unknown): unknown {
 if (typeof addEventListener === 'function')
   addEventListener('storage', (e) => {
     if (e.key !== KEY) return
-    state = merge(state, readLocal())
-    for (const f of listeners) f()
+    state.value = merge(state.value, readLocal())
   })
 
 function schedule(ms = 1500): void {
@@ -337,14 +336,11 @@ async function sync(): Promise<void> {
   try {
     const snap = await remote.get()
     const stored = snap.exists ? clean(snap.data()) : null
-    const before = state
-    if (stored) state = merge(state, stored)
-    if (!same(before, state)) {
-      keep()
-      for (const f of listeners) f()
-    }
-    if (!snap.metadata?.fromCache && state.at > 0 && (!stored || !same(state, stored)))
-      await remote.set(plain(state))
+    const before = state.value
+    if (stored) state.value = merge(state.value, stored)
+    if (!same(before, state.value)) keep()
+    if (!snap.metadata?.fromCache && state.value.at > 0 && (!stored || !same(state.value, stored)))
+      await remote.set(plain(state.value))
   } catch {
     /* offline or refused: this browser remembers, and the next change tries again */
   }
@@ -353,25 +349,12 @@ async function sync(): Promise<void> {
 
 export function update(change: (p: Progress) => Progress): void {
   // Another tab may have written since: join its history instead of overwriting it.
-  state = clean({ ...change(merge(state, readLocal())), at: Date.now() })
+  state.value = clean({ ...change(merge(state.value, readLocal())), at: Date.now() })
   keep()
   schedule()
-  for (const f of listeners) f()
 }
 
-export const progress = (): Progress => state
-
-export function useProgress(): Progress {
-  const [, tick] = useState(0)
-  useEffect(() => {
-    const f = (): void => tick((n) => n + 1)
-    listeners.add(f)
-    return () => {
-      listeners.delete(f)
-    }
-  }, [])
-  return state
-}
+export const progress = (): Progress => state.value
 
 export const setSettings = (s: Partial<Settings>): void =>
   update((p) => ({ ...p, settings: { ...p.settings, ...s }, chosen: Date.now() }))

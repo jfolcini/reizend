@@ -6,7 +6,7 @@
   "categories": { "correctness": "error" },
   "env": { "browser": true, "node": true, "es2024": true },
   "options": { "typeAware": true, "denyWarnings": true, "reportUnusedDisableDirectives": "error" },
-  // Preact writes "for", React "htmlFor".
+  // Vue writes "for", React "htmlFor".
   "settings": { "jsx-a11y": { "attributes": { "for": ["for", "htmlFor"] } } },
   "ignorePatterns": ["data"],
   "rules": {
@@ -44,8 +44,6 @@
     "jsx-a11y/no-noninteractive-element-interactions": "error",
     "jsx-a11y/no-static-element-interactions": "error",
     "jsx-a11y/role-supports-aria-props": "error",
-    "react-hooks/exhaustive-deps": "error",
-    "react-hooks/rules-of-hooks": "error",
     "react/jsx-boolean-value": "error",
     "react/no-children-prop": "error",
     "react/no-unstable-nested-components": ["error", { "allowAsProps": true }],
@@ -93,7 +91,7 @@
     "react/jsx-no-constructed-context-values": "off",
     // A worker and its port have one listener each. On a port, "onmessage" is also what starts it.
     "unicorn/prefer-add-event-listener": "off",
-    // What React Compiler refuses to compile. Preact has no such compiler.
+    // What React Compiler refuses to compile. Vue has no such compiler.
     "react/globals": "off",
     "react/immutability": "off",
     "react/purity": "off",
@@ -265,8 +263,8 @@
                   "**",
                   "!./**",
                   "!../*",
-                  "!preact",
-                  "!preact/hooks",
+                  "!vue",
+                  "!vue/jsx-runtime",
                   "!**/engine/**",
                   "!**/content/**",
                   "!**/data/lab/*.json",
@@ -291,8 +289,7 @@
                 "group": [
                   "**",
                   "!./**",
-                  "!preact",
-                  "!preact/hooks",
+                  "!vue",
                   "!**/engine/**",
                   "!**/content/**",
                   "!**/data/lab/*.json",
@@ -361,10 +358,8 @@
       "rules": { "eslint/complexity": "off" }
     },
     {
-      // Playwright hands a fixture over with "use", which is no hook.
       "files": ["tests/browser/**"],
       "rules": {
-        "react-hooks/rules-of-hooks": "off",
         // What a reader sees ("innerText"), not what the page holds.
         "unicorn/prefer-dom-node-text-content": "off"
       }

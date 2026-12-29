@@ -2,9 +2,8 @@
  * Progress the way a waiter writes it: pencil strokes on a beer mat. One stroke for every lesson read, game
  * watched, drill trained and puzzle solved.
  */
-import type { ComponentChildren } from 'preact'
-
 import { type LevelId, level } from '../content/levels.ts'
+import { component, type Slotted } from '../ui/component.ts'
 import { SUIT_PATH } from '../ui/suit-shapes.ts'
 
 /** A little unsteadiness, the same every time: -1 … 1. */
@@ -137,12 +136,17 @@ export function LevelMat({
 }
 
 /** A big mat to put words on. `ring`: 'level' takes the color of the surrounding level, 'all' shows the colors of all levels. */
-export const Coaster = ({
-  children,
-  ring = 'level',
-  class: k = '',
-}: {
-  children: ComponentChildren
-  ring?: 'level' | 'all'
-  class?: string
-}) => <div class={`coaster ring-${ring} ${k}`}>{children}</div>
+export const Coaster = component(
+  (
+    props: {
+      ring?: 'level' | 'all'
+      class?: string
+    },
+    { slots }: Slotted,
+  ) =>
+    () => {
+      const { ring = 'level', class: k = '' } = props
+      return <div class={`coaster ring-${ring} ${k}`}>{slots.default?.()}</div>
+    },
+  ['ring', 'class'],
+)

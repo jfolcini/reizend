@@ -10,8 +10,12 @@
     "src/lessons/*.tsx",
     "src/ui/sheet.tsx",
     "src/ai/worker.ts",
+    // Asked for by the compiler and the bundlers, wherever there is JSX.
+    "src/ui/jsx-runtime.ts",
   ],
   "project": ["src/**/*.{ts,tsx}", "tests/**/*.{ts,tsx}", "scripts/**/*.ts", "lab/**/*.ts"],
+  // The "jsxImportSource" of the pages: "#ui/jsx-runtime" in package.json is what it leads to.
+  "ignoreUnresolved": ["#ui"],
   "ignoreDependencies": [
     // Loaded by src/ui/base.css.
     "@fontsource/fira-sans",

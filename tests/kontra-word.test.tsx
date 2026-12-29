@@ -1,11 +1,11 @@
 /** The short section about Kontra and Re in level 5 says the same as level 8, with the same measured numbers. */
-import { renderToString } from 'preact-render-to-string'
 import { describe, expect, it } from 'vitest'
 
 import { KontraWord, WORD_LINE, WORD_QUESTION, won } from '../src/lessons/kontra-word.tsx'
 import Ramsch from '../src/lessons/ramsch.tsx'
 import { EVEN, holding } from '../src/ui/widgets/KontraOdds.tsx'
 import { rightAnswer } from '../src/ui/widgets/SayIt.tsx'
+import { renderToString } from './helpers/draw.ts'
 
 const text = renderToString(<KontraWord />)
   .replace(/<span class="gl" lang="de">[^<]*<\/span>/g, '')

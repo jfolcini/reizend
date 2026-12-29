@@ -1,5 +1,5 @@
 /** Tricks go by at your own pace; afterwards you say what you kept: trumps out, your points, the fulls still against you. */
-import { useState } from 'preact/hooks'
+import { computed, shallowRef } from 'vue'
 
 import {
   type Card,
@@ -17,6 +17,7 @@ import {
 } from '../../engine/index.ts'
 import { Both, Label, Nth } from '../both.tsx'
 import { Hand, PlayingCard } from '../cards.tsx'
+import { component } from '../component.ts'
 import { useFocusOn } from '../focus.ts'
 import { glossed } from '../gloss.tsx'
 import { rich } from '../rich.tsx'
@@ -89,168 +90,206 @@ const trumpChoices = (n: number): number[] => (n === 0 ? [0, 1, 2, 3] : [n - 1, 
 
 const ALL_FULLS: readonly Card[] = parseCards('CA SA HA DA C10 S10 H10 D10')
 
-export function CountDrill({ tapes }: { tapes: readonly Tape[] }) {
-  const [k, setK] = useState(0)
-  const [i, setI] = useState(0)
-  const [trumps, setTrumps] = useState<number | null>(null)
-  const [points, setPoints] = useState<number | null>(null)
-  const [fulls, setFulls] = useState<Card[]>([])
-  const [done, setDone] = useState(false)
-  const tape = tapes[k]!
-  const f = tapeFacts(tape)
-  const n = f.tricks.length
-  const asking = i >= n
-  const trick = asking ? null : f.tricks[i]!
-  const cards: [Card | null, Card | null, Card | null] = [null, null, null]
-  trick?.cards.forEach((c, j) => {
-    cards[(trick.leader + j) % 3] = c
-  })
-  const played = new Set(f.tricks.slice(0, i + 1).flatMap((t) => t.cards))
-  const hand = parseCards(tape.hand).filter((c) => !played.has(c))
-  const right = {
-    trumps: trumps === f.trumpsOut,
-    points: points === f.points,
-    fulls: fulls.length === f.fulls.length && fulls.every((c) => f.fulls.includes(c)),
-  }
-  const restart = (next: number): void => {
-    setK(next)
-    setI(0)
-    setTrumps(null)
-    setPoints(null)
-    setFulls([])
-    setDone(false)
-  }
-  const lost = f.tricks.filter((t) => t.winner !== 0).length
-  const ask = useFocusOn<HTMLParagraphElement>(`${k}/${asking}`, asking)
-  const onward = useFocusOn<HTMLButtonElement>(done, done)
-  const step = useFocusOn<HTMLButtonElement>(k, true, true)
-  return glossed(
-    <div class="table count-drill">
-      <p class="gs-info num">
-        <TrumpChip game={tape.game} />
-        <Nth what="Round" n={k + 1} of={tapes.length} side />
-      </p>
-      <div class="count-own">
-        <div>
-          <p class="cap">
-            <Both en="Your hand, you play alone" de="Dein Blatt, du spielst allein" side />
+export const CountDrill = component(
+  (props: { tapes: readonly Tape[] }) => {
+    const k = shallowRef(0)
+    const i = shallowRef(0)
+    const trumps = shallowRef<number | null>(null)
+    const points = shallowRef<number | null>(null)
+    const fulls = shallowRef<Card[]>([])
+    const done = shallowRef(false)
+    const facts = computed(() => tapeFacts(props.tapes[k.value]!))
+    const asks = computed(() => i.value >= facts.value.tricks.length)
+    const ask = useFocusOn<HTMLParagraphElement>(
+      () => `${k.value}/${asks.value}`,
+      () => asks.value,
+    )
+    const onward = useFocusOn<HTMLButtonElement>(
+      () => done.value,
+      () => done.value,
+    )
+    const step = useFocusOn<HTMLButtonElement>(
+      () => k.value,
+      () => true,
+      true,
+    )
+    return () => {
+      const { tapes } = props
+      const tape = tapes[k.value]!
+      const f = facts.value
+      const n = f.tricks.length
+      const asking = asks.value
+      const trick = asking ? null : f.tricks[i.value]!
+      const cards: [Card | null, Card | null, Card | null] = [null, null, null]
+      trick?.cards.forEach((c, j) => {
+        cards[(trick.leader + j) % 3] = c
+      })
+      const played = new Set(f.tricks.slice(0, i.value + 1).flatMap((t) => t.cards))
+      const hand = parseCards(tape.hand).filter((c) => !played.has(c))
+      const right = {
+        trumps: trumps.value === f.trumpsOut,
+        points: points.value === f.points,
+        fulls:
+          fulls.value.length === f.fulls.length && fulls.value.every((c) => f.fulls.includes(c)),
+      }
+      const restart = (next: number): void => {
+        k.value = next
+        i.value = 0
+        trumps.value = null
+        points.value = null
+        fulls.value = []
+        done.value = false
+      }
+      const lost = f.tricks.filter((t) => t.winner !== 0).length
+      return glossed(
+        <div class="table count-drill">
+          <p class="gs-info num">
+            <TrumpChip game={tape.game} />
+            <Nth what="Round" n={k.value + 1} of={tapes.length} side />
           </p>
-          <Hand cards={sortHand(hand, tape.game)} size={52} align="left" />
-        </div>
-        <div class="count-skat">
-          <p class="cap">Skat</p>
-          <span>
-            {parseCards(tape.skat).map((c) => (
-              <PlayingCard key={c} c={c} />
-            ))}
-          </span>
-        </div>
-      </div>
-      {trick ? (
-        <>
-          <TrickTable
-            cards={cards}
-            leader={trick.leader}
-            winner={trick.winner}
-            size="clamp(60px, 17vw, 78px)"
-          />
-          <div class="count-nav" aria-live="polite">
-            <p class="num">
-              <Nth what="Trick" n={i + 1} of={n} />
-            </p>
-            <button type="button" class="btn primary" ref={step} onClick={() => setI(i + 1)}>
-              {i + 1 < n ? <Label en="Next trick" /> : <Both en="Turn it over" de="Umdrehen" />}
-            </button>
+          <div class="count-own">
+            <div>
+              <p class="cap">
+                <Both en="Your hand, you play alone" de="Dein Blatt, du spielst allein" side />
+              </p>
+              <Hand cards={sortHand(hand, tape.game)} size={52} align="left" />
+            </div>
+            <div class="count-skat">
+              <p class="cap">Skat</p>
+              <span>
+                {parseCards(tape.skat).map((c) => (
+                  <PlayingCard key={c} c={c} />
+                ))}
+              </span>
+            </div>
           </div>
-        </>
-      ) : (
-        <div class="count-ask">
-          <p id="cq1" ref={ask} tabIndex={-1}>
-            <strong>Trumps the other two still hold?</strong>
-          </p>
-          <Choices
-            id="cq1"
-            of={trumpChoices(f.trumpsOut)}
-            value={trumps}
-            set={setTrumps}
-            done={done}
-            right={f.trumpsOut}
-          />
-          <p id="cq2">
-            <strong>Your points, skat included?</strong>
-          </p>
-          <Choices
-            id="cq2"
-            of={pointChoices(f)}
-            value={points}
-            set={setPoints}
-            done={done}
-            right={f.points}
-          />
-          <p id="cq3">
-            <strong>Which aces and tens are still against you?</strong>
-          </p>
-          <div class="count-fulls" role="group" aria-labelledby="cq3">
-            {ALL_FULLS.map((c) => (
-              <button
-                type="button"
-                key={c}
-                class={done && f.fulls.includes(c) ? 'is' : ''}
-                aria-pressed={fulls.includes(c)}
-                disabled={done}
-                onClick={() =>
-                  setFulls(fulls.includes(c) ? fulls.filter((x) => x !== c) : [...fulls, c])
-                }
-              >
-                {rich(cardText(c))}
-              </button>
-            ))}
-          </div>
-          <div aria-live="polite">
-            {done ? (
-              <>
-                <p>
-                  <strong>
-                    <Label
-                      en={right.trumps && right.points && right.fulls ? 'Right.' : 'Not quite.'}
-                      side
-                    />
-                  </strong>{' '}
-                  {f.trumpsOut === 0
-                    ? 'no trumps out'
-                    : `${f.trumpsOut} trump${f.trumpsOut === 1 ? '' : 's'} out`}
-                  . Points: {f.blocks.join(' + ')} = <strong>{f.points}</strong>, the skat first
-                  {lost > 0 ? ', the lost tricks not counted' : ''}. Still against you:{' '}
-                  {f.fulls.length > 0
-                    ? rich(f.fulls.map((c) => cardText(c)).join(' '))
-                    : 'none, what is left is yours'}
-                  .
+          {trick ? (
+            <>
+              <TrickTable
+                cards={cards}
+                leader={trick.leader}
+                winner={trick.winner}
+                size="clamp(60px, 17vw, 78px)"
+              />
+              <div class="count-nav" aria-live="polite">
+                <p class="num">
+                  <Nth what="Trick" n={i.value + 1} of={n} />
                 </p>
                 <button
                   type="button"
                   class="btn primary"
-                  ref={onward}
-                  onClick={() => restart((k + 1) % tapes.length)}
+                  ref={step}
+                  onClick={() => {
+                    i.value = i.value + 1
+                  }}
                 >
-                  <Label en={k + 1 < tapes.length ? 'Next round' : 'From the start'} />
+                  {i.value + 1 < n ? (
+                    <Label en="Next trick" />
+                  ) : (
+                    <Both en="Turn it over" de="Umdrehen" />
+                  )}
                 </button>
-              </>
-            ) : (
-              <button
-                type="button"
-                class="btn primary"
-                disabled={trumps === null || points === null}
-                onClick={() => setDone(true)}
-              >
-                <Label en="Check" />
-              </button>
-            )}
-          </div>
-        </div>
-      )}
-    </div>,
-  )
-}
+              </div>
+            </>
+          ) : (
+            <div class="count-ask">
+              <p id="cq1" ref={ask} tabindex={-1}>
+                <strong>Trumps the other two still hold?</strong>
+              </p>
+              <Choices
+                id="cq1"
+                of={trumpChoices(f.trumpsOut)}
+                value={trumps.value}
+                set={(next) => {
+                  trumps.value = next
+                }}
+                done={done.value}
+                right={f.trumpsOut}
+              />
+              <p id="cq2">
+                <strong>Your points, skat included?</strong>
+              </p>
+              <Choices
+                id="cq2"
+                of={pointChoices(f)}
+                value={points.value}
+                set={(next) => {
+                  points.value = next
+                }}
+                done={done.value}
+                right={f.points}
+              />
+              <p id="cq3">
+                <strong>Which aces and tens are still against you?</strong>
+              </p>
+              <div class="count-fulls" role="group" aria-labelledby="cq3">
+                {ALL_FULLS.map((c) => (
+                  <button
+                    type="button"
+                    key={c}
+                    class={done.value && f.fulls.includes(c) ? 'is' : ''}
+                    aria-pressed={fulls.value.includes(c)}
+                    disabled={done.value}
+                    onClick={() => {
+                      fulls.value = fulls.value.includes(c)
+                        ? fulls.value.filter((x) => x !== c)
+                        : [...fulls.value, c]
+                    }}
+                  >
+                    {rich(cardText(c))}
+                  </button>
+                ))}
+              </div>
+              <div aria-live="polite">
+                {done.value ? (
+                  <>
+                    <p>
+                      <strong>
+                        <Label
+                          en={right.trumps && right.points && right.fulls ? 'Right.' : 'Not quite.'}
+                          side
+                        />
+                      </strong>{' '}
+                      {f.trumpsOut === 0
+                        ? 'no trumps out'
+                        : `${f.trumpsOut} trump${f.trumpsOut === 1 ? '' : 's'} out`}
+                      . Points: {f.blocks.join(' + ')} = <strong>{f.points}</strong>, the skat first
+                      {lost > 0 ? ', the lost tricks not counted' : ''}. Still against you:{' '}
+                      {f.fulls.length > 0
+                        ? rich(f.fulls.map((c) => cardText(c)).join(' '))
+                        : 'none, what is left is yours'}
+                      .
+                    </p>
+                    <button
+                      type="button"
+                      class="btn primary"
+                      ref={onward}
+                      onClick={() => restart((k.value + 1) % tapes.length)}
+                    >
+                      <Label en={k.value + 1 < tapes.length ? 'Next round' : 'From the start'} />
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    class="btn primary"
+                    disabled={trumps.value === null || points.value === null}
+                    onClick={() => {
+                      done.value = true
+                    }}
+                  >
+                    <Label en="Check" />
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+        </div>,
+      )
+    }
+  },
+  ['tapes'],
+)
 
 function Choices(p: {
   id: string
