@@ -2,10 +2,11 @@
  * Positions from the middle of a deal: "what would you play?" with the trick on the table, and "both ways", where the
  * same open cards are played out along two or three lines.
  */
-import type { ComponentChildren } from 'preact';
-import { useState } from 'preact/hooks';
-import type { Spot } from '../../content/games/kreuz.ts';
-import { type LabelText, SEAT_NAME } from '../../content/labels.ts';
+import type { ComponentChildren } from 'preact'
+import { useState } from 'preact/hooks'
+
+import type { Spot } from '../../content/games/kreuz.ts'
+import { type LabelText, SEAT_NAME } from '../../content/labels.ts'
 import {
   type Card,
   cardsCode,
@@ -17,80 +18,80 @@ import {
   sortHand,
   trickPoints,
   winningIndex,
-} from '../../engine/index.ts';
-import { Both, Count, Label, TrumpIs } from '../both.tsx';
-import { Hand, PlayingCard } from '../cards.tsx';
-import { glossed } from '../gloss.tsx';
-import { PickCard, type PickCardProps } from '../PickCard.tsx';
-import { rich } from '../rich.tsx';
-import { Player, perSeat, roleOf, TrickTable } from '../TrickTable.tsx';
+} from '../../engine/index.ts'
+import { Both, Count, Label, TrumpIs } from '../both.tsx'
+import { Hand, PlayingCard } from '../cards.tsx'
+import { glossed } from '../gloss.tsx'
+import { PickCard, type PickCardProps } from '../PickCard.tsx'
+import { rich } from '../rich.tsx'
+import { Player, perSeat, roleOf, TrickTable } from '../TrickTable.tsx'
 
-export const spotGame = (s: Pick<Spot, 'game'>): Game => 'DHSCG'.indexOf(s.game) as Game;
+export const spotGame = (s: Pick<Spot, 'game'>): Game => 'DHSCG'.indexOf(s.game) as Game
 
 interface LineTrick {
-  leader: Seat;
-  cards: Card[];
-  winner: Seat;
-  points: number;
+  leader: Seat
+  cards: Card[]
+  winner: Seat
+  points: number
 }
 export interface LineResult {
-  tricks: LineTrick[];
+  tricks: LineTrick[]
   /** Points at the end of the line, skat included for the declarer. */
-  declarer: number;
-  defenders: number;
+  declarer: number
+  defenders: number
 }
 
 /** Plays a line from a position. Throws if a card is not legal, so the tests can trust the text beside it. */
 export function playLine(s: Spot, line: string): LineResult {
-  const game = spotGame(s);
-  const hands = s.hands.map(parseCards) as [Card[], Card[], Card[]];
-  let table = parseCards(s.trick);
-  let leader = s.leader;
-  const inPlay = trickPoints([...hands.flat(), ...table]);
-  let declarer = s.declarerHas;
-  let defenders = 120 - declarer - inPlay;
-  const tricks: LineTrick[] = [];
+  const game = spotGame(s)
+  const hands = s.hands.map(parseCards) as [Card[], Card[], Card[]]
+  let table = parseCards(s.trick)
+  let leader = s.leader
+  const inPlay = trickPoints([...hands.flat(), ...table])
+  let declarer = s.declarerHas
+  let defenders = 120 - declarer - inPlay
+  const tricks: LineTrick[] = []
   for (const c of parseCards(line)) {
-    const seat = ((leader + table.length) % 3) as Seat;
+    const seat = ((leader + table.length) % 3) as Seat
     if (!legalCards(hands[seat], table, game).includes(c) || !hands[seat].includes(c))
-      throw new Error(`${cardText(c)} is not legal for ${SEAT_NAME[seat]}`);
-    hands[seat] = hands[seat].filter((x) => x !== c);
-    table = [...table, c];
+      throw new Error(`${cardText(c)} is not legal for ${SEAT_NAME[seat]}`)
+    hands[seat] = hands[seat].filter((x) => x !== c)
+    table = [...table, c]
     if (table.length === 3) {
-      const winner = ((leader + winningIndex(table, game)) % 3) as Seat;
-      const points = trickPoints(table);
-      tricks.push({ leader, cards: table, winner, points });
-      if (winner === s.declarer) declarer += points;
-      else defenders += points;
-      leader = winner;
-      table = [];
+      const winner = ((leader + winningIndex(table, game)) % 3) as Seat
+      const points = trickPoints(table)
+      tricks.push({ leader, cards: table, winner, points })
+      if (winner === s.declarer) declarer += points
+      else defenders += points
+      leader = winner
+      table = []
     }
   }
-  return { tricks, declarer, defenders };
+  return { tricks, declarer, defenders }
 }
 
 export const TrumpChip = ({ game }: { game: Game }) => (
   <strong class="chip on-card">
     <TrumpIs game={game} />
   </strong>
-);
+)
 
 export interface SpotPickProps extends Pick<PickCardProps, 'answers' | 'otherwise'> {
-  spot: Spot;
+  spot: Spot
   /** What you know at this point, in one or two sentences. */
-  children: ComponentChildren;
+  children: ComponentChildren
   /** Numbers above the table: "You 29", "Trumps out 0" … */
-  facts?: readonly (readonly [LabelText, number])[];
+  facts?: readonly (readonly [LabelText, number])[]
 }
 
 /** PickCard with the table in view: trump, score, the cards already lying there and your hand. */
 export function SpotPick({ spot, children, facts = [], answers, otherwise }: SpotPickProps) {
-  const game = spotGame(spot);
-  const trick = parseCards(spot.trick);
-  const cards: [Card | null, Card | null, Card | null] = [null, null, null];
+  const game = spotGame(spot)
+  const trick = parseCards(spot.trick)
+  const cards: [Card | null, Card | null, Card | null] = [null, null, null]
   trick.forEach((c, i) => {
-    cards[(spot.leader + i) % 3] = c;
-  });
+    cards[(spot.leader + i) % 3] = c
+  })
   return glossed(
     <div class="spot">
       <PickCard
@@ -108,7 +109,9 @@ export function SpotPick({ spot, children, facts = [], answers, otherwise }: Spo
               {trick.length > 0 && (
                 <TrickTable
                   cards={cards}
-                  names={perSeat((s) => <Player seat={s} tags={[roleOf(s, spot.declarer)]} />)}
+                  names={perSeat((s) => (
+                    <Player seat={s} tags={[roleOf(s, spot.declarer)]} />
+                  ))}
                   leader={spot.leader}
                   size="clamp(58px, 16vw, 72px)"
                 />
@@ -122,23 +125,23 @@ export function SpotPick({ spot, children, facts = [], answers, otherwise }: Spo
         otherwise={otherwise}
       />
     </div>,
-  );
+  )
 }
 
 export interface BothWaysProps {
-  spot: Spot;
-  title: ComponentChildren;
-  lines: readonly { label: string; de: string; cards: string; text: string }[];
+  spot: Spot
+  title: ComponentChildren
+  lines: readonly { label: string; de: string; cards: string; text: string }[]
 }
 
 /** All cards open. Choose a line and see every trick and the final count. */
 export function BothWays({ spot, title, lines }: BothWaysProps) {
-  const [k, setK] = useState<number | null>(null);
-  const game = spotGame(spot);
-  const line = k === null ? null : lines[k]!;
-  const r = line ? playLine(spot, line.cards) : null;
-  const mine = spot.declarer === 0;
-  const table = parseCards(spot.trick);
+  const [k, setK] = useState<number | null>(null)
+  const game = spotGame(spot)
+  const line = k === null ? null : lines[k]!
+  const r = line ? playLine(spot, line.cards) : null
+  const mine = spot.declarer === 0
+  const table = parseCards(spot.trick)
   return glossed(
     <div class="table both">
       <p class="gs-info num">
@@ -181,7 +184,7 @@ export function BothWays({ spot, title, lines }: BothWaysProps) {
               {r.tricks.map((t) => (
                 <li key={cardsCode(t.cards)}>
                   {t.cards.map((c, i) => {
-                    const seat = ((t.leader + i) % 3) as Seat;
+                    const seat = ((t.leader + i) % 3) as Seat
                     return (
                       <span key={c} class="both-card">
                         <PlayingCard c={c} win={seat === t.winner} dim={seat !== t.winner} />
@@ -189,7 +192,7 @@ export function BothWays({ spot, title, lines }: BothWaysProps) {
                           <Label en={SEAT_NAME[seat]} />
                         </small>
                       </span>
-                    );
+                    )
                   })}
                   <span class={`both-pts${(t.winner === spot.declarer) === mine ? ' ours' : ''}`}>
                     <b>{t.points}</b>{' '}
@@ -218,5 +221,5 @@ export function BothWays({ spot, title, lines }: BothWaysProps) {
         )}
       </div>
     </div>,
-  );
+  )
 }

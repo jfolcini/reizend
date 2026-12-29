@@ -1,5 +1,6 @@
 /** What is this game worth? Choose jacks, game and extras; the count is written on a beer mat, in German and English. */
-import { useState } from 'preact/hooks';
+import { useState } from 'preact/hooks'
+
 import {
   type Card,
   type Contract,
@@ -15,44 +16,44 @@ import {
   parseCards,
   SUITS,
   type Suit,
-} from '../../engine/index.ts';
-import { Both } from '../both.tsx';
-import { PlayingCard, SuitIcon } from '../cards.tsx';
-import { glossed } from '../gloss.tsx';
-import { rich } from '../rich.tsx';
-import { SpeakButton } from '../speak.tsx';
+} from '../../engine/index.ts'
+import { Both } from '../both.tsx'
+import { PlayingCard, SuitIcon } from '../cards.tsx'
+import { glossed } from '../gloss.tsx'
+import { rich } from '../rich.tsx'
+import { SpeakButton } from '../speak.tsx'
 
 interface ChantLine {
   /** "Mit zwei", "Spiel drei", "mal Herz zehn" */
-  de: string;
-  en: string;
+  de: string
+  en: string
   /** Running count after this step; for the last line the base value. */
-  n: number;
+  n: number
 }
 
 export interface Chant {
-  lines: ChantLine[];
-  value: number;
+  lines: ChantLine[]
+  value: number
   /** The whole count as one German sentence, with every number spelled out. */
-  spoken: string;
+  spoken: string
 }
 
-const JACK_NAMES = ['♣J', '♠J', '♥J', '♦J'];
+const JACK_NAMES = ['♣J', '♠J', '♥J', '♦J']
 
 /** The running count exactly as it is said aloud. `cards` are all cards of the declarer that matter (jacks and trumps). */
 export function chant(cards: readonly Card[], c: Contract, outcome: Outcome = {}): Chant {
-  const v = gameValue(cards, c, outcome);
-  const m = matadors(cards, c.game);
-  const jacks = JACK_NAMES.slice(0, m.count).join(' ');
-  const more = m.count > 4 ? ' and on into the suit' : '';
-  const one = m.with ? 'einem' : 'einen';
+  const v = gameValue(cards, c, outcome)
+  const m = matadors(cards, c.game)
+  const jacks = JACK_NAMES.slice(0, m.count).join(' ')
+  const more = m.count > 4 ? ' and on into the suit' : ''
+  const one = m.with ? 'einem' : 'einen'
   const lines: ChantLine[] = [
     {
       de: `${m.with ? 'Mit' : 'Ohne'} ${m.count === 1 ? one : germanNumber(m.count)}`,
       en: `${m.with ? 'with' : 'without'} ${m.count}: ${m.with ? 'you hold' : 'you are missing'} ${jacks}${more}`,
       n: m.count,
     },
-  ];
+  ]
   const gloss: Record<string, string> = {
     game: 'game: this step comes free',
     hand: 'hand: the skat stays face down',
@@ -61,19 +62,23 @@ export function chant(cards: readonly Card[], c: Contract, outcome: Outcome = {}
     Schwarz: 'the losing side has no trick at all',
     'Schwarz announced': 'and you said that too',
     open: 'your cards lie face up',
-  };
+  }
   for (const s of v.steps.slice(1))
-    lines.push({ de: `${s.de} ${germanNumber(s.total)}`, en: gloss[s.label] ?? s.label, n: s.total });
+    lines.push({
+      de: `${s.de} ${germanNumber(s.total)}`,
+      en: gloss[s.label] ?? s.label,
+      n: s.total,
+    })
   lines.push({
     de: `mal ${GAME_NAME_DE[c.game]} ${germanNumber(v.base)}`,
     en: `times ${v.base}, the base value of ${c.game === GRAND ? 'Grand' : GAME_NAME[c.game]}`,
     n: v.base,
-  });
+  })
   return {
     lines,
     value: v.value,
     spoken: `${lines.map((l) => l.de).join(', ')}: ${germanNumber(v.value)}.`,
-  };
+  }
 }
 
 /** The count as a bill, one line per step. */
@@ -97,67 +102,74 @@ const Bill = ({ chant: c }: { chant: Chant }) =>
         <b class="num">{c.value}</b>
       </p>
     </div>,
-  );
+  )
 
-const JACKS = parseCards('CJ SJ HJ DJ');
-const GAMES: readonly Game[] = [...SUITS, GRAND];
-const BASE = [9, 10, 11, 12, 24];
+const JACKS = parseCards('CJ SJ HJ DJ')
+const GAMES: readonly Game[] = [...SUITS, GRAND]
+const BASE = [9, 10, 11, 12, 24]
 
-type Extra = 'hand' | 'schneider' | 'schwarz' | 'schneiderAnnounced' | 'schwarzAnnounced' | 'ouvert';
-type Chip = readonly [Extra, en: string, de: string];
+type Extra = 'hand' | 'schneider' | 'schwarz' | 'schneiderAnnounced' | 'schwarzAnnounced' | 'ouvert'
+type Chip = readonly [Extra, en: string, de: string]
 const ALWAYS: readonly Chip[] = [
   ['hand', 'Hand', 'Hand'],
   ['schneider', 'Schneider', 'Schneider'],
   ['schwarz', 'Schwarz', 'Schwarz'],
-];
+]
 const HAND_ONLY: readonly Chip[] = [
   ['schneiderAnnounced', 'Schneider announced', 'Schneider angesagt'],
   ['schwarzAnnounced', 'Schwarz announced', 'Schwarz angesagt'],
   ['ouvert', 'open cards', 'ouvert'],
-];
+]
 
 /** Switching one extra on or off drags along what cannot exist without it. */
 export function toggleExtra(on: ReadonlySet<Extra>, x: Extra): Set<Extra> {
-  const next = new Set(on);
+  const next = new Set(on)
   if (next.has(x)) {
-    next.delete(x);
-    if (x === 'hand') for (const [h] of HAND_ONLY) next.delete(h);
+    next.delete(x)
+    if (x === 'hand') for (const [h] of HAND_ONLY) next.delete(h)
     if (x === 'schneider')
       for (const y of ['schwarz', 'schneiderAnnounced', 'schwarzAnnounced', 'ouvert'] as const)
-        next.delete(y);
-    if (x === 'schwarz') for (const y of ['schwarzAnnounced', 'ouvert'] as const) next.delete(y);
-    if (x === 'schneiderAnnounced') for (const y of ['schwarzAnnounced', 'ouvert'] as const) next.delete(y);
-    if (x === 'schwarzAnnounced') next.delete('ouvert');
-    return next;
+        next.delete(y)
+    if (x === 'schwarz') for (const y of ['schwarzAnnounced', 'ouvert'] as const) next.delete(y)
+    if (x === 'schneiderAnnounced')
+      for (const y of ['schwarzAnnounced', 'ouvert'] as const) next.delete(y)
+    if (x === 'schwarzAnnounced') next.delete('ouvert')
+    return next
   }
-  next.add(x);
-  if (x === 'schwarz') next.add('schneider');
-  if (x === 'schneiderAnnounced') next.add('schneider');
+  next.add(x)
+  if (x === 'schwarz') next.add('schneider')
+  if (x === 'schneiderAnnounced') next.add('schneider')
   if (x === 'schwarzAnnounced' || x === 'ouvert')
-    for (const y of ['schneider', 'schwarz', 'schneiderAnnounced', 'schwarzAnnounced'] as const) next.add(y);
-  return next;
+    for (const y of ['schneider', 'schwarz', 'schneiderAnnounced', 'schwarzAnnounced'] as const)
+      next.add(y)
+  return next
 }
 
 export function ValueCalculator({ game: startGame = 1 }: { game?: Game }) {
-  const [held, setHeld] = useState<Card[]>(JACKS.slice(0, 2));
-  const [game, setGame] = useState<Game>(startGame);
-  const [on, setOn] = useState<ReadonlySet<Extra>>(new Set());
+  const [held, setHeld] = useState<Card[]>(JACKS.slice(0, 2))
+  const [game, setGame] = useState<Game>(startGame)
+  const [on, setOn] = useState<ReadonlySet<Extra>>(new Set())
   const c = contract(game, {
     hand: on.has('hand'),
     schneiderAnnounced: on.has('schneiderAnnounced'),
     schwarzAnnounced: on.has('schwarzAnnounced'),
     ouvert: on.has('ouvert'),
-  });
+  })
   // In a suit game the run could go on into the ace of trumps. Here the ace is the opposite of the last jack, so it never does.
-  const ace = game === GRAND ? [] : held.includes(JACKS[3]!) ? [] : [game * 8 + 6];
-  const cards = [...held, ...ace];
-  const m = matadors(cards, game);
-  const bill = chant(cards, c, { schneider: on.has('schneider'), schwarz: on.has('schwarz') });
+  const ace = game === GRAND ? [] : held.includes(JACKS[3]!) ? [] : [game * 8 + 6]
+  const cards = [...held, ...ace]
+  const m = matadors(cards, game)
+  const bill = chant(cards, c, { schneider: on.has('schneider'), schwarz: on.has('schwarz') })
   const chip = ([x, en, de]: Chip) => (
-    <button type="button" key={x} aria-pressed={on.has(x)} onClick={() => setOn(toggleExtra(on, x))}>
+    <button
+      type="button"
+      key={x}
+      aria-pressed={on.has(x)}
+      onClick={() => setOn(toggleExtra(on, x))}
+    >
       <Both en={en} de={de} />
     </button>
-  );
+  )
   return glossed(
     <div class="table calc">
       <p class="calc-top">
@@ -204,5 +216,5 @@ export function ValueCalculator({ game: startGame = 1 }: { game?: Game }) {
         )}
       </div>
     </div>,
-  );
+  )
 }

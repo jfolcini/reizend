@@ -1,21 +1,27 @@
 /** Will my ace go round? One dot per deal out of a hundred, for every length of the suit. */
-import { useState } from 'preact/hooks';
-import { goesRound, percent } from '../../content/odds.ts';
-import { parseCards, SPADES } from '../../engine/index.ts';
-import { PlayingCard } from '../cards.tsx';
-import { glossed } from '../gloss.tsx';
+import { useState } from 'preact/hooks'
+
+import { goesRound, percent } from '../../content/odds.ts'
+import { parseCards, SPADES } from '../../engine/index.ts'
+import { PlayingCard } from '../cards.tsx'
+import { glossed } from '../gloss.tsx'
 
 export interface AceHolding {
-  label: string;
-  cards: string;
+  label: string
+  cards: string
   /** How many rounds have to stand up: 1 for the ace alone, 2 for ace and ten. */
-  rounds: 1 | 2;
-  note: string;
+  rounds: 1 | 2
+  note: string
 }
 
 export const ACE_HOLDINGS: readonly AceHolding[] = [
   { label: 'A', cards: 'SA', rounds: 1, note: 'A bare ace is as good as cash.' },
-  { label: 'A + 1', cards: 'SA S8', rounds: 1, note: 'Still nearly always safe on the first round.' },
+  {
+    label: 'A + 1',
+    cards: 'SA S8',
+    rounds: 1,
+    note: 'Still nearly always safe on the first round.',
+  },
   { label: 'A + 2', cards: 'SA S9 S8', rounds: 1, note: 'One deal in eleven goes wrong.' },
   {
     label: 'A + 3',
@@ -41,16 +47,16 @@ export const ACE_HOLDINGS: readonly AceHolding[] = [
     rounds: 2,
     note: 'With a third card in your hand the ten can be trumped more often than not, unless you draw trumps first.',
   },
-];
+]
 
-export const aceChance = (h: AceHolding): number => goesRound(parseCards(h.cards).length, h.rounds);
+export const aceChance = (h: AceHolding): number => goesRound(parseCards(h.cards).length, h.rounds)
 
 export function AceOdds() {
-  const [k, setK] = useState(2);
-  const h = ACE_HOLDINGS[k]!;
-  const mine = parseCards(h.cards);
-  const p = aceChance(h);
-  const n = Math.round(p * 100);
+  const [k, setK] = useState(2)
+  const h = ACE_HOLDINGS[k]!
+  const mine = parseCards(h.cards)
+  const p = aceChance(h)
+  const n = Math.round(p * 100)
   return glossed(
     <div class="table aceodds">
       <fieldset class="seg" aria-label="What you hold in the suit">
@@ -97,5 +103,5 @@ export function AceOdds() {
         <p class="ao-note">{h.note}</p>
       </div>
     </div>,
-  );
+  )
 }

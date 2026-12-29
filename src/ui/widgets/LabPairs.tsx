@@ -1,57 +1,58 @@
 /** Two ways to play the same deals, as measured by the lab: win rates side by side. */
 
-import type { ComponentChildren } from 'preact';
-import data from '../../../data/lab/sayings.json' with { type: 'json' };
-import { per100 } from '../../engine/index.ts';
-import { Both } from '../both.tsx';
-import { glossed } from '../gloss.tsx';
+import type { ComponentChildren } from 'preact'
+
+import data from '../../../data/lab/sayings.json' with { type: 'json' }
+import { per100 } from '../../engine/index.ts'
+import { Both } from '../both.tsx'
+import { glossed } from '../gloss.tsx'
 
 export interface LabGroup {
-  group: string;
-  first: number;
-  second: number;
-  diff: number;
-  se: number;
-  n: number;
-  decided: number;
+  group: string
+  first: number
+  second: number
+  diff: number
+  se: number
+  n: number
+  decided: number
 }
 interface LabMode extends Omit<LabGroup, 'group'> {
-  groups: LabGroup[];
+  groups: LabGroup[]
 }
 export interface LabTest {
-  id: string;
-  first: string;
-  second: string;
-  winRateOf: string;
+  id: string
+  first: string
+  second: string
+  winRateOf: string
   /** Played out by three simulated players who do not see each other's cards. */
-  played: LabMode;
+  played: LabMode
   /** Open cards after the first decision: more deals, less like real life. */
-  openCards: LabMode;
+  openCards: LabMode
 }
 
 export function labTest(id: string): LabTest {
-  const t = data.tests.find((x) => x.id === id);
-  if (!t) throw new Error(`The lab has no test "${id}"`);
-  return t as unknown as LabTest;
+  const t = data.tests.find((x) => x.id === id)
+  if (!t) throw new Error(`The lab has no test "${id}"`)
+  return t as unknown as LabTest
 }
 
 /** A group whose name starts with `start`, e.g. "5 trumps". */
 export function labGroup(mode: LabMode, start: string): LabGroup {
-  const g = mode.groups.find((x) => x.group.startsWith(start));
-  if (!g) throw new Error(`No group "${start}"`);
-  return g;
+  const g = mode.groups.find((x) => x.group.startsWith(start))
+  if (!g) throw new Error(`No group "${start}"`)
+  return g
 }
 
 /** Something with a German name. */
 interface Named {
-  en: string;
-  de: string;
+  en: string
+  de: string
 }
 
 export interface PairRow {
-  title: Named;
-  first: number;
-  second: number;
+  title: Named
+  first: number
+  second: number
 }
 
 export function LabPairs({
@@ -60,10 +61,10 @@ export function LabPairs({
   second,
   children,
 }: {
-  rows: readonly PairRow[];
-  first: Named;
-  second: Named;
-  children: ComponentChildren;
+  rows: readonly PairRow[]
+  first: Named
+  second: Named
+  children: ComponentChildren
 }) {
   const bar = (label: Named, value: number, better: boolean) => (
     <div class={`pair${better ? ' better' : ''}`}>
@@ -75,7 +76,7 @@ export function LabPairs({
         <b>{per100(value)}</b>
       </dd>
     </div>
-  );
+  )
   return glossed(
     <figure class="pairs num">
       {rows.map((r) => (
@@ -91,5 +92,5 @@ export function LabPairs({
       ))}
       <figcaption>{children}</figcaption>
     </figure>,
-  );
+  )
 }

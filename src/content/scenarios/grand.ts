@@ -1,4 +1,4 @@
-import type { Scenario } from '../scenario.ts';
+import type { Scenario } from '../scenario.ts'
 
 export const GRAND_SCENARIOS: Scenario[] = [
   {
@@ -201,7 +201,8 @@ export const GRAND_SCENARIOS: Scenario[] = [
         why: 'You put back what you found, and nothing is better than before. ♥Q and ♥9 are both open to the first small heart.',
       },
     ],
-    otherwise: 'Go through the suits one by one. Three of them are watertight already. Hearts are not.',
+    otherwise:
+      'Go through the suits one by one. Three of them are watertight already. Hearts are not.',
     think: [
       'I check every suit with one question: can I always stay under what is led?',
       'Clubs 7, 8, 10, king: seven at the bottom, then at most nine, jack, king. Watertight.',
@@ -209,7 +210,8 @@ export const GRAND_SCENARIOS: Scenario[] = [
       'Hearts: nine and queen, no seven. One of them alone would still be a hole. So both go.',
     ],
     say: 'mauer',
-    takeaway: 'In Null the leaking suit goes into the skat, even if there are higher cards in the others.',
+    takeaway:
+      'In Null the leaking suit goes into the skat, even if there are higher cards in the others.',
   },
   {
     id: 'one-jack-is-out',
@@ -264,8 +266,10 @@ export const GRAND_SCENARIOS: Scenario[] = [
       'So I cash what wins: hearts first, then clubs.',
     ],
     say: 'doerfer',
-    takeaway: 'Do not chase a jack that is higher than yours. Cash your fulls and let it trump once.',
-    after: 'HA HK H9; H10 D9 H8; CA C7 C10; CK CQ HJ; S9 D7 SA; SK S8 DJ; C9 SQ S7; H7 D10 D8; HQ DA DQ',
+    takeaway:
+      'Do not chase a jack that is higher than yours. Cash your fulls and let it trump once.',
+    after:
+      'HA HK H9; H10 D9 H8; CA C7 C10; CK CQ HJ; S9 D7 SA; SK S8 DJ; C9 SQ S7; H7 D10 D8; HQ DA DQ',
   },
   {
     id: 'twelve-cards-two-jacks',
@@ -354,7 +358,8 @@ export const GRAND_SCENARIOS: Scenario[] = [
       'Under the jack, the ten fits. Over the nine, it has to go.',
       'So the jack goes now, and the nine is my next lead.',
     ],
-    takeaway: 'Against a Null win with the high card and keep the low one. The low one is the weapon.',
+    takeaway:
+      'Against a Null win with the high card and keep the low one. The low one is the weapon.',
     after: 'HJ; H9 CK H10',
   },
   {
@@ -519,4 +524,4 @@ export const GRAND_SCENARIOS: Scenario[] = [
       'In a Grand the first discard is a request: a heart asks for diamonds, a club for spades, and the other way round. Ask first whether your table plays it.',
     after: 'D7 DA DJ; CA C7 C9; SK SQ SA; DK C8 DQ; D10 CQ D9; D8 CK C10; S7 S10 S9',
   },
-];
+]

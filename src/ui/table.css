@@ -2,7 +2,7 @@
 .tt {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  grid-template-areas: "left mid right" "you you you";
+  grid-template-areas: 'left mid right' 'you you you';
   align-items: start;
   gap: 6px 8px;
 }

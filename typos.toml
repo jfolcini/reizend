@@ -4,10 +4,12 @@
 [files]
 extend-exclude = [
   "package-lock.json",
-  "tools/requirements.txt",
+  "uv.lock",
   "lab/weights*.txt",
   "src/ai/weights.ts",
   "data/drills",
+  # names of checks, cut off after a while
+  "lab/.clang-tidy",
   # broken on purpose
   "tests/fuzz/corpus",
 ]

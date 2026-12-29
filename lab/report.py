@@ -145,13 +145,17 @@ def leads_table(t: Row) -> str:
     return table(head, [[kind, *(cell(kind, *c) for c in cells)] for kind in kinds])
 
 
+def groups_of(x: Row) -> list[Row]:
+    return [{**x, "group": "all"}, *x.get("groups", [])]
+
+
 def pairs_table(t: Row) -> str:
     """Two ways to play by both methods, for all deals and by group."""
     body = [
         [name, g["group"], pc(g["first"], 1), pc(g["second"], 1), difference(g), g["n"], g["verdict"]]
         for mode, name in (("played", "played"), ("openCards", "open cards"))
         if mode in t
-        for g in [{**t[mode], "group": "all"}, *t[mode].get("groups", [])]
+        for g in groups_of(t[mode])
     ]
     return table(["method", "deals", t["first"], t["second"], "difference", "n", "verdict"], body)
 

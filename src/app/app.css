@@ -18,7 +18,7 @@ body {
   --edge: max(var(--gut), calc(50vw - var(--page) / 2 + var(--gut)));
   display: grid;
   height: 100%;
-  grid-template: "main" minmax(0, 1fr) "tabs" auto / minmax(0, 1fr);
+  grid-template: 'main' minmax(0, 1fr) 'tabs' auto / minmax(0, 1fr);
 }
 .app-main {
   grid-area: main;
@@ -31,7 +31,7 @@ body {
   border-radius: 0;
 }
 /* German words to read or to say stand out by their weight; the blackletter is for headings and sayings */
-.app i[lang="de"] {
+.app i[lang='de'] {
   font-weight: 600;
 }
 .app .ico {
@@ -116,7 +116,7 @@ body {
 }
 @media (min-width: 860px) {
   .app {
-    grid-template: "brand tabs opts" 64px "main main main" minmax(0, 1fr) / auto minmax(0, 1fr) auto;
+    grid-template: 'brand tabs opts' 64px 'main main main' minmax(0, 1fr) / auto minmax(0, 1fr) auto;
     /* one stripe behind all three, so that no seam shows between them */
     background: linear-gradient(var(--rail), var(--rail)) 0 0 / 100% 64px no-repeat;
   }
@@ -189,15 +189,15 @@ body {
   background:
     linear-gradient(#fffdf8, #fffdf8) padding-box,
     conic-gradient(
-      from -40deg,
-      #f39a00 0 16.6%,
-      #c8102e 0 33.3%,
-      #00713a 0 50%,
-      #17130f 0 66.6%,
-      #1c4f9c 0 83.3%,
-      #5b2a6e 0
-    )
-    border-box;
+        from -40deg,
+        #f39a00 0 16.6%,
+        #c8102e 0 33.3%,
+        #00713a 0 50%,
+        #17130f 0 66.6%,
+        #1c4f9c 0 83.3%,
+        #5b2a6e 0
+      )
+      border-box;
 }
 .coaster h2 {
   font-size: 26px;
@@ -266,7 +266,7 @@ body {
 }
 
 /* the path */
-.app[data-at="path"] .app-main {
+.app[data-at='path'] .app-main {
   color-scheme: dark;
   --accent: #ffce3a;
   background: var(--wood);
@@ -355,7 +355,7 @@ body {
   align-items: start;
 }
 .path-stop:not(:last-child)::before {
-  content: "";
+  content: '';
   position: absolute;
   top: 60px;
   bottom: -60px;
@@ -847,7 +847,7 @@ body {
 .a-err {
   color: var(--bad);
 }
-.app[data-at="path"] .a-err {
+.app[data-at='path'] .a-err {
   color: inherit;
   font-weight: 600;
 }
@@ -922,7 +922,7 @@ body {
     margin-top: -10px;
   }
   .walk .gs {
-    grid-template: "table text" 1fr / minmax(0, 1.15fr) minmax(0, 1fr);
+    grid-template: 'table text' 1fr / minmax(0, 1.15fr) minmax(0, 1fr);
     gap: 0;
   }
   .walk .gs-table {
@@ -1093,7 +1093,7 @@ body {
   transition: background 0.15s;
 }
 .opt-row.is-switch input::before {
-  content: "";
+  content: '';
   position: absolute;
   inset: 5px auto 5px 5px;
   width: 24px;
@@ -1111,7 +1111,7 @@ body {
 }
 /* a 44px target around the switch */
 .opt-row.is-switch input::after {
-  content: "";
+  content: '';
   position: absolute;
   inset: -5px 0;
 }
@@ -1128,7 +1128,7 @@ body {
   background: var(--soft);
   font-weight: 600;
 }
-.opt-letters button[aria-pressed="true"] {
+.opt-letters button[aria-pressed='true'] {
   border-color: var(--ink);
 }
 .opt-letters button > span {

@@ -5,8 +5,9 @@
  *   npm run test:mutation -- --mutate "$(node scripts/mutate-in-turn.ts)"
  *   node scripts/mutate-in-turn.ts 3      the group of another week
  */
-import process from 'node:process';
-import { isMain } from './is-main.ts';
+import process from 'node:process'
+
+import { isMain } from './is-main.ts'
 
 /** Groups of about the same size. */
 export const TURNS: readonly (readonly string[])[] = [
@@ -15,11 +16,11 @@ export const TURNS: readonly (readonly string[])[] = [
   ['src/app/play/state.ts'],
   ['src/engine/game.ts'],
   ['src/engine/knowledge.ts', 'src/engine/cards.ts'],
-];
+]
 
-const WEEK = 7 * 24 * 60 * 60 * 1000;
+const WEEK = 7 * 24 * 60 * 60 * 1000
 /** Weeks since the first Monday of 1970, so that the turn goes on over the end of a year. */
-export const weekOf = (time: number): number => Math.floor((time - 4 * (WEEK / 7)) / WEEK);
-export const turnOf = (week: number): string => TURNS[week % TURNS.length]!.join(',');
+export const weekOf = (time: number): number => Math.floor((time - 4 * (WEEK / 7)) / WEEK)
+export const turnOf = (week: number): string => TURNS[week % TURNS.length]!.join(',')
 
-if (isMain(import.meta.url)) console.log(turnOf(Number(process.argv[2] ?? weekOf(Date.now()))));
+if (isMain(import.meta.url)) console.log(turnOf(Number(process.argv[2] ?? weekOf(Date.now()))))

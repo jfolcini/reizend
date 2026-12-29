@@ -5,6 +5,6 @@
   "threshold": 0,
   "exitCode": 1,
   "gitignore": true,
-  "ignore": ["**/*.json", "**/*.txt", "**/*.md", "**/*.html", ".github/**", "biome.jsonc"],
+  "ignore": ["**/*.json", "**/*.txt", "**/*.md", "**/*.html", ".github/**", ".oxlintrc.json"],
   "reporters": ["console"]
 }

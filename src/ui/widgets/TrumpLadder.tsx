@@ -1,17 +1,18 @@
 /** Pick a trump suit and watch the eleven trumps line up; the other suits stay below. */
-import { useState } from 'preact/hooks';
-import { type Game, GRAND, SUITS, trumpOrder } from '../../engine/index.ts';
-import { Both, SuitName } from '../both.tsx';
-import { Hand } from '../cards.tsx';
-import { glossed } from '../gloss.tsx';
+import { useState } from 'preact/hooks'
+
+import { type Game, GRAND, SUITS, trumpOrder } from '../../engine/index.ts'
+import { Both, SuitName } from '../both.tsx'
+import { Hand } from '../cards.tsx'
+import { glossed } from '../gloss.tsx'
 
 export function TrumpLadder({ start = 0, grand = false }: { start?: Game; grand?: boolean }) {
-  const [game, setGame] = useState<Game>(start);
-  const trumps = trumpOrder(game);
+  const [game, setGame] = useState<Game>(start)
+  const trumps = trumpOrder(game)
   return glossed(
     <div class="table">
       <fieldset class="seg" aria-label="Trump suit">
-        {[...SUITS].reverse().map((s) => (
+        {[...SUITS].toReversed().map((s) => (
           <button type="button" key={s} aria-pressed={game === s} onClick={() => setGame(s)}>
             <SuitName suit={s} plain />
           </button>
@@ -39,12 +40,17 @@ export function TrumpLadder({ start = 0, grand = false }: { start?: Game; grand?
       </p>
       <div class="sides">
         {[...SUITS]
-          .reverse()
+          .toReversed()
           .filter((s) => s !== game)
           .map((s) => (
-            <Hand key={s} cards={[6, 5, 4, 3, 2, 1, 0].map((r) => s * 8 + r)} size={46} align="left" />
+            <Hand
+              key={s}
+              cards={[6, 5, 4, 3, 2, 1, 0].map((r) => s * 8 + r)}
+              size={46}
+              align="left"
+            />
           ))}
       </div>
     </div>,
-  );
+  )
 }

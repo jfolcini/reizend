@@ -9,7 +9,6 @@ dist/
 lab/bin/
 lab/out/
 __pycache__/
-.mypy_cache/
 .ruff_cache/
 
 # reports of the test runners

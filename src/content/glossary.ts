@@ -2,20 +2,20 @@
  * The vocabulary of the table (docs/knowledge.md, section 12), the numbers of the auction and the sentences for a
  * first evening. German nouns come with their article, because that is how you will need them.
  */
-import { TABLE_QUESTIONS, TABLE_TALK } from './house.ts';
+import { TABLE_QUESTIONS, TABLE_TALK } from './house.ts'
 
-export type TermGroup = 'people' | 'cards' | 'play' | 'auction' | 'result' | 'house' | 'everyday';
+export type TermGroup = 'people' | 'cards' | 'play' | 'auction' | 'result' | 'house' | 'everyday'
 
 export interface Term {
-  de: string;
+  de: string
   /** Other words for the same thing, as heard in other regions or on other decks. */
-  also?: string;
-  en: string;
+  also?: string
+  en: string
   /** One or two short sentences; tiny markup allowed. */
-  note?: string;
+  note?: string
   /** Word-for-word meaning, where it helps to remember or is fun. */
-  lit?: string;
-  group: TermGroup;
+  lit?: string
+  group: TermGroup
 }
 
 export const TERM_GROUPS: readonly { id: TermGroup; title: string; de: string }[] = [
@@ -26,7 +26,7 @@ export const TERM_GROUPS: readonly { id: TermGroup; title: string; de: string }[
   { id: 'result', title: 'The result', de: 'Das Ergebnis' },
   { id: 'house', title: 'House rules', de: 'Hausregeln' },
   { id: 'everyday', title: 'Everyday German with cards in it', de: 'Karten im Alltag' },
-];
+]
 
 export const TERMS: readonly Term[] = [
   // People and seats
@@ -128,11 +128,30 @@ export const TERMS: readonly Term[] = [
     lit: 'the old man',
     group: 'cards',
   },
-  { de: 'die Dame', also: 'Ober', en: 'queen', note: 'Printed as D.', lit: 'the lady', group: 'cards' },
+  {
+    de: 'die Dame',
+    also: 'Ober',
+    en: 'queen',
+    note: 'Printed as D.',
+    lit: 'the lady',
+    group: 'cards',
+  },
   { de: 'der König', en: 'king', group: 'cards' },
   { de: 'das Ass', also: 'Daus', en: 'ace', group: 'cards' },
-  { de: 'Kreuz', also: 'Eichel', en: 'clubs ♣', lit: 'cross; *Eichel* is an acorn', group: 'cards' },
-  { de: 'Pik', also: 'Grün', en: 'spades ♠', lit: '*Grün* is green, for the leaves', group: 'cards' },
+  {
+    de: 'Kreuz',
+    also: 'Eichel',
+    en: 'clubs ♣',
+    lit: 'cross; *Eichel* is an acorn',
+    group: 'cards',
+  },
+  {
+    de: 'Pik',
+    also: 'Grün',
+    en: 'spades ♠',
+    lit: '*Grün* is green, for the leaves',
+    group: 'cards',
+  },
   { de: 'Herz', also: 'Rot', en: 'hearts ♥', lit: 'heart; *Rot* is red', group: 'cards' },
   { de: 'Karo', also: 'Schellen', en: 'diamonds ♦', lit: '*Schellen* are bells', group: 'cards' },
   {
@@ -361,7 +380,7 @@ export const TERMS: readonly Term[] = [
     lit: 'there I have to pass',
     group: 'everyday',
   },
-];
+]
 
 /** What usually stands behind a number at which somebody stops (docs/knowledge.md, section 2). */
 export const BID_MEANS: Readonly<Record<number, string>> = {
@@ -380,7 +399,7 @@ export const BID_MEANS: Readonly<Record<number, string>> = {
   46: 'Null ouvert',
   48: 'Grand with/without 1, or ♣ with/without 3',
   59: 'Null ouvert Hand',
-};
+}
 
 /** The spoken numbers for English mouths, roughly: "kh" as in Scottish loch, "ch" as in huge. */
 export const SOUNDS: Readonly<Record<string, string>> = {
@@ -403,13 +422,13 @@ export const SOUNDS: Readonly<Record<string, string>> = {
   sechsundsechzig: 'zeks-oont-ZECH-tsich',
   siebzig: 'ZEEP-tsich',
   zweiundsiebzig: 'tsvy-oont-ZEEP-tsich',
-};
+}
 
 export interface Sentence {
-  de: string;
-  en: string;
+  de: string
+  en: string
   /** When you need it, if that is not obvious. */
-  when?: string;
+  when?: string
 }
 
 /** Enough German for an evening at the table, in the order the evening goes. */
@@ -418,7 +437,11 @@ export const SENTENCES: readonly { title: string; de: string; list: readonly Sen
     title: 'Before the first deal',
     de: 'Vor dem ersten Spiel',
     list: [
-      { de: 'Ich lerne noch.', en: 'I am still learning.', when: 'Say it early. It buys patience.' },
+      {
+        de: 'Ich lerne noch.',
+        en: 'I am still learning.',
+        when: 'Say it early. It buys patience.',
+      },
       {
         de: 'Spielt ihr mit Kontra, Ramsch und Bock?',
         en: 'Do you play with Kontra, Ramsch and Bock?',
@@ -484,4 +507,4 @@ export const SENTENCES: readonly { title: string; de: string; list: readonly Sen
       { de: 'Noch eine Runde?', en: 'One more round?', when: 'Works for cards and for beer.' },
     ],
   },
-];
+]

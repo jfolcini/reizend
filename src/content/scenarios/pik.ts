@@ -1,4 +1,4 @@
-import type { Scenario } from '../scenario.ts';
+import type { Scenario } from '../scenario.ts'
 
 export const PIK_SCENARIOS: Scenario[] = [
   {
@@ -14,7 +14,8 @@ export const PIK_SCENARIOS: Scenario[] = [
       'CJ HJ DA D10 DQ D8 S10 S7 HK C8',
     ],
     skat: 'H7 D7',
-    situation: 'You are middlehand and speak first. You hold three aces, a king, a queen, and no jack.',
+    situation:
+      'You are middlehand and speak first. You hold three aces, a king, a queen, and no jack.',
     question: 'What do you say?',
     options: [
       {
@@ -172,7 +173,8 @@ export const PIK_SCENARIOS: Scenario[] = [
         why: 'Spades are worth a little more, and ace, ten and king look like trumps. But then ♥Q ♥9 ♥8 ♥7 lie outside, four losers in one suit. In this deal that ends at 54 points, even if you play it perfectly.',
       },
     ],
-    otherwise: '♦K and ♣9 are the two cards that win nothing and belong to no plan. Put those away.',
+    otherwise:
+      '♦K and ♣9 are the two cards that win nothing and belong to no plan. Put those away.',
     think: [
       'Six trumps in both cases, so length decides nothing.',
       'What does the other suit do for me? Spades outside: three winners from the top. Hearts outside: four losers.',
@@ -224,7 +226,8 @@ export const PIK_SCENARIOS: Scenario[] = [
         why: 'Fourteen points in the skat, but ♥Q ♣Q ♣9 ♠8 stay behind, and not one of them wins a trick.',
       },
     ],
-    otherwise: 'Keep the trumps and the three hearts together. Two of the other three cards have to go.',
+    otherwise:
+      'Keep the trumps and the three hearts together. Two of the other three cards have to go.',
     think: [
       'Is ♥10 in danger? Only if it has to fall on ♥A. With ♥K and ♥Q beside it I can offer one of those instead.',
       'So hearts lose one trick and win two. That is a suit, not a problem.',
@@ -349,7 +352,8 @@ export const PIK_SCENARIOS: Scenario[] = [
       'C10 S10 S8 S7 H10 H8 D10 DK DQ D7',
     ],
     skat: 'SJ C8',
-    before: 'bid 18; hold; bid 20; hold; bid 22; hold; bid 23; hold; bid 24; hold; pass; pass; pickup',
+    before:
+      'bid 18; hold; bid 20; hold; bid 22; hold; bid 23; hold; bid 24; hold; pass; pass; pickup',
     situation:
       'You may know this hand from level 2. You said yes to 24 on hearts without two, and then ♠J came out of the skat: hearts are now worth 20, less than your bid.',
     question: 'What do you play instead?',
@@ -427,4 +431,4 @@ export const PIK_SCENARIOS: Scenario[] = [
     takeaway: 'If the game stands without the skat, leave the skat where it is.',
     after: 'declare H hand',
   },
-];
+]

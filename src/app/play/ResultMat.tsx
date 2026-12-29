@@ -1,5 +1,6 @@
 /** The result on a beer mat. */
-import type { ComponentChildren } from 'preact';
+import type { ComponentChildren } from 'preact'
+
 import {
   type Contract,
   type GameState,
@@ -10,76 +11,76 @@ import {
   signed,
   sumPoints,
   tournamentScores,
-} from '../../engine/index.ts';
-import { Both } from '../../ui/both.tsx';
-import { Scope } from '../../ui/gloss.tsx';
-import { SayingLine } from './Coach.tsx';
-import { Headline } from './Headline.tsx';
-import { nameOf, partnerAgainst, type Regular } from './people.ts';
-import { RamschMat } from './RamschMat.tsx';
-import { Bust, type Mood } from './Regulars.tsx';
-import { type Deal, goalOf, type TableState } from './state.ts';
-import { chantEn } from './words.ts';
+} from '../../engine/index.ts'
+import { Both } from '../../ui/both.tsx'
+import { Scope } from '../../ui/gloss.tsx'
+import { SayingLine } from './Coach.tsx'
+import { Headline } from './Headline.tsx'
+import { nameOf, partnerAgainst, type Regular } from './people.ts'
+import { RamschMat } from './RamschMat.tsx'
+import { Bust, type Mood } from './Regulars.tsx'
+import { type Deal, goalOf, type TableState } from './state.ts'
+import { chantEn } from './words.ts'
 
 /** The color of each game, as on the mats of the levels. */
-const FIELD = ['#f39a00', '#c8102e', '#00713a', '#17130f', '#5b2a6e', '#1c4f9c', '#00696f'];
-const NOBODY = '#1c4f9c';
-const SEATS: readonly Seat[] = [0, 1, 2];
-const REGULARS: readonly Regular[] = [1, 2];
+const FIELD = ['#f39a00', '#c8102e', '#00713a', '#17130f', '#5b2a6e', '#1c4f9c', '#00696f']
+const NOBODY = '#1c4f9c'
+const SEATS: readonly Seat[] = [0, 1, 2]
+const REGULARS: readonly Regular[] = [1, 2]
 
 const NOT_COUNTED: Record<NonNullable<Deal['practice']>, string> = {
   again: 'You knew these cards, so this one is not written down.',
   seat: 'You knew these cards, so this one is not written down.',
   rewind: 'Played on after going back, so the first result stands.',
   puzzle: 'A puzzle, so it is not written down.',
-};
+}
 
 /** A finished game with a declarer, and everything that is said about it. */
 interface Finished {
-  g: GameState;
-  r: Settlement;
-  c: Contract;
-  declarer: Seat;
+  g: GameState
+  r: Settlement
+  c: Contract
+  declarer: Seat
   /** The learner has played alone. */
-  me: boolean;
+  me: boolean
   /** Given up: lost at the plain value, and the points in the settlement are only a stand-in. */
-  gaveUp: boolean;
-  practice: Deal['practice'];
+  gaveUp: boolean
+  practice: Deal['practice']
 }
 
 /** How the two regulars take the result. */
 function Faces({ g }: { g: GameState }) {
   const mood = (x: Regular): Mood => {
-    const ramsch = g.ramsch?.result;
+    const ramsch = g.ramsch?.result
     if (ramsch)
-      return ramsch.scores[x] < 0 || (ramsch.march !== null && ramsch.march !== x) ? 'sour' : 'glad';
-    if (!g.result || g.declarer === null) return 'calm';
-    return (x === g.declarer) === g.result.won ? 'glad' : 'sour';
-  };
+      return ramsch.scores[x] < 0 || (ramsch.march !== null && ramsch.march !== x) ? 'sour' : 'glad'
+    if (!g.result || g.declarer === null) return 'calm'
+    return (x === g.declarer) === g.result.won ? 'glad' : 'sour'
+  }
   return (
     <div class="pl-faces" aria-hidden="true">
       {REGULARS.map((x) => (
         <Bust key={x} seat={x} label={false} mood={mood(x)} />
       ))}
     </div>
-  );
+  )
 }
 
 /** Who has won against whom. */
 function outcome({ g, r, declarer, me, gaveUp }: Finished): string {
-  if (gaveUp) return `You gave up in trick ${g.tricks.length + 1}. The game counts as lost.`;
+  if (gaveUp) return `You gave up in trick ${g.tricks.length + 1}. The game counts as lost.`
   if (me)
-    return `You played alone and ${r.won ? 'won' : 'lost'}. ${g.contract ? reasonOf(r, g.contract, g.bid, 'You') : r.reason}`;
-  const alone = nameOf(declarer);
-  if (r.won) return `${alone} got away with it. ${r.reason}`;
-  return `You and ${nameOf(partnerAgainst(declarer))} beat ${alone}. ${r.reason}`;
+    return `You played alone and ${r.won ? 'won' : 'lost'}. ${g.contract ? reasonOf(r, g.contract, g.bid, 'You') : r.reason}`
+  const alone = nameOf(declarer)
+  if (r.won) return `${alone} got away with it. ${r.reason}`
+  return `You and ${nameOf(partnerAgainst(declarer))} beat ${alone}. ${r.reason}`
 }
 
 /** Points of both sides, on one bar with the number that matters. */
 function Score({ g, r, declarer, me }: Finished) {
-  const mine = me ? r.declarerPoints : r.defenderPoints;
-  const goal = goalOf(g);
-  const skat = sumPoints(g.skat);
+  const mine = me ? r.declarerPoints : r.defenderPoints
+  const goal = goalOf(g)
+  const skat = sumPoints(g.skat)
   return (
     <>
       <p class="pl-score num">
@@ -90,7 +91,11 @@ function Score({ g, r, declarer, me }: Finished) {
           <b>{120 - mine}</b> {me ? 'they' : nameOf(declarer)}
         </span>
       </p>
-      <div class="pl-pointbar num" role="img" aria-label={`Your side ${mine}, the other side ${120 - mine}`}>
+      <div
+        class="pl-pointbar num"
+        role="img"
+        aria-label={`Your side ${mine}, the other side ${120 - mine}`}
+      >
         <span style={{ width: `${(mine / 120) * 100}%` }} />
         {goal !== null && <i style={{ left: `${(goal / 120) * 100}%` }}>{goal}</i>}
       </div>
@@ -100,12 +105,12 @@ function Score({ g, r, declarer, me }: Finished) {
         </p>
       )}
     </>
-  );
+  )
 }
 
 /** How the value is said at the table, in both languages. */
 function Chant({ g, r, c, declarer }: Finished) {
-  const { kontra } = g;
+  const { kontra } = g
   return (
     <>
       <p class="pl-chantline">
@@ -115,36 +120,38 @@ function Chant({ g, r, c, declarer }: Finished) {
         </b>
         <small>
           {chantEn(r.value, c)}
-          {r.overbid ? `. That does not cover the bid of ${g.bid}, so it counts as ${r.value.value}.` : ''}
+          {r.overbid
+            ? `. That does not cover the bid of ${g.bid}, so it counts as ${r.value.value}.`
+            : ''}
         </small>
       </p>
       {kontra && (
         <p class="pl-chantline">
           <b lang="de">{`${kontra.re ? 'Kontra, Re' : 'Kontra'}: mal ${r.factor}`}</b>
           <small>
-            {nameOf(kontra.by)} said Kontra{kontra.re ? `, ${nameOf(declarer)} answered Re` : ''}: counts ×
-            {r.factor}
+            {nameOf(kontra.by)} said Kontra{kontra.re ? `, ${nameOf(declarer)} answered Re` : ''}:
+            counts ×{r.factor}
           </small>
         </p>
       )}
     </>
-  );
+  )
 }
 
 /** Why it is not written down, or why so much. */
 function remark({ g, r, practice }: Finished): string | null {
-  if (practice) return NOT_COUNTED[practice];
-  if (r.won) return null;
-  const kontra = g.kontra ? `, and that times ${r.factor}` : '';
-  const times = r.factor > 1 ? ` × ${r.factor}` : '';
-  return `A lost game counts double${kontra}: ${r.value.value} × 2${times}.`;
+  if (practice) return NOT_COUNTED[practice]
+  if (r.won) return null
+  const kontra = g.kontra ? `, and that times ${r.factor}` : ''
+  const times = r.factor > 1 ? ` × ${r.factor}` : ''
+  return `A lost game counts double${kontra}: ${r.value.value} × 2${times}.`
 }
 
 /** What goes on the sheet, in the pub and in a tournament. */
 function Written(f: Finished) {
-  const { g, r, declarer } = f;
-  const t = tournamentScores(declarer, 3, r);
-  const note = remark(f);
+  const { g, r, declarer } = f
+  const t = tournamentScores(declarer, 3, r)
+  const note = remark(f)
   return (
     <dl class="pl-value num">
       <div>
@@ -170,11 +177,11 @@ function Written(f: Finished) {
         </dd>
       </div>
     </dl>
-  );
+  )
 }
 
-const WON = { de: 'Gewonnen', en: 'you win' };
-const LOST = { de: 'Verloren', en: 'you lose' };
+const WON = { de: 'Gewonnen', en: 'you win' }
+const LOST = { de: 'Verloren', en: 'you lose' }
 
 const Mat = ({
   g,
@@ -182,22 +189,30 @@ const Mat = ({
   title,
   children,
 }: {
-  g: GameState;
-  field: string;
-  title: { de: string; en: string };
-  children: ComponentChildren;
+  g: GameState
+  field: string
+  title: { de: string; en: string }
+  children: ComponentChildren
 }) => (
   <Scope class="pl-mat" style={{ '--field': field }}>
     <Faces g={g} />
     <Headline {...title} />
     {children}
   </Scope>
-);
+)
 
 /** `jump`: the way down to the review. */
-export function ResultMat({ s, g, jump }: { s: TableState; g: GameState; jump: ComponentChildren }) {
-  const practice = s.deal?.practice ?? null;
-  const said = s.bubbles.flatMap((b) => (b?.say ? [{ n: b.n, seat: b.seat, id: b.say }] : []));
+export function ResultMat({
+  s,
+  g,
+  jump,
+}: {
+  s: TableState
+  g: GameState
+  jump: ComponentChildren
+}) {
+  const practice = s.deal?.practice ?? null
+  const said = s.bubbles.flatMap((b) => (b?.say ? [{ n: b.n, seat: b.seat, id: b.say }] : []))
   const below = (
     <>
       {jump}
@@ -208,7 +223,7 @@ export function ResultMat({ s, g, jump }: { s: TableState; g: GameState; jump: C
         </p>
       ))}
     </>
-  );
+  )
   if (g.ramsch?.result)
     return (
       <RamschMat
@@ -218,18 +233,18 @@ export function ResultMat({ s, g, jump }: { s: TableState; g: GameState; jump: C
         talk={below}
         note={practice && NOT_COUNTED[practice]}
       />
-    );
-  const { result: r, declarer, contract: c } = g;
+    )
+  const { result: r, declarer, contract: c } = g
   if (!r || declarer === null || !c)
     return (
       <Mat g={g} field={NOBODY} title={{ de: 'Eingepasst', en: 'passed in' }}>
         <p class="pl-matline">Everybody passed. No game, no score, the next dealer deals.</p>
         {below}
       </Mat>
-    );
-  const me = declarer === 0;
-  const gaveUp = s.deal?.log.at(-1)?.type === 'concede';
-  const f: Finished = { g, r, c, declarer, me, gaveUp, practice };
+    )
+  const me = declarer === 0
+  const gaveUp = s.deal?.log.at(-1)?.type === 'concede'
+  const f: Finished = { g, r, c, declarer, me, gaveUp, practice }
   return (
     <Mat g={g} field={FIELD[c.game] ?? NOBODY} title={r.won === me ? WON : LOST}>
       <p class="pl-matline">{outcome(f)}</p>
@@ -238,5 +253,5 @@ export function ResultMat({ s, g, jump }: { s: TableState; g: GameState; jump: C
       <Written {...f} />
       {below}
     </Mat>
-  );
+  )
 }

@@ -37,7 +37,7 @@
   display: none;
 }
 .sit summary::after {
-  content: "";
+  content: '';
   grid-area: 1 / 2 / 3 / 3;
   width: 9px;
   height: 9px;

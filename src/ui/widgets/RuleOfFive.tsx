@@ -1,21 +1,22 @@
 /** Four hands: Grand or not? The reader decides first, then the rule of five is counted on the cards. */
-import { useMemo, useState } from 'preact/hooks';
-import { countGrand } from '../../ai/handcount.ts';
-import { type Card, isJack, parseCards, RA, rankOf } from '../../engine/index.ts';
-import { Both, Label, Nth } from '../both.tsx';
-import { Hand } from '../cards.tsx';
-import { useFocusOn } from '../focus.ts';
-import { Scope } from '../gloss.tsx';
-import { rich } from '../rich.tsx';
+import { useMemo, useState } from 'preact/hooks'
+
+import { countGrand } from '../../ai/handcount.ts'
+import { type Card, isJack, parseCards, RA, rankOf } from '../../engine/index.ts'
+import { Both, Label, Nth } from '../both.tsx'
+import { Hand } from '../cards.tsx'
+import { useFocusOn } from '../focus.ts'
+import { Scope } from '../gloss.tsx'
+import { rich } from '../rich.tsx'
 
 export interface FiveHand {
-  cards: string;
-  forehand: boolean;
+  cards: string
+  forehand: boolean
   /** Would a good player announce it? */
-  play: boolean;
-  why: string;
+  play: boolean
+  why: string
   /** Games won out of 100 with the lead and on average over the two other seats; 1,000 deals per seat, lab/lesson-grand.sh. */
-  win: { lead: number; other: number };
+  win: { lead: number; other: number }
 }
 
 export const FIVE_HANDS: readonly FiveHand[] = [
@@ -47,44 +48,45 @@ export const FIVE_HANDS: readonly FiveHand[] = [
     why: 'One ace, and behind it nothing but holes: the two kings win no trick before their aces and tens are gone. Two jacks and an ace make a good defender.',
     win: { lead: 37, other: 39 },
   },
-];
+]
 
 /** What the lead is worth to this hand, said when the reader takes it away or gives it back. */
 function leadNote(h: FiveHand, lead: boolean): string {
-  const { lead: withLead, other } = h.win;
-  const count = `${lead ? 'With' : 'Without'} the lead the rule counts one point ${lead ? 'more' : 'less'}`;
+  const { lead: withLead, other } = h.win
+  const count = `${lead ? 'With' : 'Without'} the lead the rule counts one point ${lead ? 'more' : 'less'}`
   return `${count}, but the wins hardly move: ${withLead} of 100 with it, ${other} without. ${
     h.play
       ? 'With jacks and aces like these you get in anyway.'
       : 'Being on lead helps only if you have something to run.'
-  }`;
+  }`
 }
 
-const marked = (cards: readonly Card[]): Card[] => cards.filter((c) => isJack(c) || rankOf(c) === RA);
+const marked = (cards: readonly Card[]): Card[] =>
+  cards.filter((c) => isJack(c) || rankOf(c) === RA)
 
 export function RuleOfFive() {
-  const [k, setK] = useState(0);
-  const [said, setSaid] = useState<boolean | null>(null);
-  const [fore, setFore] = useState(FIVE_HANDS[0]!.forehand);
-  const h = FIVE_HANDS[k]!;
-  const cards = useMemo(() => parseCards(h.cards), [h]);
-  const count = countGrand(cards, fore);
-  const win = fore ? h.win.lead : h.win.other;
-  const head = useFocusOn<HTMLParagraphElement>(k, true, true);
+  const [k, setK] = useState(0)
+  const [said, setSaid] = useState<boolean | null>(null)
+  const [fore, setFore] = useState(FIVE_HANDS[0]!.forehand)
+  const h = FIVE_HANDS[k]!
+  const cards = useMemo(() => parseCards(h.cards), [h])
+  const count = countGrand(cards, fore)
+  const win = fore ? h.win.lead : h.win.other
+  const head = useFocusOn<HTMLParagraphElement>(k, true, true)
   const next = (): void => {
-    const n = (k + 1) % FIVE_HANDS.length;
-    setK(n);
-    setSaid(null);
-    setFore(FIVE_HANDS[n]!.forehand);
-  };
+    const n = (k + 1) % FIVE_HANDS.length
+    setK(n)
+    setSaid(null)
+    setFore(FIVE_HANDS[n]!.forehand)
+  }
   return (
     <Scope class="quiz rf" page={k}>
       <p class="count num">
         <Nth what="Hand" n={k + 1} of={FIVE_HANDS.length} side />
       </p>
       <p class="q" ref={head} tabIndex={-1}>
-        {fore ? 'You are in forehand and lead.' : 'You are in middlehand, somebody else leads.'} Is this a
-        Grand?
+        {fore ? 'You are in forehand and lead.' : 'You are in middlehand, somebody else leads.'} Is
+        this a Grand?
       </p>
       <div class="cards">
         <Hand cards={cards} size={66} align="left" picked={said === null ? [] : marked(cards)} />
@@ -104,14 +106,16 @@ export function RuleOfFive() {
             <tbody>
               {count.lines.map((l) => (
                 <tr key={l.label}>
-                  <td>{rich(l.label.replace('jack of clubs counts double', '♣J counts double'))}</td>
+                  <td>
+                    {rich(l.label.replace('jack of clubs counts double', '♣J counts double'))}
+                  </td>
                   <td class="r">{l.points}</td>
                 </tr>
               ))}
               <tr class="sum">
                 <td>
-                  {count.total >= 6 ? 'Play it' : count.total === 5 ? 'Consider it' : 'Leave it'}, says the
-                  rule
+                  {count.total >= 6 ? 'Play it' : count.total === 5 ? 'Consider it' : 'Leave it'},
+                  says the rule
                 </td>
                 <td class="r">{count.total}</td>
               </tr>
@@ -146,5 +150,5 @@ export function RuleOfFive() {
         </div>
       )}
     </Scope>
-  );
+  )
 }

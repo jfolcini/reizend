@@ -473,7 +473,7 @@
 }
 .pl-row.marked .yours::after,
 .pl-row.marked .better::after {
-  content: "";
+  content: '';
   position: absolute;
   left: 13%;
   top: 44%;
@@ -494,7 +494,7 @@
   font-size: 14px;
 }
 .pl-legend > span::before {
-  content: "";
+  content: '';
   display: inline-block;
   width: 11px;
   height: 11px;

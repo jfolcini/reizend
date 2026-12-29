@@ -1,0 +1,69 @@
+# The Python of the lab and every tool that comes as a Python package. Nothing is built from here: `npm run setup` runs `uv sync`,
+# which puts all of it into .venv, checked against the checksums in uv.lock.
+
+[project]
+name = "reizend-tools"
+version = "0"
+requires-python = ">=3.12"
+# What the scripts in lab/ import.
+dependencies = ["numpy", "scipy"]
+
+[dependency-groups]
+dev = [
+  # repository
+  "prek",          # git hooks (prek.toml)
+  "rumdl",         # Markdown
+  "rust-just",     # the recipes in the justfile
+  "shellcheck-py", # shell scripts
+  "shfmt-py",      # format of shell scripts
+  "typos",         # spelling
+  "zizmor",        # security of the workflows
+  # lab
+  "clang-format",
+  "clang-tidy",
+  "cppcheck",
+  "ruff",
+  "scipy-stubs",
+  "ty",
+]
+
+[tool.uv]
+package = false
+# Wheels only: a source package would run its own setup code, and its build tools would come without a checksum.
+no-build = true
+# A release has to be a week old before it comes in, as for npm (.npmrc).
+exclude-newer = "7 days"
+
+[tool.ruff]
+src = ["lab"]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["ALL"]
+ignore = [
+  "COM812",           # trailing commas are the business of the formatter
+  "CPY001", "INP001", # a folder of scripts, not a package with a notice in every file
+  "D",                # a docstring says what the name cannot, in whole sentences; the rules want one line for everything
+  "EM", "TRY003",     # a message is easier to read where the error is raised
+  "N803", "N806",     # matrices have capital letters, as in every textbook
+  "PLR2004",          # 8 ranks, 4 suits, 10 cards: numbers of the game
+  "RUF001",           # × and − are meant in texts for readers
+  "S603", "S607",     # the one program that is started is node, with our own code
+  "T201",             # printing is what a script does
+]
+
+[tool.ruff.lint.pylint]
+max-args = 7
+
+[tool.ty.src]
+include = ["lab"]
+
+[tool.ty.environment]
+root = ["lab"]
+
+[tool.ty.rules]
+# Every rule, the ones off by default included.
+all = "error"
+# "if m := mean(…)" is read as "if there were enough games", and no result is empty.
+truthiness-test-of-none-union = "ignore"

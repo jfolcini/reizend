@@ -1,31 +1,40 @@
 /** Before a Schieberamsch: look at the skat or hand it on unseen, and choose the two cards that go on. */
-import { type Card, cardName, type GameState, nextSeat, sumPoints, whyNotPush } from '../../engine/index.ts';
-import { Both } from '../../ui/both.tsx';
-import { Glossed, Scope } from '../../ui/gloss.tsx';
-import { Face } from './Face.tsx';
-import { nameOf } from './people.ts';
+import {
+  type Card,
+  cardName,
+  type GameState,
+  nextSeat,
+  sumPoints,
+  whyNotPush,
+} from '../../engine/index.ts'
+import { Both } from '../../ui/both.tsx'
+import { Glossed, Scope } from '../../ui/gloss.tsx'
+import { Face } from './Face.tsx'
+import { nameOf } from './people.ts'
 
 /** The two cards just taken from the skat: whatever has not been dealt to the learner. */
 export const justLifted = (g: GameState): Card[] =>
-  g.phase === 'push' && g.skat.length === 0 ? g.hands[0].filter((c) => !g.dealt.hands[0].includes(c)) : [];
+  g.phase === 'push' && g.skat.length === 0
+    ? g.hands[0].filter((c) => !g.dealt.hands[0].includes(c))
+    : []
 
 /** Who gets the two cards. */
-const receiver = (g: GameState): string => (g.dealer === 0 ? 'the skat' : nameOf(nextSeat(0)));
+const receiver = (g: GameState): string => (g.dealer === 0 ? 'the skat' : nameOf(nextSeat(0)))
 
 export function PushMiddle({
   g,
   put,
   onTake,
 }: {
-  g: GameState;
-  put: readonly Card[];
-  onTake: (c: Card) => void;
+  g: GameState
+  put: readonly Card[]
+  onTake: (c: Card) => void
 }) {
   return (
     <div class="pl-declare">
       <div class="pl-put">
         {[0, 1].map((i) => {
-          const c = put[i];
+          const c = put[i]
           return c === undefined ? (
             <span key={i} class="pl-empty" />
           ) : (
@@ -38,7 +47,7 @@ export function PushMiddle({
             >
               <Face c={c} />
             </button>
-          );
+          )
         })}
         <Scope as="p" page={put.length === 0}>
           {put.length === 0 ? (
@@ -47,7 +56,8 @@ export function PushMiddle({
             </Glossed>
           ) : (
             <Glossed>
-              <b class="num">{sumPoints(put)}</b> points {g.dealer === 0 ? 'into' : 'handed to'} {receiver(g)}
+              <b class="num">{sumPoints(put)}</b> points {g.dealer === 0 ? 'into' : 'handed to'}{' '}
+              {receiver(g)}
               {put.length === 1 && <small>One more card.</small>}
               {put.length === 2 && g.dealer === 0 && (
                 <small>The last trick brings them back to somebody.</small>
@@ -57,7 +67,7 @@ export function PushMiddle({
         </Scope>
       </div>
     </div>
-  );
+  )
 }
 
 export function PushButton({
@@ -65,12 +75,12 @@ export function PushButton({
   put,
   onGo,
 }: {
-  g: GameState;
-  put: readonly Card[];
-  onGo: (cards: [Card, Card]) => void;
+  g: GameState
+  put: readonly Card[]
+  onGo: (cards: [Card, Card]) => void
 }) {
-  const [a, b] = put;
-  const missing = whyNotPush(g.hands[0], put);
+  const [a, b] = put
+  const missing = whyNotPush(g.hands[0], put)
   return (
     <button
       type="button"
@@ -90,5 +100,5 @@ export function PushButton({
         />
       )}
     </button>
-  );
+  )
 }

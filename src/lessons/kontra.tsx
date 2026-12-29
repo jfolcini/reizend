@@ -1,21 +1,21 @@
-import { KONTRA_SPOTS, SEVENS_LINES, SHARP_LINES, SIXTY_GAME } from '../content/games/kontra.ts';
-import { per100 } from '../engine/index.ts';
-import { GameStepper } from '../ui/GameStepper.tsx';
-import { rich } from '../ui/rich.tsx';
-import { DeadSuit } from '../ui/widgets/DeadSuit.tsx';
-import { firstCard, outOf, rule, wins } from '../ui/widgets/defense-lab.ts';
-import { FirstCards, type Holding } from '../ui/widgets/FirstCards.tsx';
-import { LeadBySeat } from '../ui/widgets/LeadBySeat.tsx';
-import { BothWays, SpotPick } from '../ui/widgets/Spot.tsx';
-import { VoidDrill, type VoidRound } from '../ui/widgets/VoidDrill.tsx';
-import { Keep, Lesson, Mat, type Question, Quiz, Say, Section, Sentences, Think } from './kit.tsx';
-import { KontraWord, WORD_LINE, WORD_QUESTION } from './kontra-word.tsx';
+import { KONTRA_SPOTS, SEVENS_LINES, SHARP_LINES, SIXTY_GAME } from '../content/games/kontra.ts'
+import { per100 } from '../engine/index.ts'
+import { GameStepper } from '../ui/GameStepper.tsx'
+import { rich } from '../ui/rich.tsx'
+import { DeadSuit } from '../ui/widgets/DeadSuit.tsx'
+import { firstCard, outOf, rule, wins } from '../ui/widgets/defense-lab.ts'
+import { FirstCards, type Holding } from '../ui/widgets/FirstCards.tsx'
+import { LeadBySeat } from '../ui/widgets/LeadBySeat.tsx'
+import { BothWays, SpotPick } from '../ui/widgets/Spot.tsx'
+import { VoidDrill, type VoidRound } from '../ui/widgets/VoidDrill.tsx'
+import { Keep, Lesson, Mat, type Question, Quiz, Say, Section, Sentences, Think } from './kit.tsx'
+import { KontraWord, WORD_LINE, WORD_QUESTION } from './kontra-word.tsx'
 
 export const page = {
   title: 'Skat level 5: defending together',
   description:
     'Fifth of eight Skat lessons in English for people who play with German friends. How two defenders beat the declarer: what to lead and why the seat matters, when to put fulls on your partner’s trick, what to throw away, how to count to 60 as a pair. With positions to solve, an annotated game and a quiz.',
-};
+}
 
 /** What a first card is about: the one to look for, the ones that depend on the seat, the ones to leave alone. */
 export const HOLDINGS: readonly Holding[] = [
@@ -64,7 +64,7 @@ export const HOLDINGS: readonly Holding[] = [
     what: 'A trump',
     why: 'You draw two trumps for him, your own and your partner’s. People name two exceptions: many trumps in your hand, or few in his. We tested both, and it was worse even then.',
   },
-];
+]
 
 /** Openings from games between simulated players, seen from the chair of a defender. */
 export const VOID_ROUNDS: readonly VoidRound[] = [
@@ -101,7 +101,7 @@ export const VOID_ROUNDS: readonly VoidRound[] = [
     play: 'pass; bid 18; pass; pickup; declare S C10 D7; D10 D8 C8 HA H8 H7 HQ H10 HK H9 S7 SK',
     text: 'The declarer has neither hearts nor diamonds. All he can still hold are trumps and clubs. That is most of his hand, read from two tricks.',
   },
-];
+]
 
 /** Said after the last trick: the German, what it means, and a rough respelling with the signs of level 1. */
 const AFTERWARDS: [string, string, string][] = [
@@ -111,10 +111,18 @@ const AFTERWARDS: [string, string, string][] = [
     'vah-ROOM hahst doo nicht hairts guh-SHPEELT',
   ],
   ['Ich hatte kein Herz mehr.', 'I had no hearts left.', 'ich HAHT-tuh kine hairts mair'],
-  ['Ich dachte, du hast das Ass.', 'I thought you had the ace.', 'ich DAHKH-tuh, doo hahst dahss ahss'],
-  ['Was hätte ich spielen sollen?', 'What should I have played?', 'vahss HET-tuh ich SHPEE-len ZOLL-en'],
+  [
+    'Ich dachte, du hast das Ass.',
+    'I thought you had the ace.',
+    'ich DAHKH-tuh, doo hahst dahss ahss',
+  ],
+  [
+    'Was hätte ich spielen sollen?',
+    'What should I have played?',
+    'vahss HET-tuh ich SHPEE-len ZOLL-en',
+  ],
   ['Das war mein Fehler.', 'That was my mistake.', 'dahss vahr mine FAY-ler'],
-];
+]
 
 export const QUESTIONS: Question[] = [
   {
@@ -188,16 +196,16 @@ export const QUESTIONS: Question[] = [
     why: 'He has to decide before your partner does. If he trumps, your partner can trump higher. If he throws something away, the trick is yours. If he played last, he would like your spades much better.',
   },
   WORD_QUESTION,
-];
+]
 
 /** A small card from the short suit, against one from the long suit, when he plays next. */
-const TWO = firstCard('he plays next', 'small from two');
+const TWO = firstCard('he plays next', 'small from two')
 /** A suit the declarer is out of, against another suit; and two habits of the second seat. */
-const LEFT_ALONE = rule('void', 'he plays last');
-const PARTNER_OUT = rule('void', 'he plays next, partner out of the suit too');
-const PARTNER_FOLLOWS = rule('void', 'he plays next, partner not known to be out');
-const JACK = rule('jack');
-const ADVANCE = rule('advance', 'he led a small card');
+const LEFT_ALONE = rule('void', 'he plays last')
+const PARTNER_OUT = rule('void', 'he plays next, partner out of the suit too')
+const PARTNER_FOLLOWS = rule('void', 'he plays next, partner not known to be out')
+const JACK = rule('jack')
+const ADVANCE = rule('advance', 'he led a small card')
 
 export default function Kontra() {
   return (
@@ -229,46 +237,48 @@ export default function Kontra() {
             <b>A single card</b>, an ace included. Look for it first, wherever the declarer sits.
           </li>
           <li>
-            <b>None? Then his seat decides.</b> He plays next: a small card from your long suit. He plays
-            last: your short suit.
+            <b>None? Then his seat decides.</b> He plays next: a small card from your long suit. He
+            plays last: your short suit.
           </li>
           <li>
-            <b>Leave alone what helps him:</b> a trump, a ten without its ace, the small card beside an ace or
-            a ten.
+            <b>Leave alone what helps him:</b> a trump, a ten without its ace, the small card beside
+            an ace or a ten.
           </li>
         </ol>
         <FirstCards holdings={HOLDINGS} />
         <p>
-          <b>An ace is played early or not at all.</b> Declarers get rid of the suits in which they miss the
-          ace. With up to three cards of the suit in your hand, he had none of it in {outOf('trick 1')} of a
-          hundred first tricks, and in {outOf('trick 3 or later')} from the third trick on. An ace you hold
-          back is for a safe trick of your partner.
+          <b>An ace is played early or not at all.</b> Declarers get rid of the suits in which they
+          miss the ace. With up to three cards of the suit in your hand, he had none of it in{' '}
+          {outOf('trick 1')} of a hundred first tricks, and in {outOf('trick 3 or later')} from the
+          third trick on. An ace you hold back is for a safe trick of your partner.
         </p>
         <Say id="neun-aufmachen">
-          Do not open a suit only because you do not know what else to do. A single nine is different, as you
-          saw at the top.
+          Do not open a suit only because you do not know what else to do. A single nine is
+          different, as you saw at the top.
         </Say>
       </Section>
 
       <Section id="seat" title="Where does the declarer sit?">
         <p>
-          If he plays next, he has to choose before your partner does, and your partner can still answer with
-          a higher trump or with points. If he plays last, your partner commits himself first, and the
-          declarer has the last word.
+          If he plays next, he has to choose before your partner does, and your partner can still
+          answer with a higher trump or with points. If he plays last, your partner commits himself
+          first, and the declarer has the last word.
         </p>
         <p>
-          The deal at the top shows it. When he plays next, every card of yours beats him, the long diamonds
-          most clearly. When he plays last, the same ♦7 gives him the game, and ♣9 still beats him.
+          The deal at the top shows it. When he plays next, every card of yours beats him, the long
+          diamonds most clearly. When he plays last, the same ♦7 gives him the game, and ♣9 still
+          beats him.
         </p>
         <Say id="freunde-kurz" />
         <p>
-          In your <b>long suit</b> he is probably short, and when he plays next he has to decide first. The{' '}
-          <b>short suit</b> is for when he plays last: you run out of it, your partner brings it back, and you
-          trump.
+          In your <b>long suit</b> he is probably short, and when he plays next he has to decide
+          first. The <b>short suit</b> is for when he plays last: you run out of it, your partner
+          brings it back, and you trump.
         </p>
         <p>
-          In our simulation only “long to the foe” was worth something, about {wins(TWO.diff)} games of a
-          hundred. Learn both halves anyway: your partner knows them, and reads your first card by them.
+          In our simulation only “long to the foe” was worth something, about {wins(TWO.diff)} games
+          of a hundred. Learn both halves anyway: your partner knows them, and reads your first card
+          by them.
         </p>
       </Section>
 
@@ -280,8 +290,8 @@ export default function Kontra() {
         </p>
         <Say id="gut-schmiert" />
         <p>
-          The trick has to be safe: the declarer has already played, or he cannot beat what is lying there. A
-          full on any other trick is a present.
+          The trick has to be safe: the declarer has already played, or he cannot beat what is lying
+          there. A full on any other trick is a present.
         </p>
         <h3>Safe trick: which full goes first?</h3>
         <SpotPick
@@ -300,7 +310,9 @@ export default function Kontra() {
           otherwise="An empty card on a trick that already belongs to you two. That is a present to the declarer."
         >
           <p>
-            {rich('The declarer led ♦J and your partner took it with ♣J. You play last and have no trump.')}
+            {rich(
+              'The declarer led ♦J and your partner took it with ♣J. You play last and have no trump.',
+            )}
           </p>
           <p>What goes on it?</p>
         </SpotPick>
@@ -309,15 +321,15 @@ export default function Kontra() {
             <b>A bare ten</b> whose ace has not been seen. Level 3 called it lonely.
           </li>
           <li>
-            <b>The ace from ace and ten.</b> One point more, and the ten is the best card of the suit from
-            then on.
+            <b>The ace from ace and ten.</b> One point more, and the ten is the best card of the
+            suit from then on.
           </li>
           <li>
             <b>The ace of a suit he is out of.</b> He would trump it later.
           </li>
           <li>
-            <b>A ten whose ace is gone</b>, if it cannot win a trick any more. It still can if he has led the
-            suit himself and has more of it: then a smaller card is enough today.
+            <b>A ten whose ace is gone</b>, if it cannot win a trick any more. It still can if he
+            has led the suit himself and has more of it: then a smaller card is enough today.
           </li>
         </ol>
         <h3>Not safe yet</h3>
@@ -341,7 +353,9 @@ export default function Kontra() {
           otherwise=""
         >
           <p>
-            {rich('Your partner leads ♠Q. You have no spade and no trump. The declarer plays after you.')}
+            {rich(
+              'Your partner leads ♠Q. You have no spade and no trump. The declarer plays after you.',
+            )}
           </p>
           <p>Your card?</p>
         </SpotPick>
@@ -349,8 +363,9 @@ export default function Kontra() {
 
       <Section id="partner" title="Whose trick is it?">
         <p>
-          The first question of level 1 is the most important one for defenders: who is winning this trick
-          right now? If it is your partner, and the declarer cannot change it any more, it is your trick too.
+          The first question of level 1 is the most important one for defenders: who is winning this
+          trick right now? If it is your partner, and the declarer cannot change it any more, it is
+          your trick too.
         </p>
         <SpotPick
           spot={KONTRA_SPOTS.leaveIt}
@@ -377,9 +392,10 @@ export default function Kontra() {
         </SpotPick>
         <h3>Second hand high</h3>
         <p>
-          When the declarer leads something small and you play second, go up. He has played already, so nobody
-          can hurt you, and your partner sees at once that the trick is safe. High means high in the suit, and
-          only as high as you need: if the king is enough, the ace stays for another trick.
+          When the declarer leads something small and you play second, go up. He has played already,
+          so nobody can hurt you, and your partner sees at once that the trick is safe. High means
+          high in the suit, and only as high as you need: if the king is enough, the ace stays for
+          another trick.
         </p>
         <Say id="zweiter-mann" />
         <SpotPick
@@ -400,10 +416,10 @@ export default function Kontra() {
           <p>Which one?</p>
         </SpotPick>
         <p>
-          <b>And if you have none of the suit?</b> Your partner still plays. Do not spend a jack on an empty
-          trick; in our simulation that cost {wins(JACK.diff)} games of a hundred. A small card is a card he
-          expects to lose, so your partner will probably win it: put points on it in advance. That brought{' '}
-          {wins(ADVANCE.diff)}.
+          <b>And if you have none of the suit?</b> Your partner still plays. Do not spend a jack on
+          an empty trick; in our simulation that cost {wins(JACK.diff)} games of a hundred. A small
+          card is a card he expects to lose, so your partner will probably win it: put points on it
+          in advance. That brought {wins(ADVANCE.diff)}.
         </p>
       </Section>
 
@@ -411,14 +427,15 @@ export default function Kontra() {
         <p>You won a trick and have to lead again. Three suits are good for you two:</p>
         <ul>
           <li>
-            <b>The one your partner can trump</b> while the declarer has to follow. Go back to it at once.
+            <b>The one your partner can trump</b> while the declarer has to follow. Go back to it at
+            once.
           </li>
           <li>
             <b>The one your partner opened.</b> A new suit helps somebody, and you do not know whom.
           </li>
           <li>
-            <b>A quiet one.</b> You hold only sevens, eights and nines there, so nothing of yours can be
-            caught.
+            <b>A quiet one.</b> You hold only sevens, eights and nines there, so nothing of yours
+            can be caught.
           </li>
         </ul>
         <p>And two things the declarer would love to see:</p>
@@ -427,44 +444,50 @@ export default function Kontra() {
             <b>Trumps.</b> He wants them gone. Let him spend his own lead on it.
           </li>
           <li>
-            <b>The suit he keeps.</b> If he throws clubs on diamonds, he is strong in spades. Do not open
-            them.
+            <b>The suit he keeps.</b> If he throws clubs on diamonds, he is strong in spades. Do not
+            open them.
           </li>
         </ul>
       </Section>
 
       <Section id="force" title="He is out of a suit: go on or leave it?">
         <p>
-          Two rules seem to contradict each other. Leave a suit when its ace and ten are gone, says the one.
-          Make him trump, says the other. Both are right, and the question is once more where he sits.
+          Two rules seem to contradict each other. Leave a suit when its ace and ten are gone, says
+          the one. Make him trump, says the other. Both are right, and the question is once more
+          where he sits.
         </p>
         <ul>
           <li>
-            <b>He plays last: leave it.</b> He sees both cards first. Then he trumps, or he throws a loser on
-            it, whichever suits him.
+            <b>He plays last: leave it.</b> He sees both cards first. Then he trumps, or he throws a
+            loser on it, whichever suits him.
           </li>
           <li>
-            <b>He plays next: a close call.</b> Go on if a trump hurts him more than a loser helps him. It
-            hurts when your partner is out of the suit as well and can trump higher.
+            <b>He plays next: a close call.</b> Go on if a trump hurts him more than a loser helps
+            him. It hurts when your partner is out of the suit as well and can trump higher.
           </li>
         </ul>
         <Say id="ass-und-zehn">
-          With ace and ten gone there are few points left in the suit, and he throws a loser on it for
-          nothing. True above all when he plays last.
+          With ace and ten gone there are few points left in the suit, and he throws a loser on it
+          for nothing. True above all when he plays last.
         </Say>
         <p>Play the same cards twice. First he plays last, then he plays next:</p>
         <DeadSuit />
         <p class="cap">
-          After your first card everybody plays as well as possible. In {LEFT_ALONE.n.toLocaleString('en-US')}{' '}
-          positions of our simulation you two won {per100(LEFT_ALONE.first)} of a hundred with his empty suit
-          and {per100(LEFT_ALONE.second)} with another one when he played last. When he played next, it was{' '}
-          {per100(PARTNER_OUT.first)} against {per100(PARTNER_OUT.second)} if your partner was out of the suit
-          as well, and {per100(PARTNER_FOLLOWS.first)} against {per100(PARTNER_FOLLOWS.second)} if not.
+          After your first card everybody plays as well as possible. In{' '}
+          {LEFT_ALONE.n.toLocaleString('en-US')} positions of our simulation you two won{' '}
+          {per100(LEFT_ALONE.first)} of a hundred with his empty suit and{' '}
+          {per100(LEFT_ALONE.second)} with another one when he played last. When he played next, it
+          was {per100(PARTNER_OUT.first)} against {per100(PARTNER_OUT.second)} if your partner was
+          out of the suit as well, and {per100(PARTNER_FOLLOWS.first)} against{' '}
+          {per100(PARTNER_FOLLOWS.second)} if not.
         </p>
       </Section>
 
       <Section id="throw" title="What you throw away talks">
-        <p>He wins the trick, and you cannot follow. You may throw what you like. It is still a decision:</p>
+        <p>
+          He wins the trick, and you cannot follow. You may throw what you like. It is still a
+          decision:
+        </p>
         <BothWays
           spot={KONTRA_SPOTS.sevens}
           title={rich(
@@ -475,16 +498,16 @@ export default function Kontra() {
         <p>Three habits:</p>
         <ul>
           <li>
-            <b>Clear the short suit.</b> A last single card only forces you to follow. Without it you can
-            trump or smear the next time that suit is led, and your partner has seen it go.
+            <b>Clear the short suit.</b> A last single card only forces you to follow. Without it
+            you can trump or smear the next time that suit is led, and your partner has seen it go.
           </li>
           <li>
-            <b>Keep the small card beside a ten or an ace</b>, as long as the ace or the ten of that suit is
-            out. A bare one has to fall on the next small card.
+            <b>Keep the small card beside a ten or an ace</b>, as long as the ace or the ten of that
+            suit is out. A bare one has to fall on the next small card.
           </li>
           <li>
-            <b>No points on his trick.</b> A seven, not a king. Only if the seven is the last card beside your
-            ace or ten, three points are cheaper.
+            <b>No points on his trick.</b> A seven, not a king. Only if the seven is the last card
+            beside your ace or ten, three points are cheaper.
           </li>
         </ul>
         <Say id="langsam-lang" />
@@ -507,17 +530,22 @@ export default function Kontra() {
               'What is in his hand? No diamonds. Trumps, clubs and spades. For a heart game he will have five or six trumps, so four or five cards are left for clubs and spades.',
             )}
           </p>
-          <p>{rich('I have one club and two spades myself. When clubs are led, I see the next piece.')}</p>
+          <p>
+            {rich(
+              'I have one club and two spades myself. When clubs are led, I see the next piece.',
+            )}
+          </p>
         </Think>
         <Keep title="One tick per player and suit">
           <p>
-            For each of the other two, remember what he is <b>out of</b>. It is a yes or a no, and it costs
-            nothing: somebody does not follow, and you tick a box. With these few ticks you know before you
-            lead who is going to trump.
+            For each of the other two, remember what he is <b>out of</b>. It is a yes or a no, and
+            it costs nothing: somebody does not follow, and you tick a box. With these few ticks you
+            know before you lead who is going to trump.
           </p>
           <p>
-            Arithmetic helps. Each side suit has seven cards. After one round in which everybody follows, four
-            are left. After two it is one, and whoever leads that one gives the other two a chance to trump.
+            Arithmetic helps. Each side suit has seven cards. After one round in which everybody
+            follows, four are left. After two it is one, and whoever leads that one gives the other
+            two a chance to trump.
           </p>
         </Keep>
         <VoidDrill rounds={VOID_ROUNDS} />
@@ -525,9 +553,9 @@ export default function Kontra() {
 
       <Section id="sixty" title="Sixty is enough, and you count it together">
         <p>
-          You need 60, not 61, and both piles count as one. Add up <b>your</b> side from the first trick on,
-          as you did when you played alone. You do not know what lies in the skat, but you always know how
-          much is missing.
+          You need 60, not 61, and both piles count as one. Add up <b>your</b> side from the first
+          trick on, as you did when you played alone. You do not know what lies in the skat, but you
+          always know how much is missing.
         </p>
         <p>Near the end that number tells you which card to play:</p>
         <BothWays
@@ -537,8 +565,9 @@ export default function Kontra() {
         />
         <Think title="Thinking with four cards left">
           <p>
-            Forty, so twenty are missing. He has the last two trumps. From the moment he can use them he will
-            only leave us tricks with nothing in them. So there is one real trick left for us, if any.
+            Forty, so twenty are missing. He has the last two trumps. From the moment he can use
+            them he will only leave us tricks with nothing in them. So there is one real trick left
+            for us, if any.
           </p>
           <p>
             {rich(
@@ -566,12 +595,13 @@ export default function Kontra() {
 
       <Section id="manners" title="Not a word until the last trick">
         <p>
-          During play the cards are the only language. No sigh when your partner leads, no “oh”, no looking at
-          the ceiling, and nothing about what you hold.
+          During play the cards are the only language. No sigh when your partner leads, no “oh”, no
+          looking at the ceiling, and nothing about what you hold.
         </p>
         <p>
-          After the last trick everybody talks at once. The post-mortem is part of the game, and nobody means
-          it personally. Answer with a reason, in one sentence, or ask back. People love to be asked.
+          After the last trick everybody talks at once. The post-mortem is part of the game, and
+          nobody means it personally. Answer with a reason, in one sentence, or ask back. People
+          love to be asked.
         </p>
         <Sentences lines={AFTERWARDS} />
       </Section>
@@ -600,5 +630,5 @@ export default function Kontra() {
         <Quiz questions={QUESTIONS} />
       </Section>
     </Lesson>
-  );
+  )
 }

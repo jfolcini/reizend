@@ -1,8 +1,9 @@
 /** The smaller sheets: menu, score sheet, what is known about a player, the last trick, a saying explained. */
-import type { ComponentChildren } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
-import { BID_MEANS } from '../../content/glossary.ts';
-import { saying } from '../../content/sayings.ts';
+import type { ComponentChildren } from 'preact'
+import { useEffect, useRef, useState } from 'preact/hooks'
+
+import { BID_MEANS } from '../../content/glossary.ts'
+import { saying } from '../../content/sayings.ts'
 import {
   canConcede,
   type Game,
@@ -23,13 +24,13 @@ import {
   sumPoints,
   TRUMP,
   viewOf,
-} from '../../engine/index.ts';
-import { Both } from '../../ui/both.tsx';
-import { Hand, SuitIcon, TrickRow } from '../../ui/cards.tsx';
-import { useFocusOn } from '../../ui/focus.ts';
-import { Glossed } from '../../ui/gloss.tsx';
-import { rich } from '../../ui/rich.tsx';
-import { SpeakButton, useSpeech } from '../../ui/speak.tsx';
+} from '../../engine/index.ts'
+import { Both } from '../../ui/both.tsx'
+import { Hand, SuitIcon, TrickRow } from '../../ui/cards.tsx'
+import { useFocusOn } from '../../ui/focus.ts'
+import { Glossed } from '../../ui/gloss.tsx'
+import { rich } from '../../ui/rich.tsx'
+import { SpeakButton, useSpeech } from '../../ui/speak.tsx'
 import {
   AUCTIONS,
   Choose,
@@ -40,22 +41,22 @@ import {
   setTalk,
   TALK,
   talkOf,
-} from '../choose.tsx';
-import { skipsAuction, strengthOf } from '../learn-next.ts';
-import { type Settings, setSettings, useProgress } from '../progress.ts';
-import { BalanceTable } from './Balance.tsx';
-import { dealNumber } from './deal-number.ts';
-import { Portrait } from './Face.tsx';
-import { nameOf, PEOPLE, partnerAgainst, type Regular } from './people.ts';
-import { AIDS, aidOf, setAid } from './Setup.tsx';
-import { hasPubScores, priceOfGivingUp, rowScores, type SheetRow, totals } from './state.ts';
-import type { Table } from './table.ts';
-import { gameEn } from './words.ts';
+} from '../choose.tsx'
+import { skipsAuction, strengthOf } from '../learn-next.ts'
+import { type Settings, setSettings, useProgress } from '../progress.ts'
+import { BalanceTable } from './Balance.tsx'
+import { dealNumber } from './deal-number.ts'
+import { Portrait } from './Face.tsx'
+import { nameOf, PEOPLE, partnerAgainst, type Regular } from './people.ts'
+import { AIDS, aidOf, setAid } from './Setup.tsx'
+import { hasPubScores, priceOfGivingUp, rowScores, type SheetRow, totals } from './state.ts'
+import type { Table } from './table.ts'
+import { gameEn } from './words.ts'
 
 const VOICE = [
   { value: 'off', label: 'Off', de: 'aus', about: 'You read what they say.' },
   { value: 'on', label: 'On', de: 'an', about: 'Bids and sayings are read aloud in German.' },
-] as const;
+] as const
 
 /** Asks once more, in the place of the button that has just been pressed, and takes the keyboard along. */
 function Sure({
@@ -64,13 +65,13 @@ function Sure({
   onYes,
   onNo,
 }: {
-  question: string;
-  yes: ComponentChildren;
-  onYes: () => void;
-  onNo: () => void;
+  question: string
+  yes: ComponentChildren
+  onYes: () => void
+  onNo: () => void
 }) {
-  const box = useRef<HTMLDivElement>(null);
-  useEffect(() => box.current?.focus({ preventScroll: true }), []);
+  const box = useRef<HTMLDivElement>(null)
+  useEffect(() => box.current?.focus({ preventScroll: true }), [])
   return (
     <div class="pl-sure" role="group" aria-label="Sure?" tabIndex={-1} ref={box}>
       <p>{question}</p>
@@ -81,7 +82,7 @@ function Sure({
         <Both side en="Play on" de="weiterspielen" />
       </button>
     </div>
-  );
+  )
 }
 
 export function MenuBody({
@@ -91,18 +92,18 @@ export function MenuBody({
   onDone,
   onLeave,
 }: {
-  table: Table;
-  settings: Settings;
-  onSheet: () => void;
-  onDone: () => void;
-  onLeave?: (() => void) | undefined;
+  table: Table
+  settings: Settings
+  onSheet: () => void
+  onDone: () => void
+  onLeave?: (() => void) | undefined
 }) {
-  const { game: g, deal, prefs } = table.state;
-  const [ask, setAsk] = useState<'concede' | 'drop' | null>(null);
-  const speech = useSpeech();
-  const p = useProgress();
-  const mayGiveUp = !!g && g.declarer === 0 && canConcede(g);
-  const rows = useFocusOn<HTMLDivElement>(ask, ask === null);
+  const { game: g, deal, prefs } = table.state
+  const [ask, setAsk] = useState<'concede' | 'drop' | null>(null)
+  const speech = useSpeech()
+  const p = useProgress()
+  const mayGiveUp = !!g && g.declarer === 0 && canConcede(g)
+  const rows = useFocusOn<HTMLDivElement>(ask, ask === null)
   return (
     <div class="pl-menu">
       <div class="pl-rows" ref={rows} tabIndex={-1}>
@@ -117,8 +118,8 @@ export function MenuBody({
               }. Sure?`}
               yes={<Both side en="Give up" de="aufgeben" />}
               onYes={() => {
-                table.act({ type: 'concede' });
-                onDone();
+                table.act({ type: 'concede' })
+                onDone()
               }}
               onNo={() => setAsk(null)}
             />
@@ -133,8 +134,8 @@ export function MenuBody({
               question="These cards will be gone. They do not go on the sheet."
               yes={<Both side en="Put them away" de="weglegen" />}
               onYes={() => {
-                table.leave();
-                onDone();
+                table.leave()
+                onDone()
               }}
               onNo={() => setAsk(null)}
             />
@@ -142,9 +143,9 @@ export function MenuBody({
             <button
               type="button"
               onClick={() => {
-                if (!table.over) return setAsk('drop');
-                table.leave();
-                onDone();
+                if (!table.over) return setAsk('drop')
+                table.leave()
+                onDone()
               }}
             >
               {deal?.practice === 'puzzle' ? (
@@ -218,15 +219,15 @@ export function MenuBody({
         </p>
       )}
     </div>
-  );
+  )
 }
 
-const minus = (n: number): string => (n < 0 ? `−${-n}` : `${n}`);
+const minus = (n: number): string => (n < 0 ? `−${-n}` : `${n}`)
 
 /** What was played, in the first column of the sheet. */
 function RowName({ r }: { r: SheetRow }) {
-  const factor = r.factor ?? 1;
-  const times = factor > 1 ? ` ×${factor}` : '';
+  const factor = r.factor ?? 1
+  const times = factor > 1 ? ` ×${factor}` : ''
   if (r.ramsch)
     return (
       <>
@@ -236,46 +237,46 @@ function RowName({ r }: { r: SheetRow }) {
         </span>
         {times && <small>{times}</small>}
       </>
-    );
+    )
   if (!r.contract || r.declarer === null)
     return (
       <small>
         <Both en="passed in" de="eingepasst" />
       </small>
-    );
-  const suit = r.contract.game < 4;
+    )
+  const suit = r.contract.game < 4
   const how = [
     r.tops,
     r.contract.hand && 'hand',
     r.contract.ouvert && 'open',
     factor > 1 && (factor > 2 ? 'Re' : 'Kontra'),
-  ].filter(Boolean);
+  ].filter(Boolean)
   return (
     <>
       {suit ? <SuitIcon suit={r.contract.game as Suit} /> : gameEn(r.contract).split(',')[0]}{' '}
       <small>{how.join(', ')}</small> <span class={r.won ? 'won' : 'lost'}>{signed(r.score)}</span>
     </>
-  );
+  )
 }
 
 /** The sheet as it is kept at the table: only the declarer's column moves, always with the running total. */
 export function ScoreSheet({ rows, onClear }: { rows: readonly SheetRow[]; onClear?: () => void }) {
-  const [sure, setSure] = useState(false);
-  if (!rows.length)
+  const [sure, setSure] = useState(false)
+  if (rows.length === 0)
     return (
       <div class="pl-sheet">
         <p class="pl-empty-text">
-          Nothing written down yet. After every deal the declarer's score goes on the sheet: the value of the
-          game if it is won, minus twice the value if it is lost. After a Ramsch the loser writes down his
-          points as a minus.
+          Nothing written down yet. After every deal the declarer's score goes on the sheet: the
+          value of the game if it is won, minus twice the value if it is lost. After a Ramsch the
+          loser writes down his points as a minus.
         </p>
         <BalanceTable />
       </div>
-    );
-  const sums = totals(rows);
-  const pub = hasPubScores(rows);
-  const run: [number, number, number] = [0, 0, 0];
-  const line = (f: (s: Seat) => string) => ([0, 1, 2] as Seat[]).map((s) => <td key={s}>{f(s)}</td>);
+    )
+  const sums = totals(rows)
+  const pub = hasPubScores(rows)
+  const run: [number, number, number] = [0, 0, 0]
+  const line = (f: (s: Seat) => string) => ([0, 1, 2] as Seat[]).map((s) => <td key={s}>{f(s)}</td>)
   return (
     <div class="pl-sheet">
       <table class="num">
@@ -293,9 +294,9 @@ export function ScoreSheet({ rows, onClear }: { rows: readonly SheetRow[]; onCle
         </thead>
         <tbody>
           {rows.map((r, i) => {
-            const change = rowScores(r);
-            for (const s of [0, 1, 2] as Seat[]) run[s] += change[s];
-            const now = [...run];
+            const change = rowScores(r)
+            for (const s of [0, 1, 2] as Seat[]) run[s] += change[s]
+            const now = [...run]
             return (
               <tr key={i}>
                 <th scope="row">
@@ -303,7 +304,7 @@ export function ScoreSheet({ rows, onClear }: { rows: readonly SheetRow[]; onCle
                 </th>
                 {line((s) => (change[s] !== 0 || s === r.declarer ? minus(now[s]!) : ''))}
               </tr>
-            );
+            )
           })}
         </tbody>
         <tfoot>
@@ -328,8 +329,8 @@ export function ScoreSheet({ rows, onClear }: { rows: readonly SheetRow[]; onCle
         </tfoot>
       </table>
       <p class="pl-small">
-        Tournament: the sum, plus 50 for every game won, minus 50 for every game lost, plus 40 for every game
-        somebody else loses.
+        Tournament: the sum, plus 50 for every game won, minus 50 for every game lost, plus 40 for
+        every game somebody else loses.
         {pub && ' There a Kontra does not count, and a Ramsch does not exist.'}
       </p>
       {onClear &&
@@ -340,8 +341,8 @@ export function ScoreSheet({ rows, onClear }: { rows: readonly SheetRow[]; onCle
               type="button"
               class="btn primary"
               onClick={() => {
-                onClear();
-                setSure(false);
+                onClear()
+                setSure(false)
               }}
             >
               <Both side en="New sheet" de="neue Liste" />
@@ -357,23 +358,23 @@ export function ScoreSheet({ rows, onClear }: { rows: readonly SheetRow[]; onCle
         ))}
       <BalanceTable />
     </div>
-  );
+  )
 }
 
 /** What it usually means when somebody stops at a number, in a sentence. */
 const stopsAt = (n: number): string => {
-  const means = BID_MEANS[n];
-  return means ? ` That usually means ${means.replaceAll('with/without', 'with or without')}.` : '';
-};
+  const means = BID_MEANS[n]
+  return means ? ` That usually means ${means.replaceAll('with/without', 'with or without')}.` : ''
+}
 
 /** Everything the learner may know about one of the regulars. */
 export function PlayerBody({ g, seat, voids }: { g: GameState; seat: Regular; voids: boolean }) {
-  const p = PEOPLE[seat];
-  const at = positionOf(seat, g.dealer);
-  const top = highestBidOf(g.bidding, seat);
-  const passed = g.bidding.history.some((e) => e.seat === seat && e.kind === 'pass');
-  const k = g.contract ? knowledge(viewOf(g, 0)) : null;
-  const out = k ? shownVoids(k, seat) : [];
+  const p = PEOPLE[seat]
+  const at = positionOf(seat, g.dealer)
+  const top = highestBidOf(g.bidding, seat)
+  const passed = g.bidding.history.some((e) => e.seat === seat && e.kind === 'pass')
+  const k = g.contract ? knowledge(viewOf(g, 0)) : null
+  const out = k ? shownVoids(k, seat) : []
   return (
     <div class="pl-player">
       <div class="pl-portrait">
@@ -385,7 +386,11 @@ export function PlayerBody({ g, seat, voids }: { g: GameState; seat: Regular; vo
       <ul class="pl-facts">
         <li>
           Sits in {at} (<span lang="de">{POSITION_DE[at]}</span>)
-          {at === 'forehand' ? ' and leads to the first trick.' : at === 'rearhand' ? ' and dealt.' : '.'}
+          {at === 'forehand'
+            ? ' and leads to the first trick.'
+            : at === 'rearhand'
+              ? ' and dealt.'
+              : '.'}
         </li>
         <li>
           {top === 0
@@ -403,31 +408,37 @@ export function PlayerBody({ g, seat, voids }: { g: GameState; seat: Regular; vo
         {g.ramsch?.shoved.includes(seat) && <li>Has handed the skat on without looking at it.</li>}
         {k && voids && (
           <li>
-            {out.length
+            {out.length > 0
               ? `Has shown to be out of ${list(out.map((l) => (l === TRUMP ? 'trumps' : SUIT_NAME[l]!)))}.`
               : 'Has followed every suit so far.'}
           </li>
         )}
       </ul>
       {top > 0 && passed && (
-        <p class="pl-small">What a bid suggests is a habit, not a rule: 22 can hide a long club suit.</p>
+        <p class="pl-small">
+          What a bid suggests is a habit, not a rule: 22 can hide a long club suit.
+        </p>
       )}
     </div>
-  );
+  )
 }
 
 /** Your own seat, your bids, and the two cards only you know. */
 export function YouBody({ g, skipped }: { g: GameState; skipped: boolean }) {
-  const at = positionOf(0, g.dealer);
-  const top = highestBidOf(g.bidding, 0);
-  const alone = g.declarer === 0;
-  const passed = g.ramsch?.passed[0] ?? null;
+  const at = positionOf(0, g.dealer)
+  const top = highestBidOf(g.bidding, 0)
+  const alone = g.declarer === 0
+  const passed = g.ramsch?.passed[0] ?? null
   return (
     <div class="pl-player">
       <ul class="pl-facts">
         <li>
           You sit in {at} (<span lang="de">{POSITION_DE[at]}</span>)
-          {at === 'forehand' ? ' and lead to the first trick.' : at === 'rearhand' ? ' and dealt.' : '.'}
+          {at === 'forehand'
+            ? ' and lead to the first trick.'
+            : at === 'rearhand'
+              ? ' and dealt.'
+              : '.'}
         </li>
         <li>
           {skipped
@@ -472,8 +483,8 @@ export function YouBody({ g, skipped }: { g: GameState; skipped: boolean }) {
           </h3>
           <Hand cards={g.skat} size="72px" align="left" />
           <p class="pl-small">
-            {sumPoints(g.skat)} points, and they are already counted for you. At the table only you may know
-            them.
+            {sumPoints(g.skat)} points, and they are already counted for you. At the table only you
+            may know them.
           </p>
         </div>
       )}
@@ -481,33 +492,34 @@ export function YouBody({ g, skipped }: { g: GameState; skipped: boolean }) {
         <p class="pl-small">The skat is still closed. Its points count for you at the end.</p>
       )}
     </div>
-  );
+  )
 }
 
 export function LastTrickBody({ g }: { g: GameState }) {
-  const t = g.tricks.at(-1);
-  if (!t) return null;
+  const t = g.tricks.at(-1)
+  if (!t) return null
   return (
     <div class="pl-last">
       <TrickRow
         size="clamp(76px, 24vw, 104px)"
         slots={t.cards.map((c, i) => {
-          const seat = ((t.leader + i) % 3) as Seat;
-          return { c, who: nameOf(seat), note: i === 0 ? 'led' : undefined, win: seat === t.winner };
+          const seat = ((t.leader + i) % 3) as Seat
+          return { c, who: nameOf(seat), note: i === 0 ? 'led' : undefined, win: seat === t.winner }
         })}
       />
       <p>
         {nameOf(t.winner)} took it, <b class="num">{t.points}</b> points.
       </p>
       <p class="pl-small">
-        At a real table you may look at the last trick until the next card is played. Not further back.
+        At a real table you may look at the last trick until the next card is played. Not further
+        back.
       </p>
     </div>
-  );
+  )
 }
 
 export function SayingBody({ id, seat }: { id: string; seat?: Seat }) {
-  const s = saying(id);
+  const s = saying(id)
   return (
     <div class="pl-sayingbody">
       <q lang="de">{s.de}</q>
@@ -520,7 +532,7 @@ export function SayingBody({ id, seat }: { id: string; seat?: Seat }) {
       </p>
       <SpeakButton text={s.de} label={`Hear it in German: ${s.de}`} />
     </div>
-  );
+  )
 }
 
 /** What the memory aid shows. In a Null it is something else: how many cards of each suit can still come. */
@@ -531,15 +543,17 @@ export function StripHelp({ aid, game }: { aid: string; game: Game }) {
         {game === NULL ? (
           <>
             <p>
-              In a Null there are no trumps, and points mean nothing. What counts are the cards still out:
+              In a Null there are no trumps, and points mean nothing. What counts are the cards
+              still out:
             </p>
             <ul>
               <li>
-                <b>Still out.</b> Cards of each suit that you have not seen: neither in your hand nor played.
+                <b>Still out.</b> Cards of each suit that you have not seen: neither in your hand
+                nor played.
               </li>
               <li>
-                <b>What hurts.</b> The declarer can only be caught by a card below his. Once the small ones of
-                a suit are gone, that hole is closed.
+                <b>What hurts.</b> The declarer can only be caught by a card below his. Once the
+                small ones of a suit are gone, that hole is closed.
               </li>
             </ul>
           </>
@@ -572,5 +586,5 @@ export function StripHelp({ aid, game }: { aid: string; game: Game }) {
         </p>
       </Glossed>
     </div>
-  );
+  )
 }

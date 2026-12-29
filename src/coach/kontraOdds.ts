@@ -14,4 +14,4 @@ export const DECLARER_WON = {
   twoJacks: [76, 65, 43],
   /** After a Kontra of the computer players. */
   doubled: { suit: 42, grand: 46, null: 47 },
-} as const;
+} as const

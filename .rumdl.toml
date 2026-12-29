@@ -11,6 +11,6 @@ disable = [
 allowed-elements = ["p", "img"]
 
 [MD044]
-names = ["Biome", "ESLint", "GitHub", "JavaScript", "Node.js", "Playwright", "Preact", "TypeScript", "Vitest"]
+names = ["ESLint", "GitHub", "JavaScript", "Node.js", "Playwright", "Preact", "TypeScript", "Vitest"]
 code-blocks = false
 html-elements = false

@@ -1,10 +1,11 @@
-import { describe, expect, it } from 'vitest';
-import { checkScenario, sampleLayouts } from '../scripts/check-scenarios.ts';
-import { gameAtQuestion, type Scenario } from '../src/content/scenario.ts';
-import { GRAND_SCENARIOS } from '../src/content/scenarios/grand.ts';
-import { KONTRA_SCENARIOS } from '../src/content/scenarios/kontra.ts';
-import { OUVERT_SCENARIOS } from '../src/content/scenarios/ouvert.ts';
-import { parseActions } from '../src/content/walkthrough.ts';
+import { describe, expect, it } from 'vitest'
+
+import { checkScenario, sampleLayouts } from '../scripts/check-scenarios.ts'
+import { gameAtQuestion, type Scenario } from '../src/content/scenario.ts'
+import { GRAND_SCENARIOS } from '../src/content/scenarios/grand.ts'
+import { KONTRA_SCENARIOS } from '../src/content/scenarios/kontra.ts'
+import { OUVERT_SCENARIOS } from '../src/content/scenarios/ouvert.ts'
+import { parseActions } from '../src/content/walkthrough.ts'
 import {
   apply,
   type Card,
@@ -27,37 +28,37 @@ import {
   toAct,
   viewOf,
   winningIndex,
-} from '../src/engine/index.ts';
-import { openPoints } from './helpers/annotated.ts';
+} from '../src/engine/index.ts'
+import { openPoints } from './helpers/annotated.ts'
 
 const LEVELS: [string, Scenario[], number][] = [
   ['kontra', KONTRA_SCENARIOS, 13],
   ['grand', GRAND_SCENARIOS, 10],
   ['ouvert', OUVERT_SCENARIOS, 10],
-];
-const ALL = LEVELS.flatMap(([, list]) => list);
-const find = (id: string): Scenario => ALL.find((s) => s.id === id)!;
-const texts = (cards: readonly Card[]): string[] => cards.map((c) => cardText(c)).sort();
-const named = (cards: string): string[] => texts(parseCards(cards));
+]
+const ALL = LEVELS.flatMap(([, list]) => list)
+const find = (id: string): Scenario => ALL.find((s) => s.id === id)!
+const texts = (cards: readonly Card[]): string[] => cards.map((c) => cardText(c)).toSorted()
+const named = (cards: string): string[] => texts(parseCards(cards))
 
 describe.each(LEVELS)('puzzles of level %s', (level, list, count) => {
   it('are complete', () => {
-    expect(list).toHaveLength(count);
-    expect(list.every((s) => s.level === level)).toBe(true);
-    expect(new Set(ALL.map((s) => s.id)).size).toBe(ALL.length);
-  });
+    expect(list).toHaveLength(count)
+    expect(list.every((s) => s.level === level)).toBe(true)
+    expect(new Set(ALL.map((s) => s.id)).size).toBe(ALL.length)
+  })
   it.each(list.map((s) => [s.id, s] as const))(
     '%s: rules, texts and numbers hold',
     (_, s) => {
-      expect(checkScenario(s, { samples: 100, quick: true }).problems).toEqual([]);
+      expect(checkScenario(s, { samples: 100, quick: true }).problems).toEqual([])
     },
     30_000,
-  );
-});
+  )
+})
 
 /** The deal played on as the puzzle shows it. */
 function shownEnd(s: Scenario): GameState {
-  return parseActions(s.after!).reduce<GameState>((g, a) => apply(g, a), gameAtQuestion(s));
+  return parseActions(s.after!).reduce<GameState>((g, a) => apply(g, a), gameAtQuestion(s))
 }
 
 describe('numbers quoted in the texts', () => {
@@ -122,8 +123,8 @@ describe('numbers quoted in the texts', () => {
     ['five-cards-on-a-safe-trick', 'H9', 59],
     ['five-cards-on-a-safe-trick', 'SA', 84],
   ])('%s: after %s the declarer ends at %i', (id, card, points) => {
-    expect(openPoints(find(id), { type: 'play', card: parseCard(card) })).toBe(points);
-  });
+    expect(openPoints(find(id), { type: 'play', card: parseCard(card) })).toBe(points)
+  })
 
   it.each([
     ['a-ten-from-your-partner', 40],
@@ -149,37 +150,38 @@ describe('numbers quoted in the texts', () => {
     ['three-hidden-cards', 43],
     ['five-cards-on-a-safe-trick', 14],
   ])('%s: your side has %i points when the question is asked', (id, points) => {
-    const g = gameAtQuestion(find(id));
-    const { declarer, defenders } = pointsBySide(g);
-    expect(g.declarer === 0 ? declarer + sumPoints(g.skat) : defenders).toBe(points);
-  });
+    const g = gameAtQuestion(find(id))
+    const { declarer, defenders } = pointsBySide(g)
+    expect(g.declarer === 0 ? declarer + sumPoints(g.skat) : defenders).toBe(points)
+  })
 
   it('a waiting game against a Grand loses it, an ace beats it', () => {
-    const s = find('first-lead-against-a-grand');
-    const ends = (card: string): number => openPoints(s, { type: 'play', card: parseCard(card) });
-    expect(ends('HA')).toBeLessThanOrEqual(60);
-    expect(ends('SA')).toBeGreaterThanOrEqual(61);
-    expect(ends('S7')).toBeGreaterThanOrEqual(61);
-  });
+    const s = find('first-lead-against-a-grand')
+    const ends = (card: string): number => openPoints(s, { type: 'play', card: parseCard(card) })
+    expect(ends('HA')).toBeLessThanOrEqual(60)
+    expect(ends('SA')).toBeGreaterThanOrEqual(61)
+    expect(ends('S7')).toBeGreaterThanOrEqual(61)
+  })
 
   it('one jack is out: three fulls are home before it trumps', () => {
-    const s = find('one-jack-is-out');
-    const g = shownEnd(s);
-    const mine = g.tricks.slice(0, 4);
-    expect(mine.every((t) => t.winner === 0)).toBe(true);
-    expect(mine.reduce((sum, t) => sum + t.points, sumPoints(g.skat))).toBe(64);
-    expect(texts(g.tricks[4]!.cards)).toContain(cardText(parseCard('HJ')));
-  });
+    const s = find('one-jack-is-out')
+    const g = shownEnd(s)
+    const mine = g.tricks.slice(0, 4)
+    expect(mine.every((t) => t.winner === 0)).toBe(true)
+    expect(mine.reduce((sum, t) => sum + t.points, sumPoints(g.skat))).toBe(64)
+    expect(texts(g.tricks[4]!.cards)).toContain(cardText(parseCard('HJ')))
+  })
 
   it('game values', () => {
-    const value = (cards: string, game: Game): number => gameValue(parseCards(cards), contract(game)).value;
-    const twelve = `${find('twelve-cards-two-jacks').hands[0]} ${find('twelve-cards-two-jacks').skat}`;
-    expect([value(twelve, 1), value(twelve, 4)]).toEqual([20, 48]);
+    const value = (cards: string, game: Game): number =>
+      gameValue(parseCards(cards), contract(game)).value
+    const twelve = `${find('twelve-cards-two-jacks').hands[0]} ${find('twelve-cards-two-jacks').skat}`
+    expect([value(twelve, 1), value(twelve, 4)]).toEqual([20, 48])
     // Spades with one and without two: what a partner who stops at 22 has, and what they do not have.
-    expect(value('CJ SA S10 SQ S9 S7', 2)).toBe(22);
-    expect(value('HJ SA S10 SQ S9 S7', 2)).toBe(33);
-  });
-});
+    expect(value('CJ SA S10 SQ S9 S7', 2)).toBe(22)
+    expect(value('HJ SA S10 SQ S9 S7', 2)).toBe(33)
+  })
+})
 
 describe('what the texts say about the cards', () => {
   it.each([
@@ -195,9 +197,9 @@ describe('what the texts say about the cards', () => {
     ['three-hidden-cards', 'DJ'],
     ['five-cards-on-a-safe-trick', 'C7'],
   ])('%s: trumps still out: %s', (id, cards) => {
-    const v = viewOf(gameAtQuestion(find(id)), 0);
-    expect(texts(knowledge(v).trumpsOut)).toEqual(cards ? named(cards) : []);
-  });
+    const v = viewOf(gameAtQuestion(find(id)), 0)
+    expect(texts(knowledge(v).trumpsOut)).toEqual(cards ? named(cards) : [])
+  })
 
   it.each([
     ['a-nine-from-your-partner', 0, 'DA'],
@@ -207,24 +209,24 @@ describe('what the texts say about the cards', () => {
     ['one-trump-against-one', 3, 'C7'],
     ['king-or-ace', 3, 'C10 CQ'],
   ])('%s: what is left of suit %i: %s', (id, suit, cards) => {
-    const v = viewOf(gameAtQuestion(find(id)), 0);
-    expect(texts(knowledge(v).suitOut[suit]!)).toEqual(cards ? named(cards) : []);
-  });
+    const v = viewOf(gameAtQuestion(find(id)), 0)
+    expect(texts(knowledge(v).suitOut[suit]!)).toEqual(cards ? named(cards) : [])
+  })
 
   it('hidden cards that can lie in one place only', () => {
     const everywhere = (id: string, seat: Seat, cards: string, exactly = false): void => {
-      const v = viewOf(gameAtQuestion(find(id)), 0);
+      const v = viewOf(gameAtQuestion(find(id)), 0)
       for (const l of sampleLayouts(v, 60, 3)) {
-        const hand = texts(l.hands[seat]);
-        if (exactly) expect(hand).toEqual(named(cards));
-        else expect(hand).toEqual(expect.arrayContaining(named(cards)));
+        const hand = texts(l.hands[seat])
+        if (exactly) expect(hand).toEqual(named(cards))
+        else expect(hand).toEqual(expect.arrayContaining(named(cards)))
       }
-    };
-    everywhere('three-hidden-cards', 1, 'DJ S10 S9', true);
-    everywhere('king-or-ace', 2, 'C10 CQ');
-    everywhere('two-trumps-against-one', 2, 'DJ');
-    everywhere('your-partner-trumps-an-ace', 1, 'DK D9');
-  });
+    }
+    everywhere('three-hidden-cards', 1, 'DJ S10 S9', true)
+    everywhere('king-or-ace', 2, 'C10 CQ')
+    everywhere('two-trumps-against-one', 2, 'DJ')
+    everywhere('your-partner-trumps-an-ace', 1, 'DK D9')
+  })
 
   it.each([
     // A partner who stops at 22 has the jack of clubs.
@@ -232,67 +234,69 @@ describe('what the texts say about the cards', () => {
     // A partner who gives the king of trumps away does not have the seven.
     ['twenty-one-points-missing', 1, 'S7', 0.6],
   ] as const)('%s: player %i probably has %s', (id, seat, card, share) => {
-    const layouts = sampleLayouts(viewOf(gameAtQuestion(find(id)), 0), 400, 3);
-    const c = parseCard(card);
-    expect(layouts.filter((l) => l.hands[seat].includes(c)).length / layouts.length).toBeGreaterThan(share);
-  });
-});
+    const layouts = sampleLayouts(viewOf(gameAtQuestion(find(id)), 0), 400, 3)
+    const c = parseCard(card)
+    expect(
+      layouts.filter((l) => l.hands[seat].includes(c)).length / layouts.length,
+    ).toBeGreaterThan(share)
+  })
+})
 
 describe('the deals as they are shown', () => {
-  const shown = ALL.filter((s) => s.after);
+  const shown = ALL.filter((s) => s.after)
   it.each(shown.map((s) => [s.id, s] as const))('%s: ends well for the right card', (_, s) => {
-    const g = shownEnd(s);
+    const g = shownEnd(s)
     if (g.contract!.game === NULL) {
-      const taken = g.tricks.filter((t) => t.winner === g.declarer).length;
-      if (g.declarer === 0) expect([g.phase, taken]).toEqual(['done', 0]);
-      else expect(taken).toBeGreaterThan(0);
-      return;
+      const taken = g.tricks.filter((t) => t.winner === g.declarer).length
+      if (g.declarer === 0) expect([g.phase, taken]).toEqual(['done', 0])
+      else expect(taken).toBeGreaterThan(0)
+      return
     }
-    expect(g.phase).toBe('done');
-    const { declarerPoints } = g.result!;
-    if (g.declarer === 0) expect(declarerPoints).toBeGreaterThanOrEqual(61);
-    else expect(declarerPoints).toBeLessThanOrEqual(60);
-  });
+    expect(g.phase).toBe('done')
+    const { declarerPoints } = g.result!
+    if (g.declarer === 0) expect(declarerPoints).toBeGreaterThanOrEqual(61)
+    else expect(declarerPoints).toBeLessThanOrEqual(60)
+  })
 
   it('whoever plays last on a trick of the own side pays in', () => {
-    const kept: string[] = [];
+    const kept: string[] = []
     for (const s of shown) {
-      let g = gameAtQuestion(s);
+      let g = gameAtQuestion(s)
       parseActions(s.after!).forEach((a, i) => {
         if (i > 0 && a.type === 'play' && g.trick.length === 2 && g.contract!.game !== NULL) {
-          const seat = toAct(g)!;
-          const winner = (g.leader + winningIndex(g.trick, g.contract!.game)) % 3;
+          const seat = toAct(g)!
+          const winner = (g.leader + winningIndex(g.trick, g.contract!.game)) % 3
           const side = legalCards(g.hands[seat], g.trick, g.contract!.game).filter(
             (c) => !isTrump(c, g.contract!.game),
-          );
+          )
           if (
             seat !== g.declarer &&
             winner !== g.declarer &&
             side.some((c) => pointsOf(c) > pointsOf(a.card))
           )
-            kept.push(`${s.id} ${cardText(a.card)}`);
+            kept.push(`${s.id} ${cardText(a.card)}`)
         }
-        g = apply(g, a);
-      });
+        g = apply(g, a)
+      })
     }
     // The nine wins the trick itself, the seven is the lesson, and an ace that will win stays at home.
-    expect(kept).toEqual(['your-first-trick ♦9', 'one-card-has-to-go ♠7', 'five-points-to-go ♦10']);
-  });
+    expect(kept).toEqual(['your-first-trick ♦9', 'one-card-has-to-go ♠7', 'five-points-to-go ♦10'])
+  })
 
   /** Puzzles in which the game has been named. */
   const NAMED = ALL.flatMap((s) => {
-    const g = gameAtQuestion(s);
+    const g = gameAtQuestion(s)
     return g.contract && g.declarer !== null
       ? [{ id: s.id, g, contract: g.contract, declarer: g.declarer }]
-      : [];
-  });
+      : []
+  })
   it.each(NAMED)('$id: the game covers the bid', ({ g, contract: announced, declarer: alone }) => {
     const played = [...g.tricks, { leader: g.leader, cards: g.trick }].flatMap((t) =>
       t.cards.filter((_card, i) => (t.leader + i) % 3 === alone),
-    );
-    const twelve = sortHand([...g.hands[alone], ...played, ...g.skat], announced.game);
-    expect(gameValue(twelve, announced).value).toBeGreaterThanOrEqual(g.bid);
+    )
+    const twelve = sortHand([...g.hands[alone], ...played, ...g.skat], announced.game)
+    expect(gameValue(twelve, announced).value).toBeGreaterThanOrEqual(g.bid)
     // Nobody puts trumps away, and nobody but a Null player an ace.
-    if (announced.game !== NULL) expect(g.skat.some((c) => isTrump(c, announced.game))).toBe(false);
-  });
-});
+    if (announced.game !== NULL) expect(g.skat.some((c) => isTrump(c, announced.game))).toBe(false)
+  })
+})

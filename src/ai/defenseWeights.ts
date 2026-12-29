@@ -37,4 +37,4 @@ export const DEFENSE = {
   },
   /** Closed Null, by the number of sevens and eights: 0 to 4 or more. Without any of them nobody gets under him. */
   null: [0.98, -0.03, -0.02, -0.29, -0.29],
-} as const;
+} as const

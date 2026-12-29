@@ -1,16 +1,16 @@
 /** Null: how often a hand with exactly one hole goes down when somebody else leads. */
-import { parseCards } from '../../engine/index.ts';
-import { Ranks } from '../cards.tsx';
-import { glossed } from '../gloss.tsx';
+import { parseCards } from '../../engine/index.ts'
+import { Ranks } from '../cards.tsx'
+import { glossed } from '../gloss.tsx'
 
 export interface HoleRow {
-  label: string;
+  label: string
   /** The ten cards that were tested; the skat was ♠K ♥A. */
-  cards: string;
+  cards: string
   /** Losses per 100 deals with players who do not see the cards. */
-  played: number;
+  played: number
   /** Losses per 100 deals if everybody saw everything. */
-  open: number;
+  open: number
 }
 
 /**
@@ -23,9 +23,9 @@ export const HOLE_ROWS: readonly HoleRow[] = [
   { label: '7 J', cards: 'SJ S7 HJ H9 H7 C10 C8 C7 D8 D7', played: 48, open: 77 },
   { label: 'lone 9', cards: 'S9 HJ H9 H7 C10 C8 C7 DJ D8 D7', played: 52, open: 69 },
   { label: 'lone 10', cards: 'S10 HJ H9 H7 C10 C8 C7 DJ D8 D7', played: 75, open: 88 },
-];
-export const HOLE_SKAT = 'SK HA';
-export const holeCards = (r: HoleRow): number[] => parseCards(r.cards);
+]
+export const HOLE_SKAT = 'SK HA'
+export const holeCards = (r: HoleRow): number[] => parseCards(r.cards)
 
 export const HoleCost = () =>
   glossed(
@@ -44,8 +44,9 @@ export const HoleCost = () =>
         ))}
       </ul>
       <figcaption style={{ marginTop: '12px' }}>
-        Lost games out of 100 when the other cards are watertight and somebody else leads. Simulation: 4,000
-        deals per row, three computer players who do not see each other’s cards. The error is about one.
+        Lost games out of 100 when the other cards are watertight and somebody else leads.
+        Simulation: 4,000 deals per row, three computer players who do not see each other’s cards.
+        The error is about one.
       </figcaption>
     </figure>,
-  );
+  )

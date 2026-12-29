@@ -1,6 +1,6 @@
-# What every push and every pull request has to pass. What is checked stands in scripts/check.ts, so the same can be run at home
+# What every push and every pull request has to pass. What is checked stands in prek.toml and scripts/check.ts, so the same can be run at home
 # with `npm run check`; here each job takes some groups of that list. What a red job means, and what a push costs: docs/tooling.md.
-# The checks for the C and Python programs in lab/ are in lab.yml, because they are only needed when something changes there.
+# Compiling and testing the C programs in lab/ is in lab.yml, because it is only needed when something changes there.
 name: CI
 
 on:
@@ -39,7 +39,7 @@ jobs:
       - name: Install the other tools, checked against their checksums
         run: node scripts/setup.ts
       - name: Read the code with every tool that does not have to run it
-        run: node scripts/check.ts code repo network
+        run: node scripts/check.ts code network
         env:
           # zizmor looks up whether the pinned commits belong to the versions named next to them.
           GH_TOKEN: ${{ github.token }}

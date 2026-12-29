@@ -1,8 +1,9 @@
 /** What the table expects: every branch by role and place in the trick, each with one hand. Look it up or test yourself. */
-import { useRef, useState } from 'preact/hooks';
-import handcount from '../../../data/lab/handcount.json' with { type: 'json' };
-import lab from '../../../data/lab/sayings.json' with { type: 'json' };
-import { saying } from '../../content/sayings.ts';
+import { useRef, useState } from 'preact/hooks'
+
+import handcount from '../../../data/lab/handcount.json' with { type: 'json' }
+import lab from '../../../data/lab/sayings.json' with { type: 'json' }
+import { saying } from '../../content/sayings.ts'
 import {
   type Card,
   type Game,
@@ -12,16 +13,16 @@ import {
   type Suit,
   sortHand,
   whyIllegal,
-} from '../../engine/index.ts';
-import { Both, Label, SuitName } from '../both.tsx';
-import { Hand } from '../cards.tsx';
-import { glossed } from '../gloss.tsx';
-import { rich } from '../rich.tsx';
-import { SpeakButton } from '../speak.tsx';
-import { Tags } from './TrickSheet.tsx';
+} from '../../engine/index.ts'
+import { Both, Label, SuitName } from '../both.tsx'
+import { Hand } from '../cards.tsx'
+import { glossed } from '../gloss.tsx'
+import { rich } from '../rich.tsx'
+import { SpeakButton } from '../speak.tsx'
+import { Tags } from './TrickSheet.tsx'
 
-export type Role = 'alone' | 'defend';
-export type Moment = 'before' | 'lead' | 'middle' | 'last' | 'first' | 'later' | 'second' | 'fourth';
+export type Role = 'alone' | 'defend'
+export type Moment = 'before' | 'lead' | 'middle' | 'last' | 'first' | 'later' | 'second' | 'fourth'
 
 export const MOMENTS: Record<Role, { id: Moment; label: string; de: string }[]> = {
   alone: [
@@ -36,34 +37,35 @@ export const MOMENTS: Record<Role, { id: Moment; label: string; de: string }[]> 
     { id: 'second', label: 'I play second', de: 'Ich sitze in der Mitte' },
     { id: 'fourth', label: 'I play last', de: 'Ich sitze hinten' },
   ],
-};
-
-export interface Entry {
-  id: string;
-  role: Role;
-  at: Moment;
-  /** The situation. */
-  when: string;
-  game: Game;
-  hand: string;
-  /** Every card that does what `play` says. With hidden answers all of them count as right. */
-  pick?: string;
-  /** Cards on the table, in the order played. */
-  table?: string;
-  /** The advice in a few words. */
-  play: string;
-  why: string;
-  /** Regulars do not agree on this one. */
-  differ?: boolean;
-  /** What our simulation says. */
-  note?: string;
-  say?: string;
 }
 
-const test = (id: string) => lab.tests.find((t) => t.id === id)!.played as { diff: number; n: number };
+export interface Entry {
+  id: string
+  role: Role
+  at: Moment
+  /** The situation. */
+  when: string
+  game: Game
+  hand: string
+  /** Every card that does what `play` says. With hidden answers all of them count as right. */
+  pick?: string
+  /** Cards on the table, in the order played. */
+  table?: string
+  /** The advice in a few words. */
+  play: string
+  why: string
+  /** Regulars do not agree on this one. */
+  differ?: boolean
+  /** What our simulation says. */
+  note?: string
+  say?: string
+}
+
+const test = (id: string) =>
+  lab.tests.find((t) => t.id === id)!.played as { diff: number; n: number }
 /** Games out of 100, without the sign. */
-const games = (x: number): number => Math.abs(Math.round(x * 100));
-const count = (points: number): number => games(handcount.suit.find((r) => r.count === points)!.win);
+const games = (x: number): number => Math.abs(Math.round(x * 100))
+const count = (points: number): number => games(handcount.suit.find((r) => r.count === points)!.win)
 
 export const BOOK: readonly Entry[] = [
   // ------------------------------------------------------------------ alone, before the first card
@@ -501,23 +503,26 @@ export const BOOK: readonly Entry[] = [
     play: 'Throw the last card of a suit.',
     why: 'Without ♠7 you are free the next time spades are led, and can put a full on your partner’s trick.',
   },
-];
+]
 
-const NAMES: Record<Role, string> = { alone: 'I play alone', defend: 'I defend' };
-const NAMES_DE: Record<Role, string> = { alone: 'Ich spiele allein', defend: 'Ich bin Gegenspieler' };
+const NAMES: Record<Role, string> = { alone: 'I play alone', defend: 'I defend' }
+const NAMES_DE: Record<Role, string> = {
+  alone: 'Ich spiele allein',
+  defend: 'Ich bin Gegenspieler',
+}
 
 export function Playbook() {
-  const [role, setRole] = useState<Role | 'all'>('defend');
-  const [at, setAt] = useState<Moment>('first');
-  const [hide, setHide] = useState(false);
+  const [role, setRole] = useState<Role | 'all'>('defend')
+  const [at, setAt] = useState<Moment>('first')
+  const [hide, setHide] = useState(false)
   const choose = (r: Role | 'all'): void => {
-    setRole(r);
-    if (r !== 'all') setAt(MOMENTS[r][r === 'alone' ? 1 : 0]!.id);
-  };
+    setRole(r)
+    if (r !== 'all') setAt(MOMENTS[r][r === 'alone' ? 1 : 0]!.id)
+  }
   const groups = (role === 'all' ? (['alone', 'defend'] as const) : [role]).flatMap((r) =>
     MOMENTS[r].filter((m) => role === 'all' || m.id === at).map((m) => ({ role: r, ...m })),
-  );
-  const top = useRef<HTMLDivElement>(null);
+  )
+  const top = useRef<HTMLDivElement>(null)
   return glossed(
     <div class="pb" ref={top}>
       <div class="pb-bar">
@@ -534,19 +539,32 @@ export function Playbook() {
         {role !== 'all' && (
           <div class="seg" role="group" aria-label="Your place in the trick">
             {MOMENTS[role].map((m) => (
-              <button type="button" key={m.id} aria-pressed={at === m.id} onClick={() => setAt(m.id)}>
+              <button
+                type="button"
+                key={m.id}
+                aria-pressed={at === m.id}
+                onClick={() => setAt(m.id)}
+              >
                 <Both en={m.label} de={m.de} />
               </button>
             ))}
           </div>
         )}
         <label class="gs-toggle">
-          <input type="checkbox" checked={hide} onChange={(e) => setHide(e.currentTarget.checked)} /> hide the
-          answers, I want to choose myself
+          <input
+            type="checkbox"
+            checked={hide}
+            onChange={(e) => setHide(e.currentTarget.checked)}
+          />{' '}
+          hide the answers, I want to choose myself
         </label>
       </div>
       {groups.map((g) => (
-        <section key={`${g.role}-${g.id}`} class="pb-group" aria-label={`${NAMES[g.role]}: ${g.label}`}>
+        <section
+          key={`${g.role}-${g.id}`}
+          class="pb-group"
+          aria-label={`${NAMES[g.role]}: ${g.label}`}
+        >
           {role === 'all' && (
             <h3>
               {NAMES[g.role]}. {g.label}
@@ -565,8 +583,8 @@ export function Playbook() {
             type="button"
             class="btn"
             onClick={() => {
-              top.current?.scrollIntoView({ block: 'start' });
-              top.current?.querySelector('button')?.focus({ preventScroll: true });
+              top.current?.scrollIntoView({ block: 'start' })
+              top.current?.querySelector('button')?.focus({ preventScroll: true })
             }}
           >
             Back to the choice
@@ -574,21 +592,21 @@ export function Playbook() {
         </p>
       )}
     </div>,
-  );
+  )
 }
 
 const Trump = ({ game }: { game: Game }) =>
-  game === GRAND ? <>Grand</> : game === NULL ? <>Null</> : <SuitName suit={game as Suit} side />;
+  game === GRAND ? <>Grand</> : game === NULL ? <>Null</> : <SuitName suit={game as Suit} side />
 
 /** What the table expects, why, and what the simulation or a saying adds. */
 function Advice({
   e,
   right,
 }: {
-  e: Entry /** Was it the card that was tapped? Null if nobody was asked. */;
-  right: boolean | null;
+  e: Entry /** Was it the card that was tapped? Null if nobody was asked. */
+  right: boolean | null
 }) {
-  const s = e.say ? saying(e.say) : null;
+  const s = e.say ? saying(e.say) : null
   return (
     <>
       <p class="pb-play">
@@ -615,26 +633,26 @@ function Advice({
         </p>
       )}
     </>
-  );
+  )
 }
 
 function Row({ e, hide }: { e: Entry; hide: boolean }) {
-  const [tapped, setTapped] = useState<Card | null>(null);
+  const [tapped, setTapped] = useState<Card | null>(null)
   /** Advice without a card to tap, such as how far to bid, is only covered. */
-  const [shown, setShown] = useState(false);
-  const hand = sortHand(parseCards(e.hand), e.game);
-  const table = e.table ? parseCards(e.table) : [];
-  const picks = e.pick ? parseCards(e.pick) : [];
-  const asking = hide && picks.length > 0;
-  const covered = hide && picks.length === 0 && !shown;
+  const [shown, setShown] = useState(false)
+  const hand = sortHand(parseCards(e.hand), e.game)
+  const table = e.table ? parseCards(e.table) : []
+  const picks = e.pick ? parseCards(e.pick) : []
+  const asking = hide && picks.length > 0
+  const covered = hide && picks.length === 0 && !shown
   /** A card that may not be played is no answer. The question stays open. */
-  const illegal = tapped === null ? null : whyIllegal(tapped, hand, table, e.game);
-  const chosen = illegal ? null : tapped;
-  const open = !covered && (!asking || chosen !== null);
-  const right = chosen !== null && picks.includes(chosen);
+  const illegal = tapped === null ? null : whyIllegal(tapped, hand, table, e.game)
+  const chosen = illegal ? null : tapped
+  const open = !covered && (!asking || chosen !== null)
+  const right = chosen !== null && picks.includes(chosen)
   // Ten cards in one row leave a thumb too little of each, so a hand to choose from lies in two.
-  const half = Math.ceil(hand.length / 2);
-  const rows = asking && hand.length > 7 ? [hand.slice(0, half), hand.slice(half)] : [hand];
+  const half = Math.ceil(hand.length / 2)
+  const rows = asking && hand.length > 7 ? [hand.slice(0, half), hand.slice(half)] : [hand]
   return glossed(
     <li class="pb-row">
       <p class="pb-when">{rich(e.when)}</p>
@@ -685,5 +703,5 @@ function Row({ e, hide }: { e: Entry; hide: boolean }) {
         )}
       </div>
     </li>,
-  );
+  )
 }

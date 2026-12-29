@@ -1,5 +1,6 @@
 /** The result of a Ramsch on a beer mat: three players, three piles of points, and one of them pays. */
-import type { ComponentChildren } from 'preact';
+import type { ComponentChildren } from 'preact'
+
 import {
   type Card,
   cardText,
@@ -9,44 +10,44 @@ import {
   type Seat,
   signed,
   sumPoints,
-} from '../../engine/index.ts';
-import { Both } from '../../ui/both.tsx';
-import { Scope } from '../../ui/gloss.tsx';
-import { rich } from '../../ui/rich.tsx';
-import { Headline } from './Headline.tsx';
-import { nameOf, namesOf } from './people.ts';
+} from '../../engine/index.ts'
+import { Both } from '../../ui/both.tsx'
+import { Scope } from '../../ui/gloss.tsx'
+import { rich } from '../../ui/rich.tsx'
+import { Headline } from './Headline.tsx'
+import { nameOf, namesOf } from './people.ts'
 
-const SEATS: readonly Seat[] = [0, 1, 2];
-const cardsOf = (cards: readonly Card[]): string => cards.map((c) => cardText(c)).join(' ');
+const SEATS: readonly Seat[] = [0, 1, 2]
+const cardsOf = (cards: readonly Card[]): string => cards.map((c) => cardText(c)).join(' ')
 /** "You have", "Renate has" */
 const has = (seats: readonly Seat[]): string =>
-  `${namesOf(seats)} ${seats.length > 1 || seats[0] === 0 ? 'have' : 'has'}`;
+  `${namesOf(seats)} ${seats.length > 1 || seats[0] === 0 ? 'have' : 'has'}`
 
 /** One word for the learner: how did it go for you? */
 function verdict(r: RamschResult): { de: string; en: string } {
-  if (r.march !== null) return { de: 'Durchmarsch', en: 'every trick for one player' };
+  if (r.march !== null) return { de: 'Durchmarsch', en: 'every trick for one player' }
   return r.losers.includes(0)
     ? { de: 'Verloren', en: 'lost: you pay' }
-    : { de: 'Davongekommen', en: 'you got away with it' };
+    : { de: 'Davongekommen', en: 'you got away with it' }
 }
 
 function story(r: RamschResult): string {
   if (r.march !== null)
-    return `${has([r.march])} taken all ten tricks. That turns everything round: plus 120.`;
-  if (!r.losers.length) return 'Forty points each. Nobody pays.';
-  const level = r.losers.length > 1 ? ', level at the top. Both pay' : ' the most points and';
-  const pays = r.losers.length > 1 ? '' : r.losers[0] === 0 ? ' pay' : ' pays';
-  return `${has(r.losers)}${level}${pays}.`;
+    return `${has([r.march])} taken all ten tricks. That turns everything round: plus 120.`
+  if (r.losers.length === 0) return 'Forty points each. Nobody pays.'
+  const level = r.losers.length > 1 ? ', level at the top. Both pay' : ' the most points and'
+  const pays = r.losers.length > 1 ? '' : r.losers[0] === 0 ? ' pay' : ' pays'
+  return `${has(r.losers)}${level}${pays}.`
 }
 
 /** Why it counts more than once. */
 function reasons(g: GameState, r: RamschResult): string[] {
-  const shoved = g.ramsch?.shoved ?? [];
-  const maiden = r.virgins.length === 1 ? r.virgins[0]! : null;
+  const shoved = g.ramsch?.shoved ?? []
+  const maiden = r.virgins.length === 1 ? r.virgins[0]! : null
   return [
-    ...(shoved.length ? [`${namesOf(shoved)} handed the skat on unseen`] : []),
+    ...(shoved.length > 0 ? [`${namesOf(shoved)} handed the skat on unseen`] : []),
     ...(maiden !== null ? [`${nameOf(maiden)} took no trick (*Jungfrau*)`] : []),
-  ];
+  ]
 }
 
 export function RamschMat({
@@ -56,18 +57,18 @@ export function RamschMat({
   talk,
   note,
 }: {
-  g: GameState;
-  r: RamschResult;
-  faces: ComponentChildren;
-  talk: ComponentChildren;
+  g: GameState
+  r: RamschResult
+  faces: ComponentChildren
+  talk: ComponentChildren
   /** Why this deal is not written down, if it is not. */
-  note: string | null;
+  note: string | null
 }) {
-  const why = reasons(g, r);
-  const most = Math.max(...r.points);
-  const last = g.tricks.at(-1)!;
+  const why = reasons(g, r)
+  const most = Math.max(...r.points)
+  const last = g.tricks.at(-1)!
   // No points is not enough for a Jungfrau: one empty trick, and it is gone.
-  const almost = r.points[0] === 0 && !r.virgins.includes(0) && r.march === null;
+  const almost = r.points[0] === 0 && !r.virgins.includes(0) && r.march === null
   return (
     <Scope class="pl-mat" style={{ '--field': '#00696f' }}>
       {faces}
@@ -109,12 +110,12 @@ export function RamschMat({
         <div>
           <dt lang="de">Skat</dt>
           <dd>
-            {has([last.winner])} taken the last trick, and the skat with it: {rich(cardsOf(g.skat))},{' '}
-            {sumPoints(g.skat)} points.
+            {has([last.winner])} taken the last trick, and the skat with it: {rich(cardsOf(g.skat))}
+            , {sumPoints(g.skat)} points.
           </dd>
         </div>
       </dl>
       {talk}
     </Scope>
-  );
+  )
 }

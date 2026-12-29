@@ -1,5 +1,5 @@
 /** Line icons of the trainer, drawn on a 24 × 24 grid. Decorative: every use carries its own text. */
-import type { JSX } from 'preact';
+import type { JSX } from 'preact'
 
 const PATHS: Record<string, JSX.Element> = {
   /* a winding way from one mat to the next */
@@ -60,7 +60,7 @@ const PATHS: Record<string, JSX.Element> = {
     </>
   ),
   out: <path d="M8 6h10v10M18 6 6.500 17.500" />,
-};
+}
 
 export const Icon = ({ name, class: k }: { name: keyof typeof PATHS; class?: string }) => (
   <svg
@@ -75,4 +75,4 @@ export const Icon = ({ name, class: k }: { name: keyof typeof PATHS; class?: str
   >
     {PATHS[name]}
   </svg>
-);
+)

@@ -1,26 +1,27 @@
 /** Which trump do I lead first? Depends on the jacks you hold and the ones you miss. */
-import { useState } from 'preact/hooks';
-import { cardText, parseCards } from '../../engine/index.ts';
-import { Both } from '../both.tsx';
-import { Hand, SuitIcon } from '../cards.tsx';
-import { glossed } from '../gloss.tsx';
-import { rich } from '../rich.tsx';
+import { useState } from 'preact/hooks'
+
+import { cardText, parseCards } from '../../engine/index.ts'
+import { Both } from '../both.tsx'
+import { Hand, SuitIcon } from '../cards.tsx'
+import { glossed } from '../gloss.tsx'
+import { rich } from '../rich.tsx'
 
 export interface TrumpStart {
   /** Jacks held, as suits: 3 clubs, 2 spades, 1 hearts, 0 diamonds. */
-  jacks: (0 | 1 | 2 | 3)[];
-  trumps: string;
-  lead: string;
-  head: string;
-  text: string;
+  jacks: (0 | 1 | 2 | 3)[]
+  trumps: string
+  lead: string
+  head: string
+  text: string
   /** Games lost out of START_N random layouts after leading this card, everybody seeing all cards from then on. */
-  lost: [string, number][];
+  lost: [string, number][]
 }
 
 /** The rest of the hand is the same every time, and ♦10 ♦Q are put away. */
-export const START_SIDE = 'HA H10 H8 S9';
-export const START_SKAT = 'D10 DQ';
-export const START_N = 300;
+export const START_SIDE = 'HA H10 H8 S9'
+export const START_SKAT = 'D10 DQ'
+export const START_N = 300
 
 export const TRUMP_STARTS: readonly TrumpStart[] = [
   {
@@ -96,12 +97,12 @@ export const TRUMP_STARTS: readonly TrumpStart[] = [
       ['CA', 124],
     ],
   },
-];
+]
 
 export function FirstTrump() {
-  const [k, setK] = useState(0);
-  const t = TRUMP_STARTS[k]!;
-  const best = parseCards(t.lead)[0]!;
+  const [k, setK] = useState(0)
+  const t = TRUMP_STARTS[k]!
+  const best = parseCards(t.lead)[0]!
   return glossed(
     <div class="table first">
       <fieldset class="seg">
@@ -114,13 +115,13 @@ export function FirstTrump() {
             key={x.trumps}
             aria-pressed={k === i}
             aria-label={
-              x.jacks.length
+              x.jacks.length > 0
                 ? x.jacks.map((s) => ['diamonds', 'hearts', 'spades', 'clubs'][s]).join(' and ')
                 : 'none'
             }
             onClick={() => setK(i)}
           >
-            {x.jacks.length ? (
+            {x.jacks.length > 0 ? (
               x.jacks.map((s) => <SuitIcon key={s} suit={s} plain />)
             ) : (
               <Both en="none" de="keinen" />
@@ -138,8 +139,8 @@ export function FirstTrump() {
         <p class="cap">Games lost out of 100, by first card</p>
         <ul class="first-bars num">
           {t.lost.map(([c, n]) => {
-            const card = parseCards(c)[0]!;
-            const pct = Math.round((n / START_N) * 100);
+            const card = parseCards(c)[0]!
+            const pct = Math.round((n / START_N) * 100)
             return (
               <li key={c} class={card === best ? 'best' : ''}>
                 <span>{rich(cardText(card))}</span>
@@ -148,10 +149,10 @@ export function FirstTrump() {
                   {pct}
                 </span>
               </li>
-            );
+            )
           })}
         </ul>
       </div>
     </div>,
-  );
+  )
 }

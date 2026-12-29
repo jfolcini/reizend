@@ -1,4 +1,4 @@
-import type { Scenario } from '../scenario.ts';
+import type { Scenario } from '../scenario.ts'
 
 export const OUVERT_SCENARIOS: Scenario[] = [
   {
@@ -434,7 +434,8 @@ export const OUVERT_SCENARIOS: Scenario[] = [
       'If I trump now, I must lead, and the two never meet. If I throw a heart, the left hand has to lead to me until ♠10 comes.',
     ],
     say: 'enten-fett',
-    takeaway: 'With three cards left, name them. Then let the other side lead into what you have kept.',
+    takeaway:
+      'With three cards left, name them. Then let the other side lead into what you have kept.',
     after: 'H9; S9 H7 HK; DJ H10 C9; S10 D9 CA',
   },
   {
@@ -489,4 +490,4 @@ export const OUVERT_SCENARIOS: Scenario[] = [
       'Near the end a safe trick is also the place to get rid of a loser. Keep every card that will win.',
     after: 'S8 C7; S7 SA S9; H9 SK DK; H8 S10 SQ; HK D10 D9',
   },
-];
+]

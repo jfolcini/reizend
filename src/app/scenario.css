@@ -395,7 +395,10 @@
     max-width: var(--page);
     margin-inline: auto;
     padding: 28px var(--gut) 48px;
-    grid-template: "left ask" auto "left right" auto "left bar" 1fr / minmax(0, 1.18fr) minmax(0, 1fr);
+    grid-template: 'left ask' auto 'left right' auto 'left bar' 1fr / minmax(0, 1.18fr) minmax(
+        0,
+        1fr
+      );
     column-gap: 40px;
   }
   .pz-ask {
@@ -452,7 +455,10 @@
     --trick: 50px;
     --hand: 54px;
     padding: 0;
-    grid-template: "left ask" auto "left right" auto "left bar" 1fr / minmax(0, 1.12fr) minmax(0, 1fr);
+    grid-template: 'left ask' auto 'left right' auto 'left bar' 1fr / minmax(0, 1.12fr) minmax(
+        0,
+        1fr
+      );
     column-gap: 0;
   }
   .pz-ask {

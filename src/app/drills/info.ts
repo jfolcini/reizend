@@ -1,14 +1,14 @@
 /** Names of the exercises, in course order. The ids are used in links; keep them. */
-import type { LevelId } from '../../content/levels.ts';
+import type { LevelId } from '../../content/levels.ts'
 
 export interface DrillInfo {
-  id: string;
-  level: LevelId;
+  id: string
+  level: LevelId
   /** Sentence case, two to five words. */
-  title: string;
-  titleDe: string;
+  title: string
+  titleDe: string
   /** What it trains, one line. */
-  blurb: string;
+  blurb: string
 }
 
 export const INFO = [
@@ -173,7 +173,7 @@ export const INFO = [
     titleDe: 'Welche Karte ist gefährlich?',
     blurb: 'A Ramsch, and you cannot follow suit. What do you throw away?',
   },
-] as const satisfies readonly DrillInfo[];
+] as const satisfies readonly DrillInfo[]
 
-export type DrillId = (typeof INFO)[number]['id'];
-export const infoOf = (id: DrillId): DrillInfo => INFO.find((d) => d.id === id)!;
+export type DrillId = (typeof INFO)[number]['id']
+export const infoOf = (id: DrillId): DrillInfo => INFO.find((d) => d.id === id)!

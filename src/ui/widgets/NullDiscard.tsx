@@ -1,20 +1,29 @@
 /** Twelve cards, two have to go, Null is announced. Shows the holes that are left and what they cost. */
-import { useMemo, useState } from 'preact/hooks';
-import { type Card, cardsCode, cardText, NULL, nullHoles, parseCards, sortHand } from '../../engine/index.ts';
-import { Label, Nth } from '../both.tsx';
-import { Hand } from '../cards.tsx';
-import { useFocusOn } from '../focus.ts';
-import { Scope } from '../gloss.tsx';
-import { rich } from '../rich.tsx';
+import { useMemo, useState } from 'preact/hooks'
+
+import {
+  type Card,
+  cardsCode,
+  cardText,
+  NULL,
+  nullHoles,
+  parseCards,
+  sortHand,
+} from '../../engine/index.ts'
+import { Label, Nth } from '../both.tsx'
+import { Hand } from '../cards.tsx'
+import { useFocusOn } from '../focus.ts'
+import { Scope } from '../gloss.tsx'
+import { rich } from '../rich.tsx'
 
 export interface NullHand {
-  cards: string;
+  cards: string
   /**
    * Games lost out of 100 without these two cards when somebody else leads. Measured like the chart of holes: 3,000 deals per
    * pair, half from each seat (lab/lesson-grand.sh), standard error at most 1.
    */
-  lost: Readonly<Record<string, number>>;
-  why: string;
+  lost: Readonly<Record<string, number>>
+  why: string
 }
 
 export const NULL_HANDS: readonly NullHand[] = [
@@ -33,28 +42,28 @@ export const NULL_HANDS: readonly NullHand[] = [
     lost: { 'CQ DK': 26, 'CQ C10': 32, 'C10 DK': 39 },
     why: 'Three cards are too high for their place, and only two can go. The one that hurts least is ♣10. It stays, and with it the hole “7 10” from the chart.',
   },
-];
+]
 
 export interface NullChoice {
-  holes: Card[];
+  holes: Card[]
   /** Games lost out of 100, if that was measured. */
-  lost: number | undefined;
+  lost: number | undefined
   /** As good as the best pair, as far as anybody can measure. */
-  good: boolean;
+  good: boolean
 }
 /** Differences up to this are noise. */
-const CLOSE = 3;
+const CLOSE = 3
 
 export const bestOf = (h: NullHand): { away: Card[]; lost: number } => {
-  const [pair, lost] = Object.entries(h.lost).sort(([, a], [, b]) => a - b)[0]!;
-  return { away: parseCards(pair), lost };
-};
+  const [pair, lost] = Object.entries(h.lost).toSorted(([, a], [, b]) => a - b)[0]!
+  return { away: parseCards(pair), lost }
+}
 
 export function judgeDiscard(h: NullHand, away: readonly Card[]): NullChoice {
-  const pair = cardsCode(sortHand([...away], NULL));
+  const pair = cardsCode(sortHand([...away], NULL))
   const lost = Object.entries(h.lost).find(
     ([cards]) => cardsCode(sortHand(parseCards(cards), NULL)) === pair,
-  )?.[1];
+  )?.[1]
   return {
     holes: nullHoles(
       parseCards(h.cards).filter((c) => !away.includes(c)),
@@ -62,29 +71,29 @@ export function judgeDiscard(h: NullHand, away: readonly Card[]): NullChoice {
     ),
     lost,
     good: lost !== undefined && lost - bestOf(h).lost <= CLOSE,
-  };
+  }
 }
 
 const list = (cards: readonly Card[]): string =>
-  cards.map((c) => cardText(c)).join(cards.length === 2 ? ' and ' : ', ');
+  cards.map((c) => cardText(c)).join(cards.length === 2 ? ' and ' : ', ')
 
 export function NullDiscard() {
-  const [k, setK] = useState(0);
-  const [picked, setPicked] = useState<Card[]>([]);
-  const [shown, setShown] = useState(false);
-  const h = NULL_HANDS[k]!;
-  const cards = useMemo(() => sortHand(parseCards(h.cards), NULL), [h]);
-  const mine = shown ? judgeDiscard(h, picked) : undefined;
-  const best = bestOf(h);
-  const head = useFocusOn<HTMLParagraphElement>(k, true, true);
+  const [k, setK] = useState(0)
+  const [picked, setPicked] = useState<Card[]>([])
+  const [shown, setShown] = useState(false)
+  const h = NULL_HANDS[k]!
+  const cards = useMemo(() => sortHand(parseCards(h.cards), NULL), [h])
+  const mine = shown ? judgeDiscard(h, picked) : undefined
+  const best = bestOf(h)
+  const head = useFocusOn<HTMLParagraphElement>(k, true, true)
   return (
     <Scope class="quiz nd" page={k}>
       <p class="count num">
         <Nth what="Hand" n={k + 1} of={NULL_HANDS.length} side />
       </p>
       <p class="q" ref={head} tabIndex={-1}>
-        You have picked up the skat, you are going to play Null, and somebody else leads. Which two cards go
-        into the skat?
+        You have picked up the skat, you are going to play Null, and somebody else leads. Which two
+        cards go into the skat?
       </p>
       <div class="cards">
         <Hand
@@ -97,7 +106,9 @@ export function NullDiscard() {
               ? undefined
               : (c) =>
                   setPicked(
-                    picked.includes(c) ? picked.filter((x) => x !== c) : [...picked.slice(-1), c].slice(-2),
+                    picked.includes(c)
+                      ? picked.filter((x) => x !== c)
+                      : [...picked.slice(-1), c].slice(-2),
                   )
           }
         />
@@ -123,14 +134,15 @@ export function NullDiscard() {
               {!mine.good && (
                 <>
                   {' '}
-                  {rich(`Without ${list(best.away)} you lose`)} <b class="num">{best.lost}</b> of 100.
+                  {rich(`Without ${list(best.away)} you lose`)} <b class="num">{best.lost}</b> of
+                  100.
                 </>
               )}
             </p>
             <p class="fb">{rich(h.why)}</p>
             <p class="fb cap">
-              From the same simulation as the chart above. The same hole costs a little more or less when the
-              cards around it change. Pairs without a number were not played out.
+              From the same simulation as the chart above. The same hole costs a little more or less
+              when the cards around it change. Pairs without a number were not played out.
             </p>
           </>
         ) : (
@@ -153,8 +165,8 @@ export function NullDiscard() {
               type="button"
               class="btn"
               onClick={() => {
-                setShown(false);
-                setPicked([]);
+                setShown(false)
+                setPicked([])
               }}
             >
               <Label en="Try again" />
@@ -163,9 +175,9 @@ export function NullDiscard() {
               type="button"
               class="btn primary"
               onClick={() => {
-                setK((k + 1) % NULL_HANDS.length);
-                setShown(false);
-                setPicked([]);
+                setK((k + 1) % NULL_HANDS.length)
+                setShown(false)
+                setPicked([])
               }}
             >
               <Label en={k + 1 < NULL_HANDS.length ? 'Next hand' : 'From the start'} />
@@ -174,5 +186,5 @@ export function NullDiscard() {
         )}
       </div>
     </Scope>
-  );
+  )
 }

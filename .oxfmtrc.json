@@ -1,0 +1,27 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "useTabs": false,
+  "tabWidth": 2,
+  "printWidth": 100,
+  "singleQuote": true,
+  "jsxSingleQuote": false,
+  "quoteProps": "as-needed",
+  "trailingComma": "all",
+  "semi": false,
+  "arrowParens": "always",
+  "bracketSameLine": false,
+  "bracketSpacing": true,
+  "sortImports": true,
+  "ignorePatterns": [
+    // Written by programs: the tables of the lab, and the files of fitted numbers.
+    "data/**",
+    "src/ai/weights.ts",
+    "src/ai/ramschTaste.ts",
+    "src/ai/order.ts",
+    // Read by other tools.
+    "**/*.md",
+    "**/*.toml",
+    "**/*.yml",
+    "**/*.yaml"
+  ]
+}

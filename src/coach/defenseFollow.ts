@@ -10,8 +10,8 @@ import {
   type Suit,
   suitOf,
   TRUMP,
-} from '../engine/index.ts';
-import { ledName } from './both.ts';
+} from '../engine/index.ts'
+import { ledName } from './both.ts'
 import {
   aceOf,
   byDanger,
@@ -26,49 +26,52 @@ import {
   sidesOf,
   tenWithAce,
   winnersOf,
-} from './judge.ts';
-import type { Maxim } from './maxim.ts';
-import { after, foeTakes, higherOut, isBoss, isGrand, isTrumpCard, type Pos } from './read.ts';
-import { cards, howOften, odds, onlyOdds, pts, suitName, suitOne, t, vary } from './words.ts';
+} from './judge.ts'
+import type { Maxim } from './maxim.ts'
+import { after, foeTakes, higherOut, isBoss, isGrand, isTrumpCard, type Pos } from './read.ts'
+import { cards, howOften, odds, onlyOdds, pts, suitName, suitOne, t, vary } from './words.ts'
 
-const follows = (p: Pos): boolean => defends(p) && p.turn > 0;
+const follows = (p: Pos): boolean => defends(p) && p.turn > 0
 
 function whichFull(p: Pos, c: Card): string {
-  if (isTrumpCard(p, c)) return higherOut(p, c).length ? ' A higher trump would catch it later.' : '';
-  const s = lineOf(p, c);
-  const other = s.mine.find((x) => x !== c && isFull(x));
+  if (isTrumpCard(p, c))
+    return higherOut(p, c).length > 0 ? ' A higher trump would catch it later.' : ''
+  const s = lineOf(p, c)
+  const other = s.mine.find((x) => x !== c && isFull(x))
   if (rankOf(c) === RA && other !== undefined)
-    return ` The ace rather than ${t(other)}: one point more, and the ten is now the highest ${suitOne(s.suit)}.`;
-  if (looseTen(p, c)) return ` ${t(aceOf(c))} is still out and would catch it later.`;
+    return ` The ace rather than ${t(other)}: one point more, and the ten is now the highest ${suitOne(s.suit)}.`
+  if (looseTen(p, c)) return ` ${t(aceOf(c))} is still out and would catch it later.`
   if (declVoid(p, s.suit) && declMayRuff(p))
-    return ` The declarer is out of ${suitName(s.suit)} and would trump it later.`;
-  return '';
+    return ` The declarer is out of ${suitName(s.suit)} and would trump it later.`
+  return ''
 }
 
 /** A trick that my partner owns and nobody can take away: what I may put on it, and why it is safe. */
 function safeTrick(p: Pos): { pool: Card[]; declDone: boolean; stands: string } | null {
-  if (!follows(p) || !p.ours || p.top === null) return null;
-  const pool = p.legal.filter((c) => after(p, c).sure && (p.mustFollow || !isTrumpCard(p, c)));
-  if (!pool.length) return null;
-  const declDone = !p.foesAfter.length;
+  if (!follows(p) || !p.ours || p.top === null) return null
+  const pool = p.legal.filter((c) => after(p, c).sure && (p.mustFollow || !isTrumpCard(p, c)))
+  if (pool.length === 0) return null
+  const declDone = p.foesAfter.length === 0
   const stands = declDone
     ? vary(p, 'sm0', [
         `The declarer has already played and your partner’s ${t(p.top)} stands`,
         `Your partner’s ${t(p.top)} is on top and the declarer has already played`,
         `This trick is yours for certain, ${t(p.top)} stands`,
       ])
-    : `The declarer cannot beat your partner’s ${t(p.top)} any more`;
-  return { pool, declDone, stands };
+    : `The declarer cannot beat your partner’s ${t(p.top)} any more`
+  return { pool, declDone, stands }
 }
 /** Fulls that something could still happen to, most endangered first. */
 const endangered = (p: Pos, pool: readonly Card[]): Card[] =>
-  byDanger(p, pool).filter((c) => danger(p, c) >= 2);
+  byDanger(p, pool).filter((c) => danger(p, c) >= 2)
 /** The full to name when another card was wrong: the recommended one, or the one in most danger. */
 const fullToGive = (fulls: readonly Card[], instead?: Card): Card =>
-  instead !== undefined && fulls.includes(instead) ? instead : fulls[0]!;
+  instead !== undefined && fulls.includes(instead) ? instead : fulls[0]!
 /** Kings and queens that may go without a loss. */
 const spare = (p: Pos, pool: readonly Card[]): Card[] =>
-  pool.filter((c) => !isFull(c) && !isJack(c) && pointsOf(c) >= 3 && (p.mustFollow || !isTrumpCard(p, c)));
+  pool.filter(
+    (c) => !isFull(c) && !isJack(c) && pointsOf(c) >= 3 && (p.mustFollow || !isTrumpCard(p, c)),
+  )
 
 const smear: Maxim = {
   id: 'smear',
@@ -76,10 +79,10 @@ const smear: Maxim = {
   level: 'kontra',
   saying: 'gut-schmiert',
   look(p) {
-    const safe = safeTrick(p);
-    const order = safe ? endangered(p, safe.pool) : [];
-    if (!safe || !order.length) return null;
-    const first = danger(p, order[0]!);
+    const safe = safeTrick(p)
+    const order = safe ? endangered(p, safe.pool) : []
+    if (!safe || order.length === 0) return null
+    const first = danger(p, order[0]!)
     return {
       pro: order.filter((c) => danger(p, c) >= first - 0.5),
       con: first >= 4 ? p.legal.filter((c) => pointsOf(c) < 10) : [],
@@ -95,9 +98,9 @@ const smear: Maxim = {
           ? `Which full? ${cards(order)}. The one in most danger goes first: ${t(c)}.`
           : `I have one full to give, ${t(c)}.`,
       ],
-    };
+    }
   },
-};
+}
 
 /** The wrong one of two fulls. The reason for the right one stands in `smear`. */
 const endangeredFirst: Maxim = {
@@ -105,35 +108,35 @@ const endangeredFirst: Maxim = {
   rule: 'Of several fulls, give your partner the one in most danger first.',
   level: 'kontra',
   look(p) {
-    const safe = safeTrick(p);
-    const order = safe ? endangered(p, safe.pool) : [];
-    const [first] = order;
-    if (!safe || first === undefined) return null;
-    const con = safe.pool.filter((c) => isFull(c) && danger(p, c) < danger(p, first) - 0.5);
-    if (!con.length) return null;
+    const safe = safeTrick(p)
+    const order = safe ? endangered(p, safe.pool) : []
+    const [first] = order
+    if (!safe || first === undefined) return null
+    const con = safe.pool.filter((c) => isFull(c) && danger(p, c) < danger(p, first) - 0.5)
+    if (con.length === 0) return null
     return {
       pro: [],
       con,
       weight: 0.6,
       why: () => '',
       but: (c, instead) => {
-        const full = fullToGive(order, instead);
-        return `${t(c)} ${isBoss(p, c) ? 'may still win a trick itself' : 'is in less danger'}. ${t(full)} was the one to give.${whichFull(p, full)}`;
+        const full = fullToGive(order, instead)
+        return `${t(c)} ${isBoss(p, c) ? 'may still win a trick itself' : 'is in less danger'}. ${t(full)} was the one to give.${whichFull(p, full)}`
       },
-    };
+    }
   },
-};
+}
 
 const sureFull: Maxim = {
   id: 'keep-a-sure-full',
   rule: 'Before you give an ace, or a ten whose ace is gone, ask whether it can still win a trick itself.',
   level: 'kontra',
   look(p) {
-    const safe = safeTrick(p);
-    if (!safe || endangered(p, safe.pool).length) return null;
-    const [instead] = spare(p, safe.pool);
-    const con = safe.pool.filter((c) => isFull(c) && isBoss(p, c));
-    if (instead === undefined || !con.length) return null;
+    const safe = safeTrick(p)
+    if (!safe || endangered(p, safe.pool).length > 0) return null
+    const [instead] = spare(p, safe.pool)
+    const con = safe.pool.filter((c) => isFull(c) && isBoss(p, c))
+    if (instead === undefined || con.length === 0) return null
     return {
       pro: [],
       con,
@@ -141,19 +144,19 @@ const sureFull: Maxim = {
       why: () => '',
       but: (c) =>
         `${t(c)} is the highest ${isTrumpCard(p, c) ? 'trump' : suitOne(suitOf(c))} left and can win a trick itself. ${t(instead)} would have been enough here.`,
-    };
+    }
   },
-};
+}
 
 const smearSmall: Maxim = {
   id: 'smear-small',
   rule: 'With no full to spare, give your partner’s trick a king or a queen.',
   level: 'kontra',
   look(p) {
-    const safe = safeTrick(p);
-    if (!safe || endangered(p, safe.pool).length) return null;
-    const pro = spare(p, safe.pool);
-    if (!pro.length || pro.length === p.legal.length) return null;
+    const safe = safeTrick(p)
+    if (!safe || endangered(p, safe.pool).length > 0) return null
+    const pro = spare(p, safe.pool)
+    if (pro.length === 0 || pro.length === p.legal.length) return null
     return {
       pro,
       con: safe.pool.filter((c) => pointsOf(c) === 0),
@@ -168,9 +171,9 @@ const smearSmall: Maxim = {
         `Whose trick is this? My partner’s ${t(p.top!)} is on top and safe.`,
         'So it gets the points I can spare.',
       ],
-    };
+    }
   },
-};
+}
 
 /** My partner leads the trick, but the declarer still has to play. */
 const likelySmear: Maxim = {
@@ -179,16 +182,17 @@ const likelySmear: Maxim = {
   level: 'kontra',
   saying: 'gut-schmiert',
   look(p) {
-    if (!follows(p) || !p.ours || p.top === null || !p.foesAfter.length) return null;
-    const pool = p.legal.filter((c) => !after(p, c).mine);
-    if (!pool.length || !after(p, pool[0]!).foeMay) return null;
-    const risk = foeTakes(p, pool[0]!);
-    if (risk > 0.4) return null;
-    const order = byDanger(p, pool).filter((c) => danger(p, c) >= 2);
-    const pro = order.length
-      ? order.slice(0, 1)
-      : pool.filter((c) => pointsOf(c) >= 3 && !isFull(c) && !isTrumpCard(p, c));
-    if (!pro.length || pro.length === p.legal.length) return null;
+    if (!follows(p) || !p.ours || p.top === null || p.foesAfter.length === 0) return null
+    const pool = p.legal.filter((c) => !after(p, c).mine)
+    if (pool.length === 0 || !after(p, pool[0]!).foeMay) return null
+    const risk = foeTakes(p, pool[0]!)
+    if (risk > 0.4) return null
+    const order = byDanger(p, pool).filter((c) => danger(p, c) >= 2)
+    const pro =
+      order.length > 0
+        ? order.slice(0, 1)
+        : pool.filter((c) => pointsOf(c) >= 3 && !isFull(c) && !isTrumpCard(p, c))
+    if (pro.length === 0 || pro.length === p.legal.length) return null
     return {
       pro,
       also: (c) => pool.includes(c) && pointsOf(c) >= 3,
@@ -200,32 +204,34 @@ const likelySmear: Maxim = {
         `The declarer still has to play. Is there something to beat ${t(p.top!)} with? ${cap(odds(risk))}.`,
         'That is good enough for points.',
       ],
-    };
+    }
   },
-};
+}
 
 const notYet: Maxim = {
   id: 'not-yet-safe',
   rule: 'Do not put a full on a trick the declarer can still take.',
   level: 'kontra',
   look(p) {
-    if (!follows(p) || !p.ours || p.top === null || !p.foesAfter.length) return null;
-    const risk = new Map(p.legal.map((c) => [c, foeTakes(p, c)]));
+    if (!follows(p) || !p.ours || p.top === null || p.foesAfter.length === 0) return null
+    const risk = new Map(p.legal.map((c) => [c, foeTakes(p, c)]))
     // If one of my cards makes the trick safe, that is another rule's business.
-    if (Math.min(...risk.values()) < 0.55) return null;
-    const con = p.legal.filter(isFull);
-    const least = Math.min(...p.legal.map((x) => cost(p, x)));
+    if (Math.min(...risk.values()) < 0.55) return null
+    const con = p.legal.filter(isFull)
+    const least = Math.min(...p.legal.map((x) => cost(p, x)))
     // A card that goes on top is another story: that one is meant to win.
-    const pro = p.legal.filter((c) => !after(p, c).mine && (pointsOf(c) === 0 || cost(p, c) <= least + 1));
-    if (!pro.length || pro.length === p.legal.length) return null;
-    const r = (c: Card): number => risk.get(c)!;
+    const pro = p.legal.filter(
+      (c) => !after(p, c).mine && (pointsOf(c) === 0 || cost(p, c) <= least + 1),
+    )
+    if (pro.length === 0 || pro.length === p.legal.length) return null
+    const r = (c: Card): number => risk.get(c)!
     return {
       pro,
       con,
       also: (c) => !isFull(c),
-      weight: con.length ? 0.55 : 0.35,
+      weight: con.length > 0 ? 0.55 : 0.35,
       why: (c) =>
-        `The declarer still plays and can ${howOften(r(c), 'take', 'this')}. Give ${t(c)} and keep your points${con.length ? `, above all ${t(con[0]!)}` : ''}.`,
+        `The declarer still plays and can ${howOften(r(c), 'take', 'this')}. Give ${t(c)} and keep your points${con.length > 0 ? `, above all ${t(con[0]!)}` : ''}.`,
       but: (c) =>
         `The declarer still had to play and could ${howOften(r(c), 'take', 'the trick')}. A full like ${t(c)} waits until the trick is safe.`,
       head: () => 'nothing yet, the declarer still plays',
@@ -233,9 +239,9 @@ const notYet: Maxim = {
         `The declarer plays last and can ${howOften(r(c), 'take', 'this trick')}, whatever I do.`,
         'Not safe enough for points.',
       ],
-    };
+    }
   },
-};
+}
 
 /** The declarer is on top, my partner still plays and can probably beat it. */
 const hopeSmear: Maxim = {
@@ -244,13 +250,13 @@ const hopeSmear: Maxim = {
   level: 'kontra',
   saying: 'gut-schmiert',
   look(p) {
-    if (!follows(p) || p.ours || !p.partnerAfter || p.top === null) return null;
-    const pool = p.legal.filter((c) => !after(p, c).mine && (p.mustFollow || !isTrumpCard(p, c)));
-    const chanceUp = partnerTakes(p);
-    if (!pool.length || chanceUp < 0.55) return null;
-    const order = byDanger(p, pool).filter((c) => danger(p, c) >= 2);
-    const pro = [...order, ...pool.filter((c) => pointsOf(c) >= 3 && pointsOf(c) < 10)];
-    if (!pro.length || pro.length === p.legal.length) return null;
+    if (!follows(p) || p.ours || !p.partnerAfter || p.top === null) return null
+    const pool = p.legal.filter((c) => !after(p, c).mine && (p.mustFollow || !isTrumpCard(p, c)))
+    const chanceUp = partnerTakes(p)
+    if (pool.length === 0 || chanceUp < 0.55) return null
+    const order = byDanger(p, pool).filter((c) => danger(p, c) >= 2)
+    const pro = [...order, ...pool.filter((c) => pointsOf(c) >= 3 && pointsOf(c) < 10)]
+    if (pro.length === 0 || pro.length === p.legal.length) return null
     return {
       pro,
       also: (c) => pool.includes(c) && pointsOf(c) >= 3,
@@ -265,26 +271,28 @@ const hopeSmear: Maxim = {
         `The declarer is on top with ${t(p.top!)}, and my partner still plays. Can my partner beat it? ${cap(odds(chanceUp))}.`,
         'Then this will be our trick, and I give points in advance.',
       ],
-    };
+    }
   },
-};
+}
 
 const cheapOnLikelyLost: Maxim = {
   id: 'cheap-on-likely-lost',
   rule: 'If your partner can hardly beat the declarer’s card, give as little as possible.',
   level: 'kontra',
   look(p) {
-    if (!follows(p) || p.ours || !p.partnerAfter || p.top === null) return null;
-    const pool = p.legal.filter((c) => !after(p, c).mine);
-    if (!pool.length || !after(p, pool[0]!).friendMay) return null;
-    const up = partnerTakes(p);
-    if (up > 0.3) return null;
-    const least = Math.min(...pool.map((c) => cost(p, c)));
-    const pro = pool.filter((c) => cost(p, c) <= least + 1.2);
-    const fewest = Math.min(...pool.map(pointsOf));
-    const con = pool.filter((c) => pointsOf(c) >= 3 && pointsOf(c) > fewest && cost(p, c) >= least + 2.5);
-    if (pro.length === p.legal.length) return null;
-    const onlyTrump = p.lead !== TRUMP && isBoss(p, p.top);
+    if (!follows(p) || p.ours || !p.partnerAfter || p.top === null) return null
+    const pool = p.legal.filter((c) => !after(p, c).mine)
+    if (pool.length === 0 || !after(p, pool[0]!).friendMay) return null
+    const up = partnerTakes(p)
+    if (up > 0.3) return null
+    const least = Math.min(...pool.map((c) => cost(p, c)))
+    const pro = pool.filter((c) => cost(p, c) <= least + 1.2)
+    const fewest = Math.min(...pool.map(pointsOf))
+    const con = pool.filter(
+      (c) => pointsOf(c) >= 3 && pointsOf(c) > fewest && cost(p, c) >= least + 2.5,
+    )
+    if (pro.length === p.legal.length) return null
+    const onlyTrump = p.lead !== TRUMP && isBoss(p, p.top)
     return {
       pro,
       con,
@@ -305,20 +313,20 @@ const cheapOnLikelyLost: Maxim = {
           : `The declarer’s ${t(p.top!)} is on top. Can my partner beat it? ${onlyTrump ? `Only with a trump, ${odds(up)}` : cap(odds(up))}.`,
         'So I give as little as I can.',
       ],
-    };
+    }
   },
-};
+}
 
 const secondHand: Maxim = {
   id: 'second-hand-high',
   rule: 'Second to play after the declarer: go high if you can take the trick.',
   level: 'kontra',
   look(p) {
-    if (!follows(p) || p.turn !== 1 || p.topSeat !== p.decl || !p.mustFollow) return null;
+    if (!follows(p) || p.turn !== 1 || p.topSeat !== p.decl || !p.mustFollow) return null
     // A jack for a jack is a good trade. On a small trump it is not, see keep-jack.
-    const jackLed = isJack(p.top!);
-    const pro = winnersOf(p).filter((c) => p.lead !== TRUMP || jackLed || !isJack(c));
-    if (!pro.length || pro.length === p.legal.length) return null;
+    const jackLed = isJack(p.top!)
+    const pro = winnersOf(p).filter((c) => p.lead !== TRUMP || jackLed || !isJack(c))
+    if (pro.length === 0 || pro.length === p.legal.length) return null
     return {
       pro,
       con: p.legal.filter((c) => !pro.includes(c) && !after(p, c).mine),
@@ -338,18 +346,19 @@ const secondHand: Maxim = {
         `The declarer led ${t(p.top!)}. I can beat it, and my partner plays after me.`,
         `If I take it with ${t(c)}, my partner knows whose trick it is and can add points.`,
       ],
-    };
+    }
   },
-};
+}
 
 const ruffMiddle: Maxim = {
   id: 'trump-in-the-middle',
   rule: 'Out of the suit the declarer led: trump it if there is something in it.',
   level: 'ouvert',
   look(p) {
-    if (!follows(p) || p.turn !== 1 || p.mustFollow || p.lead === TRUMP || p.topSeat !== p.decl) return null;
-    const pro = winnersOf(p);
-    if (!pro.length || pro.length === p.legal.length || p.pot < 3) return null;
+    if (!follows(p) || p.turn !== 1 || p.mustFollow || p.lead === TRUMP || p.topSeat !== p.decl)
+      return null
+    const pro = winnersOf(p)
+    if (pro.length === 0 || pro.length === p.legal.length || p.pot < 3) return null
     return {
       pro,
       con: p.pot >= 10 ? p.legal.filter((c) => !pro.includes(c)) : [],
@@ -362,26 +371,30 @@ const ruffMiddle: Maxim = {
         `I have no ${ledName(p)}. The declarer’s ${t(p.top!)} is on top, my partner still plays.`,
         'If I trump, the trick is ours and my partner can smear.',
       ],
-    };
+    }
   },
-};
+}
 
 const liftOver: Maxim = {
   id: 'lift-over',
   rule: 'If the declarer plays last, go over your partner’s card on a fat trick, so that it holds.',
   level: 'ouvert',
   look(p) {
-    if (!follows(p) || p.turn !== 1 || !p.ours || !p.foesAfter.length) return null;
-    const risks = new Map(p.legal.map((c) => [c, foeTakes(p, c)]));
-    const now = Math.max(...risks.values());
-    const least = Math.min(...risks.values());
+    if (!follows(p) || p.turn !== 1 || !p.ours || p.foesAfter.length === 0) return null
+    const risks = new Map(p.legal.map((c) => [c, foeTakes(p, c)]))
+    const now = Math.max(...risks.values())
+    const least = Math.min(...risks.values())
     // In the suit the last high card takes away every way to win but trumping, even if the odds move little.
     // Going over with a trump is worth it even if it only makes the trick dearer for the declarer.
-    const worth = p.mustFollow ? least <= 0.65 && least <= now - 0.05 : least <= 0.75 && least <= now - 0.18;
-    if (now < 0.5 || !worth) return null;
+    const worth = p.mustFollow
+      ? least <= 0.65 && least <= now - 0.05
+      : least <= 0.75 && least <= now - 0.18
+    if (now < 0.5 || !worth) return null
     // Nobody spends a high card on a thin trick to keep it.
-    const pro = winnersOf(p).filter((c) => risks.get(c)! <= least + 0.05 && p.pot + pointsOf(c) >= 10);
-    if (!pro.length || pro.length === p.legal.length) return null;
+    const pro = winnersOf(p).filter(
+      (c) => risks.get(c)! <= least + 0.05 && p.pot + pointsOf(c) >= 10,
+    )
+    if (pro.length === 0 || pro.length === p.legal.length) return null
     return {
       pro,
       also: (c) => after(p, c).mine,
@@ -407,18 +420,18 @@ const liftOver: Maxim = {
               `The declarer plays last and can ${howOften(now, 'take', t(p.top!))}.`,
               `With ${t(c)} on top: ${odds(foeTakes(p, c))}.`,
             ],
-    };
+    }
   },
-};
+}
 
 /** Cards of mine that would only take the trick away from my partner. */
 function waste(p: Pos, which: (c: Card) => boolean): { con: Card[]; pro: Card[] } | null {
-  if (!follows(p) || !p.ours || p.top === null) return null;
-  const stay = p.legal.filter((c) => !after(p, c).mine);
-  if (!stay.length || !after(p, stay[0]!).sure) return null;
-  const con = p.legal.filter(which);
-  if (!con.length || con.length === p.legal.length) return null;
-  return { con, pro: stay.filter((c) => pointsOf(c) < 10 && !con.includes(c)) };
+  if (!follows(p) || !p.ours || p.top === null) return null
+  const stay = p.legal.filter((c) => !after(p, c).mine)
+  if (stay.length === 0 || !after(p, stay[0]!).sure) return null
+  const con = p.legal.filter(which)
+  if (con.length === 0 || con.length === p.legal.length) return null
+  return { con, pro: stay.filter((c) => pointsOf(c) < 10 && !con.includes(c)) }
 }
 
 const leavePartner: Maxim = {
@@ -426,21 +439,24 @@ const leavePartner: Maxim = {
   rule: 'Do not trump a trick your partner already owns.',
   level: 'kontra',
   look(p) {
-    if (p.lead === TRUMP) return null;
-    const x = waste(p, (c) => isTrumpCard(p, c) && after(p, c).mine);
-    if (!x) return null;
-    const kept = x.con.some(isJack) ? x.con.filter(isJack) : x.con;
+    if (p.lead === TRUMP) return null
+    const x = waste(p, (c) => isTrumpCard(p, c) && after(p, c).mine)
+    if (!x) return null
+    const kept = x.con.some(isJack) ? x.con.filter(isJack) : x.con
     return {
       ...x,
       also: (c) => !x.con.includes(c),
       weight: 0.6,
-      why: () => `Your partner’s ${t(p.top!)} already has the trick. Keep ${cards(kept.slice(0, 2))}.`,
+      why: () =>
+        `Your partner’s ${t(p.top!)} already has the trick. Keep ${cards(kept.slice(0, 2))}.`,
       but: (c) => `Your partner’s ${t(p.top!)} already had the trick. Trumping it wastes ${t(c)}.`,
       head: () => 'the trick is already yours',
-      think: () => [`Whose trick is this? Already ours, with ${t(p.top!)}. My trumps can do more elsewhere.`],
-    };
+      think: () => [
+        `Whose trick is this? Already ours, with ${t(p.top!)}. My trumps can do more elsewhere.`,
+      ],
+    }
   },
-};
+}
 
 /** On a trump trick the jacks are too good for a trick that is ours, whether they win it or not. */
 const spareJacks: Maxim = {
@@ -448,21 +464,25 @@ const spareJacks: Maxim = {
   rule: 'Do not put a jack on a trick your partner already owns.',
   level: 'kontra',
   look(p) {
-    if (p.lead !== TRUMP) return null;
-    const x = waste(p, isJack);
+    if (p.lead !== TRUMP) return null
+    const x = waste(p, isJack)
     return (
       x && {
         ...x,
         also: (c) => !isJack(c),
         weight: 0.3,
-        why: () => `Your partner’s ${t(p.top!)} already has the trick. Keep ${cards(x.con.slice(0, 2))}.`,
-        but: (c) => `Your partner’s ${t(p.top!)} already had the trick. ${t(c)} can win another one.`,
+        why: () =>
+          `Your partner’s ${t(p.top!)} already has the trick. Keep ${cards(x.con.slice(0, 2))}.`,
+        but: (c) =>
+          `Your partner’s ${t(p.top!)} already had the trick. ${t(c)} can win another one.`,
         head: () => 'the trick is already yours',
-        think: () => [`Whose trick is this? Already ours, with ${t(p.top!)}. My jacks can win another one.`],
+        think: () => [
+          `Whose trick is this? Already ours, with ${t(p.top!)}. My jacks can win another one.`,
+        ],
       }
-    );
+    )
   },
-};
+}
 
 const takeIt: Maxim = {
   id: 'take-it',
@@ -470,11 +490,11 @@ const takeIt: Maxim = {
   level: 'karo',
   saying: 'einen-mitnehmen',
   look(p) {
-    if (!follows(p) || p.turn !== 2 || p.ours) return null;
-    const pro = winnersOf(p);
-    const ruff = !p.mustFollow;
-    if (!pro.length || pro.length === p.legal.length || (ruff && p.pot < 3)) return null;
-    const fat = p.pot >= 10;
+    if (!follows(p) || p.turn !== 2 || p.ours) return null
+    const pro = winnersOf(p)
+    const ruff = !p.mustFollow
+    if (pro.length === 0 || pro.length === p.legal.length || (ruff && p.pot < 3)) return null
+    const fat = p.pot >= 10
     return {
       pro,
       con: fat || !ruff ? p.legal.filter((c) => !pro.includes(c)) : [],
@@ -493,37 +513,39 @@ const takeIt: Maxim = {
         `I play last. ${cap(pts(p.pot))} on the table, and the declarer is winning.`,
         `${t(c)} takes it, and nobody can answer.`,
       ],
-    };
+    }
   },
-};
+}
 
-const COUNTER: Record<Suit, Suit> = { 0: 1, 1: 0, 2: 3, 3: 2 };
+const COUNTER: Record<Suit, Suit> = { 0: 1, 1: 0, 2: 3, 3: 2 }
 const counterSuit: Maxim = {
   id: 'counter-suit',
   rule: 'In a Grand, your first discard asks for the other suit of the same color.',
   level: 'grand',
   look(p) {
-    if (!follows(p) || !isGrand(p) || p.mustFollow || p.discards.some((d) => d.seat === p.me)) return null;
+    if (!follows(p) || !isGrand(p) || p.mustFollow || p.discards.some((d) => d.seat === p.me))
+      return null
     const pro = sidesOf(p).filter((c) => {
-      const want = p.suits[COUNTER[suitOf(c)]];
-      return pointsOf(c) < 10 && want.mine.length > 0 && rankOf(want.mine[0]!) === RA;
-    });
-    if (!pro.length || pro.length === p.legal.length) return null;
+      const want = p.suits[COUNTER[suitOf(c)]]
+      return pointsOf(c) < 10 && want.mine.length > 0 && rankOf(want.mine[0]!) === RA
+    })
+    if (pro.length === 0 || pro.length === p.legal.length) return null
     return {
       pro,
-      also: (c) => !isTrumpCard(p, c) && p.suits[COUNTER[suitOf(c)]].mine.some((x) => rankOf(x) === RA),
+      also: (c) =>
+        !isTrumpCard(p, c) && p.suits[COUNTER[suitOf(c)]].mine.some((x) => rankOf(x) === RA),
       weight: 0.4,
       why: (c) => {
-        const want = COUNTER[suitOf(c)];
-        return `Many tables read your first discard in a Grand as a wish for the other suit of the same color: ${t(c)} asks for ${suitName(want)}, where you hold ${t(p.suits[want].mine[0]!)}.`;
+        const want = COUNTER[suitOf(c)]
+        return `Many tables read your first discard in a Grand as a wish for the other suit of the same color: ${t(c)} asks for ${suitName(want)}, where you hold ${t(p.suits[want].mine[0]!)}.`
       },
       head: (c) => `it asks for ${suitName(COUNTER[suitOf(c)])}`,
       think: (c) => [
         `My first discard speaks to my partner. I want ${suitName(COUNTER[suitOf(c)])}, so I throw ${suitName(suitOf(c))}.`,
       ],
-    };
+    }
   },
-};
+}
 
 const keepJack: Maxim = {
   id: 'keep-jack',
@@ -532,13 +554,14 @@ const keepJack: Maxim = {
   saying: 'enten-fett',
   look(p) {
     // The declarer led a small trump and my partner still plays: a jack is too good for that as well.
-    const small = p.lead === TRUMP && p.turn === 1 && p.top !== null && !isJack(p.top) && p.partnerAfter;
-    if (!follows(p) || (p.mustFollow && !small) || p.ours || p.pot > (small ? 4 : 3)) return null;
-    const con = winnersOf(p).filter((c) => isJack(c));
-    if (!con.length) return null;
-    const pro = p.legal.filter((c) => !after(p, c).mine && pointsOf(c) <= 4);
-    if (!pro.length) return null;
-    const pot = p.pot ? `Only ${pts(p.pot)}` : 'No points';
+    const small =
+      p.lead === TRUMP && p.turn === 1 && p.top !== null && !isJack(p.top) && p.partnerAfter
+    if (!follows(p) || (p.mustFollow && !small) || p.ours || p.pot > (small ? 4 : 3)) return null
+    const con = winnersOf(p).filter((c) => isJack(c))
+    if (con.length === 0) return null
+    const pro = p.legal.filter((c) => !after(p, c).mine && pointsOf(c) <= 4)
+    if (pro.length === 0) return null
+    const pot = p.pot ? `Only ${pts(p.pot)}` : 'No points'
     return {
       pro,
       con,
@@ -549,9 +572,9 @@ const keepJack: Maxim = {
         `${t(c)} is worth more than this trick, which had ${pts(p.pot)} in it. The fat ones come later.`,
       head: () => 'let this one go',
       think: () => [`Is this trick worth a jack? ${pot} so far. No.`],
-    };
+    }
   },
-};
+}
 
 export const ANSWERS: readonly Maxim[] = [
   smear,
@@ -570,4 +593,4 @@ export const ANSWERS: readonly Maxim[] = [
   spareJacks,
   counterSuit,
   keepJack,
-];
+]

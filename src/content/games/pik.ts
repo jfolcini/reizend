@@ -1,4 +1,4 @@
-import type { Walkthrough } from '../walkthrough.ts';
+import type { Walkthrough } from '../walkthrough.ts'
 
 /** Level 3: a sound hand, a skat without help, two lonely cards put away, and a plan that comes out to the point. */
 export const FORTY_FIVE: Walkthrough = {
@@ -164,6 +164,6 @@ export const FORTY_FIVE: Walkthrough = {
     'Two lonely cards in the skat closed two suits. What you put away did more than what you found.',
     'The losers were counted before the first card: three hearts and a cheap trump. That is why 34 to 42 was no reason to panic.',
   ],
-};
+}
 
-export const PIK_GAMES: Walkthrough[] = [FORTY_FIVE];
+export const PIK_GAMES: Walkthrough[] = [FORTY_FIVE]

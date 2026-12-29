@@ -1,8 +1,8 @@
 /** What to ask before the first deal: the question in German, the answers you may hear, and what each of them changes. */
-import { TABLE_QUESTIONS } from '../../content/house.ts';
-import { glossed, Plain } from '../gloss.tsx';
-import { rich } from '../rich.tsx';
-import { SpeakButton } from '../speak.tsx';
+import { TABLE_QUESTIONS } from '../../content/house.ts'
+import { glossed, Plain } from '../gloss.tsx'
+import { rich } from '../rich.tsx'
+import { SpeakButton } from '../speak.tsx'
 
 export const SitDown = () =>
   glossed(
@@ -29,4 +29,4 @@ export const SitDown = () =>
         </li>
       ))}
     </ol>,
-  );
+  )

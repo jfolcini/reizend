@@ -1,4 +1,4 @@
-import type { Walkthrough } from '../walkthrough.ts';
+import type { Walkthrough } from '../walkthrough.ts'
 
 export const FIRST_GAME: Walkthrough = {
   id: 'first-game',
@@ -16,7 +16,8 @@ export const FIRST_GAME: Walkthrough = {
   steps: [
     {
       text: 'Your ten cards. Two jacks and four diamonds make six trumps if you play diamonds, and ♠A will win a trick on its own.',
-      think: 'Six trumps out of eleven, the highest one among them, and an ace. That is worth a try.',
+      think:
+        'Six trumps out of eleven, the highest one among them, and an ace. That is worth a try.',
     },
     {
       do: 'pass; bid 18; hold; pass',
@@ -30,7 +31,8 @@ export const FIRST_GAME: Walkthrough = {
     {
       do: 'declare D C10 CQ',
       text: 'You put ♣10 and ♣Q away and announce *Karo*. Thirteen points are already yours, and you have no clubs left: whenever clubs are led, you may trump.',
-      think: 'The ten would have been caught by the ace of clubs sooner or later. In the skat it is safe.',
+      think:
+        'The ten would have been caught by the ace of clubs sooner or later. In the skat it is safe.',
       say: 'soldat',
     },
     {
@@ -47,7 +49,8 @@ export const FIRST_GAME: Walkthrough = {
     {
       do: 'CA CK DA',
       text: 'The left player cashes ♣A and his partner adds the king. You have no clubs and play last, so you trump with your ace. Nobody can beat it any more: 26 points in one trick.',
-      think: 'Playing last is the best seat. I can put my most valuable trump on this and it is safe.',
+      think:
+        'Playing last is the best seat. I can put my most valuable trump on this and it is safe.',
     },
     {
       do: 'DK DQ C7',
@@ -86,4 +89,4 @@ export const FIRST_GAME: Walkthrough = {
     'Two cards in the skat were worth 13 points and gave you a suit to trump in.',
     'Playing last, you can win with an expensive card and nobody can take it from you.',
   ],
-};
+}

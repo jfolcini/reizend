@@ -1,9 +1,9 @@
-import { PUB_RULES } from '../../engine/index.ts';
-import type { Scenario } from '../scenario.ts';
+import { PUB_RULES } from '../../engine/index.ts'
+import type { Scenario } from '../scenario.ts'
 
 /** Of three aces it makes no difference which one goes along with the spade ace. */
 const ANOTHER_ACE =
-  'Two aces less, 22 points that can no longer land on your sheet. We tried both pairs in the same deals, and you paid equally rarely, about 16 times in 100. But ♠K stays, and you still have to follow when spades are led.';
+  'Two aces less, 22 points that can no longer land on your sheet. We tried both pairs in the same deals, and you paid equally rarely, about 16 times in 100. But ♠K stays, and you still have to follow when spades are led.'
 
 export const RAMSCH_SCENARIOS: Scenario[] = [
   {
@@ -212,7 +212,8 @@ export const RAMSCH_SCENARIOS: Scenario[] = [
       'What do I have? Nothing. Up to 40 nobody can make me pay.',
       'And what do I keep? ♦7 goes under everything and gives the lead away at the end. ♦K can only hide under ♦A and ♦10.',
     ],
-    takeaway: 'While you have few points, a cheap trick is a fair price for getting rid of a high card.',
+    takeaway:
+      'While you have few points, a cheap trick is a fair price for getting rid of a high card.',
     after: 'DK; CJ SJ HJ; CK DA CQ; D7 D9 D10; C8 S8 H10; HQ SA H8; HA S9 H9',
   },
   {
@@ -230,7 +231,8 @@ export const RAMSCH_SCENARIOS: Scenario[] = [
     ],
     skat: 'HJ SJ',
     before: 'pass; pass; pass; HK H8 HQ; D10',
-    situation: 'A Ramsch, the second trick. Right leads ♦10, you play second, Left last. You hold ♦A ♦Q ♦7.',
+    situation:
+      'A Ramsch, the second trick. Right leads ♦10, you play second, Left last. You hold ♦A ♦Q ♦7.',
     question: 'Which one do you give?',
     options: [
       {
@@ -254,7 +256,8 @@ export const RAMSCH_SCENARIOS: Scenario[] = [
       'Both cost me nothing now. Which of the two do I want to have in my hand at the end? The seven.',
     ],
     takeaway: 'Stay under with the highest card that fits, and keep the lowest.',
-    after: 'DQ DK; CJ S10 DJ; D9 DA D8; SQ S9 S7; C8 CQ C9; H10 HA CA; C7 CK H7; D7 SK S8; C10 H9 SA',
+    after:
+      'DQ DK; CJ S10 DJ; D9 DA D8; SQ S9 S7; C8 CQ C9; H10 HA CA; C7 CK H7; D7 SK S8; C10 H9 SA',
   },
   {
     id: 'exactly-forty',
@@ -270,7 +273,8 @@ export const RAMSCH_SCENARIOS: Scenario[] = [
       'CA C10 C8 SK S7 HA HQ DA D10 DQ',
     ],
     skat: 'D9 SA',
-    before: 'pass; pass; pass; C10 CK CQ; C8 C7 SJ; SQ S7 S10; DK D8 DQ; DJ CJ HA; H7 HQ HK; HJ S8 DA',
+    before:
+      'pass; pass; pass; C10 CK CQ; C8 C7 SJ; SQ S7 S10; DK D8 DQ; DJ CJ HA; H7 HQ HK; HJ S8 DA',
     situation:
       'A Ramsch, three tricks to go, and you are on lead. You have exactly 40 points, the others 17 each. Still out are ♣A, ♠A ♠K ♠9, ♥9 ♥8 and ♦10 ♦9, two of them in the skat.',
     question: 'Which card do you lead?',
@@ -436,4 +440,4 @@ export const RAMSCH_SCENARIOS: Scenario[] = [
     after:
       'push SA SK; pickup; push D10 S10; pickup; push C10 CQ; D9 DQ D7; HK HQ H8; DJ SJ HJ; DK D8 CJ; CK HA C9; S9 S8 CA; S7 S10 DA; H9 H7 SA; SQ C7 SK; C8 D10 H10',
   },
-];
+]

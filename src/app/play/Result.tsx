@@ -1,19 +1,20 @@
 /** After the last trick: the result, what to do next, and the review. */
-import { useEffect, useRef } from 'preact/hooks';
-import type { Ai } from '../../ai/types.ts';
-import { type GameState, POSITION_DE, positionOf } from '../../engine/index.ts';
-import { Both } from '../../ui/both.tsx';
-import { rich } from '../../ui/rich.tsx';
-import { dealNumber } from './deal-number.ts';
-import { Icon } from './icons.tsx';
-import { PEOPLE, type Regular } from './people.ts';
-import { ResultMat } from './ResultMat.tsx';
-import { firstMistake, Review, sumOf } from './Review.tsx';
-import { mistakeInWords } from './review.ts';
-import { type Deal, positionBefore } from './state.ts';
-import type { Table } from './table.ts';
+import { useEffect, useRef } from 'preact/hooks'
 
-const REGULARS: readonly Regular[] = [1, 2];
+import type { Ai } from '../../ai/types.ts'
+import { type GameState, POSITION_DE, positionOf } from '../../engine/index.ts'
+import { Both } from '../../ui/both.tsx'
+import { rich } from '../../ui/rich.tsx'
+import { dealNumber } from './deal-number.ts'
+import { Icon } from './icons.tsx'
+import { PEOPLE, type Regular } from './people.ts'
+import { ResultMat } from './ResultMat.tsx'
+import { mistakeInWords } from './review.ts'
+import { firstMistake, Review, sumOf } from './Review.tsx'
+import { type Deal, positionBefore } from './state.ts'
+import type { Table } from './table.ts'
+
+const REGULARS: readonly Regular[] = [1, 2]
 
 /** What the learner's cards add up to, and the way down to them: on a phone the review lies below the edge of the screen. */
 const Jump = ({ sum, onJump }: { sum: string; onJump: () => void }) => (
@@ -23,13 +24,13 @@ const Jump = ({ sum, onJump }: { sum: string; onJump: () => void }) => (
     </span>
     <Icon name="next" />
   </button>
-);
+)
 
 /** The same cards in other hands, the sheet, other settings. */
 function Again({ table, d, onSheet }: { table: Table; d: Deal; onSheet: () => void }) {
-  const mistake = firstMistake(d.moves.filter((m) => m.action.type === 'play'));
-  const trick = mistake && positionBefore(d, mistake).tricks.length + 1;
-  const puzzle = d.practice === 'puzzle';
+  const mistake = firstMistake(d.moves.filter((m) => m.action.type === 'play'))
+  const trick = mistake && positionBefore(d, mistake).tricks.length + 1
+  const puzzle = d.practice === 'puzzle'
   return (
     <div class="pl-again">
       {mistake && (
@@ -55,7 +56,7 @@ function Again({ table, d, onSheet }: { table: Table; d: Deal; onSheet: () => vo
         </button>
       )}
     </div>
-  );
+  )
 }
 
 export function Result({
@@ -66,23 +67,23 @@ export function Result({
   onSheet,
   onLeave,
 }: {
-  table: Table;
-  g: GameState;
-  d: Deal;
-  ai: Ai;
-  onSheet: () => void;
-  onLeave?: (() => void) | undefined;
+  table: Table
+  g: GameState
+  d: Deal
+  ai: Ai
+  onSheet: () => void
+  onLeave?: (() => void) | undefined
 }) {
-  const cards = sumOf(d.moves.filter((m) => m.action.type === 'play'));
-  const besides = mistakeInWords(d, g);
-  const puzzle = d.practice === 'puzzle';
-  const back = puzzle && onLeave;
-  const review = useRef<HTMLDivElement>(null);
+  const cards = sumOf(d.moves.filter((m) => m.action.type === 'play'))
+  const besides = mistakeInWords(d, g)
+  const puzzle = d.practice === 'puzzle'
+  const back = puzzle && onLeave
+  const review = useRef<HTMLDivElement>(null)
   // The cards are gone, and the focus with them: put it on the result instead of nowhere.
-  const top = useRef<HTMLDivElement>(null);
+  const top = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    top.current?.querySelector<HTMLElement>('.pl-mat h2')?.focus({ preventScroll: true });
-  }, []);
+    top.current?.querySelector<HTMLElement>('.pl-mat h2')?.focus({ preventScroll: true })
+  }, [])
   return (
     <div class="pl-result" ref={top}>
       <div class="pl-scroll">
@@ -102,8 +103,8 @@ export function Result({
           <Again table={table} d={d} onSheet={onSheet} />
           {g.seed > 0 && (
             <p class="pl-dealno num">
-              <Both side en={`Deal number ${dealNumber(g.seed, g.dealer)}`} de="Spielnummer" />, you in{' '}
-              <span lang="de">{POSITION_DE[positionOf(0, g.dealer)]}</span>
+              <Both side en={`Deal number ${dealNumber(g.seed, g.dealer)}`} de="Spielnummer" />, you
+              in <span lang="de">{POSITION_DE[positionOf(0, g.dealer)]}</span>
             </p>
           )}
         </div>
@@ -121,11 +122,15 @@ export function Result({
         </div>
       </div>
       <div class="pl-resultgo">
-        <button type="button" class="pl-big yes full" onClick={back ? onLeave : () => void table.next()}>
+        <button
+          type="button"
+          class="pl-big yes full"
+          onClick={back ? onLeave : () => void table.next()}
+        >
           <b lang="de">{back ? 'Zurück' : 'Geben'}</b>
           <span>{back ? 'back to the puzzle' : 'next deal'}</span>
         </button>
       </div>
     </div>
-  );
+  )
 }

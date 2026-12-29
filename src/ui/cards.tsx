@@ -1,6 +1,7 @@
 /** Playing cards, drawn from scratch as SVG so that every page can show any card at any size. */
-import { type ComponentChildren, type CSSProperties, createContext, type JSX } from 'preact';
-import { useContext } from 'preact/hooks';
+import { type ComponentChildren, type CSSProperties, createContext, type JSX } from 'preact'
+import { useContext } from 'preact/hooks'
+
 import {
   type Card,
   cardName,
@@ -18,25 +19,33 @@ import {
   rankOf,
   type Suit,
   suitOf,
-} from '../engine/cards.ts';
-import { GermanWords } from './gloss.tsx';
-import { type Stop, useRoving } from './roving.ts';
-import { SUIT_PATH } from './suit-shapes.ts';
+} from '../engine/cards.ts'
+import { GermanWords } from './gloss.tsx'
+import { type Stop, useRoving } from './roving.ts'
+import { SUIT_PATH } from './suit-shapes.ts'
 
 /** Which letters are printed on the court cards: J Q K A or the B D K A of a German deck. */
-export const GermanLetters = createContext(false);
+export const GermanLetters = createContext(false)
 
 /** What a screen reader says for a card: "jack of clubs, Kreuz-Bube". The German goes with the words in the text. */
 export function useCardName(): (c: Card) => string {
-  const german = useContext(GermanWords);
-  return (c) => (german ? `${cardName(c)}, ${cardNameDe(c)}` : cardName(c));
+  const german = useContext(GermanWords)
+  return (c) => (german ? `${cardName(c)}, ${cardNameDe(c)}` : cardName(c))
 }
 
-const SUIT_WORD = ['diamonds', 'hearts', 'spades', 'clubs'];
-const CARD_COLOR = ['#dc7a00', '#c8102e', '#00713a', '#17130f'];
+const SUIT_WORD = ['diamonds', 'hearts', 'spades', 'clubs']
+const CARD_COLOR = ['#dc7a00', '#c8102e', '#00713a', '#17130f']
 
 /** A suit symbol that sits in running text and takes the suit's color. `silent` if its name stands beside it anyway. */
-export const SuitIcon = ({ suit, plain, silent }: { suit: Suit; plain?: boolean; silent?: boolean }) => (
+export const SuitIcon = ({
+  suit,
+  plain,
+  silent,
+}: {
+  suit: Suit
+  plain?: boolean
+  silent?: boolean
+}) => (
   <svg
     class={plain ? 'suit' : `suit s${suit}`}
     viewBox="0 0 24 24"
@@ -46,26 +55,28 @@ export const SuitIcon = ({ suit, plain, silent }: { suit: Suit; plain?: boolean;
   >
     <path d={SUIT_PATH[suit]} />
   </svg>
-);
+)
 
 /** A card named in running text: "♣J". */
 export const CardRef = ({ c }: { c: Card }) => {
-  const german = useContext(GermanLetters);
+  const german = useContext(GermanLetters)
   return (
     <span class="cardref">
       <SuitIcon suit={suitOf(c)} />
       {(german ? RANK_LABEL_DE : RANK_LABEL)[rankOf(c)]}
     </span>
-  );
-};
+  )
+}
 
 /** Ranks in a row in running text, "A 10 K Q 9 8 7", with the letters of the deck. */
 export const Ranks = ({ children }: { children: string }) => {
-  const german = useContext(GermanLetters);
+  const german = useContext(GermanLetters)
   return (
-    <span class="ranks">{german ? children.replace(/[JQ]/g, (x) => (x === 'J' ? 'B' : 'D')) : children}</span>
-  );
-};
+    <span class="ranks">
+      {german ? children.replace(/[JQ]/g, (x) => (x === 'J' ? 'B' : 'D')) : children}
+    </span>
+  )
+}
 
 const pip = (suit: Suit, x: number, y: number, size: number, flip = false): JSX.Element => (
   <path
@@ -73,12 +84,12 @@ const pip = (suit: Suit, x: number, y: number, size: number, flip = false): JSX.
     d={SUIT_PATH[suit]}
     transform={`translate(${x} ${y}) ${flip ? 'rotate(180)' : ''} scale(${size / 24}) translate(-12 -12)`}
   />
-);
+)
 
 /** Pip positions; negative y is measured from the bottom and drawn upside down. */
-const L = 36;
-const R = 64;
-const M = 50;
+const L = 36
+const R = 64
+const M = 50
 const PIPS: Record<number, [number, number, boolean?][]> = {
   [R7]: [
     [L, 34],
@@ -122,13 +133,13 @@ const PIPS: Record<number, [number, number, boolean?][]> = {
     [L, 112, true],
     [R, 112, true],
   ],
-};
+}
 
 /** Jack, queen and king as simple half figures. The robe carries the suit color. */
 function Court({ rank, suit }: { rank: number; suit: Suit }) {
-  const robe = CARD_COLOR[suit]!;
-  const gold = '#f2b632';
-  const skin = '#f3c9a4';
+  const robe = CARD_COLOR[suit]!
+  const gold = '#f2b632'
+  const skin = '#f3c9a4'
   const hair =
     rank === RJ
       ? suit === 3
@@ -136,7 +147,7 @@ function Court({ rank, suit }: { rank: number; suit: Suit }) {
         : ['#c9772b', '#7a4a24', '#d9a441', ''][suit]!
       : rank === RQ
         ? '#8a4b1f'
-        : '#6d6459';
+        : '#6d6459'
   return (
     <g transform="translate(55 78)">
       <rect x="-31" y="-54" width="62" height="102" rx="6" fill={robe} opacity=".1" />
@@ -170,7 +181,10 @@ function Court({ rank, suit }: { rank: number; suit: Suit }) {
         />
         {rank === RJ && (
           <>
-            <path d="M-14-13C-17-34-4-35 0-33 8-36 17-32 14-13L11-23C5-22-4-23-9-27L-11-22z" fill={hair} />
+            <path
+              d="M-14-13C-17-34-4-35 0-33 8-36 17-32 14-13L11-23C5-22-4-23-9-27L-11-22z"
+              fill={hair}
+            />
             {suit === 3 && (
               <path
                 d="M-8-7.500C-5-10-2-9.500 0-8 2-9.500 5-10 8-7.500 5-4.500 2-5 0-6-2-5-5-4.500-8-7.500z"
@@ -184,7 +198,10 @@ function Court({ rank, suit }: { rank: number; suit: Suit }) {
         )}
         {rank === RQ && (
           <>
-            <path d="M-13-17C-13-29-5-30 0-31 5-30 13-29 13-17 9-25 4-27 0-27S-9-25-13-17z" fill={hair} />
+            <path
+              d="M-13-17C-13-29-5-30 0-31 5-30 13-29 13-17 9-25 4-27 0-27S-9-25-13-17z"
+              fill={hair}
+            />
             <path d="M-15-29-17-45-8-37 0-49 8-37 17-45 15-29C5-32-5-32-15-29z" fill={gold} />
             <circle cx="0" cy="-49" r="2.800" fill={robe} />
             <path d="M-11 10C-6 20 6 20 11 10" stroke={gold} stroke-width="3" fill="none" />
@@ -206,26 +223,30 @@ function Court({ rank, suit }: { rank: number; suit: Suit }) {
             />
             <path d="M-16-27V-46L-8-39-4-49H4L8-39 16-46V-27C6-30-6-30-16-27z" fill={gold} />
             <path d="M-16-32C-6-35 6-35 16-32V-27C6-30-6-30-16-27z" fill={robe} />
-            <path d="M-22 13-9 9-4 30-14 48H-24zM22 13 9 9 4 30 14 48H24z" fill="#fff" opacity=".9" />
+            <path
+              d="M-22 13-9 9-4 30-14 48H-24zM22 13 9 9 4 30 14 48H24z"
+              fill="#fff"
+              opacity=".9"
+            />
           </>
         )}
       </g>
     </g>
-  );
+  )
 }
 
 export interface CardFaceProps {
-  c: Card;
-  german?: boolean;
+  c: Card
+  german?: boolean
 }
 
 /** The bare SVG of a card face. */
 export function CardFace({ c, german }: CardFaceProps) {
-  const ctx = useContext(GermanLetters);
-  const s = suitOf(c);
-  const r = rankOf(c);
-  const label = ((german ?? ctx) ? RANK_LABEL_DE : RANK_LABEL)[r]!;
-  const color = CARD_COLOR[s]!;
+  const ctx = useContext(GermanLetters)
+  const s = suitOf(c)
+  const r = rankOf(c)
+  const label = ((german ?? ctx) ? RANK_LABEL_DE : RANK_LABEL)[r]!
+  const color = CARD_COLOR[s]!
   const corner = (
     <g>
       <text
@@ -241,7 +262,7 @@ export function CardFace({ c, german }: CardFaceProps) {
       </text>
       {pip(s, 14.5, 41, 20)}
     </g>
-  );
+  )
   return (
     <svg viewBox="0 0 100 144" aria-hidden="true" fill={color}>
       <rect
@@ -261,7 +282,7 @@ export function CardFace({ c, german }: CardFaceProps) {
       {corner}
       {r <= R9 || r === R10 || r === RA ? <g transform="rotate(180 50 72)">{corner}</g> : null}
     </svg>
-  );
+  )
 }
 
 /** Card back in the blue of the course, with a lozenge pattern. */
@@ -282,29 +303,31 @@ const CardBackFace = () => (
     <path
       d={[0, 1, 2, 3, 4]
         .flatMap((y) =>
-          [0, 1, 2].map((x) => `M${21.5 + x * 28.5} ${8.5 + y * 25.4}l10 12.700-10 12.700-10-12.700z`),
+          [0, 1, 2].map(
+            (x) => `M${21.5 + x * 28.5} ${8.5 + y * 25.4}l10 12.700-10 12.700-10-12.700z`,
+          ),
         )
         .join('')}
       fill="#fff"
       opacity=".22"
     />
   </svg>
-);
+)
 
 export interface PlayingCardProps {
-  c: Card | null;
-  onClick?: (() => void) | undefined;
+  c: Card | null
+  onClick?: (() => void) | undefined
   /** Raised, as when picked. */
-  up?: boolean | undefined;
-  dim?: boolean | undefined;
-  win?: boolean | undefined;
-  disabled?: boolean | undefined;
-  pressed?: boolean | undefined;
-  german?: boolean;
-  class?: string;
-  style?: CSSProperties;
+  up?: boolean | undefined
+  dim?: boolean | undefined
+  win?: boolean | undefined
+  disabled?: boolean | undefined
+  pressed?: boolean | undefined
+  german?: boolean
+  class?: string
+  style?: CSSProperties
   /** For the keyboard, if the card is a button in a hand. */
-  stop?: Stop;
+  stop?: Stop
 }
 
 /** One card. `null` shows the back. With `onClick` it is a button. Size it with the CSS variable --cw. */
@@ -321,11 +344,11 @@ export function PlayingCard({
   style,
   stop,
 }: PlayingCardProps) {
-  const nameOf = useCardName();
-  const cls = ['card', up && 'up', dim && 'dim', win && 'win', k].filter(Boolean).join(' ');
+  const nameOf = useCardName()
+  const cls = ['card', up && 'up', dim && 'dim', win && 'win', k].filter(Boolean).join(' ')
   const face =
-    c === null ? <CardBackFace /> : <CardFace c={c} {...(german === undefined ? {} : { german })} />;
-  const name = c === null ? 'face-down card' : nameOf(c);
+    c === null ? <CardBackFace /> : <CardFace c={c} {...(german === undefined ? {} : { german })} />
+  const name = c === null ? 'face-down card' : nameOf(c)
   if (onClick)
     return (
       <button
@@ -340,31 +363,31 @@ export function PlayingCard({
       >
         {face}
       </button>
-    );
+    )
   return (
     <span class={cls} style={style} role="img" aria-label={name}>
       {face}
     </span>
-  );
+  )
 }
 
 export interface HandProps {
-  cards: readonly (Card | null)[];
+  cards: readonly (Card | null)[]
   /** Card width in px or any CSS length. */
-  size?: number | string;
-  onPick?: ((c: Card) => void) | undefined;
-  picked?: readonly Card[];
-  dim?: readonly Card[];
-  win?: readonly Card[];
-  disabled?: boolean;
-  align?: 'center' | 'left';
-  label?: string;
+  size?: number | string
+  onPick?: ((c: Card) => void) | undefined
+  picked?: readonly Card[]
+  dim?: readonly Card[]
+  win?: readonly Card[]
+  disabled?: boolean
+  align?: 'center' | 'left'
+  label?: string
   /** A span where only text may stand, as in the line that opens a <details>. */
-  as?: 'div' | 'span';
+  as?: 'div' | 'span'
 }
 
 /** As many cards as a phone can show side by side with enough of each to hit it. More than that get two rows there. */
-const ONE_ROW = 6;
+const ONE_ROW = 6
 
 /** A fanned hand that overlaps as much as the width demands. Cards appear in the order given. */
 export function Hand({
@@ -379,10 +402,10 @@ export function Hand({
   label,
   as: Box = 'div',
 }: HandProps) {
-  const cw = typeof size === 'number' ? `${size}px` : size;
-  const flat = !onPick && picked.length === 0;
-  const half = !flat && cards.length > ONE_ROW ? Math.ceil(cards.length / 2) : null;
-  const roving = useRoving(cards, (c) => c !== null && !dim.includes(c));
+  const cw = typeof size === 'number' ? `${size}px` : size
+  const flat = !onPick && picked.length === 0
+  const half = !flat && cards.length > ONE_ROW ? Math.ceil(cards.length / 2) : null
+  const roving = useRoving(cards, (c) => c !== null && !dim.includes(c))
   return (
     <Box
       class={`hand${flat ? ' flat' : ''}${half ? ' long' : ''}${align === 'left' ? ' left' : ''}`}
@@ -405,18 +428,24 @@ export function Hand({
         />
       ))}
     </Box>
-  );
+  )
 }
 
 export interface TrickSlot {
-  c: Card | null;
-  who: ComponentChildren;
-  note?: ComponentChildren;
-  win?: boolean;
+  c: Card | null
+  who: ComponentChildren
+  note?: ComponentChildren
+  win?: boolean
 }
 
 /** Up to three cards side by side with a caption each, for explanations. */
-export const TrickRow = ({ slots, size = 84 }: { slots: readonly TrickSlot[]; size?: number | string }) => (
+export const TrickRow = ({
+  slots,
+  size = 84,
+}: {
+  slots: readonly TrickSlot[]
+  size?: number | string
+}) => (
   <div class="trick" style={{ '--cw': typeof size === 'number' ? `${size}px` : size }}>
     {slots.map((s, i) => (
       <figure key={i}>
@@ -428,4 +457,4 @@ export const TrickRow = ({ slots, size = 84 }: { slots: readonly TrickSlot[]; si
       </figure>
     ))}
   </div>
-);
+)

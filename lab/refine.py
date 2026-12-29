@@ -16,7 +16,7 @@ import argparse
 import csv
 import json
 from pathlib import Path
-from typing import Any
+from typing import Any, override
 
 import numpy as np
 from scipy.optimize import minimize
@@ -218,6 +218,7 @@ class NullRefine(NullModel):
         super().__init__(d)
         self.base = np.where(SAFE, 0, np.log(np.maximum(risks, 1e-3)))
 
+    @override
     def risks(self, p: Floats) -> Floats:
         return np.where(SAFE, 0, np.exp(np.minimum(NULL_X @ p[: self.K] + self.base, 3.4)))
 

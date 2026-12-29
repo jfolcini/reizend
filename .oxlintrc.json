@@ -1,12 +1,112 @@
 {
-  // Rules that need to know types. They ask the TypeScript compiler (tsgolint), so they see through every call and every
-  // generic. Everything else is Biome's business, and off here, so that no two tools argue about the same line.
+  // The linter, with the rules and the settings of agaric (github.com/jfolcini/agaric). What differs from there says why.
+  // Format is oxfmt's business (.oxfmtrc.json).
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["typescript"],
+  "plugins": ["typescript", "unicorn", "oxc", "react", "jsx-a11y", "import"],
+  "categories": { "correctness": "error" },
+  "env": { "browser": true, "node": true, "es2024": true },
   "options": { "typeAware": true, "denyWarnings": true, "reportUnusedDisableDirectives": "error" },
-  "categories": { "correctness": "off" },
+  // Preact writes "for", React "htmlFor".
+  "settings": { "jsx-a11y": { "attributes": { "for": ["for", "htmlFor"] } } },
   "ignorePatterns": ["data"],
   "rules": {
+    // ---- As in agaric ------------------------------------------------------------------------------------------------------
+    "eslint/arrow-body-style": "error",
+    "eslint/complexity": ["error", { "max": 25 }],
+    "eslint/default-case-last": "error",
+    "eslint/eqeqeq": ["error", "always", { "null": "ignore" }],
+    "eslint/no-alert": "error",
+    "eslint/no-console": ["error", { "allow": ["warn", "error"] }],
+    "eslint/no-else-return": "error",
+    "eslint/no-lonely-if": "error",
+    "eslint/no-shadow": "error",
+    "eslint/no-unexpected-multiline": "error",
+    "eslint/no-unneeded-ternary": "error",
+    "eslint/no-unsafe-optional-chaining": "error",
+    "eslint/no-unused-vars": [
+      "error",
+      { "args": "all", "argsIgnorePattern": "^_", "varsIgnorePattern": "^_" }
+    ],
+    // The name of a function that is handed over shows up in the reports of fast-check.
+    "eslint/prefer-arrow-callback": ["error", { "allowNamedFunctions": true }],
+    "eslint/prefer-const": "error",
+    "eslint/prefer-template": "error",
+    "eslint/preserve-caught-error": "error",
+    "import/no-default-export": "error",
+    "jsx-a11y/click-events-have-key-events": "error",
+    // An empty cell of a table is no control, and some labels lie two elements deep.
+    "jsx-a11y/control-has-associated-label": [
+      "error",
+      { "depth": 4, "ignoreElements": ["input", "td"] }
+    ],
+    "jsx-a11y/interactive-supports-focus": "error",
+    "jsx-a11y/no-autofocus": "error",
+    "jsx-a11y/no-noninteractive-element-interactions": "error",
+    "jsx-a11y/no-static-element-interactions": "error",
+    "jsx-a11y/role-supports-aria-props": "error",
+    "react-hooks/exhaustive-deps": "error",
+    "react-hooks/rules-of-hooks": "error",
+    "react/jsx-boolean-value": "error",
+    "react/no-children-prop": "error",
+    "react/no-unstable-nested-components": ["error", { "allowAsProps": true }],
+    "typescript/consistent-generic-constructors": "error",
+    "typescript/consistent-indexed-object-style": "error",
+    "typescript/consistent-type-definitions": "error",
+    "typescript/no-this-alias": "error",
+    "typescript/prefer-function-type": "error",
+    "typescript/require-await": "error",
+    "unicorn/escape-case": "error",
+    "unicorn/explicit-length-check": "error",
+    "unicorn/no-array-reverse": "error",
+    "unicorn/no-array-sort": "error",
+    "unicorn/no-new-array": "error",
+    "unicorn/no-thenable": "error",
+    "unicorn/no-typeof-undefined": "error",
+    "unicorn/no-useless-fallback-in-spread": "error",
+    "unicorn/prefer-array-find": "error",
+    "unicorn/prefer-array-flat-map": "error",
+    "unicorn/prefer-at": "error",
+    "unicorn/prefer-dom-node-append": "error",
+    "unicorn/prefer-dom-node-text-content": "error",
+    "unicorn/prefer-import-meta-properties": "error",
+    "unicorn/prefer-math-min-max": "error",
+    "unicorn/prefer-modern-math-apis": "error",
+    "unicorn/prefer-negative-index": "error",
+    "unicorn/prefer-node-protocol": "error",
+    "unicorn/prefer-set-has": "error",
+    "unicorn/prefer-string-slice": "error",
+    "unicorn/prefer-string-starts-ends-with": "error",
+    "unicorn/switch-case-braces": "error",
+    "unicorn/text-encoding-identifier-case": "error",
+
+    // ---- On in agaric, off here --------------------------------------------------------------------------------------------
+    // Follows an index ("list[i]!") or a field of GameState that depends on the phase: see docs/tooling.md, "Open decisions".
+    "typescript/no-non-null-assertion": "off",
+    // A row of buttons is a div with role="group" and a label. A fieldset would bring a frame and a legend.
+    "jsx-a11y/prefer-tag-over-role": "off",
+    // Rows that never change their order.
+    "react/no-array-index-key": "off",
+    // A copy is how state changes here, and the lists are as long as a hand.
+    "oxc/no-map-spread": "off",
+    // No component compares its props, so a new array costs nothing.
+    "react/no-object-type-as-default-prop": "off",
+    "react/jsx-no-constructed-context-values": "off",
+    // A worker and its port have one listener each. On a port, "onmessage" is also what starts it.
+    "unicorn/prefer-add-event-listener": "off",
+    // What React Compiler refuses to compile. Preact has no such compiler.
+    "react/globals": "off",
+    "react/immutability": "off",
+    "react/purity": "off",
+    "react/refs": "off",
+    "react/set-state-in-effect": "off",
+    "react/static-components": "off",
+
+    // ---- Only here ---------------------------------------------------------------------------------------------------------
+    "eslint/max-lines": ["error", { "max": 1000, "skipBlankLines": true }],
+    "eslint/max-params": ["error", { "max": 6 }],
+    "import/no-cycle": "error",
+
+    // ---- Rules that ask the compiler (tsgolint), some of them stricter than in agaric ------------------------------------------
     // Promises: a lost one is an error nobody hears about, or an answer that comes too late.
     "typescript/await-thenable": "error",
     "typescript/no-floating-promises": "error",
@@ -27,7 +127,10 @@
     "typescript/no-duplicate-type-constituents": "error",
     "typescript/no-redundant-type-constituents": "error",
     "typescript/no-unnecessary-boolean-literal-compare": "error",
-    "typescript/switch-exhaustiveness-check": ["error", { "considerDefaultExhaustiveForUnions": true }],
+    "typescript/switch-exhaustiveness-check": [
+      "error",
+      { "considerDefaultExhaustiveForUnions": true }
+    ],
 
     // Code that does something else than it seems to.
     "typescript/no-array-delete": "error",
@@ -39,7 +142,10 @@
     "typescript/no-unsafe-unary-minus": "error",
     "typescript/require-array-sort-compare": ["error", { "ignoreStringArrays": true }],
     "typescript/restrict-plus-operands": "error",
-    "typescript/restrict-template-expressions": ["error", { "allowNumber": true, "allowBoolean": true }],
+    "typescript/restrict-template-expressions": [
+      "error",
+      { "allowNumber": true, "allowBoolean": true }
+    ],
     "typescript/unbound-method": "error",
 
     // Casts, "!" and conversions that change nothing hide the ones that do.
@@ -67,5 +173,201 @@
     //   no-confusing-void-expression (256) "onClick={() => go(back)}" confuses nobody.
     //   promise-function-async (61), require-await (23)  The players answer with a promise, also when they know at once.
     //   no-unnecessary-condition (12)     Half of them guard against old browsers and damaged storage, which types do not know.
-  }
+  },
+  "overrides": [
+    // ---- Layers ------------------------------------------------------------------------------------------------------------
+    // engine ← ai ← coach, engine ← content ← ui ← lessons ← app. Each list says what a layer may import besides its own files;
+    // everything else is an error, npm packages included. The picture is in docs/architecture.md.
+    {
+      "files": ["src/engine/**"],
+      "rules": {
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["**", "!./**"],
+                "message": "The rules of the game need nothing but themselves."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/ai/**"],
+      "rules": {
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["**", "!./**", "!**/engine/**", "!virtual:ai-worker"],
+                "message": "A computer player knows the rules (engine) and nothing else."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/coach/**"],
+      "rules": {
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "**",
+                  "!./**",
+                  "!**/engine/**",
+                  "!**/content/levels.ts",
+                  "!**/content/said-alike.ts",
+                  "!**/ai/types.ts",
+                  "!**/ai/handcount.ts",
+                  "!**/ai/handEval.ts",
+                  "!**/ai/layouts.ts",
+                  "!**/ai/solver.ts"
+                ],
+                "message": "The coach may use the rules, the advice (ai/types.ts) and the arithmetic of the players, but not the players themselves."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/content/**"],
+      "rules": {
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["**", "!./**", "!../*.ts", "!**/engine/**"],
+                "message": "Content is data. It knows how to write cards (engine) and nothing else."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/ui/**"],
+      "rules": {
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "**",
+                  "!./**",
+                  "!../*",
+                  "!preact",
+                  "!preact/hooks",
+                  "!**/engine/**",
+                  "!**/content/**",
+                  "!**/data/lab/*.json",
+                  "!**/ai/handcount.ts",
+                  "!**/ai/handEval.ts"
+                ],
+                "message": "Widgets show rules, content and numbers. They know no lesson, no screen and no player."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/lessons/**"],
+      "rules": {
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "**",
+                  "!./**",
+                  "!preact",
+                  "!preact/hooks",
+                  "!**/engine/**",
+                  "!**/content/**",
+                  "!**/data/lab/*.json",
+                  "!**/ui/**",
+                  "!**/ai/handcount.ts"
+                ],
+                "message": "A lesson is also a page of its own, so it must not drag in the trainer or a player."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    // ---- Pages never talk to a server ----------------------------------------------------------------------------------------
+    {
+      "files": ["src/**"],
+      "rules": {
+        "eslint/no-restricted-globals": [
+          "error",
+          {
+            "name": "fetch",
+            "message": "The pages work without a network, and their security policy blocks it."
+          },
+          {
+            "name": "XMLHttpRequest",
+            "message": "The pages work without a network, and their security policy blocks it."
+          },
+          {
+            "name": "WebSocket",
+            "message": "The pages work without a network, and their security policy blocks it."
+          },
+          {
+            "name": "EventSource",
+            "message": "The pages work without a network, and their security policy blocks it."
+          }
+        ]
+      }
+    },
+    // ---- Exceptions by place -------------------------------------------------------------------------------------------------
+    {
+      // Pages and configuration files have a default export because their readers ask for one.
+      "files": [
+        "src/app/page.tsx",
+        "src/lessons/*.tsx",
+        "src/ui/sheet.tsx",
+        "src/globals.d.ts",
+        "*.config.ts",
+        "stryker.config.mjs",
+        ".htmlvalidate.mjs"
+      ],
+      "rules": { "import/no-default-export": "off" }
+    },
+    {
+      // Computer players answer with a promise, also when they know at once.
+      "files": ["src/ai/**", "tests/**"],
+      "rules": { "typescript/require-await": "off" }
+    },
+    {
+      // Programs for the terminal.
+      "files": ["scripts/**", "lab/**", "tests/**", "*.config.ts"],
+      "rules": { "eslint/no-console": "off" }
+    },
+    {
+      // A test may walk through a whole deal, with loops and conditions.
+      "files": ["tests/**"],
+      "rules": { "eslint/complexity": "off" }
+    },
+    {
+      // Playwright hands a fixture over with "use", which is no hook.
+      "files": ["tests/browser/**"],
+      "rules": {
+        "react-hooks/rules-of-hooks": "off",
+        // What a reader sees ("innerText"), not what the page holds.
+        "unicorn/prefer-dom-node-text-content": "off"
+      }
+    }
+  ]
 }

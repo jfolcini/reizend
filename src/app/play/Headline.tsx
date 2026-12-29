@@ -3,4 +3,4 @@ export const Headline = ({ de, en }: { de: string; en: string }) => (
   <h2 class="pl-headline" tabIndex={-1}>
     <span lang="de">{de}</span> <small>{en}</small>
   </h2>
-);
+)

@@ -90,7 +90,7 @@
 }
 .ov-sheet td.led::after,
 .ov-key i {
-  content: "";
+  content: '';
   display: block;
   width: 60%;
   height: 3px;
@@ -237,7 +237,7 @@
   white-space: nowrap;
 }
 .hints i::before {
-  content: "· ";
+  content: '· ';
 }
 .hints i.certain {
   color: var(--good);
@@ -453,7 +453,7 @@
 .as-t {
   margin-top: 16px;
 }
-.as-t th[scope="row"] {
+.as-t th[scope='row'] {
   font-size: 17px;
   color: var(--ink);
 }

@@ -1,37 +1,38 @@
 /** What a puzzle has to say after the answer: the verdict, the reasons, and what was hidden. */
-import type { ComponentChildren, Ref } from 'preact';
-import { useState } from 'preact/hooks';
-import { level } from '../content/levels.ts';
-import type { Scenario } from '../content/scenario.ts';
-import { type GameState, viewOf } from '../engine/index.ts';
-import { Say } from '../lessons/kit.tsx';
-import { Both, Label } from '../ui/both.tsx';
-import { glossed } from '../ui/gloss.tsx';
-import { Ask } from './ask.tsx';
-import { describePosition } from './describe.ts';
-import { levelSteps } from './learn-next.ts';
-import { useProgress } from './progress.ts';
-import type { Answer, Judged } from './scenario-judge.ts';
-import { PickText, plainAnswer, plainPick, twoCards } from './scenario-words.tsx';
-import { CONTENT } from './shell.tsx';
-import { Icon } from './shell-icons.tsx';
-import { LevelMat } from './shell-tally.tsx';
-import { text } from './shell-text.tsx';
-import type { Verdict } from './train-select.ts';
+import type { ComponentChildren, Ref } from 'preact'
+import { useState } from 'preact/hooks'
+
+import { level } from '../content/levels.ts'
+import type { Scenario } from '../content/scenario.ts'
+import { type GameState, viewOf } from '../engine/index.ts'
+import { Say } from '../lessons/kit.tsx'
+import { Both, Label } from '../ui/both.tsx'
+import { glossed } from '../ui/gloss.tsx'
+import { Ask } from './ask.tsx'
+import { describePosition } from './describe.ts'
+import { levelSteps } from './learn-next.ts'
+import { useProgress } from './progress.ts'
+import type { Answer, Judged } from './scenario-judge.ts'
+import { PickText, plainAnswer, plainPick, twoCards } from './scenario-words.tsx'
+import { Icon } from './shell-icons.tsx'
+import { LevelMat } from './shell-tally.tsx'
+import { text } from './shell-text.tsx'
+import { CONTENT } from './shell.tsx'
+import type { Verdict } from './train-select.ts'
 
 /** An answer that has been given, and what it was worth. */
 export interface Given {
-  answer: Answer;
-  judged: Judged;
+  answer: Answer
+  judged: Judged
   /** It has earned a stroke on the mat of the level. */
-  stroke: boolean;
+  stroke: boolean
 }
 
 const VERDICT: Record<Verdict, string> = {
   best: 'That is the one.',
   fine: 'Good enough, but there is better.',
   bad: 'Not this one.',
-};
+}
 
 /** Right or wrong, why, and what would have been better. The keyboard goes on from the heading. */
 export function VerdictText({
@@ -40,12 +41,12 @@ export function VerdictText({
   given: { judged, stroke },
   heading,
 }: {
-  s: Scenario;
-  g: GameState;
-  given: Given;
-  heading: Ref<HTMLHeadingElement>;
+  s: Scenario
+  g: GameState
+  given: Given
+  heading: Ref<HTMLHeadingElement>
 }) {
-  const { verdict, why, best } = judged;
+  const { verdict, why, best } = judged
   return (
     <>
       {stroke && <Stroke s={s} />}
@@ -63,13 +64,13 @@ export function VerdictText({
         </p>
       )}
     </>
-  );
+  )
 }
 
 /** The mat of the level, with one stroke more than before. */
 function Stroke({ s }: { s: Scenario }) {
-  const steps = levelSteps(s.level, useProgress(), CONTENT);
-  const done = steps.filter((x) => x.state === 'done').length;
+  const steps = levelSteps(s.level, useProgress(), CONTENT)
+  const done = steps.filter((x) => x.state === 'done').length
   return (
     <LevelMat
       id={s.level}
@@ -77,7 +78,7 @@ function Stroke({ s }: { s: Scenario }) {
       fresh={s.id}
       label={`One more stroke on the mat: ${done} of ${steps.length} in level ${level(s.level).n}.`}
     />
-  );
+  )
 }
 
 /** Everything below the verdict. */
@@ -91,17 +92,17 @@ export function Reasons({
   again,
   children,
 }: {
-  s: Scenario;
-  g: GameState;
-  given: Given;
+  s: Scenario
+  g: GameState
+  given: Given
   /** Are the other hands on the table? */
-  open: boolean;
-  onOpen: () => void;
+  open: boolean
+  onOpen: () => void
   /** Starts the rest of the deal, if there is one and it is not running. */
-  onWatch: (() => void) | null;
-  again: () => void;
+  onWatch: (() => void) | null
+  again: () => void
   /** The takeaway. It comes from outside, so that the scope around knows which words have their German in it. */
-  children: ComponentChildren;
+  children: ComponentChildren
 }) {
   return (
     <>
@@ -132,13 +133,13 @@ export function Reasons({
       </section>
       <Ask key={s.id} facts={() => facts(s, g, given)} />
     </>
-  );
+  )
 }
 
 /** What speaks against the choices the learner did not make. */
 function Others({ s, g, judged }: { s: Scenario; g: GameState; judged: Judged }) {
-  const rest = s.options.filter((o) => o !== judged.option && o !== judged.best);
-  if (!rest.length) return null;
+  const rest = s.options.filter((o) => o !== judged.option && o !== judged.best)
+  if (rest.length === 0) return null
   return glossed(
     <details class="pz-others">
       <summary>
@@ -165,12 +166,12 @@ function Others({ s, g, judged }: { s: Scenario; g: GameState; judged: Judged })
         ))}
       </dl>
     </details>,
-  );
+  )
 }
 
 /** How a good player gets there, one thought at a time, so that the reader can run ahead. */
 function Thoughts({ think }: { think: readonly string[] }) {
-  const [shown, setShown] = useState(1);
+  const [shown, setShown] = useState(1)
   return (
     <div class="think">
       <h3>
@@ -187,17 +188,17 @@ function Thoughts({ think }: { think: readonly string[] }) {
         </button>
       )}
     </div>
-  );
+  )
 }
 
 /** What Claude gets to know when the learner asks a question of their own. */
 function facts(s: Scenario, g: GameState, { answer, judged }: Given): string {
-  const how = { best: 'right', fine: 'playable', bad: 'wrong' }[judged.verdict];
+  const how = { best: 'right', fine: 'playable', bad: 'wrong' }[judged.verdict]
   return [
     describePosition(viewOf(g, 0)),
     `The question of the puzzle: ${s.question}`,
     `The learner chose: ${plainAnswer(s, answer, g)} (${how}).`,
     `Best choice: ${plainPick(s, judged.best, g)}. Why: ${judged.best.why}`,
     `Takeaway: ${s.takeaway}`,
-  ].join('\n');
+  ].join('\n')
 }

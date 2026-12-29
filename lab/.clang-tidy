@@ -35,7 +35,7 @@ Checks: >
   -readability-math-missing-parentheses,
   -readability-trailing-comma,
   -readability-uppercase-literal-suffix
-WarningsAsErrors: "*"
+WarningsAsErrors: '*'
 HeaderFilterRegex: 'lab/[a-z-]+\.h$'
 CheckOptions:
   readability-function-cognitive-complexity.Threshold: 60

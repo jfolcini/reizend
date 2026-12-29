@@ -1,29 +1,30 @@
 /** The game trick by trick, the words before it, and all cards open: what there is to learn from a deal. */
-import type { ComponentChildren } from 'preact';
-import { useState } from 'preact/hooks';
-import type { Ai } from '../../ai/types.ts';
-import { type MoveReview, summarize } from '../../coach/index.ts';
-import { LEVELS, level } from '../../content/levels.ts';
-import { type Card, type GameState, list, type Seat, sortHand } from '../../engine/index.ts';
-import { Both } from '../../ui/both.tsx';
-import { CardRef, Hand } from '../../ui/cards.tsx';
-import { Scope } from '../../ui/gloss.tsx';
-import { rich } from '../../ui/rich.tsx';
-import { reached } from '../learn-next.ts';
-import { useProgress } from '../progress.ts';
-import { SayingLine } from './Coach.tsx';
-import { Dot, TONE } from './Dot.tsx';
-import { MissedChance, MoveDetail } from './MoveDetail.tsx';
-import { nameOf, PEOPLE } from './people.ts';
-import { wordFor } from './review.ts';
-import { type Deal, type Move, positionBefore } from './state.ts';
-import type { Table } from './table.ts';
-import { gameEn } from './words.ts';
+import type { ComponentChildren } from 'preact'
+import { useState } from 'preact/hooks'
+
+import type { Ai } from '../../ai/types.ts'
+import { type MoveReview, summarize } from '../../coach/index.ts'
+import { LEVELS, level } from '../../content/levels.ts'
+import { type Card, type GameState, list, type Seat, sortHand } from '../../engine/index.ts'
+import { Both } from '../../ui/both.tsx'
+import { CardRef, Hand } from '../../ui/cards.tsx'
+import { Scope } from '../../ui/gloss.tsx'
+import { rich } from '../../ui/rich.tsx'
+import { reached } from '../learn-next.ts'
+import { useProgress } from '../progress.ts'
+import { SayingLine } from './Coach.tsx'
+import { Dot, TONE } from './Dot.tsx'
+import { MissedChance, MoveDetail } from './MoveDetail.tsx'
+import { nameOf, PEOPLE } from './people.ts'
+import { wordFor } from './review.ts'
+import { type Deal, type Move, positionBefore } from './state.ts'
+import type { Table } from './table.ts'
+import { gameEn } from './words.ts'
 
 /** All thirty-two cards as they were dealt. */
 function AllHands({ g }: { g: GameState }) {
-  const game = g.contract?.game ?? 4;
-  const put = g.pickedUp ? g.skat : null;
+  const game = g.contract?.game ?? 4
+  const put = g.pickedUp ? g.skat : null
   return (
     <div class="pl-hands">
       {([0, 1, 2] as Seat[]).map((s) => (
@@ -37,7 +38,11 @@ function AllHands({ g }: { g: GameState }) {
               </small>
             ) : null}
           </p>
-          <Hand cards={sortHand(g.dealt.hands[s], game)} size="clamp(44px, 13cqw, 60px)" align="left" />
+          <Hand
+            cards={sortHand(g.dealt.hands[s], game)}
+            size="clamp(44px, 13cqw, 60px)"
+            align="left"
+          />
         </div>
       ))}
       <div class="pl-skats">
@@ -59,31 +64,35 @@ function AllHands({ g }: { g: GameState }) {
         )}
       </div>
     </div>
-  );
+  )
 }
 
 /** To refuse a number is one thing, to leave the next one unsaid another: only the first counts as "passed at 18". */
 function passText(g: GameState): string {
-  const { value, turn, listener, history } = g.bidding;
-  if (!value) return 'You passed';
-  if (turn === listener) return `You passed at ${value}`;
-  const holder = history.findLast((e) => e.seat !== 0 && e.kind !== 'pass');
-  return holder ? `You passed, ${nameOf(holder.seat)} had ${value}` : `You passed after ${value}`;
+  const { value, turn, listener, history } = g.bidding
+  if (!value) return 'You passed'
+  if (turn === listener) return `You passed at ${value}`
+  const holder = history.findLast((e) => e.seat !== 0 && e.kind !== 'pass')
+  return holder ? `You passed, ${nameOf(holder.seat)} had ${value}` : `You passed after ${value}`
 }
 
 /** Word, declaration or card in a few words, for the list of decisions before the first trick. */
 function moveText(m: Move, g: GameState): ComponentChildren {
-  const a = m.action;
+  const a = m.action
   switch (a.type) {
-    case 'bid':
-      return `You said ${a.value}`;
-    case 'hold':
-      return `You said yes to ${g.bidding.value}`;
-    case 'pass':
-      return passText(g);
-    case 'pickup':
-      return 'You picked up the skat';
-    case 'declare':
+    case 'bid': {
+      return `You said ${a.value}`
+    }
+    case 'hold': {
+      return `You said yes to ${g.bidding.value}`
+    }
+    case 'pass': {
+      return passText(g)
+    }
+    case 'pickup': {
+      return 'You picked up the skat'
+    }
+    case 'declare': {
       return a.discard ? (
         <>
           You played {gameEn(a.contract)} and put away <CardRef c={a.discard[0]} />{' '}
@@ -91,23 +100,30 @@ function moveText(m: Move, g: GameState): ComponentChildren {
         </>
       ) : (
         `You played ${gameEn(a.contract)}`
-      );
-    case 'push':
+      )
+    }
+    case 'push': {
       return (
         <>
           You handed on <CardRef c={a.cards[0]} /> <CardRef c={a.cards[1]} />
         </>
-      );
-    case 'shove':
-      return 'You handed the skat on unseen';
-    case 'kontra':
-      return 'You said Kontra';
-    case 're':
-      return 'You answered Re';
-    case 'concede':
-      return 'You gave up';
-    default:
-      return '';
+      )
+    }
+    case 'shove': {
+      return 'You handed the skat on unseen'
+    }
+    case 'kontra': {
+      return 'You said Kontra'
+    }
+    case 're': {
+      return 'You answered Re'
+    }
+    case 'concede': {
+      return 'You gave up'
+    }
+    default: {
+      return ''
+    }
   }
 }
 
@@ -118,20 +134,20 @@ function TrickList({
   onOpen,
   detail,
 }: {
-  g: GameState;
-  d: Deal;
-  open: number | null;
-  onOpen: (id: number | null) => void;
-  detail: (m: Move) => ComponentChildren;
+  g: GameState
+  d: Deal
+  open: number | null
+  onOpen: (id: number | null) => void
+  detail: (m: Move) => ComponentChildren
 }) {
-  const start = d.base.tricks.length;
+  const start = d.base.tricks.length
   return (
     <ol class="pl-tricks num" start={1}>
       {g.tricks.map((t, i) => {
-        const at = (s: Seat): Card => t.cards[(s - t.leader + 3) % 3]!;
-        const m = d.moves.find((x) => x.action.type === 'play' && x.action.card === at(0)) ?? null;
-        const mine = g.ramsch ? t.winner === 0 : (t.winner === g.declarer) === (g.declarer === 0);
-        const on = open === m?.id;
+        const at = (s: Seat): Card => t.cards[(s - t.leader + 3) % 3]!
+        const m = d.moves.find((x) => x.action.type === 'play' && x.action.card === at(0)) ?? null
+        const mine = g.ramsch ? t.winner === 0 : (t.winner === g.declarer) === (g.declarer === 0)
+        const on = open === m?.id
         return (
           <li key={i} class={on ? 'on' : ''}>
             <button
@@ -156,39 +172,39 @@ function TrickList({
             </button>
             {on && m && detail(m)}
           </li>
-        );
+        )
       })}
     </ol>
-  );
+  )
 }
 
 /** What the coach has said about these decisions. */
 const judged = (moves: readonly Move[]): MoveReview[] =>
-  moves.map((m) => m.review).filter((r): r is MoveReview => r !== null);
+  moves.map((m) => m.review).filter((r): r is MoveReview => r !== null)
 
 const some = (n: number, one: string, many = one): string[] =>
-  n > 0 ? [`${n} ${n === 1 ? one : many}`] : [];
+  n > 0 ? [`${n} ${n === 1 ? one : many}`] : []
 
 /** "8 good, 1 slip and 1 mistake", or nothing as long as the coach has judged no card. */
 export function sumOf(plays: readonly Move[]): string {
-  const { good, wasteful, slip, mistake } = summarize(judged(plays)).counts;
+  const { good, wasteful, slip, mistake } = summarize(judged(plays)).counts
   return list([
     ...some(good, 'good'),
     ...some(wasteful, 'wasteful'),
     ...some(slip, 'slip', 'slips'),
     ...some(mistake, 'mistake', 'mistakes'),
-  ]);
+  ])
 }
 
 /** The first card that was clearly wrong. */
 export const firstMistake = (plays: readonly Move[]): Move | undefined =>
-  plays.find((m) => m.review && TONE[m.review.verdict] === 'bad');
+  plays.find((m) => m.review && TONE[m.review.verdict] === 'bad')
 
 /** The learner's own habits that showed in this deal, with the way to the lesson. */
 function Habits({ d }: { d: Deal }) {
-  const p = useProgress();
-  const opened = LEVELS.filter((l) => l.n === 1 || reached(l.id, p)).map((l) => l.id);
-  const { habits } = summarize(judged(d.moves), opened);
+  const p = useProgress()
+  const opened = LEVELS.filter((l) => l.n === 1 || reached(l.id, p)).map((l) => l.id)
+  const { habits } = summarize(judged(d.moves), opened)
   if (habits.length > 0)
     return (
       <Scope class="pl-habits">
@@ -205,10 +221,10 @@ function Habits({ d }: { d: Deal }) {
           </p>
         ))}
       </Scope>
-    );
+    )
   // Something went wrong, but the reason belongs to a lesson still to come: name it, and leave it at that.
-  const later = summarize(judged(d.moves)).habits[0];
-  if (!later) return null;
+  const later = summarize(judged(d.moves)).habits[0]
+  if (!later) return null
   return (
     <Scope class="pl-habits">
       <h3>
@@ -218,7 +234,7 @@ function Habits({ d }: { d: Deal }) {
         {rich(later.rule)} That is the subject of level {level(later.level).n}.
       </p>
     </Scope>
-  );
+  )
 }
 
 const MARKS = [
@@ -226,22 +242,30 @@ const MARKS = [
   ['waste', 'wasteful', 'verschenkt'],
   ['soso', 'a slip', 'ungenau'],
   ['bad', 'a mistake', 'Fehler'],
-] as const;
+] as const
 
 function howToRead(plays: readonly Move[]): string {
-  const waiting = plays.filter((m) => !m.advice).length;
-  if (waiting > 0) return `The coach is still looking at ${waiting === plays.length ? 'them' : waiting}.`;
-  return firstMistake(plays) ? 'Tap a trick to see what was better and why.' : 'Tap a trick to see why.';
+  const waiting = plays.filter((m) => !m.advice).length
+  if (waiting > 0)
+    return `The coach is still looking at ${waiting === plays.length ? 'them' : waiting}.`
+  return firstMistake(plays)
+    ? 'Tap a trick to see what was better and why.'
+    : 'Tap a trick to see why.'
 }
 
 interface Opened {
-  open: number | null;
-  onOpen: (id: number | null) => void;
-  detail: (m: Move) => ComponentChildren;
+  open: number | null
+  onOpen: (id: number | null) => void
+  detail: (m: Move) => ComponentChildren
 }
 
-function YourCards({ g, d, plays, ...opened }: { g: GameState; d: Deal; plays: readonly Move[] } & Opened) {
-  const sum = sumOf(plays);
+function YourCards({
+  g,
+  d,
+  plays,
+  ...opened
+}: { g: GameState; d: Deal; plays: readonly Move[] } & Opened) {
+  const sum = sumOf(plays)
   return (
     <section>
       <h2>
@@ -274,11 +298,17 @@ function YourCards({ g, d, plays, ...opened }: { g: GameState; d: Deal; plays: r
         ))}
       </p>
     </section>
-  );
+  )
 }
 
 /** Bids, the skat and the game that was named. */
-function FirstWords({ d, moves, open, onOpen, detail }: { d: Deal; moves: readonly Move[] } & Opened) {
+function FirstWords({
+  d,
+  moves,
+  open,
+  onOpen,
+  detail,
+}: { d: Deal; moves: readonly Move[] } & Opened) {
   return (
     <section>
       <h2>
@@ -301,19 +331,19 @@ function FirstWords({ d, moves, open, onOpen, detail }: { d: Deal; moves: readon
         ))}
       </ol>
     </section>
-  );
+  )
 }
 
 export function Review({ table, ai, g, d }: { table: Table; ai: Ai; g: GameState; d: Deal }) {
-  const [open, onOpen] = useState<number | null>(null);
-  const plays = d.moves.filter((m) => m.action.type === 'play');
+  const [open, onOpen] = useState<number | null>(null)
+  const plays = d.moves.filter((m) => m.action.type === 'play')
   // Giving up stands on the mat already.
-  const words = d.moves.filter((m) => m.action.type !== 'play' && m.action.type !== 'concede');
+  const words = d.moves.filter((m) => m.action.type !== 'play' && m.action.type !== 'concede')
   const opened: Opened = {
     open,
     onOpen,
     detail: (m) => <MoveDetail d={d} m={m} ai={ai} onReplay={() => table.rewind(m.id)} />,
-  };
+  }
   return (
     <>
       {plays.length > 0 && <YourCards g={g} d={d} plays={plays} {...opened} />}
@@ -336,5 +366,5 @@ export function Review({ table, ai, g, d }: { table: Table; ai: Ai; g: GameState
         </section>
       )}
     </>
-  );
+  )
 }

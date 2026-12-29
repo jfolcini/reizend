@@ -1,4 +1,4 @@
-import type { Scenario } from '../scenario.ts';
+import type { Scenario } from '../scenario.ts'
 
 export const KONTRA_SCENARIOS: Scenario[] = [
   {
@@ -36,7 +36,8 @@ export const KONTRA_SCENARIOS: Scenario[] = [
         why: 'You are saving ♣10 for later, but there is no later. The declarer wins the last three tricks, and your ten falls into one of them.',
       },
     ],
-    otherwise: 'The trick belongs to you two. This is the moment for points, and only ♣10 is enough.',
+    otherwise:
+      'The trick belongs to you two. This is the moment for points, and only ♣10 is enough.',
     think: [
       'Who is winning? My partner, with ♦10. The declarer has played and I am last, so nothing can happen to this trick.',
       'What do we have? 21 from the trick with ♠A and ♠10, 11 from ♥A, 8 from the one with ♥J. That is 40.',
@@ -184,7 +185,8 @@ export const KONTRA_SCENARIOS: Scenario[] = [
         why: 'Now your partner has to do it, with a big trump or not at all. And ♦10 stays in your hand until the declarer trumps it. In this deal that turns 55 points for the declarer into 72.',
       },
     ],
-    otherwise: 'A small diamond wins nothing and saves nothing. The ten will not find a better trick.',
+    otherwise:
+      'A small diamond wins nothing and saves nothing. The ten will not find a better trick.',
     think: [
       'Which diamonds are higher than ♦10? Only the ace, and it is gone.',
       'The declarer’s card is on the table. Only my partner plays after me, so nobody will hurt my ten.',
@@ -248,7 +250,8 @@ export const KONTRA_SCENARIOS: Scenario[] = [
         why: 'An empty card on a trick that is yours. Your side has no points at all, and safe tricks are rare.',
       },
     ],
-    otherwise: 'The trick is safe, so smear. ♠10 is the most you can give without losing a trick for it.',
+    otherwise:
+      'The trick is safe, so smear. ♠10 is the most you can give without losing a trick for it.',
     think: [
       'My partner has the trick, and nobody plays after me. So points.',
       'I have two fulls, ♠10 and ♦A. Which one is in danger at home?',
@@ -304,7 +307,8 @@ export const KONTRA_SCENARIOS: Scenario[] = [
         why: 'You can win a trick with this jack at any time, and that is why you need not do it now. Your partner would have won this one without help. You pay a top trump for it, and the declarer ends with 79 points.',
       },
     ],
-    otherwise: 'Every jack of yours is too much for this trick. Your partner can win it without help.',
+    otherwise:
+      'Every jack of yours is too much for this trick. Your partner can win it without help.',
     think: [
       'What is in this trick? Nothing so far. Do I want to pay a jack for that?',
       '♣J is gone. ♠J ♥J ♦J are the three highest trumps now, three tricks whenever I want them.',
@@ -505,7 +509,8 @@ export const KONTRA_SCENARIOS: Scenario[] = [
       '♠A wins one trick, no more. What matters is what falls into it. If ♠7 goes on the first spade, the ace is still there in case the declarer has ♠10.',
       'So ♠7 is worth more to me than three points.',
     ],
-    takeaway: 'Do not bare your ace while the ten is still out. The small card beside it lets you wait.',
+    takeaway:
+      'Do not bare your ace while the ten is still out. The small card beside it lets you wait.',
     after: 'CQ; H8 H10 HA; HK D9 H9; S8 SK S7; SQ SA S10; HQ D8 S9; DQ C9 CK',
   },
   {
@@ -607,7 +612,8 @@ export const KONTRA_SCENARIOS: Scenario[] = [
       'If I lead trumps, ♠J gets my ace. If the others lead, the declarer mostly plays before me, and I choose what to put on top.',
       'So I lead something cheap that nobody can follow: ♦Q.',
     ],
-    takeaway: 'Do not lead trumps for the declarer, not even the highest one. Let them come to you.',
+    takeaway:
+      'Do not lead trumps for the declarer, not even the highest one. Let them come to you.',
     after: 'DQ CQ S9; CA C9 HK; H8 HA H7; CJ C10 SJ',
   },
   {
@@ -655,4 +661,4 @@ export const KONTRA_SCENARIOS: Scenario[] = [
       'When one trick has to decide, lead the ten and hope for your partner’s ace. Germans call it *die scharfe Zehn*, the sharp ten.',
     after: 'H10 H7 HA; H9 HQ S7; CK H8 HK',
   },
-];
+]

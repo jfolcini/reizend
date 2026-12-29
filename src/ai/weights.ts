@@ -1,5 +1,3 @@
-// biome-ignore-all format: generated tables
-// biome-ignore-all lint/suspicious/noApproximativeNumericConstant: fitted numbers
 /**
  * Fitted by lab/fit.py, do not edit. Each number is a contribution to the log-odds that the declarer wins
  * (in Null: to his risk); handEval.ts adds them up. Shape from open-card deals, level from played games, see docs/lab.md.

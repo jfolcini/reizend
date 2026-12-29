@@ -1,21 +1,21 @@
 /** What was measured about Ramsch, as pictures: the safe forty, what a card is worth, and the maxims. */
-import data from '../../../data/lab/ramsch-lesson.json' with { type: 'json' };
-import { per100, RANK_LABEL, signed } from '../../engine/index.ts';
-import { Both } from '../both.tsx';
-import { Ranks } from '../cards.tsx';
-import { glossed } from '../gloss.tsx';
-import { rich } from '../rich.tsx';
+import data from '../../../data/lab/ramsch-lesson.json' with { type: 'json' }
+import { per100, RANK_LABEL, signed } from '../../engine/index.ts'
+import { Both } from '../both.tsx'
+import { Ranks } from '../cards.tsx'
+import { glossed } from '../gloss.tsx'
+import { rich } from '../rich.tsx'
 
 interface InBoth {
-  en: string;
-  de: string;
+  en: string
+  de: string
 }
 interface Row {
-  label: string;
+  label: string
   /** Out of 100. */
-  pays: number;
+  pays: number
   /** Instead of the number. */
-  text?: string;
+  text?: string
 }
 const Bars = ({ rows, name, label }: { rows: readonly Row[]; name: string; label: string }) => (
   <ul class="bars num" style={{ '--label': label }} aria-label={name}>
@@ -29,10 +29,10 @@ const Bars = ({ rows, name, label }: { rows: readonly Row[]; name: string; label
       </li>
     ))}
   </ul>
-);
+)
 
 const own = (from: number): number =>
-  per100(data.course.byOwnPoints.find((r) => r.from === from)?.pays ?? Number.NaN);
+  per100(data.course.byOwnPoints.find((r) => r.from === from)?.pays ?? Number.NaN)
 /** The first and the last row are arithmetic, the others are measured. */
 export const FORTY: readonly Row[] = [
   { label: '40 or less', pays: 0, text: 'never' },
@@ -41,32 +41,36 @@ export const FORTY: readonly Row[] = [
   { label: '51 to 55', pays: own(51) },
   { label: '56 to 59', pays: own(56) },
   { label: '60 or more', pays: 100, text: 'always' },
-];
+]
 export const FortyBars = () =>
   glossed(
     <figure>
-      <Bars rows={FORTY} name="How often you pay, out of 100, by the points you end up with" label="6rem" />
+      <Bars
+        rows={FORTY}
+        name="How often you pay, out of 100, by the points you end up with"
+        label="6rem"
+      />
       <figcaption>
-        How often you pay, out of 100, by the points you end up with. The first and the last line are
-        arithmetic, the others come from {data.about.n.toLocaleString('en-US')} deals between three computer
-        players.
+        How often you pay, out of 100, by the points you end up with. The first and the last line
+        are arithmetic, the others come from {data.about.n.toLocaleString('en-US')} deals between
+        three computer players.
       </figcaption>
     </figure>,
-  );
+  )
 
 /** What an average hand pays: a third of the deals, and a little more because now and then two are level and both pay. */
 export const AVERAGE =
-  (100 * data.course.seatPays.reduce((sum, x) => sum + x, 0)) / data.course.seatPays.length;
+  (100 * data.course.seatPays.reduce((sum, x) => sum + x, 0)) / data.course.seatPays.length
 export interface CardRow {
-  rank: number;
-  pays: number;
+  rank: number
+  pays: number
 }
 export const CARDS: readonly CardRow[] = data.hands.cards.map((r) => ({
   rank: r.rank,
   pays: 100 * r.pays,
-}));
+}))
 /** Percentage points that fill half the picture. */
-const REACH = 6;
+const REACH = 6
 
 /** Every rank against the average: to the left it helps, to the right it hurts. */
 export const CardOdds = () =>
@@ -74,8 +78,8 @@ export const CardOdds = () =>
     <figure>
       <ul class="gold num" aria-label="How often you pay with this card in your hand, out of 100">
         {CARDS.map(({ rank, pays }) => {
-          const off = pays - AVERAGE;
-          const share = Math.min(50, (Math.abs(off) / REACH) * 50);
+          const off = pays - AVERAGE
+          const share = Math.min(50, (Math.abs(off) / REACH) * 50)
           return (
             <li key={rank}>
               <b>
@@ -89,31 +93,31 @@ export const CardOdds = () =>
               </span>
               <span>{Math.round(pays)}</span>
             </li>
-          );
+          )
         })}
       </ul>
       <figcaption>
-        How often you pay, out of 100, if you hold this card. The line in the middle is the average. To the
-        left a card helps, to the right it hurts.
+        How often you pay, out of 100, if you hold this card. The line in the middle is the average.
+        To the left a card helps, to the right it hurts.
       </figcaption>
     </figure>,
-  );
+  )
 
-type Verdict = 'true' | 'half' | 'wrong';
+type Verdict = 'true' | 'half' | 'wrong'
 export interface MaximLine {
   /** Its name in the measured data. */
-  id: string;
-  verdict: Verdict;
-  says: string;
-  text: string;
+  id: string
+  verdict: Verdict
+  says: string
+  text: string
 }
 const VERDICT: Record<Verdict, InBoth> = {
   true: { en: 'Holds', de: 'Stimmt' },
   half: { en: 'Half true', de: 'Halb wahr' },
   wrong: { en: 'Wrong', de: 'Falsch' },
-};
+}
 /** What following a maxim is worth, in points on your sheet each time. */
-const effect = (id: string): number => data.maxims.find((m) => m.id === id)?.sheet ?? Number.NaN;
+const effect = (id: string): number => data.maxims.find((m) => m.id === id)?.sheet ?? Number.NaN
 
 export const Maxims = ({ lines }: { lines: readonly MaximLine[] }) => (
   <ul class="maxims">
@@ -130,4 +134,4 @@ export const Maxims = ({ lines }: { lines: readonly MaximLine[] }) => (
       </li>
     ))}
   </ul>
-);
+)

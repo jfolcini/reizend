@@ -223,7 +223,7 @@ jobs:
       - name: Install osv-scanner, checked against its checksum
         run: node scripts/setup.ts osv-scanner
       - name: Compare both lockfiles with the OSV database
-        run: .cache/tools/osv-scanner scan source --lockfile package-lock.json --lockfile tools/requirements.txt
+        run: .cache/tools/osv-scanner scan source --lockfile package-lock.json --lockfile uv.lock
       - name: Compare the pins that Dependabot cannot read with the newest releases
         if: ${{ !cancelled() }}
         run: node scripts/check-pins.ts

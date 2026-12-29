@@ -1,34 +1,46 @@
-import { LISTENING } from '../content/games/herz.ts';
-import { saying } from '../content/sayings.ts';
-import { contract, type Game, matadors, parseCards } from '../engine/index.ts';
-import { Both } from '../ui/both.tsx';
-import { Hand, SuitIcon } from '../ui/cards.tsx';
-import { GameStepper } from '../ui/GameStepper.tsx';
-import { rich, T } from '../ui/rich.tsx';
-import { SpeakButton } from '../ui/speak.tsx';
-import { AuctionTrainer } from '../ui/widgets/AuctionTrainer.tsx';
-import { BidLadder } from '../ui/widgets/BidLadder.tsx';
-import { MatadorDrill, RunPicture } from '../ui/widgets/MatadorDrill.tsx';
-import { SkatTrap } from '../ui/widgets/SkatTrap.tsx';
-import { chant, ValueCalculator } from '../ui/widgets/ValueCalculator.tsx';
-import { Fold, Keep, Lesson, Mat, Pause, type Question, Quiz, Say, Section, Table, Think } from './kit.tsx';
+import { LISTENING } from '../content/games/herz.ts'
+import { saying } from '../content/sayings.ts'
+import { contract, type Game, matadors, parseCards } from '../engine/index.ts'
+import { Both } from '../ui/both.tsx'
+import { Hand, SuitIcon } from '../ui/cards.tsx'
+import { GameStepper } from '../ui/GameStepper.tsx'
+import { rich, T } from '../ui/rich.tsx'
+import { SpeakButton } from '../ui/speak.tsx'
+import { AuctionTrainer } from '../ui/widgets/AuctionTrainer.tsx'
+import { BidLadder } from '../ui/widgets/BidLadder.tsx'
+import { MatadorDrill, RunPicture } from '../ui/widgets/MatadorDrill.tsx'
+import { SkatTrap } from '../ui/widgets/SkatTrap.tsx'
+import { chant, ValueCalculator } from '../ui/widgets/ValueCalculator.tsx'
+import {
+  Fold,
+  Keep,
+  Lesson,
+  Mat,
+  Pause,
+  type Question,
+  Quiz,
+  Say,
+  Section,
+  Table,
+  Think,
+} from './kit.tsx'
 
 export const page = {
   title: 'Skat level 2: bidding',
   description:
     'Second of eight Skat lessons in English. Work out what a game is worth with a calculator that counts aloud in German, practice matadors, sit in all three chairs of an auction, find your limit on real hands, and follow an annotated game in which one "ja" gives a player away. Red page with drawn playing cards.',
-};
+}
 
 /** The hand that explains the formula. */
-export const EXAMPLE = 'CJ SJ HA HK H9 H7 CA C8 S9 D7';
-const EXAMPLE_CHANT = chant(parseCards(EXAMPLE), contract(1));
+export const EXAMPLE = 'CJ SJ HA HK H9 H7 CA C8 S9 D7'
+const EXAMPLE_CHANT = chant(parseCards(EXAMPLE), contract(1))
 
 /** Runs of matadors shown side by side: trumps held (hearts), and what to notice. */
 export const RUNS: [string, string][] = [
   ['CJ HJ DJ', 'Three jacks, but ♠J is missing. The run ends at the gap.'],
   ['SJ HJ DJ', 'Only ♣J is missing: three jacks again, and again just one matador.'],
   ['DJ HA', 'Three missing until your first one. Worth as much as with three.'],
-];
+]
 
 export const LIMITS: Question[] = [
   {
@@ -55,11 +67,15 @@ export const LIMITS: Question[] = [
   {
     q: 'On paper this is diamonds without one, worth 18. You speak first. What do you say?',
     cards: 'SJ CK CQ S10 S8 HK H9 DA D8 D7',
-    options: ['*Achtzehn*, it is the cheapest game', '*Weg*', '*Achtzehn*, and higher if I am asked'],
+    options: [
+      '*Achtzehn*, it is the cheapest game',
+      '*Weg*',
+      '*Achtzehn*, and higher if I am asked',
+    ],
     answer: 1,
     why: 'Every hand is worth at least 18 on paper: you are always with one or without one. That says nothing about winning. Four trumps and no ace outside do not make 61. A limit is the value of a game you can win. If you have no such game, your limit is zero.',
   },
-];
+]
 
 const VOICES: Question[] = [
   {
@@ -76,11 +92,15 @@ const VOICES: Question[] = [
   },
   {
     q: 'Middlehand says 18. Forehand and rearhand pass at once, and middlehand plays. What was his suit when he said 18?',
-    options: ['♦ diamonds, because of the 18', 'Impossible to say', '♣ clubs, because he sounded sure'],
+    options: [
+      '♦ diamonds, because of the 18',
+      'Impossible to say',
+      '♣ clubs, because he sounded sure',
+    ],
     answer: 1,
     why: 'He never had to show more than 18; he may be good for 48. The winner of an auction tells you the least. The ones who give up tell you where they stand.',
   },
-];
+]
 
 export const QUESTIONS: Question[] = [
   {
@@ -158,7 +178,7 @@ export const QUESTIONS: Question[] = [
     answer: 0,
     why: 'Three matadors and one step for the game: four times eleven is 44. The step for the game is the one people forget.',
   },
-];
+]
 
 const BIDS_AND_SUITS: [string, Game | null, string][] = [
   ['18', 0, 'diamonds, two steps'],
@@ -166,7 +186,7 @@ const BIDS_AND_SUITS: [string, Game | null, string][] = [
   ['22', 2, 'spades, two steps'],
   ['23', null, 'a Null'],
   ['24', 3, 'clubs, two steps'],
-];
+]
 
 /** Word, meaning, and a rough respelling for English mouths ("kh" as in Scottish loch, "ch" as in huge). */
 const WORDS: [string, string, string][] = [
@@ -181,13 +201,13 @@ const WORDS: [string, string, string][] = [
   ['Dreißig, drei', '30, 33', 'DRY-sich, dry'],
   ['Fünf, sechs', '35, 36', 'feenf with rounded lips, zeks'],
   ['Vierzig', '40, and then it starts again: 44 is *vier*', 'FEER-tsich'],
-];
+]
 
 const NAMING: [Game, string][] = [
   [0, 'wer-nicht-weiss'],
   [2, 'waldspecht'],
   [3, 'kreuz-hat-jeder'],
-];
+]
 
 /** Two wins pay for one loss, drawn to scale. */
 const Balance = () => (
@@ -203,7 +223,7 @@ const Balance = () => (
     ))}
     <p>= 0</p>
   </div>
-);
+)
 
 export default function Herz() {
   return (
@@ -229,13 +249,13 @@ export default function Herz() {
     >
       <Section id="idea" title="You bid value, not points">
         <p>
-          Only one player can play alone, so every deal starts with a short auction. Whoever promises the most
-          valuable game gets the skat and names the trump suit.
+          Only one player can play alone, so every deal starts with a short auction. Whoever
+          promises the most valuable game gets the skat and names the trump suit.
         </p>
         <p>
-          The numbers you hear have nothing to do with card points. <i lang="de">Zwanzig</i> does not mean “I
-          will take twenty”. It means: let me play, and my game will be worth at least 20 on the score sheet.
-          To win it you still need 61.
+          The numbers you hear have nothing to do with card points. <i lang="de">Zwanzig</i> does
+          not mean “I will take twenty”. It means: let me play, and my game will be worth at least
+          20 on the score sheet. To win it you still need 61.
         </p>
         <table class="facts">
           <thead>
@@ -276,16 +296,16 @@ export default function Herz() {
           </tbody>
         </table>
         <p>
-          A bid is a promise. If the game turns out to be worth less than the number you said, it is lost,
-          even if you took 61 points or more.
+          A bid is a promise. If the game turns out to be worth less than the number you said, it is
+          lost, even if you took 61 points or more.
         </p>
       </Section>
 
       <Section id="value" title="Count the steps, multiply by the suit">
         <p>
-          The calculator at the top does what your friends do in their heads while they sort their cards.
-          Every suit has a <b>base value</b>: {rich('♦ **9**, ♥ **10**, ♠ **11**, ♣ **12**')}. Grand, where
-          only the jacks are trumps, has <b>24</b>. You count steps and multiply.
+          The calculator at the top does what your friends do in their heads while they sort their
+          cards. Every suit has a <b>base value</b>: {rich('♦ **9**, ♥ **10**, ♠ **11**, ♣ **12**')}
+          . Grand, where only the jacks are trumps, has <b>24</b>. You count steps and multiply.
         </p>
         <Table caption="Two top jacks in a row, called matadors, and one step for the game: three steps, times 10, the base value of hearts.">
           <Hand cards={parseCards(EXAMPLE)} size="clamp(58px, 17vw, 78px)" align="left" />
@@ -329,20 +349,21 @@ export default function Herz() {
                 <b>Announced</b>, <i lang="de">angesagt</i>
               </td>
               <td>
-                One more each if you promise Schneider or Schwarz before the first card. Only in a hand game.
+                One more each if you promise Schneider or Schwarz before the first card. Only in a
+                hand game.
               </td>
             </tr>
           </tbody>
         </table>
         <Say id="hand-allerhand" />
         <p>
-          The cheapest game there is: diamonds with or without one. Two steps times nine is 18, and that is
-          why every auction starts at <i lang="de">achtzehn</i>.
+          The cheapest game there is: diamonds with or without one. Two steps times nine is 18, and
+          that is why every auction starts at <i lang="de">achtzehn</i>.
         </p>
         <p>
-          When you bid, count only what is certain: matadors, game, and hand if you mean it. Schneider is
-          known when the last trick is on the table, and by then the auction is long over. Null, the game
-          without trumps, has fixed values and waits in level 6.
+          When you bid, count only what is certain: matadors, game, and hand if you mean it.
+          Schneider is known when the last trick is on the table, and by then the auction is long
+          over. Null, the game without trumps, has fixed values and waits in level 6.
         </p>
       </Section>
 
@@ -358,12 +379,13 @@ export default function Herz() {
             Count how many top trumps you hold until the first one is missing.
           </li>
           <li>
-            <b>You do not: you are without.</b> Count how many are missing until the first one you hold.
+            <b>You do not: you are without.</b> Count how many are missing until the first one you
+            hold.
           </li>
         </ul>
         <p>
-          Both count the same. <i lang="de">Ohne zwei</i> pays exactly as much as <i lang="de">mit zwei</i>.
-          Call it hazard pay: the top trumps are against you.
+          Both count the same. <i lang="de">Ohne zwei</i> pays exactly as much as{' '}
+          <i lang="de">mit zwei</i>. Call it hazard pay: the top trumps are against you.
         </p>
         <Table
           wide
@@ -371,8 +393,8 @@ export default function Herz() {
         >
           <div class="runs">
             {RUNS.map(([held, note]) => {
-              const trumps = parseCards(held);
-              const m = matadors(trumps, 1);
+              const trumps = parseCards(held)
+              const m = matadors(trumps, 1)
               return (
                 <div key={held}>
                   <div class="run-line">
@@ -387,38 +409,39 @@ export default function Herz() {
                   </div>
                   <p>{rich(note)}</p>
                 </div>
-              );
+              )
             })}
           </div>
         </Table>
         <p>
-          With all four jacks the run goes on into the suit: ace, ten, king and so on. All four and the ace of
-          trumps is with five. The same holds for a hand without a single jack.
+          With all four jacks the run goes on into the suit: ace, ten, king and so on. All four and
+          the ace of trumps is with five. The same holds for a hand without a single jack.
         </p>
         <MatadorDrill first={2} />
       </Section>
 
       <Section id="ladder" title="Every bid is the value of some game">
         <p>
-          Why 18, 20, 22, 23, 24 and never 19 or 21? Because 19 is not the value of any game. The legal bids
-          are the times tables of 9, 10, 11, 12 and 24, from two steps up, plus the four fixed numbers of
-          Null. Sort them, and you have the ladder.
+          Why 18, 20, 22, 23, 24 and never 19 or 21? Because 19 is not the value of any game. The
+          legal bids are the times tables of 9, 10, 11, 12 and 24, from two steps up, plus the four
+          fixed numbers of Null. Sort them, and you have the ladder.
         </p>
         <div class="wide">
           <BidLadder />
         </div>
         <p>
-          Read it both ways. Hearts with two are worth 30, so you may say or hold everything up to 30. And
-          somebody who stops at 33 was thinking of spades in three steps.
+          Read it both ways. Hearts with two are worth 30, so you may say or hold everything up to
+          30. And somebody who stops at 33 was thinking of spades in three steps.
         </p>
       </Section>
 
       <Section id="talk" title="Fourteen words, and you can bid in German">
         <p>
-          You will need these words in a minute, and nobody expects them to sound perfect. Between the round
-          numbers only the last digit is said: 22 is <i lang="de">zwo</i> and not{' '}
-          <i lang="de">zweiundzwanzig</i>. The line in grey is a crutch for English mouths. <i>kh</i> is the
-          end of the Scottish <i>loch</i>, <i>ch</i> is softer, like the first sound in <i>huge</i>.
+          You will need these words in a minute, and nobody expects them to sound perfect. Between
+          the round numbers only the last digit is said: 22 is <i lang="de">zwo</i> and not{' '}
+          <i lang="de">zweiundzwanzig</i>. The line in grey is a crutch for English mouths.{' '}
+          <i>kh</i> is the end of the Scottish <i>loch</i>, <i>ch</i> is softer, like the first
+          sound in <i>huge</i>.
         </p>
         <table class="facts words">
           <tbody>
@@ -442,45 +465,45 @@ export default function Herz() {
 
       <Section id="auction" title="One asks, one answers">
         <p>
-          Nobody shouts. The auction is two short conversations, one after the other. You know the rule from
-          level 1: <i lang="de">Geben, Hören, Sagen.</i>
+          Nobody shouts. The auction is two short conversations, one after the other. You know the
+          rule from level 1: <i lang="de">Geben, Hören, Sagen.</i>
         </p>
         <ol>
           <li>
-            <b>Middlehand speaks to forehand.</b> He names the numbers of the ladder, one after the other.{' '}
-            <i lang="de">Ja</i> means: my game is worth that too. <i lang="de">Weg</i> means: I pass. The
-            caller may say <i lang="de">weg</i> as well, when the next number is too high for him. One{' '}
-            <i lang="de">weg</i>, and the talk is over.
+            <b>Middlehand speaks to forehand.</b> He names the numbers of the ladder, one after the
+            other. <i lang="de">Ja</i> means: my game is worth that too. <i lang="de">Weg</i> means:
+            I pass. The caller may say <i lang="de">weg</i> as well, when the next number is too
+            high for him. One <i lang="de">weg</i>, and the talk is over.
           </li>
           <li>
             <b>Rearhand takes on the survivor</b>, in the same way, from the next number up.
           </li>
           <li>
-            <b>Whoever is left plays alone</b>, for the last number that was said. If nobody has said one,
-            forehand may play for 18 or pass too. Then the next player deals.
+            <b>Whoever is left plays alone</b>, for the last number that was said. If nobody has
+            said one, forehand may play for 18 or pass too. Then the next player deals.
           </li>
         </ol>
         <p>
-          Take each of the three chairs once with the same cards. The white words are numbers, the grey ones
-          answers.
+          Take each of the three chairs once with the same cards. The white words are numbers, the
+          grey ones answers.
         </p>
         <div class="wide">
           <AuctionTrainer />
         </div>
         <p>
-          The listener has the better chair. He only has to match, the other one has to go higher. Forehand
-          always listens, so with equal hands forehand plays.
+          The listener has the better chair. He only has to match, the other one has to go higher.
+          Forehand always listens, so with equal hands forehand plays.
         </p>
         <h3>One word, and somebody comments</h3>
         <p>
-          The winner picks up the skat, puts two cards away and names his game: <i lang="de">Herz.</i> Or{' '}
-          <i lang="de">Kreuz.</i> Or <i lang="de">Grand.</i> If he leaves the skat closed, he says{' '}
-          <i lang="de">Herz Hand</i>. Then somebody comments:
+          The winner picks up the skat, puts two cards away and names his game:{' '}
+          <i lang="de">Herz.</i> Or <i lang="de">Kreuz.</i> Or <i lang="de">Grand.</i> If he leaves
+          the skat closed, he says <i lang="de">Herz Hand</i>. Then somebody comments:
         </p>
         <Say id="herz-hat-jeder" />
         <ul class="naming">
           {NAMING.map(([g, id]) => {
-            const s = saying(id);
+            const s = saying(id)
             return (
               <li key={id}>
                 <SuitIcon suit={g as 0 | 1 | 2 | 3} />
@@ -490,16 +513,17 @@ export default function Herz() {
                 </div>
                 <SpeakButton text={s.de} />
               </li>
-            );
+            )
           })}
         </ul>
       </Section>
 
       <Section id="limit" title="Know your number before the first word">
         <p>
-          Bidding under pressure is hard, so do not. Everything is decided while you sort your cards, with
-          three questions: Which game would I really play? What is it worth? Can I win it? The third one is
-          the subject of level 3; the first three hands here are good enough to play.
+          Bidding under pressure is hard, so do not. Everything is decided while you sort your
+          cards, with three questions: Which game would I really play? What is it worth? Can I win
+          it? The third one is the subject of level 3; the first three hands here are good enough to
+          play.
         </p>
         <Quiz questions={LIMITS} title="Hand" />
         <Say id="fahrradklingel" />
@@ -524,57 +548,63 @@ export default function Herz() {
         </Think>
         <Keep title="Keep one sentence: suit and number">
           <p>
-            Learn four numbers, one for each suit: <b>9, 10, 11, 12</b>. One more step is one more base value:
-            hearts 20, 30, 40; spades 22, 33, 44; clubs 24, 36, 48.
+            Learn four numbers, one for each suit: <b>9, 10, 11, 12</b>. One more step is one more
+            base value: hearts 20, 30, 40; spades 22, 33, 44; clubs 24, 36, 48.
           </p>
           <p>
-            Do the sum once, before the auction, and put it into a sentence: “Hearts, up to thirty.” After
-            that you only compare two numbers. When somebody says 33, the answer is already there.
+            Do the sum once, before the auction, and put it into a sentence: “Hearts, up to thirty.”
+            After that you only compare two numbers. When somebody says 33, the answer is already
+            there.
           </p>
           <p>
-            Add the number from level 1, trumps out, and you have all you need to carry into the first trick.
+            Add the number from level 1, trumps out, and you have all you need to carry into the
+            first trick.
           </p>
         </Keep>
         <Pause id="herz" title="That is enough for your first evening">
-          You know what your game is worth, how the talk goes and where to stop. The rest of this page saves
-          you money later: the trap in the skat, what a loss costs, and what the others give away.
+          You know what your game is worth, how the talk goes and where to stop. The rest of this
+          page saves you money later: the trap in the skat, what a loss costs, and what the others
+          give away.
         </Pause>
       </Section>
 
       <Section id="trap" title="Without two, and then a jack lies in the skat">
         <p>
-          The two cards in the skat count for the matadors, whether you like it or not. If you hold <T>♣J</T>,
-          that is harmless: a run can only get longer. If you play without two, one of the missing jacks in
-          the skat cuts the run short. Try it:
+          The two cards in the skat count for the matadors, whether you like it or not. If you hold{' '}
+          <T>♣J</T>, that is harmless: a run can only get longer. If you play without two, one of
+          the missing jacks in the skat cuts the run short. Try it:
         </p>
         <div class="wide">
           <SkatTrap />
         </div>
         <p>
-          If the skat makes your game worth less than your bid, it is <i lang="de">überreizt</i>, overbid.
-          Hold neither black jack, and in one deal out of six (17.3%) exactly one of them lies in the skat.
-          People bid such hands anyway. But they know where the exit is before they go above 22:
+          If the skat makes your game worth less than your bid, it is <i lang="de">überreizt</i>,
+          overbid. Hold neither black jack, and in one deal out of six (17.3%) exactly one of them
+          lies in the skat. People bid such hands anyway. But they know where the exit is before
+          they go above 22:
         </p>
         <ul>
-          <li>another game that still covers the bid, usually a Grand: without one it is worth 48;</li>
+          <li>
+            another game that still covers the bid, usually a Grand: without one it is worth 48;
+          </li>
           <li>90 points, because Schneider adds the missing step.</li>
         </ul>
         <p>
-          If you see neither, stop at the number that is safe with a jack in the skat. In a hand game it is
-          worse still: you find out when the game is over.
+          If you see neither, stop at the number that is safe with a jack in the skat. In a hand
+          game it is worse still: you find out when the game is over.
         </p>
       </Section>
 
       <Section id="cost" title="Losing costs double">
         <p>
-          If you win, the value goes on the sheet. The value, not the bid: if you got the game for 18 and your
-          clubs are worth 24, you write 24. If you lose, twice the value comes off. So two won games pay for
-          one lost game of the same size:
+          If you win, the value goes on the sheet. The value, not the bid: if you got the game for
+          18 and your clubs are worth 24, you write 24. If you lose, twice the value comes off. So
+          two won games pay for one lost game of the same size:
         </p>
         <Balance />
         <p>
-          That is the most useful number in bidding: <b>two out of three</b>. A game you win less often than
-          that costs you money in a pub, however pretty it looks.
+          That is the most useful number in bidding: <b>two out of three</b>. A game you win less
+          often than that costs you money in a pub, however pretty it looks.
         </p>
         <Fold title={<Both en="And in a tournament?" de="Und im Turnier?" side />}>
           <table class="facts">
@@ -605,9 +635,9 @@ export default function Herz() {
             </tbody>
           </table>
           <p>
-            Tournaments pay 50 extra for every won game and take 50 for a lost one, and the defenders get
-            something for beating you. Against the average of your two opponents the line is at about 65%, so
-            almost the same.
+            Tournaments pay 50 extra for every won game and take 50 for a lost one, and the
+            defenders get something for beating you. Against the average of your two opponents the
+            line is at about 65%, so almost the same.
           </p>
         </Fold>
         <Say id="wer-schreibt" />
@@ -615,8 +645,8 @@ export default function Herz() {
 
       <Section id="listen" title="Listen to where they stop">
         <p>
-          The auction is the only time anybody may talk about cards, so listen. What counts is the last number
-          a player was good for. From 27 on the row starts again, one step higher.
+          The auction is the only time anybody may talk about cards, so listen. What counts is the
+          last number a player was good for. From 27 on the row starts again, one step higher.
         </p>
         <table class="facts">
           <thead>
@@ -640,23 +670,26 @@ export default function Herz() {
         </table>
         <Quiz questions={VOICES} title="Auction" />
         <p>
-          It is a hint, not a fact. A careful player gives up early, a wild one goes on without a reason, and
-          22 can hide a long club suit. Level 7 comes back to this with numbers.
+          It is a hint, not a fact. A careful player gives up early, a wild one goes on without a
+          reason, and 22 can hide a long club suit. Level 7 comes back to this with numbers.
         </p>
         <Think title="How a player thinks when the talking stops">
           <p>
-            Left passed at once: nothing there. Right went to 20 and gave up at 22. That is hearts in two
-            steps. I hold <T>♣J</T> myself, so he must be without one, and <T>♠J</T> is with him.
+            Left passed at once: nothing there. Right went to 20 and gave up at 22. That is hearts
+            in two steps. I hold <T>♣J</T> myself, so he must be without one, and <T>♠J</T> is with
+            him.
           </p>
           <p>
-            He is forehand and leads first, and it will be a heart. If I can get rid of my hearts in the skat,
-            I trump it. And I will not offer an ace to his jack.
+            He is forehand and leads first, and it will be a heart. If I can get rid of my hearts in
+            the skat, I trump it. And I will not offer an ace to his jack.
           </p>
         </Think>
       </Section>
 
       <Section id="game" title="One yes gives him away">
-        <p>You bid, listen, and use what you heard. Four times the game stops and asks you first.</p>
+        <p>
+          You bid, listen, and use what you heard. Four times the game stops and asks you first.
+        </p>
         <div class="wide">
           <GameStepper game={LISTENING} />
         </div>
@@ -682,5 +715,5 @@ export default function Herz() {
         <Quiz questions={QUESTIONS} />
       </Section>
     </Lesson>
-  );
+  )
 }

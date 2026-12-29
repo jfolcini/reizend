@@ -44,20 +44,20 @@ export type Cue =
   | 'ramsch'
   | 'ramsch-trick'
   | 'ramsch-lost'
-  | 'march';
+  | 'march'
 
 export interface Saying {
-  id: string;
-  de: string;
+  id: string
+  de: string
   /** Word-for-word English. */
-  en: string;
+  en: string
   /** What it means at the table and why people say it. */
-  means: string;
-  cues: Cue[];
+  means: string
+  cues: Cue[]
   /** Vulgar, but common. */
-  coarse?: boolean;
+  coarse?: boolean
   /** Real advice you can play by (true) or just table music (false). */
-  advice: boolean;
+  advice: boolean
 }
 
 export const SAYINGS: readonly Saying[] = [
@@ -177,7 +177,8 @@ export const SAYINGS: readonly Saying[] = [
     id: 'goldene-ohren',
     de: 'Oha, zwei goldene Ohren.',
     en: 'Oh my, two golden ears.',
-    means: 'Said on looking into the skat, because it sounds like something and gives nothing away.',
+    means:
+      'Said on looking into the skat, because it sounds like something and gives nothing away.',
     cues: ['take-skat'],
     advice: false,
   },
@@ -194,7 +195,8 @@ export const SAYINGS: readonly Saying[] = [
     id: 'herz-hat-jeder',
     de: 'Ein Herz hat jeder.',
     en: 'Everybody has a heart.',
-    means: 'Said when hearts are trumps or hearts are led, in the hope that everybody has to follow.',
+    means:
+      'Said when hearts are trumps or hearts are led, in the hope that everybody has to follow.',
     cues: ['game-hearts'],
     advice: false,
   },
@@ -210,7 +212,8 @@ export const SAYINGS: readonly Saying[] = [
     id: 'keller',
     de: 'Aus dem Keller klingt es dumpf: Pik ist Trumpf.',
     en: 'A hollow sound comes from the cellar: spades are trumps.',
-    means: 'Another way to announce spades. "Dumpf" and "Trumpf" rhyme, which is all the reason it needs.',
+    means:
+      'Another way to announce spades. "Dumpf" and "Trumpf" rhyme, which is all the reason it needs.',
     cues: ['game-spades'],
     advice: false,
   },
@@ -261,7 +264,8 @@ export const SAYINGS: readonly Saying[] = [
     id: 'trumpf-seele',
     de: 'Trumpf ist die Seele vom Spiel.',
     en: 'Trump is the soul of the game.',
-    means: 'As declarer, draw trumps. Each of yours pulls two of theirs, and then your aces are safe.',
+    means:
+      'As declarer, draw trumps. Each of yours pulls two of theirs, and then your aces are safe.',
     cues: ['draw-trump'],
     advice: true,
   },
@@ -269,7 +273,8 @@ export const SAYINGS: readonly Saying[] = [
     id: 'doerfer',
     de: 'Der geht über die Dörfer.',
     en: 'He is going by way of the villages.',
-    means: 'The declarer cashes side aces instead of drawing trumps, usually because the trumps are weak.',
+    means:
+      'The declarer cashes side aces instead of drawing trumps, usually because the trumps are weak.',
     cues: ['side-ace'],
     advice: true,
   },
@@ -399,7 +404,8 @@ export const SAYINGS: readonly Saying[] = [
     id: 'enten-fett',
     de: 'Hinten sind die Enten fett.',
     en: 'The ducks are fat at the back.',
-    means: 'The richest tricks come at the end, when only big cards are left. Keep a trump for them.',
+    means:
+      'The richest tricks come at the end, when only big cards are left. Keep a trump for them.',
     cues: ['late-big-trick'],
     advice: true,
   },
@@ -460,7 +466,8 @@ export const SAYINGS: readonly Saying[] = [
     id: 'vertrauen-kontrolle',
     de: 'Vertrauen ist gut, Kontrolle ist besser.',
     en: 'Trust is good, checking is better.',
-    means: 'A proverb for people who want to see for themselves. Fits whoever has just doubled your game.',
+    means:
+      'A proverb for people who want to see for themselves. Fits whoever has just doubled your game.',
     cues: ['kontra'],
     advice: false,
   },
@@ -486,7 +493,8 @@ export const SAYINGS: readonly Saying[] = [
     id: 'hochmut',
     de: 'Hochmut kommt vor dem Fall.',
     en: 'Pride comes before the fall.',
-    means: 'The same proverb as in English. A game lost after Kontra and Re costs eight times its value.',
+    means:
+      'The same proverb as in English. A game lost after Kontra and Re costs eight times its value.',
     cues: ['re'],
     advice: true,
   },
@@ -557,18 +565,18 @@ export const SAYINGS: readonly Saying[] = [
     cues: ['march'],
     advice: false,
   },
-];
+]
 
-const BY_ID = new Map(SAYINGS.map((s) => [s.id, s]));
+const BY_ID = new Map(SAYINGS.map((s) => [s.id, s]))
 
 export function saying(id: string): Saying {
-  const s = BY_ID.get(id);
-  if (!s) throw new Error(`Unknown saying "${id}"`);
-  return s;
+  const s = BY_ID.get(id)
+  if (!s) throw new Error(`Unknown saying "${id}"`)
+  return s
 }
 
 /** Whether there is such a saying. What a browser has kept may name one that has gone since. */
-export const isSaying = (id: string | undefined): id is string => id !== undefined && BY_ID.has(id);
+export const isSaying = (id: string | undefined): id is string => id !== undefined && BY_ID.has(id)
 
 export const sayingsFor = (cue: Cue, coarse = true): Saying[] =>
-  SAYINGS.filter((s) => s.cues.includes(cue) && (coarse || !s.coarse));
+  SAYINGS.filter((s) => s.cues.includes(cue) && (coarse || !s.coarse))

@@ -1,9 +1,10 @@
 /** The cards by name: what is printed on them, what Germans call them, and any card read aloud. */
 
-import type { ComponentChildren } from 'preact';
-import { useState } from 'preact/hooks';
-import { TERMS } from '../content/glossary.ts';
-import { WORDS, type Word } from '../content/words.ts';
+import type { ComponentChildren } from 'preact'
+import { useState } from 'preact/hooks'
+
+import { TERMS } from '../content/glossary.ts'
+import { WORDS, type Word } from '../content/words.ts'
 import {
   type Card,
   cardName,
@@ -18,40 +19,40 @@ import {
   SUIT_NAME,
   SUITS,
   sortHand,
-} from '../engine/index.ts';
-import { Both } from '../ui/both.tsx';
-import { Hand, PlayingCard, SuitIcon } from '../ui/cards.tsx';
-import { Plain, Scope } from '../ui/gloss.tsx';
-import { SpeakButton } from '../ui/speak.tsx';
-import { text } from './shell-text.tsx';
+} from '../engine/index.ts'
+import { Both } from '../ui/both.tsx'
+import { Hand, PlayingCard, SuitIcon } from '../ui/cards.tsx'
+import { Plain, Scope } from '../ui/gloss.tsx'
+import { SpeakButton } from '../ui/speak.tsx'
+import { text } from './shell-text.tsx'
 
 /** The entry of the dictionary for a suit or a rank: "hearts", "ten". */
 function wordFor(en: string): Word {
-  const word = WORDS.find((w) => w.en === en);
-  if (!word) throw new Error(`The dictionary has no "${en}".`);
-  return word;
+  const word = WORDS.find((w) => w.en === en)
+  if (!word) throw new Error(`The dictionary has no "${en}".`)
+  return word
 }
 
 /** From ♣ down to ♦, and from the ace down to the seven: the order in which they are worth something. */
-const SUITS_DOWN = [...SUITS].reverse();
-const RANKS_DOWN = ['HA', 'H10', 'HK', 'HQ', 'HJ', 'H9', 'H8', 'H7'].map(parseCard);
+const SUITS_DOWN = [...SUITS].toReversed()
+const RANKS_DOWN = ['HA', 'H10', 'HK', 'HQ', 'HJ', 'H9', 'H8', 'H7'].map(parseCard)
 
 /** "Printed J, on a German deck B. Worth 2 points." */
 function onTheCard(c: Card): string {
-  const [en, de] = [RANK_LABEL[rankOf(c)], RANK_LABEL_DE[rankOf(c)]];
-  const points = pointsOf(c);
-  return `Printed ${en}${en === de ? '' : `, on a German deck ${de}`}. Worth ${points || 'no'} points.`;
+  const [en, de] = [RANK_LABEL[rankOf(c)], RANK_LABEL_DE[rankOf(c)]]
+  const points = pointsOf(c)
+  return `Printed ${en}${en === de ? '' : `, on a German deck ${de}`}. Worth ${points || 'no'} points.`
 }
 
 interface NameProps {
-  word: Word;
-  picture: ComponentChildren;
+  word: Word
+  picture: ComponentChildren
   /** What is printed on the card. */
-  print?: string;
+  print?: string
 }
 function Name({ word, picture, print }: NameProps) {
   // The glossary knows the names of other regions and other decks.
-  const term = TERMS.find((t) => t.de === word.de);
+  const term = TERMS.find((t) => t.de === word.de)
   return (
     <li class="ph is-card">
       <span class="ph-pic" aria-hidden="true">
@@ -75,12 +76,12 @@ function Name({ word, picture, print }: NameProps) {
       </div>
       <SpeakButton text={word.de} />
     </li>
-  );
+  )
 }
 
 /** Tap a card and hear how it is called. */
 function AnyCard() {
-  const [c, setC] = useState(parseCard('H10'));
+  const [c, setC] = useState(parseCard('H10'))
   return (
     <div class="any-card">
       <p class="any-card-name" aria-live="polite">
@@ -102,7 +103,7 @@ function AnyCard() {
         />
       ))}
     </div>
-  );
+  )
 }
 
 export const CardNames = () => (
@@ -140,4 +141,4 @@ export const CardNames = () => (
       <AnyCard />
     </Scope>
   </>
-);
+)

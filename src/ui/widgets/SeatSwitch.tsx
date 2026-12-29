@@ -1,25 +1,26 @@
 /** The same decision from two seats: last to play you know everything, in the middle you have to guess. */
-import { useState } from 'preact/hooks';
-import { type Card, CLUBS, cardText, parseCards, sortHand } from '../../engine/index.ts';
-import { Both } from '../both.tsx';
-import { Hand } from '../cards.tsx';
-import { glossed } from '../gloss.tsx';
-import { rich } from '../rich.tsx';
-import { TrickTable } from '../TrickTable.tsx';
-import { TrumpChip } from './Spot.tsx';
+import { useState } from 'preact/hooks'
 
-export const SEAT_HAND = 'CJ CA C8 SA SK H9 H7';
+import { type Card, CLUBS, cardText, parseCards, sortHand } from '../../engine/index.ts'
+import { Both } from '../both.tsx'
+import { Hand } from '../cards.tsx'
+import { glossed } from '../gloss.tsx'
+import { rich } from '../rich.tsx'
+import { TrickTable } from '../TrickTable.tsx'
+import { TrumpChip } from './Spot.tsx'
+
+export const SEAT_HAND = 'CJ CA C8 SA SK H9 H7'
 /** Cards the other two still hold when you play last; in the middle ♠8 has not been played yet. */
-export const SEAT_OUT = 'HJ CK CQ S10 SQ S9 HA H10 HK HQ DA DQ';
+export const SEAT_OUT = 'HJ CK CQ S10 SQ S9 HA H10 HK HQ DA DQ'
 /** Your points before this trick, skat included. */
-export const SEAT_HAS = 24;
+export const SEAT_HAS = 24
 
-type Where = 'last' | 'middle';
+type Where = 'last' | 'middle'
 /** Share of all possible layouts in which the game is won, everybody playing with open cards afterwards. */
 export const SEAT_WINS: Record<Where, Record<'SK' | 'SA', number>> = {
   last: { SK: 96, SA: 65 },
   middle: { SK: 64, SA: 68 },
-};
+}
 
 const TEXT: Record<Where, Record<'SK' | 'SA', string>> = {
   last: {
@@ -30,17 +31,17 @@ const TEXT: Record<Where, Record<'SK' | 'SA', string>> = {
     SK: 'A gamble. If ♠10 sits behind you, the king is gone, and fourteen points with it. If not, you are as well off as in last seat.',
     SA: 'Safe for this trick, and your king is left behind with ♠10 still out. It costs about as much as it saves.',
   },
-};
+}
 
 export function SeatSwitch() {
-  const [where, setWhere] = useState<Where>('last');
-  const [pick, setPick] = useState<Card | null>(null);
-  const [king, ace] = parseCards('SK SA') as [Card, Card];
-  const s7 = parseCards('S7')[0]!;
-  const s8 = parseCards('S8')[0]!;
-  const last = where === 'last';
-  const code = pick === king ? 'SK' : 'SA';
-  const hand = sortHand(parseCards(SEAT_HAND), CLUBS);
+  const [where, setWhere] = useState<Where>('last')
+  const [pick, setPick] = useState<Card | null>(null)
+  const [king, ace] = parseCards('SK SA') as [Card, Card]
+  const s7 = parseCards('S7')[0]!
+  const s8 = parseCards('S8')[0]!
+  const last = where === 'last'
+  const code = pick === king ? 'SK' : 'SA'
+  const hand = sortHand(parseCards(SEAT_HAND), CLUBS)
   return glossed(
     <div class="table seats">
       <p class="gs-info num">
@@ -56,8 +57,8 @@ export function SeatSwitch() {
             key={w}
             aria-pressed={where === w}
             onClick={() => {
-              setWhere(w);
-              setPick(null);
+              setWhere(w)
+              setPick(null)
             }}
           >
             {w === 'last' ? (
@@ -78,7 +79,7 @@ export function SeatSwitch() {
         size={62}
         align="left"
         onPick={(c) => {
-          if (c === king || c === ace) setPick(c);
+          if (c === king || c === ace) setPick(c)
         }}
         picked={pick === null ? [] : [pick]}
         dim={hand.filter((c) => c !== king && c !== ace)}
@@ -96,5 +97,5 @@ export function SeatSwitch() {
         )}
       </div>
     </div>,
-  );
+  )
 }

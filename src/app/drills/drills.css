@@ -37,15 +37,15 @@
 }
 /* a wider target than the circle shows */
 .d-steps button::after {
-  content: "";
+  content: '';
   position: absolute;
   inset: -9px -7px;
 }
-.d-steps button[aria-pressed="true"] {
+.d-steps button[aria-pressed='true'] {
   background: var(--on-field);
   color: var(--field);
 }
-.d-steps button:not([aria-pressed="true"]) {
+.d-steps button:not([aria-pressed='true']) {
   opacity: 0.9;
 }
 .d-steps :focus-visible {
@@ -333,7 +333,7 @@
 }
 
 /* a mark sits on the corner, so the tag makes room */
-.d-card[class*="m-"] .d-cardtag {
+.d-card[class*='m-'] .d-cardtag {
   top: 20px;
 }
 
@@ -428,7 +428,7 @@
   position: relative;
 }
 .d-list .led::before {
-  content: "";
+  content: '';
   position: absolute;
   top: 50%;
   left: calc(50% - 1.95em);
@@ -485,7 +485,7 @@
 @media (min-width: 700px) {
   .drill {
     grid-template: auto auto minmax(0, 1fr) / minmax(0, 1.2fr) minmax(0, 1fr);
-    grid-template-areas: "strip strip" "table task" "table panel";
+    grid-template-areas: 'strip strip' 'table task' 'table panel';
     column-gap: 40px;
     width: 100%;
     min-height: min(var(--room, 0), 44rem);
@@ -915,7 +915,7 @@
   line-height: 1.25;
 }
 .d-order li + li::before {
-  content: "";
+  content: '';
   position: absolute;
   top: 50%;
   left: -13px;
@@ -952,12 +952,12 @@
   background: var(--bg);
   font-weight: 600;
 }
-.d-toggles button[aria-pressed="true"] {
+.d-toggles button[aria-pressed='true'] {
   border-color: var(--ink);
   background: var(--ink);
   color: var(--bg);
 }
-.d-toggles button[aria-pressed="true"] .suit {
+.d-toggles button[aria-pressed='true'] .suit {
   color: inherit;
 }
 
@@ -1080,7 +1080,7 @@
   background: #fff;
   color: #17130f;
 }
-.d-pick[aria-pressed="true"] {
+.d-pick[aria-pressed='true'] {
   border-color: #17130f;
   background: #ffce3a;
 }
@@ -1203,21 +1203,21 @@
   background: none;
   font-weight: 600;
 }
-.d-seg button[aria-pressed="true"] {
+.d-seg button[aria-pressed='true'] {
   border-color: #fff;
   background: #fff;
   color: #17130f;
 }
-.d-table .d-seg button[aria-pressed="true"] .cardref {
+.d-table .d-seg button[aria-pressed='true'] .cardref {
   color: #17130f;
 }
-.d-table .d-seg button[aria-pressed="true"] .s0 {
+.d-table .d-seg button[aria-pressed='true'] .s0 {
   color: #dc7a00;
 }
-.d-table .d-seg button[aria-pressed="true"] .s1 {
+.d-table .d-seg button[aria-pressed='true'] .s1 {
   color: #c8102e;
 }
-.d-table .d-seg button[aria-pressed="true"] .s2 {
+.d-table .d-seg button[aria-pressed='true'] .s2 {
   color: #00713a;
 }
 
@@ -1276,7 +1276,7 @@
 @media (max-height: 480px) and (min-width: 600px) {
   .drill {
     grid-template: auto auto minmax(0, 1fr) / minmax(0, 1.15fr) minmax(0, 1fr);
-    grid-template-areas: "strip strip" "table task" "table panel";
+    grid-template-areas: 'strip strip' 'table task' 'table panel';
     column-gap: 18px;
     min-height: var(--room, 0);
     padding-bottom: 0;

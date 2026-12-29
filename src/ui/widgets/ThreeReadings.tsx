@@ -1,5 +1,6 @@
 /** One hand, three readings: the same ten cards sorted as a suit game, a Grand and a Null. */
-import { useMemo, useState } from 'preact/hooks';
+import { useMemo, useState } from 'preact/hooks'
+
 import {
   type Card,
   contract,
@@ -16,16 +17,16 @@ import {
   signed,
   sortHand,
   suitOf,
-} from '../../engine/index.ts';
-import { Both, SuitName } from '../both.tsx';
-import { Hand } from '../cards.tsx';
-import { glossed } from '../gloss.tsx';
-import { rich } from '../rich.tsx';
+} from '../../engine/index.ts'
+import { Both, SuitName } from '../both.tsx'
+import { Hand } from '../cards.tsx'
+import { glossed } from '../gloss.tsx'
+import { rich } from '../rich.tsx'
 
 export interface Group {
-  label: string;
-  cards: Card[];
-  good: boolean;
+  label: string
+  cards: Card[]
+  good: boolean
 }
 
 /**
@@ -33,46 +34,58 @@ export interface Group {
  * number of cards the others can have, everything below it wins as well.
  */
 function runners(hand: readonly Card[], suit: Suit): Card[] {
-  const mine = hand.filter((c) => suitOf(c) === suit && rankOf(c) <= RA).sort((a, b) => b - a);
-  let top = 0;
-  while (top < mine.length && rankOf(mine[top]!) === RA - top) top++;
-  return top >= 7 - mine.length ? mine : mine.slice(0, top);
+  const mine = hand.filter((c) => suitOf(c) === suit && rankOf(c) <= RA).toSorted((a, b) => b - a)
+  let top = 0
+  while (top < mine.length && rankOf(mine[top]!) === RA - top) top++
+  return top >= 7 - mine.length ? mine : mine.slice(0, top)
 }
 
 /** Sorts a hand into the groups a player sees at a glance. */
 export function readHand(hand: readonly Card[], game: Game): Group[] {
-  const sorted = sortHand(hand, game);
+  const sorted = sortHand(hand, game)
   if (game === NULL) {
-    const holes = nullHoles(hand);
+    const holes = nullHoles(hand)
     return [
-      { label: 'You can always go under', cards: sorted.filter((c) => !holes.includes(c)), good: true },
+      {
+        label: 'You can always go under',
+        cards: sorted.filter((c) => !holes.includes(c)),
+        good: true,
+      },
       { label: 'Can be caught', cards: sorted.filter((c) => holes.includes(c)), good: false },
-    ];
+    ]
   }
-  const trumps = sorted.filter((c) => isTrump(c, game));
-  const side = sorted.filter((c) => !isTrump(c, game));
-  const run = side.filter((c) => runners(hand, suitOf(c)).includes(c));
+  const trumps = sorted.filter((c) => isTrump(c, game))
+  const side = sorted.filter((c) => !isTrump(c, game))
+  const run = side.filter((c) => runners(hand, suitOf(c)).includes(c))
   return [
-    { label: trumps.length === 1 ? '1 trump' : `${trumps.length} trumps`, cards: trumps, good: true },
-    { label: game === GRAND ? 'Runs from the top' : 'Wins beside the trumps', cards: run, good: true },
+    {
+      label: trumps.length === 1 ? '1 trump' : `${trumps.length} trumps`,
+      cards: trumps,
+      good: true,
+    },
+    {
+      label: game === GRAND ? 'Runs from the top' : 'Wins beside the trumps',
+      cards: run,
+      good: true,
+    },
     { label: 'Loses tricks', cards: side.filter((c) => !run.includes(c)), good: false },
-  ];
+  ]
 }
 
 /** Measured, not estimated: see `READINGS`. */
 interface Measured {
   /** Games won out of 100. */
-  win: number;
+  win: number
   /** Average on a pub score sheet: the value if won, minus twice the value if lost. */
-  average: number;
+  average: number
 }
 
 export interface Reading {
-  cards: string;
-  suit: Suit;
+  cards: string
+  suit: Suit
   /** What a regular says about the hand as a suit game, a Grand and a Null. */
-  says: [string, string, string];
-  results: [Measured, Measured, Measured];
+  says: [string, string, string]
+  results: [Measured, Measured, Measured]
 }
 
 /**
@@ -123,17 +136,17 @@ export const READINGS: readonly Reading[] = [
       { win: 11, average: -38 },
     ],
   },
-];
+]
 
 export function ThreeReadings() {
-  const [k, setK] = useState(0);
-  const [tab, setTab] = useState(0);
-  const r = READINGS[k]!;
-  const hand = useMemo(() => parseCards(r.cards), [r]);
-  const games: Game[] = [r.suit, GRAND, NULL];
-  const game = games[tab]!;
-  const o = r.results[tab]!;
-  const value = gameValue(hand, contract(game)).value;
+  const [k, setK] = useState(0)
+  const [tab, setTab] = useState(0)
+  const r = READINGS[k]!
+  const hand = useMemo(() => parseCards(r.cards), [r])
+  const games: Game[] = [r.suit, GRAND, NULL]
+  const game = games[tab]!
+  const o = r.results[tab]!
+  const value = gameValue(hand, contract(game)).value
   return glossed(
     <div class="table tr">
       <fieldset class="seg tr-tabs" aria-label="Read the hand as">
@@ -176,12 +189,12 @@ export function ThreeReadings() {
         type="button"
         class="btn"
         onClick={() => {
-          setK((k + 1) % READINGS.length);
-          setTab(0);
+          setK((k + 1) % READINGS.length)
+          setTab(0)
         }}
       >
         <Both en="Another hand" de="Ein anderes Blatt" />
       </button>
     </div>,
-  );
+  )
 }

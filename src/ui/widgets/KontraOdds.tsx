@@ -1,24 +1,24 @@
 /** When a Kontra pays: how often the declarer wins, by what one defender holds. Measured in whole deals with an auction. */
 
-import data from '../../../data/lab/kontra.json' with { type: 'json' };
-import { per100 } from '../../engine/index.ts';
-import { glossed } from '../gloss.tsx';
+import data from '../../../data/lab/kontra.json' with { type: 'json' }
+import { per100 } from '../../engine/index.ts'
+import { glossed } from '../gloss.tsx'
 
 /** Out of 100. Below it doubling serves the defenders. */
-export const EVEN = data.about.even * 100;
+export const EVEN = data.about.even * 100
 
 interface Row {
-  label: string;
+  label: string
   /** Games the declarer wins, out of 100. */
-  won: number;
+  won: number
 }
 const named = (rows: readonly { hand: string; declarerWins: number }[]): Record<string, number> =>
-  Object.fromEntries(rows.map((r) => [r.hand, per100(r.declarerWins)]));
+  Object.fromEntries(rows.map((r) => [r.hand, per100(r.declarerWins)]))
 
 export const BY_TRUMPS: readonly Row[] = data.suit.byTrumps.map((r) => ({
   label: r.hand.replace(/ trumps?$/, '').replace('0', 'none'),
   won: per100(r.declarerWins),
-}));
+}))
 /** Everything else the lesson quotes, by the words of the table. */
 const HOLDING = {
   ...named(data.suit.fourTrumpsBySureTricks),
@@ -27,12 +27,12 @@ const HOLDING = {
   ...named(data.suit.byAces),
   ...named(data.grand.byJacks),
   ...named(data.grand.twoJacksByAces),
-};
+}
 export const holding = (hand: string): number => {
-  const won = HOLDING[hand];
-  if (won === undefined) throw new Error(`Nobody has measured "${hand}".`);
-  return won;
-};
+  const won = HOLDING[hand]
+  if (won === undefined) throw new Error(`Nobody has measured "${hand}".`)
+  return won
+}
 
 export const KontraOdds = () =>
   glossed(
@@ -54,9 +54,9 @@ export const KontraOdds = () =>
         ))}
       </ul>
       <figcaption>
-        How many suit games out of 100 the declarer wins, by the trumps of one defender. Dashed: two in three.
-        Green: a Kontra pays. {data.about.n.toLocaleString('en-US')} deals between computer players, error
-        about one, in the first and the last row up to four.
+        How many suit games out of 100 the declarer wins, by the trumps of one defender. Dashed: two
+        in three. Green: a Kontra pays. {data.about.n.toLocaleString('en-US')} deals between
+        computer players, error about one, in the first and the last row up to four.
       </figcaption>
     </figure>,
-  );
+  )

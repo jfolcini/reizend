@@ -2,13 +2,13 @@
  * A table that plays by its own rules: what to ask before the first deal, what is said while they are played (lesson 8 and the
  * phrasebook of the trainer), and hands on which somebody may say Kontra or Re (lessons 5 and 8).
  */
-import { type Game, GRAND, HEARTS } from '../engine/index.ts';
+import { type Game, GRAND, HEARTS } from '../engine/index.ts'
 
 export interface TableQuestion {
-  de: string;
-  en: string;
+  de: string
+  en: string
   /** What they may say, and what it means for you. */
-  answers: readonly { de: string; en: string; means: string }[];
+  answers: readonly { de: string; en: string; means: string }[]
 }
 
 export const TABLE_QUESTIONS: readonly TableQuestion[] = [
@@ -19,7 +19,8 @@ export const TABLE_QUESTIONS: readonly TableQuestion[] = [
       {
         de: 'Ja, klar.',
         en: 'Sure.',
-        means: 'Anybody who thinks you will lose can double your game. A thin bid gets more expensive.',
+        means:
+          'Anybody who thinks you will lose can double your game. A thin bid gets more expensive.',
       },
       { de: 'Nein.', en: 'No.', means: 'Then every game counts what it is worth, as in level 2.' },
     ],
@@ -33,7 +34,11 @@ export const TABLE_QUESTIONS: readonly TableQuestion[] = [
         en: 'Only those who have bid.',
         means: 'Then your *weg* at 18 also gives up the right to double.',
       },
-      { de: 'Jeder.', en: 'Everybody.', means: 'Both defenders, whatever they said in the auction.' },
+      {
+        de: 'Jeder.',
+        en: 'Everybody.',
+        means: 'Both defenders, whatever they said in the auction.',
+      },
     ],
   },
   {
@@ -109,11 +114,12 @@ export const TABLE_QUESTIONS: readonly TableQuestion[] = [
       {
         de: 'Einen Cent pro Punkt.',
         en: 'One cent per point.',
-        means: 'Kontra and Re multiply that. A club game lost with both costs 192 points on the sheet.',
+        means:
+          'Kontra and Re multiply that. A club game lost with both costs 192 points on the sheet.',
       },
     ],
   },
-];
+]
 
 /** Heard during and after such a game: German, then English. */
 export const TABLE_TALK: readonly (readonly [de: string, en: string])[] = [
@@ -124,20 +130,20 @@ export const TABLE_TALK: readonly (readonly [de: string, en: string])[] = [
   ['Wer hat den letzten Stich?', 'Who has the last trick?'],
   ['Wie viele Augen hast du?', 'How many points do you have?'],
   ['Jungfrau, das zählt doppelt.', 'A maiden, that counts double.'],
-];
+]
 
 /** One hand of the exercise "Would you say it?". */
 export interface SpokenHand {
   /** Who has said what, in one or two sentences. */
-  story: string;
+  story: string
   /** So that the hand is sorted as at the table. */
-  game: Game;
-  cards: string;
+  game: Game
+  cards: string
   /** What is asked: Kontra from a defender, Re from the declarer. */
-  word: 'Kontra' | 'Re';
+  word: 'Kontra' | 'Re'
   /** Games won by the declarer, out of 100. */
-  won: number;
-  why: string;
+  won: number
+  why: string
 }
 
 /** Measured by lab/lesson-kontra.sh: around these ten cards the others were dealt again and again. */
@@ -191,7 +197,8 @@ export const SAID: readonly SpokenHand[] = [
     why: '♥J may fall to ♣J, and then ♠J is the highest. That is a certain trick, and the lead with it. Two aces are waiting for that.',
   },
   {
-    story: 'Now you play alone, hearts, and a defender says *Kontra*. What does that change for this hand?',
+    story:
+      'Now you play alone, hearts, and a defender says *Kontra*. What does that change for this hand?',
     game: HEARTS,
     cards: 'CJ SJ HA H10 H9 H8 SA SK DA C9',
     word: 'Re',
@@ -206,4 +213,4 @@ export const SAID: readonly SpokenHand[] = [
     won: 49,
     why: 'Without the Kontra it wins 76 of 100. With four trumps or more on one side it is a coin toss. One doubling is enough, so play on.',
   },
-];
+]

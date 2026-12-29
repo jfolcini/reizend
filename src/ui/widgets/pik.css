@@ -89,7 +89,7 @@
 .judge-count li:last-child button {
   border-bottom: 0;
 }
-.judge-count li button[aria-pressed="true"] {
+.judge-count li button[aria-pressed='true'] {
   border-radius: 8px;
   background: #ffffff2e;
 }
@@ -151,7 +151,7 @@
   transform: translateX(-50%);
 }
 .scale-at::after {
-  content: "";
+  content: '';
   position: absolute;
   top: 100%;
   width: 3px;
@@ -201,7 +201,7 @@
   font-weight: 400;
   opacity: 0.8;
 }
-.odds-card[aria-pressed="true"] {
+.odds-card[aria-pressed='true'] {
   border-color: #fff;
   background: #fff;
   color: #17130f;
@@ -292,7 +292,7 @@
 }
 .order li::before {
   counter-increment: order;
-  content: counter(order) ".";
+  content: counter(order) '.';
   color: var(--accent);
   font-weight: 700;
 }
@@ -486,7 +486,7 @@
   color: var(--accent);
 }
 .name-ask::before {
-  content: "+ ";
+  content: '+ ';
 }
 .name[open] .name-ask {
   display: none;

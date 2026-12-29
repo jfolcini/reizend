@@ -63,8 +63,6 @@ def fields(w: Weights) -> list[tuple[str, str, Floats]]:
 
 def module(w: Weights, note: str) -> str:
     lines = [
-        "// biome-ignore-all format: generated tables",
-        "// biome-ignore-all lint/suspicious/noApproximativeNumericConstant: fitted numbers",
         "/**",
         " * Fitted by lab/fit.py, do not edit. Each number is a contribution to the log-odds that the declarer wins",
         f" * (in Null: to his risk); handEval.ts adds them up. {note}",

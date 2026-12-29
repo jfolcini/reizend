@@ -1,5 +1,6 @@
 /** Pick up the skat or play a hand game? Decide, then compare what both are worth on average. */
-import { useState } from 'preact/hooks';
+import { useState } from 'preact/hooks'
+
 import {
   contract,
   gameValue,
@@ -8,36 +9,36 @@ import {
   type Suit,
   signed,
   sortHand,
-} from '../../engine/index.ts';
-import { Both, Label, Nth } from '../both.tsx';
-import { Hand } from '../cards.tsx';
-import { useFocusOn } from '../focus.ts';
-import { Scope } from '../gloss.tsx';
-import { rich } from '../rich.tsx';
+} from '../../engine/index.ts'
+import { Both, Label, Nth } from '../both.tsx'
+import { Hand } from '../cards.tsx'
+import { useFocusOn } from '../focus.ts'
+import { Scope } from '../gloss.tsx'
+import { rich } from '../rich.tsx'
 
 export interface LookHand {
-  cards: string;
-  game: Suit;
+  cards: string
+  game: Suit
   /** Share of games won after picking up, and as a hand game (played out by the lab's three players). */
-  pickup: number;
-  hand: number;
-  why: string;
+  pickup: number
+  hand: number
+  why: string
 }
 
 /** Average score per game: a win brings the value, a loss costs it twice. */
-export const average = (value: number, win: number): number => value * (3 * win - 2);
+export const average = (value: number, win: number): number => value * (3 * win - 2)
 
 export function LookOrLeave({ hands }: { hands: readonly LookHand[] }) {
-  const [i, setI] = useState(0);
-  const [said, setSaid] = useState<'pickup' | 'hand' | null>(null);
-  const h = hands[i]!;
-  const cards = parseCards(h.cards);
+  const [i, setI] = useState(0)
+  const [said, setSaid] = useState<'pickup' | 'hand' | null>(null)
+  const h = hands[i]!
+  const cards = parseCards(h.cards)
   const rows = (['pickup', 'hand'] as const).map((id) => {
-    const value = gameValue(cards, contract(h.game, { hand: id === 'hand' })).value;
-    return { id, value, win: h[id], average: average(value, h[id]) };
-  });
-  const best = rows[0]!.average >= rows[1]!.average ? 'pickup' : 'hand';
-  const head = useFocusOn<HTMLParagraphElement>(i, true, true);
+    const value = gameValue(cards, contract(h.game, { hand: id === 'hand' })).value
+    return { id, value, win: h[id], average: average(value, h[id]) }
+  })
+  const best = rows[0]!.average >= rows[1]!.average ? 'pickup' : 'hand'
+  const head = useFocusOn<HTMLParagraphElement>(i, true, true)
   return (
     <Scope class="quiz look" page={i}>
       <p class="count num">
@@ -112,8 +113,8 @@ export function LookOrLeave({ hands }: { hands: readonly LookHand[] }) {
               type="button"
               class="btn next"
               onClick={() => {
-                setI((i + 1) % hands.length);
-                setSaid(null);
+                setI((i + 1) % hands.length)
+                setSaid(null)
               }}
             >
               <Label en={i + 1 < hands.length ? 'Next hand' : 'From the start'} />
@@ -122,5 +123,5 @@ export function LookOrLeave({ hands }: { hands: readonly LookHand[] }) {
         )}
       </div>
     </Scope>
-  );
+  )
 }

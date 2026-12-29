@@ -30,5 +30,15 @@ export default {
   // Stryker would rewrite paths that lead out of this folder. There are none, and it needs a compiler older than TypeScript 7.
   tsconfigFile: 'none',
   // Not needed by these tests, and copied for nothing.
-  ignorePatterns: ['.cache', '.venv', 'coverage', 'dist', 'docs', 'lab', 'reports', 'tests/browser', 'tools'],
-};
+  ignorePatterns: [
+    '.cache',
+    '.venv',
+    'coverage',
+    'dist',
+    'docs',
+    'lab',
+    'reports',
+    'tests/browser',
+    'tools',
+  ],
+}

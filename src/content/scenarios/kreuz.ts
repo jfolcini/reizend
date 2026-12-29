@@ -1,4 +1,4 @@
-import type { Scenario } from '../scenario.ts';
+import type { Scenario } from '../scenario.ts'
 
 export const KREUZ_SCENARIOS: Scenario[] = [
   {
@@ -40,14 +40,16 @@ export const KREUZ_SCENARIOS: Scenario[] = [
         why: 'Four points into ♠A, ♠10 or a red jack. If you want to lose a trump trick, lose it with a seven.',
       },
     ],
-    otherwise: 'With the two highest trumps in your hand there is no reason to wait. Start with them.',
+    otherwise:
+      'With the two highest trumps in your hand there is no reason to wait. Start with them.',
     think: [
       'Eleven trumps, five are mine, so six are out.',
       'My two highest cannot be beaten. If everybody follows twice, only two trumps are left against me.',
       'First the trumps, then the aces. In that order nobody spoils ♣A and ♦A.',
     ],
     say: 'trumpf-seele',
-    takeaway: 'With the top jacks in a row, draw trumps from the top. One of yours pulls two of theirs.',
+    takeaway:
+      'With the top jacks in a row, draw trumps from the top. One of yours pulls two of theirs.',
     after:
       'CJ S9 DJ; SJ SQ HJ; S7 SA S10; DK D8 D7; HA H8 S8; DA D9 H9; DQ D10 H10; HQ CQ C7; C8 C10 CA; SK CK C9',
   },
@@ -64,7 +66,8 @@ export const KREUZ_SCENARIOS: Scenario[] = [
       'CQ C8 C7 SJ HQ H9 DJ DA DQ D8',
     ],
     skat: 'C9 D7',
-    before: 'pass; bid 18; hold; pass; pickup; declare S D10 D7; S7 SK DJ; C7 CK C10; CA C8 C9; DK DA',
+    before:
+      'pass; bid 18; hold; pass; pickup; declare S D10 D7; S7 SK DJ; C7 CK C10; CA C8 C9; DK DA',
     situation:
       'You play spades, and it went badly so far: the defenders have 31 points, you have the ten in the skat. Now ♦K and ♦A are on the table, you have no diamonds and play last. ♠J and ♥J are still out.',
     question: 'Which card do you play?',
@@ -142,7 +145,8 @@ export const KREUZ_SCENARIOS: Scenario[] = [
       'So there is nothing left to draw. What do I need? 61 minus 52 is nine.',
       '♥A is worth eleven, and nobody has shown out of hearts. Now is the time.',
     ],
-    takeaway: 'Stop drawing trumps when only a higher one is left. Count what you need and cash it.',
+    takeaway:
+      'Stop drawing trumps when only a higher one is left. Count what you need and cash it.',
     after: 'HA HK HQ; H8 C9 H10; SA SK D8; DK H9 D10',
   },
   {
@@ -184,7 +188,8 @@ export const KREUZ_SCENARIOS: Scenario[] = [
         why: 'Your best trump for a trick without points. ♣J has better things to do.',
       },
     ],
-    otherwise: 'Your trumps are too good for an empty trick. Look for the card you would like to get rid of.',
+    otherwise:
+      'Your trumps are too good for an empty trick. Look for the card you would like to get rid of.',
     think: [
       'What is in the trick? Nothing. What can still come? At most an ace, eleven points.',
       'What would I lose anyway? ♣9 and two spades. ♣9 is a single card: throw it, and clubs are closed.',
@@ -241,7 +246,8 @@ export const KREUZ_SCENARIOS: Scenario[] = [
       'From the top? I hold only one high trump, and ♣J beats it. So from below.',
       'This trick will be lost. Then it should be empty: ♠7.',
     ],
-    takeaway: 'Without the top jacks draw trumps from below: a small card, an empty trick, two of theirs.',
+    takeaway:
+      'Without the top jacks draw trumps from below: a small card, an empty trick, two of theirs.',
     after:
       'S7 SQ DJ; DK D10 D8; DA D9 D7; S8 HJ S9; HQ H9 HK; SJ C9 CJ; CQ S10 CK; HA H8 C7; H7 H10 DQ; CA SA SK',
   },
@@ -294,7 +300,8 @@ export const KREUZ_SCENARIOS: Scenario[] = [
     say: 'doerfer',
     takeaway:
       'If your aces and tens bring you to 61, cash them before you touch trumps. Weak trumps cannot protect them later.',
-    after: 'SA S7 S9; S10 SQ SK; D7 DQ D10; DK D9 DA; D8 HJ S8; C8 HQ C7; H7 HK H10; H8 H9 SJ; C9 CJ DJ',
+    after:
+      'SA S7 S9; S10 SQ SK; D7 DQ D10; DK D9 DA; D8 HJ S8; C8 HQ C7; H7 HK H10; H8 H9 SJ; C9 CJ DJ',
   },
   {
     id: 'ace-and-king',
@@ -503,7 +510,8 @@ export const KREUZ_SCENARIOS: Scenario[] = [
         why: 'Throwing a loser is for empty tricks. Here eleven points are on the table, and you can have them.',
       },
     ],
-    otherwise: 'Eleven points are on the table and you have no clubs. Trump it, and think about which trump.',
+    otherwise:
+      'Eleven points are on the table and you have no clubs. Trump it, and think about which trump.',
     think: [
       'I want this trick. The question is only what the left player can do after me.',
       'Clubs: two are in my skat, one is on the table, four are out. The chance that the left player has none of them is about 3 percent.',
@@ -514,4 +522,4 @@ export const KREUZ_SCENARIOS: Scenario[] = [
     after:
       'S10 CK; CJ DJ S9; S7 SK SQ; D7 DQ D8; DK DA D9; HA H7 HQ; SJ HJ C9; S8 SA CQ; D10 C10 H8; H9 H10 HK',
   },
-];
+]

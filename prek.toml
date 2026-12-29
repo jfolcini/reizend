@@ -1,0 +1,207 @@
+# Git hooks, run by prek (https://prek.j178.dev), and at the same time the list of everything that reads the code without running it:
+# CI and `npm run check code` run the same hooks on all files. `just setup` puts them in place; `git commit --no-verify` skips them.
+#
+#   pre-commit   what is staged. A hook that repairs a file stops the commit: look, stage, and commit again.
+#   pre-push     what has to see the whole project
+#   manual       the C programs of the lab: a minute of compiling, only in the workflow "Lab" and in `npm run check lab`
+#
+# What each tool guards, and what to do when it complains, is in docs/tooling.md.
+
+# A plain `prek install` would write only the hook for pre-commit.
+default_install_hook_types = ["pre-commit", "commit-msg", "pre-push"]
+
+[[repos]]
+repo = "builtin"
+hooks = [
+  { id = "trailing-whitespace", exclude = '^tests/fuzz/corpus/', stages = ["pre-commit"] },
+  { id = "end-of-file-fixer", exclude = '^tests/fuzz/corpus/', stages = ["pre-commit"] },
+  { id = "mixed-line-ending", args = ["--fix=lf"], exclude = '^tests/fuzz/corpus/', stages = ["pre-commit"] },
+  { id = "check-yaml", stages = ["pre-commit"] },
+  { id = "check-toml", stages = ["pre-commit"] },
+  # These have comments in them.
+  { id = "check-json", exclude = '^(tsconfig.*|\.oxlintrc|\.oxfmtrc|\.jscpd)\.json$', stages = ["pre-commit"] },
+  { id = "check-merge-conflict", stages = ["pre-commit"] },
+  { id = "check-added-large-files", args = ["--maxkb=500"], stages = ["pre-commit"] },
+  { id = "check-shebang-scripts-are-executable", stages = ["pre-commit"] },
+  { id = "check-executables-have-shebangs", stages = ["pre-commit"] },
+  { id = "detect-private-key", stages = ["pre-commit"] },
+  { id = "no-commit-to-branch", args = ["--branch=main"], stages = ["pre-push"] },
+]
+
+[[repos]]
+repo = "local"
+
+[[repos.hooks]]
+id = "conventional-commit"
+name = "message of the commit"
+entry = "node scripts/conventional-commit.ts"
+language = "system"
+stages = ["commit-msg"]
+
+# ---- TypeScript, CSS, JSON ----
+
+[[repos.hooks]]
+id = "oxfmt"
+name = "format (oxfmt)"
+entry = "npx oxfmt --write --no-error-on-unmatched-pattern"
+language = "system"
+types_or = ["javascript", "ts", "tsx", "json", "css"]
+stages = ["pre-commit"]
+
+# This one and the next see the whole program: what is wrong in one file may depend on another.
+[[repos.hooks]]
+id = "oxlint"
+name = "lint, layers (oxlint)"
+entry = "npx oxlint"
+language = "system"
+files = '\.(ts|tsx|mjs)$|^(tsconfig.*|\.oxlintrc|package-lock)\.json$'
+pass_filenames = false
+stages = ["pre-commit"]
+
+[[repos.hooks]]
+id = "tsc"
+name = "types (tsc)"
+entry = "npm run --silent typecheck"
+language = "system"
+files = '\.(ts|tsx|mjs)$|^(tsconfig.*|package-lock)\.json$'
+pass_filenames = false
+stages = ["pre-commit"]
+
+[[repos.hooks]]
+id = "knip"
+name = "unused code (knip)"
+entry = "npx knip"
+language = "system"
+pass_filenames = false
+stages = ["pre-push"]
+
+[[repos.hooks]]
+id = "jscpd"
+name = "copied code (jscpd)"
+entry = "npx jscpd ."
+language = "system"
+pass_filenames = false
+stages = ["pre-push"]
+
+[[repos.hooks]]
+id = "lockfile"
+name = "lockfile"
+entry = "node scripts/check-lockfile.ts"
+language = "system"
+files = '^package(-lock)?\.json$'
+pass_filenames = false
+stages = ["pre-commit"]
+
+# ---- Repository ----
+
+[[repos.hooks]]
+id = "gitleaks"
+name = "secrets (gitleaks)"
+entry = ".cache/tools/gitleaks git --pre-commit --staged --redact --no-banner"
+language = "system"
+pass_filenames = false
+stages = ["pre-commit"]
+
+[[repos.hooks]]
+id = "typos"
+name = "spelling (typos)"
+entry = ".venv/bin/typos --force-exclude"
+language = "system"
+types = ["text"]
+stages = ["pre-commit"]
+
+[[repos.hooks]]
+id = "rumdl"
+name = "Markdown (rumdl)"
+entry = ".venv/bin/rumdl check"
+language = "system"
+types = ["markdown"]
+stages = ["pre-commit"]
+
+[[repos.hooks]]
+id = "shellcheck"
+name = "shell scripts (shellcheck)"
+entry = ".venv/bin/shellcheck"
+language = "system"
+types = ["shell"]
+stages = ["pre-commit"]
+
+[[repos.hooks]]
+id = "shfmt"
+name = "format of shell scripts (shfmt)"
+entry = ".venv/bin/shfmt --write"
+language = "system"
+types = ["shell"]
+stages = ["pre-commit"]
+
+[[repos.hooks]]
+id = "actionlint"
+name = "workflows (actionlint)"
+entry = ".cache/tools/actionlint"
+language = "system"
+files = '^\.github/workflows/'
+pass_filenames = false
+stages = ["pre-commit"]
+
+# With GH_TOKEN it also asks GitHub whether the pinned commits belong to the versions named next to them.
+[[repos.hooks]]
+id = "zizmor"
+name = "security of the workflows (zizmor)"
+entry = ".venv/bin/zizmor --no-progress --persona=auditor ."
+language = "system"
+files = '^\.github/'
+pass_filenames = false
+stages = ["pre-commit"]
+
+# ---- Lab ----
+
+[[repos.hooks]]
+id = "ruff-check"
+name = "Python lint (ruff)"
+entry = ".venv/bin/ruff check --fix --exit-non-zero-on-fix"
+language = "system"
+types = ["python"]
+stages = ["pre-commit"]
+
+[[repos.hooks]]
+id = "ruff-format"
+name = "Python format (ruff)"
+entry = ".venv/bin/ruff format"
+language = "system"
+types = ["python"]
+stages = ["pre-commit"]
+
+[[repos.hooks]]
+id = "ty"
+name = "Python types (ty)"
+entry = ".venv/bin/ty check"
+language = "system"
+files = '\.py$|^(pyproject\.toml|uv\.lock)$'
+pass_filenames = false
+stages = ["pre-commit"]
+
+[[repos.hooks]]
+id = "clang-format"
+name = "C format (clang-format)"
+entry = ".venv/bin/clang-format -i"
+language = "system"
+files = '\.(c|h)$'
+stages = ["pre-commit"]
+
+[[repos.hooks]]
+id = "lab-check"
+name = "C without warnings, tests with sanitizers"
+entry = "lab/run.sh check"
+language = "system"
+files = '^lab/'
+pass_filenames = false
+stages = ["manual"]
+
+[[repos.hooks]]
+id = "lab-analyze"
+name = "C analysis (clang-tidy, cppcheck)"
+entry = "lab/run.sh analyze"
+language = "system"
+files = '^lab/'
+pass_filenames = false
+stages = ["manual"]

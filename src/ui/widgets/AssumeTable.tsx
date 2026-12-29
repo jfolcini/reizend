@@ -1,10 +1,11 @@
 /** Three cards left, one card nobody can place. Every lead against both possible worlds. */
-import { useState } from 'preact/hooks';
-import { type Card, cardText, parseCard, parseCards } from '../../engine/index.ts';
-import { Both, Label } from '../both.tsx';
-import { Hand } from '../cards.tsx';
-import { Scope } from '../gloss.tsx';
-import { rich } from '../rich.tsx';
+import { useState } from 'preact/hooks'
+
+import { type Card, cardText, parseCard, parseCards } from '../../engine/index.ts'
+import { Both, Label } from '../both.tsx'
+import { Hand } from '../cards.tsx'
+import { Scope } from '../gloss.tsx'
+import { rich } from '../rich.tsx'
 
 /** Hearts are trumps, the declarer sits on your left and plays after you. */
 export const ASSUME = {
@@ -17,13 +18,13 @@ export const ASSUME = {
   open: ['D10', 'D9'] as const,
   /** What you two have so far. */
   have: 34,
-};
+}
 
 export interface AssumeLine {
-  card: string;
+  card: string
   /** Final points of the defenders: ♦10 with your partner, ♦10 with the declarer. Best play by everybody. */
-  points: [number, number];
-  text: string;
+  points: [number, number]
+  text: string
 }
 
 export const ASSUME_LINES: readonly AssumeLine[] = [
@@ -42,11 +43,11 @@ export const ASSUME_LINES: readonly AssumeLine[] = [
     points: [72, 34],
     text: 'The declarer has to spend ♥9 on it, and now both clubs are good. If your partner has ♦10, one of the two diamonds is taken, and you get everything that is left. If not, you lose with 34 and not with 59. That costs the same.',
   },
-];
+]
 
 export function AssumeTable() {
-  const [picked, setPicked] = useState<Card | null>(null);
-  const line = ASSUME_LINES.find((l) => parseCard(l.card) === picked);
+  const [picked, setPicked] = useState<Card | null>(null)
+  const line = ASSUME_LINES.find((l) => parseCard(l.card) === picked)
   return (
     <Scope class="quiz as">
       <p class="count">Hearts are trumps. Left plays alone and is next. Three cards each.</p>
@@ -54,7 +55,11 @@ export function AssumeTable() {
         <li>{rich('You two have **34** points and need 26 more.')}</li>
         <li>{rich('The declarer holds the last other trump, ♥9, and ♦K.')}</li>
         <li>{rich('Your partner has ♣Q and ♠7. No more trumps.')}</li>
-        <li>{rich('♦10 and ♦9 are missing. Each of them has one, and you do not know which way round.')}</li>
+        <li>
+          {rich(
+            '♦10 and ♦9 are missing. Each of them has one, and you do not know which way round.',
+          )}
+        </li>
       </ul>
       <p class="q">You lead. Which card?</p>
       <div class="cards">
@@ -112,5 +117,5 @@ export function AssumeTable() {
         )}
       </div>
     </Scope>
-  );
+  )
 }
