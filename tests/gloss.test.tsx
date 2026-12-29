@@ -1,7 +1,6 @@
 /** German beside the English: where it appears, where it does not, and that it never changes a text. */
-import type { ComponentChild } from 'preact'
-import { renderToString } from 'preact-render-to-string'
 import { describe, expect, it } from 'vitest'
+import type { VNodeChild } from 'vue'
 
 import { wordsIn } from '../src/content/find-words.ts'
 import type { Word } from '../src/content/words.ts'
@@ -17,9 +16,10 @@ import {
 } from '../src/ui/gloss-claims.ts'
 import { GermanWords, Gloss, Glossed, LongText, Plain, Scope } from '../src/ui/gloss.tsx'
 import { rich } from '../src/ui/rich.tsx'
+import { renderToString } from './helpers/draw.ts'
 
 /** Text with the German in square brackets: "trick [Stich]". */
-const read = (node: ComponentChild): string =>
+const read = (node: VNodeChild): string =>
   renderToString(<div>{node}</div>)
     .replace(/<span class="gl" lang="de">\u00A0([^<]*)<\/span>/g, ' [$1]')
     .replace(/<[^>]+>/g, '')
@@ -134,9 +134,9 @@ describe('a scope', () => {
 
   it('adds nothing when it is switched off, and nothing outside of all scopes', () => {
     const page = <Scope>{rich('A trick')}</Scope>
-    expect(read(<GermanWords.Provider value={false}>{page}</GermanWords.Provider>)).toBe('A trick')
+    expect(read(<GermanWords.Share value={false}>{page}</GermanWords.Share>)).toBe('A trick')
     expect(read(rich('A trick'))).toBe('A trick')
-    expect(read(<Gloss>A trick</Gloss>)).toBe('A trick')
+    expect(read(<Gloss text="A trick" />)).toBe('A trick')
   })
 })
 

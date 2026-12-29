@@ -1,17 +1,17 @@
 /** What a puzzle has to say after the answer: the verdict, the reasons, and what was hidden. */
-import type { ComponentChildren, Ref } from 'preact'
-import { useState } from 'preact/hooks'
+import { shallowRef, type ShallowRef } from 'vue'
 
 import { level } from '../content/levels.ts'
 import type { Scenario } from '../content/scenario.ts'
 import { type GameState, viewOf } from '../engine/index.ts'
 import { Say } from '../lessons/kit.tsx'
 import { Both, Label } from '../ui/both.tsx'
+import { component, type Slotted } from '../ui/component.ts'
 import { glossed } from '../ui/gloss.tsx'
 import { Ask } from './ask.tsx'
 import { describePosition } from './describe.ts'
 import { levelSteps } from './learn-next.ts'
-import { useProgress } from './progress.ts'
+import { progress } from './progress.ts'
 import type { Answer, Judged } from './scenario-judge.ts'
 import { PickText, plainAnswer, plainPick, twoCards } from './scenario-words.tsx'
 import { Icon } from './shell-icons.tsx'
@@ -44,13 +44,13 @@ export function VerdictText({
   s: Scenario
   g: GameState
   given: Given
-  heading: Ref<HTMLHeadingElement>
+  heading: Readonly<ShallowRef<HTMLHeadingElement | null>>
 }) {
   const { verdict, why, best } = judged
   return (
     <>
       {stroke && <Stroke s={s} />}
-      <h2 class={`is-${verdict}`} ref={heading} tabIndex={-1}>
+      <h2 class={`is-${verdict}`} ref={heading} tabindex={-1}>
         {twoCards(s) && verdict === 'bad' ? 'Not like this.' : VERDICT[verdict]}
       </h2>
       <p>{text(why)}</p>
@@ -69,7 +69,7 @@ export function VerdictText({
 
 /** The mat of the level, with one stroke more than before. */
 function Stroke({ s }: { s: Scenario }) {
-  const steps = levelSteps(s.level, useProgress(), CONTENT)
+  const steps = levelSteps(s.level, progress(), CONTENT)
   const done = steps.filter((x) => x.state === 'done').length
   return (
     <LevelMat
@@ -82,59 +82,56 @@ function Stroke({ s }: { s: Scenario }) {
 }
 
 /** Everything below the verdict. */
-export function Reasons({
-  s,
-  g,
-  given,
-  open,
-  onOpen,
-  onWatch,
-  again,
-  children,
-}: {
-  s: Scenario
-  g: GameState
-  given: Given
-  /** Are the other hands on the table? */
-  open: boolean
-  onOpen: () => void
-  /** Starts the rest of the deal, if there is one and it is not running. */
-  onWatch: (() => void) | null
-  again: () => void
-  /** The takeaway. It comes from outside, so that the scope around knows which words have their German in it. */
-  children: ComponentChildren
-}) {
-  return (
-    <>
-      <Others s={s} g={g} judged={given.judged} />
-      <Thoughts think={s.think} />
-      <p class="keep pz-keep">{children}</p>
-      {s.say && <Say id={s.say} />}
-      <section class="pz-more">
-        <h3>
-          <Both en="Look behind the cards" de="In die Karten schauen" side />
-        </h3>
-        <div class="a-row">
-          <button type="button" class="btn" aria-pressed={open} onClick={onOpen}>
-            <Label en={open ? 'Hide their cards' : 'Show all cards'} />
-          </button>
-          {onWatch && (
-            <button type="button" class="btn" onClick={onWatch}>
-              <Label en="Watch the rest" />
-            </button>
-          )}
-          <a class="btn" href={`#play-${s.id}`}>
-            <Label en="Play it out" />
-          </a>
-          <button type="button" class="btn" onClick={again}>
-            <Label en="Solve it again" />
-          </button>
-        </div>
-      </section>
-      <Ask key={s.id} facts={() => facts(s, g, given)} />
-    </>
-  )
-}
+export const Reasons = component(
+  (
+    props: {
+      s: Scenario
+      g: GameState
+      given: Given
+      /** Are the other hands on the table? */
+      open: boolean
+      onOpen: () => void
+      /** Starts the rest of the deal, if there is one and it is not running. */
+      onWatch: (() => void) | null
+      again: () => void
+    },
+    { slots }: Slotted,
+  ) =>
+    () => {
+      const { s, g, given, open, onOpen, onWatch, again } = props
+      return (
+        <>
+          <Others s={s} g={g} judged={given.judged} />
+          <Thoughts think={s.think} />
+          <p class="keep pz-keep">{slots.default?.()}</p>
+          {s.say && <Say id={s.say} />}
+          <section class="pz-more">
+            <h3>
+              <Both en="Look behind the cards" de="In die Karten schauen" side />
+            </h3>
+            <div class="a-row">
+              <button type="button" class="btn" aria-pressed={open} onClick={onOpen}>
+                <Label en={open ? 'Hide their cards' : 'Show all cards'} />
+              </button>
+              {onWatch && (
+                <button type="button" class="btn" onClick={onWatch}>
+                  <Label en="Watch the rest" />
+                </button>
+              )}
+              <a class="btn" href={`#play-${s.id}`}>
+                <Label en="Play it out" />
+              </a>
+              <button type="button" class="btn" onClick={again}>
+                <Label en="Solve it again" />
+              </button>
+            </div>
+          </section>
+          <Ask key={s.id} facts={() => facts(s, g, given)} />
+        </>
+      )
+    },
+  ['s', 'g', 'given', 'open', 'onOpen', 'onWatch', 'again'],
+)
 
 /** What speaks against the choices the learner did not make. */
 function Others({ s, g, judged }: { s: Scenario; g: GameState; judged: Judged }) {
@@ -170,26 +167,38 @@ function Others({ s, g, judged }: { s: Scenario; g: GameState; judged: Judged })
 }
 
 /** How a good player gets there, one thought at a time, so that the reader can run ahead. */
-function Thoughts({ think }: { think: readonly string[] }) {
-  const [shown, setShown] = useState(1)
-  return (
-    <div class="think">
-      <h3>
-        <Both en="How a player gets there" de="So denkt ein Spieler" side />
-      </h3>
-      <ol aria-live="polite">
-        {think.slice(0, shown).map((t) => (
-          <li key={t}>{text(t)}</li>
-        ))}
-      </ol>
-      {shown < think.length && (
-        <button type="button" class="btn" onClick={() => setShown(shown + 1)}>
-          <Label en="Next thought" />
-        </button>
-      )}
-    </div>
-  )
-}
+const Thoughts = component(
+  (props: { think: readonly string[] }) => {
+    const shown = shallowRef(1)
+    return () => {
+      const { think } = props
+      return (
+        <div class="think">
+          <h3>
+            <Both en="How a player gets there" de="So denkt ein Spieler" side />
+          </h3>
+          <ol aria-live="polite">
+            {think.slice(0, shown.value).map((t) => (
+              <li key={t}>{text(t)}</li>
+            ))}
+          </ol>
+          {shown.value < think.length && (
+            <button
+              type="button"
+              class="btn"
+              onClick={() => {
+                shown.value = shown.value + 1
+              }}
+            >
+              <Label en="Next thought" />
+            </button>
+          )}
+        </div>
+      )
+    }
+  },
+  ['think'],
+)
 
 /** What Claude gets to know when the learner asks a question of their own. */
 function facts(s: Scenario, g: GameState, { answer, judged }: Given): string {

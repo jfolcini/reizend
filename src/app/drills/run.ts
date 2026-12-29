@@ -1,6 +1,7 @@
 /** Runs one exercise: questions from seeds, the streak, the difficulty, and the next question ready in advance. */
-import { useEffect, useRef, useState } from 'preact/hooks'
+import { onBeforeUnmount, shallowRef } from 'vue'
 
+import { whenDrawn } from '../../ui/component.ts'
 import { progress, recordDrill } from '../progress.ts'
 import { type Climb, climb, firstStep, type Outcome } from './climb.ts'
 import type { DrillId } from './info.ts'
@@ -33,16 +34,16 @@ export interface Run<Q, J = null> {
   id: DrillId
   steps: readonly string[]
   /** Number of the question, from 1. Use it as a key: a new question starts with a clean screen. */
-  n: number
-  q: Q
+  readonly n: number
+  readonly q: Q
   /** The slow opinion, or null while it is being formed. */
-  judged: J | null
-  step: number
+  readonly judged: J | null
+  readonly step: number
   /** Set for one question after the difficulty changed: +1 harder, -1 easier. */
-  moved: number
-  streak: number
-  best: number
-  outcome: Outcome | null
+  readonly moved: number
+  readonly streak: number
+  readonly best: number
+  readonly outcome: Outcome | null
   answer: (o: Outcome) => void
   next: () => void
   /** Goes on at another step, with a new question. */
@@ -61,92 +62,100 @@ function create<Q, J>(spec: Spec<Q, J>, seed: number, step: number): Item<Q, J> 
   return item
 }
 
+/** To be called while a component is set up. Whoever reads from the run while drawing is drawn again when it goes on. */
 export function useRun<Q, J = null>(spec: Spec<Q, J>, start: DrillProps = {}): Run<Q, J> {
   const steps = spec.steps.length
-  const [ladder, setLadder] = useState<Climb>(() => ({
+  const ladder = shallowRef<Climb>({
     step: Math.min(steps, start.step ?? firstStep(progress().drills[spec.id]?.best ?? 0, steps)),
     run: 0,
     misses: 0,
-  }))
-  const [n, setN] = useState(1)
-  const [streak, setStreak] = useState(0)
-  const [best, setBest] = useState(() => progress().drills[spec.id]?.best ?? 0)
-  const [outcome, setOutcome] = useState<Outcome | null>(null)
-  const [moved, setMoved] = useState(0)
-  const [, refresh] = useState(0)
+  })
+  const n = shallowRef(1)
+  const streak = shallowRef(0)
+  const best = shallowRef(progress().drills[spec.id]?.best ?? 0)
+  const outcome = shallowRef<Outcome | null>(null)
+  const moved = shallowRef(0)
 
-  const now = useRef<Item<Q, J> | null>(null)
-  now.current ??= create(spec, start.seed ?? Math.floor(Math.random() * 2 ** 30), ladder.step)
-  const ahead = useRef<Item<Q, J> | null>(null)
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const alive = useRef(true)
-  const item = now.current
+  const item = shallowRef(
+    create(spec, start.seed ?? Math.floor(Math.random() * 2 ** 30), ladder.value.step),
+  )
+  const judged = shallowRef<{ now: J | null }>({ now: null })
+  let ahead: Item<Q, J> | null = null
+  let timer: ReturnType<typeof setTimeout> | undefined
+  onBeforeUnmount(() => clearTimeout(timer))
 
-  useEffect(() => {
-    alive.current = true
-    return () => {
-      alive.current = false
-      if (timer.current) clearTimeout(timer.current)
-    }
-  }, [])
-
-  // Show the opinion as soon as it is there, unless the question has changed in the meantime. It may have come
-  // between rendering and this effect, so ask again in any case.
-  useEffect(() => {
-    if (!item.wait) return
-    void item.wait.then(() => {
-      if (alive.current && now.current === item) refresh((x) => x + 1)
+  // Show the opinion as soon as it is there, unless the question has changed in the meantime.
+  whenDrawn([item], () => {
+    const now = item.value
+    void now.wait?.then(() => {
+      if (item.value === now) judged.value = { now: now.judged }
     })
-  }, [item])
+  })
 
   const answer = (o: Outcome): void => {
-    if (outcome) return
-    const to = climb(ladder, o, steps)
-    const row = o === 'right' ? streak + 1 : o === 'wrong' ? 0 : streak
-    setOutcome(o)
-    setMoved(to.step - ladder.step)
-    setLadder(to)
-    setStreak(row)
-    setBest(Math.max(best, row))
+    if (outcome.value) return
+    const to = climb(ladder.value, o, steps)
+    const row = o === 'right' ? streak.value + 1 : o === 'wrong' ? 0 : streak.value
+    outcome.value = o
+    moved.value = to.step - ladder.value.step
+    ladder.value = to
+    streak.value = row
+    best.value = Math.max(best.value, row)
     // "Playable" is neither a hit nor a miss, so it leaves no trace in the statistics.
     if (o !== 'close') recordDrill(spec.id, o === 'right', row)
     // Some questions take a phone half a second to find: not while the reason is coming into view.
-    timer.current = setTimeout(() => {
-      ahead.current = create(spec, item.seed + 1, to.step)
+    timer = setTimeout(() => {
+      ahead = create(spec, item.value.seed + 1, to.step)
     }, 600)
   }
 
+  const goOn = (to: Item<Q, J>): void => {
+    clearTimeout(timer)
+    ahead = null
+    item.value = to
+    judged.value = { now: to.judged }
+    outcome.value = null
+    n.value += 1
+  }
+
   const next = (): void => {
-    if (!outcome) return
-    if (timer.current) clearTimeout(timer.current)
-    now.current = ahead.current ?? create(spec, item.seed + 1, ladder.step)
-    ahead.current = null
-    setOutcome(null)
-    setN(n + 1)
+    if (outcome.value) goOn(ahead ?? create(spec, item.value.seed + 1, ladder.value.step))
   }
 
   const jump = (step: number): void => {
-    if (step === item.step && !outcome) return
-    if (timer.current) clearTimeout(timer.current)
-    now.current = create(spec, item.seed + 1, step)
-    ahead.current = null
-    setLadder({ step, run: 0, misses: 0 })
-    setOutcome(null)
-    setN(n + 1)
+    if (step === item.value.step && !outcome.value) return
+    ladder.value = { step, run: 0, misses: 0 }
+    goOn(create(spec, item.value.seed + 1, step))
   }
 
   return {
     id: spec.id,
     steps: spec.steps,
-    n,
-    q: item.q,
-    judged: item.judged,
+    get n() {
+      return n.value
+    },
+    get q() {
+      return item.value.q
+    },
+    get judged() {
+      return judged.value.now
+    },
     // While the feedback is shown, the caption still belongs to the question that was answered.
-    step: item.step,
-    moved: outcome ? moved : 0,
-    streak,
-    best,
-    outcome,
+    get step() {
+      return item.value.step
+    },
+    get moved() {
+      return outcome.value ? moved.value : 0
+    },
+    get streak() {
+      return streak.value
+    },
+    get best() {
+      return best.value
+    },
+    get outcome() {
+      return outcome.value
+    },
     answer,
     next,
     jump,

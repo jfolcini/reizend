@@ -1,5 +1,5 @@
 /** With or without how many? Pictures of the run at the top of the trumps, and an endless little exercise. */
-import { useState } from 'preact/hooks'
+import { shallowRef } from 'vue'
 
 import {
   type Card,
@@ -19,6 +19,7 @@ import {
 } from '../../engine/index.ts'
 import { Label } from '../both.tsx'
 import { Hand, PlayingCard } from '../cards.tsx'
+import { component } from '../component.ts'
 import { useFocusOn } from '../focus.ts'
 import { glossed, Scope } from '../gloss.tsx'
 import { AnswerMark } from '../mark.tsx'
@@ -118,83 +119,99 @@ export function whyMatadors(trumps: readonly Card[], game: Game): string {
   return `${list} ${be} ${m.with ? 'there' : 'missing'}${end}: **${m.with ? 'with' : 'without'} ${m.count}**.${extra}`
 }
 
-export function MatadorDrill({ first = 1 }: { first?: number }) {
-  const [seed, setSeed] = useState(first)
-  const [picked, setPicked] = useState<{ with: boolean; count: number } | null>(null)
-  const [streak, setStreak] = useState(0)
-  const { game, trumps } = matadorQuestion(seed)
-  const m = matadors(trumps, game)
-  const v = gameValue(trumps, contract(game))
-  const right = picked !== null && picked.with === m.with && picked.count === m.count
-  const head = useFocusOn<HTMLParagraphElement>(seed, true, true)
-  const onward = useFocusOn<HTMLButtonElement>(picked, picked !== null)
-  const row = (w: boolean) => (
-    <fieldset class="mat-row" aria-label={w ? 'with' : 'without'}>
-      <span class="mat-word">
-        <Label en={w ? 'with' : 'without'} />
-      </span>
-      {[1, 2, 3, 4, 5].map((n) => {
-        const hit = picked !== null && w === m.with && n === m.count
-        const miss = picked !== null && !right && picked.with === w && picked.count === n
-        return (
-          <button
-            type="button"
-            key={n}
-            class={`num${hit ? ' right' : ''}${miss ? ' wrong' : ''}`}
-            aria-label={`${w ? 'with' : 'without'} ${n}`}
-            disabled={picked !== null}
-            onClick={() => {
-              setPicked({ with: w, count: n })
-              setStreak(w === m.with && n === m.count ? streak + 1 : 0)
-            }}
-          >
-            {n}
-            {hit ? <AnswerMark is="right" /> : miss ? <AnswerMark is="wrong" /> : null}
-          </button>
-        )
-      })}
-    </fieldset>
-  )
-  return (
-    <Scope class="quiz matdrill" page={seed}>
-      <p class="count num">{streak > 1 ? `${streak} in a row` : 'As often as you like'}</p>
-      <p class="q" ref={head} tabIndex={-1}>
-        {rich(
-          `${SUIT_SYMBOL[game]} ${cap(SUIT_NAME[game]!)} are trumps, and these are yours. With or without how many?`,
-        )}
-      </p>
-      <div class="cards">
-        <Hand cards={trumps} size={66} align="left" label="your trumps" />
-      </div>
-      <div class="mat-opts">
-        {row(true)}
-        {row(false)}
-      </div>
-      <div aria-live="polite" class="mat-fb">
-        {picked !== null && (
-          <>
-            <RunPicture trumps={trumps} game={game} />
-            <p class="fb">
-              <b class={right ? '' : 'no'}>
-                <Label en={right ? 'Right.' : 'No.'} side />
-              </b>{' '}
-              {rich(whyMatadors(trumps, game))} In {SUIT_NAME[game]} that makes {m.count} + 1 steps
-              times {v.base}: <span class="num">{v.value}</span>.
-            </p>
-            <button
-              type="button"
-              class="btn primary next"
-              ref={onward}
-              onClick={() => {
-                setSeed(seed + 1)
-                setPicked(null)
-              }}
-            >
-              <Label en="Next hand" />
-            </button>
-          </>
-        )}
-      </div>
-    </Scope>
-  )
-}
+export const MatadorDrill = component(
+  (props: { first?: number }) => {
+    const seed = shallowRef(props.first ?? 1)
+    const picked = shallowRef<{ with: boolean; count: number } | null>(null)
+    const streak = shallowRef(0)
+    const head = useFocusOn<HTMLParagraphElement>(
+      () => seed.value,
+      () => true,
+      true,
+    )
+    const onward = useFocusOn<HTMLButtonElement>(
+      () => picked.value,
+      () => picked.value !== null,
+    )
+    return () => {
+      const { game, trumps } = matadorQuestion(seed.value)
+      const m = matadors(trumps, game)
+      const v = gameValue(trumps, contract(game))
+      const right =
+        picked.value !== null && picked.value.with === m.with && picked.value.count === m.count
+      const row = (w: boolean) => (
+        <fieldset class="mat-row" aria-label={w ? 'with' : 'without'}>
+          <span class="mat-word">
+            <Label en={w ? 'with' : 'without'} />
+          </span>
+          {[1, 2, 3, 4, 5].map((n) => {
+            const hit = picked.value !== null && w === m.with && n === m.count
+            const miss =
+              picked.value !== null && !right && picked.value.with === w && picked.value.count === n
+            return (
+              <button
+                type="button"
+                key={n}
+                class={`num${hit ? ' right' : ''}${miss ? ' wrong' : ''}`}
+                aria-label={`${w ? 'with' : 'without'} ${n}`}
+                disabled={picked.value !== null}
+                onClick={() => {
+                  picked.value = { with: w, count: n }
+                  streak.value = w === m.with && n === m.count ? streak.value + 1 : 0
+                }}
+              >
+                {n}
+                {hit ? <AnswerMark is="right" /> : miss ? <AnswerMark is="wrong" /> : null}
+              </button>
+            )
+          })}
+        </fieldset>
+      )
+      return (
+        <Scope class="quiz matdrill" page={seed.value}>
+          <p class="count num">
+            {streak.value > 1 ? `${streak.value} in a row` : 'As often as you like'}
+          </p>
+          <p class="q" ref={head} tabindex={-1}>
+            {rich(
+              `${SUIT_SYMBOL[game]} ${cap(SUIT_NAME[game]!)} are trumps, and these are yours. With or without how many?`,
+            )}
+          </p>
+          <div class="cards">
+            <Hand cards={trumps} size={66} align="left" label="your trumps" />
+          </div>
+          <div class="mat-opts">
+            {row(true)}
+            {row(false)}
+          </div>
+          <div aria-live="polite" class="mat-fb">
+            {picked.value !== null && (
+              <>
+                <RunPicture trumps={trumps} game={game} />
+                <p class="fb">
+                  <b class={right ? '' : 'no'}>
+                    <Label en={right ? 'Right.' : 'No.'} side />
+                  </b>{' '}
+                  {rich(whyMatadors(trumps, game))} In {SUIT_NAME[game]} that makes {m.count} + 1
+                  steps times {v.base}: <span class="num">{v.value}</span>.
+                </p>
+                <button
+                  type="button"
+                  class="btn primary next"
+                  ref={onward}
+                  onClick={() => {
+                    seed.value = seed.value + 1
+                    picked.value = null
+                  }}
+                >
+                  <Label en="Next hand" />
+                </button>
+              </>
+            )}
+          </div>
+        </Scope>
+      )
+    }
+  },
+  ['first'],
+)

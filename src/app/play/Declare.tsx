@@ -1,6 +1,5 @@
 /** Skat or hand, putting two cards away, and naming the game. */
-import type { ComponentChildren } from 'preact'
-import { useEffect, useState } from 'preact/hooks'
+import { computed, type Ref, shallowRef, type VNodeChild, watch } from 'vue'
 
 import {
   type Action,
@@ -24,10 +23,10 @@ import {
   whyNotDeclare,
 } from '../../engine/index.ts'
 import { Both } from '../../ui/both.tsx'
-import { PlayingCard, SuitIcon } from '../../ui/cards.tsx'
+import { PlayingCard, SuitIcon, CardFace } from '../../ui/cards.tsx'
+import { component, type Slotted } from '../../ui/component.ts'
 import { Glossed, Scope } from '../../ui/gloss.tsx'
 import { rich } from '../../ui/rich.tsx'
-import { Face } from './Face.tsx'
 import { chantEn, gameDe, gameEn } from './words.ts'
 
 const GAMES: readonly Game[] = [3, 2, 1, 0, GRAND, NULL]
@@ -64,61 +63,71 @@ export interface Declaring extends Declaration {
 const CHOOSING: ReadonlySet<GameState['phase']> = new Set(['skat', 'declare', 'push'])
 
 /** The learner's unfinished declaration. Starts over with every new position before the first card. */
-export function useDeclaration(g: GameState | null): Declaring {
-  const [d, setD] = useState<Declaration>(EMPTY)
-  const key = g && CHOOSING.has(g.phase) ? `${g.phase}${g.hands[0].join()}` : ''
-  useEffect(() => {
-    // A new question starts with nothing chosen.
-    setD(EMPTY)
-  }, [key])
-  const c =
-    d.game === null
-      ? null
-      : contract(d.game, {
-          hand: d.hand,
-          ouvert: d.ouvert,
-          ...(d.game === NULL
-            ? {}
-            : { schneiderAnnounced: d.schneider, schwarzAnnounced: d.schwarz }),
-        })
-  let missing: Declaring['missing'] = null
+export function useDeclaration(position: () => GameState): Readonly<Ref<Declaring>> {
+  const choice = shallowRef(EMPTY)
+  watch(
+    () => {
+      const g = position()
+      return CHOOSING.has(g.phase) ? `${g.phase}${g.hands[0].join()}` : ''
+    },
+    () => {
+      // A new question starts with nothing chosen.
+      choice.value = EMPTY
+    },
+  )
+  const set = (p: Partial<Declaration>): void => {
+    choice.value = { ...choice.value, ...p }
+  }
+  const toggle = (card: Card): void => {
+    const { put } = choice.value
+    if (put.includes(card)) set({ put: put.filter((x) => x !== card) })
+    else set({ put: put.length < 2 ? [...put, card] : [put[1]!, card] })
+  }
+  return computed(() => {
+    const d = choice.value
+    const c = contractOf(d)
+    const missing = whatIsMissing(position(), d, c)
+    return {
+      ...d,
+      contract: c,
+      missing,
+      set,
+      toggle,
+      action: () =>
+        c && !missing
+          ? {
+              type: 'declare',
+              contract: c,
+              ...(d.hand ? {} : { discard: [d.put[0]!, d.put[1]!] as [Card, Card] }),
+            }
+          : null,
+    }
+  })
+}
+
+const contractOf = (d: Declaration): Contract | null =>
+  d.game === null
+    ? null
+    : contract(d.game, {
+        hand: d.hand,
+        ouvert: d.ouvert,
+        ...(d.game === NULL
+          ? {}
+          : { schneiderAnnounced: d.schneider, schwarzAnnounced: d.schwarz }),
+      })
+
+function whatIsMissing(g: GameState, d: Declaration, c: Contract | null): Declaring['missing'] {
   if (!d.hand && d.put.length < 2)
-    missing =
-      d.put.length > 0
-        ? { en: 'Put one more card away', de: 'noch eine Karte drücken' }
-        : { en: 'Put two cards away', de: 'zwei Karten drücken' }
-  else if (!c) missing = { en: 'Choose a game', de: 'Spiel ansagen' }
-  else if (g) {
-    const why = whyNotDeclare(g, c, d.hand ? undefined : d.put)
-    missing = why ? { en: why, de: 'geht nicht' } : null
-  }
-  return {
-    ...d,
-    contract: c,
-    missing,
-    set: (p) => setD((x) => ({ ...x, ...p })),
-    toggle: (card) =>
-      setD((x) => ({
-        ...x,
-        put: x.put.includes(card)
-          ? x.put.filter((y) => y !== card)
-          : x.put.length < 2
-            ? [...x.put, card]
-            : [x.put[1]!, card],
-      })),
-    action: () =>
-      c && !missing
-        ? {
-            type: 'declare',
-            contract: c,
-            ...(d.hand ? {} : { discard: [d.put[0]!, d.put[1]!] as [Card, Card] }),
-          }
-        : null,
-  }
+    return d.put.length > 0
+      ? { en: 'Put one more card away', de: 'noch eine Karte drücken' }
+      : { en: 'Put two cards away', de: 'zwei Karten drücken' }
+  if (!c) return { en: 'Choose a game', de: 'Spiel ansagen' }
+  const why = whyNotDeclare(g, c, d.hand ? undefined : d.put)
+  return why ? { en: why, de: 'geht nicht' } : null
 }
 
 /** The two cards nobody has seen yet. */
-export const SkatBacks = ({ note }: { note?: ComponentChildren }) => (
+export const SkatBacks = ({ note }: { note?: VNodeChild }) => (
   <div class="pl-skat">
     <div class="pl-backs">
       <PlayingCard c={null} />
@@ -183,18 +192,23 @@ function warning(g: GameState, c: Contract): string | null {
     : `*Überreizt*: ${v.value} does not cover your ${g.bid}, and not even Schneider would. Choose another game.`
 }
 
-const Toggle = ({
-  on,
-  onClick,
-  children,
-}: {
-  on: boolean
-  onClick: () => void
-  children: ComponentChildren
-}) => (
-  <button type="button" class="pl-toggle" aria-pressed={on} onClick={onClick}>
-    {children}
-  </button>
+const Toggle = component(
+  (
+    props: {
+      on: boolean
+      onClick: () => void
+    },
+    { slots }: Slotted,
+  ) =>
+    () => {
+      const { on, onClick } = props
+      return (
+        <button type="button" class="pl-toggle" aria-pressed={on} onClick={onClick}>
+          {slots.default?.()}
+        </button>
+      )
+    },
+  ['on', 'onClick'],
 )
 
 function Extras({ g, d }: { g: GameState; d: Declaring }) {
@@ -307,7 +321,7 @@ export function DeclareMiddle({
 }: {
   g: GameState
   d: Declaring
-  T: (s: string) => ComponentChildren
+  T: (s: string) => VNodeChild
 }) {
   const value = d.contract && gameValue(g.hands[0], d.contract)
   const warn = d.contract && warning(g, d.contract)
@@ -327,7 +341,7 @@ export function DeclareMiddle({
                 aria-label={`Take the ${cardName(c)} back into your hand`}
                 onClick={() => d.toggle(c)}
               >
-                <Face c={c} />
+                <CardFace c={c} />
               </button>
             )
           })}
@@ -358,18 +372,22 @@ export function DeclareMiddle({
   )
 }
 
-export function DeclareButton({ d, onGo }: { d: Declaring; onGo: (a: Action) => void }) {
-  const a = d.action()
-  return (
-    <button type="button" class="pl-big yes full" disabled={!a} onClick={() => a && onGo(a)}>
-      {d.contract && !d.missing ? (
-        <>
-          <b lang="de">{gameDe(d.contract)}</b>
-          <span>announce {gameEn(d.contract)}</span>
-        </>
-      ) : (
-        d.missing && <Both en={d.missing.en} de={d.missing.de} />
-      )}
-    </button>
-  )
-}
+export const DeclareButton = component(
+  (props: { d: Declaring; onGo: (a: Action) => void }) => () => {
+    const { d, onGo } = props
+    const a = d.action()
+    return (
+      <button type="button" class="pl-big yes full" disabled={!a} onClick={() => a && onGo(a)}>
+        {d.contract && !d.missing ? (
+          <>
+            <b lang="de">{gameDe(d.contract)}</b>
+            <span>announce {gameEn(d.contract)}</span>
+          </>
+        ) : (
+          d.missing && <Both en={d.missing.en} de={d.missing.de} />
+        )}
+      </button>
+    )
+  },
+  ['d', 'onGo'],
+)

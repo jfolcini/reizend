@@ -1,7 +1,8 @@
 /** Line icons of the trainer, drawn on a 24 × 24 grid. Decorative: every use carries its own text. */
-import type { JSX } from 'preact'
+import type { VNode } from 'vue'
 
-const PATHS: Record<string, JSX.Element> = {
+import { component } from '../ui/component.ts'
+const PATHS: Record<string, VNode> = {
   /* a winding way from one mat to the next */
   path: (
     <>
@@ -62,17 +63,23 @@ const PATHS: Record<string, JSX.Element> = {
   out: <path d="M8 6h10v10M18 6 6.500 17.500" />,
 }
 
-export const Icon = ({ name, class: k }: { name: keyof typeof PATHS; class?: string }) => (
-  <svg
-    class={k ? `ico ${k}` : 'ico'}
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    stroke-width="2"
-    stroke-linecap="round"
-    stroke-linejoin="round"
-    aria-hidden="true"
-  >
-    {PATHS[name]}
-  </svg>
+export const Icon = component(
+  (props: { name: keyof typeof PATHS; class?: string }) => () => {
+    const { name, class: k } = props
+    return (
+      <svg
+        class={k ? `ico ${k}` : 'ico'}
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        {PATHS[name]}
+      </svg>
+    )
+  },
+  ['name', 'class'],
 )

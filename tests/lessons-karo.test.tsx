@@ -1,5 +1,4 @@
 /** Level 1, and the parts that all lessons share: letters on the cards, reasons for a trick, questions inside a game. */
-import renderToString from 'preact-render-to-string'
 import { describe, expect, it } from 'vitest'
 
 import { FIRST_GAME } from '../src/content/games/first-game.ts'
@@ -19,6 +18,7 @@ import { GermanLetters } from '../src/ui/cards.tsx'
 import { yourCard } from '../src/ui/GameStepper.tsx'
 import { rich } from '../src/ui/rich.tsx'
 import { whyWins } from '../src/ui/widgets/explain.ts'
+import { renderToString } from './helpers/draw.ts'
 
 const text = (html: string): string => html.replace(/<[^>]+>/g, '')
 
@@ -26,7 +26,9 @@ describe('level 1', () => {
   const html = renderToString(<Karo />)
 
   it('renders, with unique anchors and a short description', () => {
-    const ids = [...html.matchAll(/<(?:section|div) class="[^"]*" id="([^"]+)"/g)].map((m) => m[1])
+    const ids = [
+      ...html.matchAll(/<(?:section|div)(?: data-scope)? class="[^"]*" id="([^"]+)"/g),
+    ].map((m) => m[1])
     expect(ids).toContain('tricks')
     expect(new Set(ids).size).toBe(ids.length)
     for (const [, anchor] of html.matchAll(/<a href="#([a-z]+)"/g)) expect(ids).toContain(anchor)
@@ -81,7 +83,7 @@ describe('the reason for a trick', () => {
 
 describe('letters on the cards', () => {
   const show = (s: string, german: boolean): string =>
-    text(renderToString(<GermanLetters.Provider value={german}>{rich(s)}</GermanLetters.Provider>))
+    text(renderToString(<GermanLetters.Share value={german}>{rich(s)}</GermanLetters.Share>))
 
   it('changes cards and rows of ranks, and leaves sentences alone', () => {
     expect(show('♣J, then A 10 K Q 9 8 7', true)).toContain('A 10 K D 9 8 7')

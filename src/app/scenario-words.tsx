@@ -1,6 +1,4 @@
 /** Cards, options and answers of a puzzle in words: on buttons, in the text, and as plain facts for a question to Claude. */
-import type { ComponentChildren } from 'preact'
-
 import { pickCards, type Scenario, type ScenarioOption } from '../content/scenario.ts'
 import {
   type Card,
@@ -119,7 +117,7 @@ export function PickText({ s, o, g }: { s: Scenario; o: ScenarioOption; g: GameS
 }
 
 /** What is on the button for a bid or a word. */
-export const BidText = ({ pick, g }: { pick: string; g: GameState }): ComponentChildren => {
+export const BidText = ({ pick, g }: { pick: string; g: GameState }) => {
   const { en, de } = sayLabel(pick, g)
   return (
     <>

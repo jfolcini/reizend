@@ -1,5 +1,5 @@
 /** The table of a puzzle as you see it from your chair: contract, count, trick or auction, and what is past. */
-import { type ComponentChildren, Fragment } from 'preact'
+import { Fragment, type VNodeChild } from 'vue'
 
 import { type LabelText, SEAT_NAME } from '../content/labels.ts'
 import {
@@ -24,6 +24,7 @@ import {
 } from '../engine/index.ts'
 import { Both, Count, Label, Nth } from '../ui/both.tsx'
 import { CardRef, Hand, PlayingCard, SuitIcon } from '../ui/cards.tsx'
+import { component } from '../ui/component.ts'
 import { glossed } from '../ui/gloss.tsx'
 import { rich } from '../ui/rich.tsx'
 import { Player, perSeat, roleOf, TrickTable } from '../ui/TrickTable.tsx'
@@ -141,7 +142,7 @@ function Counts({ g, covered }: { g: GameState; covered: boolean }) {
 
 /** What everybody has said so far, in the words of the table. */
 function Auction({ g }: { g: GameState }) {
-  const said = (s: Seat): ComponentChildren => {
+  const said = (s: Seat): VNodeChild => {
     const words = g.bidding.history.filter((e) => e.seat === s)
     if (words.length === 0) return null
     return (
@@ -160,7 +161,7 @@ function Auction({ g }: { g: GameState }) {
       </p>
     )
   }
-  const name = (s: Seat): ComponentChildren => (
+  const name = (s: Seat): VNodeChild => (
     <p class="tt-name">
       <Player seat={s} tags={[positionOf(s, g.dealer)]} />
     </p>
@@ -300,7 +301,7 @@ function Past({ g }: { g: GameState }) {
   )
 }
 
-const Fan = ({ g, s, title }: { g: GameState; s: Seat; title?: ComponentChildren }) => (
+const Fan = ({ g, s, title }: { g: GameState; s: Seat; title?: VNodeChild }) => (
   <div>
     <p class="cap">{title ?? <Player seat={s} tags={[role(g, s)]} />}</p>
     {g.hands[s].length > 0 ? (
@@ -358,71 +359,66 @@ export interface PuzzleTableProps {
   past: boolean
   onPast: () => void
   /** Your hand. */
-  hand: ComponentChildren
+  hand: VNodeChild
   /** Controls at the lower edge of the table. */
-  foot?: ComponentChildren
+  foot?: VNodeChild
   /** The trumps still out are the question, so the table does not tell. */
   covered?: boolean
 }
 
-export function PuzzleTable({
-  g,
-  trick,
-  open,
-  past,
-  onPast,
-  hand,
-  foot,
-  covered = false,
-}: PuzzleTableProps) {
-  const cards: [Card | null, Card | null, Card | null] = [null, null, null]
-  const shown = trick ?? { leader: g.leader, cards: g.trick }
-  shown.cards.forEach((c, i) => {
-    cards[(shown.leader + i) % 3] = c
-  })
-  const after = g.contract && !trick && toAct(g) === 0 ? knowledge(viewOf(g, 0)).playersAfter : []
-  const names = perSeat((s) => (
-    <Player
-      seat={s}
-      tags={[
-        role(g, s),
-        after.includes(s) && (after.length === 2 && after[0] === s ? 'plays next' : 'plays last'),
-      ]}
-    />
-  ))
-  const history = g.contract && g.phase !== 'push' && !trick
-  const said = g.tricks.length > 0 ? ' the auction and all tricks' : ' the auction'
-  const saidDe = g.tricks.length > 0 ? 'Reizen und alle Stiche ' : 'Reizen '
-  return (
-    <div class="table pz-table">
-      <Info g={g} past={!!trick} />
-      {g.contract ? (
-        <div>
-          <TrickTable
-            cards={cards}
-            names={names}
-            leader={shown.cards.length === 0 && g.phase === 'done' ? null : shown.leader}
-            winner={trick ? trick.winner : null}
-            size="var(--trick, 72px)"
-          />
-          <Counts g={g} covered={covered} />
-        </div>
-      ) : (
-        <Auction g={g} />
-      )}
-      {hand}
-      {history && (
-        <button type="button" class="pz-pastbtn" aria-expanded={past} onClick={onPast}>
-          <Both
-            en={(past ? 'Hide' : 'Show') + said}
-            de={saidDe + (past ? 'verdecken' : 'zeigen')}
-            side
-          />
-        </button>
-      )}
-      {past && history && <Past g={g} />}
-      <OpenHands g={g} all={open} />
-      {foot}
-    </div>
-  )
-}
+export const PuzzleTable = component(
+  (props: PuzzleTableProps) => () => {
+    const { g, trick, open, past, onPast, hand, foot, covered = false } = props
+    const cards: [Card | null, Card | null, Card | null] = [null, null, null]
+    const shown = trick ?? { leader: g.leader, cards: g.trick }
+    shown.cards.forEach((c, i) => {
+      cards[(shown.leader + i) % 3] = c
+    })
+    const after = g.contract && !trick && toAct(g) === 0 ? knowledge(viewOf(g, 0)).playersAfter : []
+    const names = perSeat((s) => (
+      <Player
+        seat={s}
+        tags={[
+          role(g, s),
+          after.includes(s) && (after.length === 2 && after[0] === s ? 'plays next' : 'plays last'),
+        ]}
+      />
+    ))
+    const history = g.contract && g.phase !== 'push' && !trick
+    const said = g.tricks.length > 0 ? ' the auction and all tricks' : ' the auction'
+    const saidDe = g.tricks.length > 0 ? 'Reizen und alle Stiche ' : 'Reizen '
+    return (
+      <div class="table pz-table">
+        <Info g={g} past={!!trick} />
+        {g.contract ? (
+          <div>
+            <TrickTable
+              cards={cards}
+              names={names}
+              leader={shown.cards.length === 0 && g.phase === 'done' ? null : shown.leader}
+              winner={trick ? trick.winner : null}
+              size="var(--trick, 72px)"
+            />
+            <Counts g={g} covered={covered} />
+          </div>
+        ) : (
+          <Auction g={g} />
+        )}
+        {hand}
+        {history && (
+          <button type="button" class="pz-pastbtn" aria-expanded={past} onClick={onPast}>
+            <Both
+              en={(past ? 'Hide' : 'Show') + said}
+              de={saidDe + (past ? 'verdecken' : 'zeigen')}
+              side
+            />
+          </button>
+        )}
+        {past && history && <Past g={g} />}
+        <OpenHands g={g} all={open} />
+        {foot}
+      </div>
+    )
+  },
+  ['g', 'trick', 'open', 'past', 'onPast', 'hand', 'foot', 'covered'],
+)

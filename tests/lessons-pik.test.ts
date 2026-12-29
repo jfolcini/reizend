@@ -1,7 +1,6 @@
 /** Level 3: the counts, the odds, the discards and every card of the annotated game that a machine can check. */
-import { h } from 'preact'
-import renderToString from 'preact-render-to-string'
 import { describe, expect, it } from 'vitest'
+import { h } from 'vue'
 
 import handcount from '../data/lab/handcount.json' with { type: 'json' }
 import sayingsLab from '../data/lab/sayings.json' with { type: 'json' }
@@ -65,6 +64,7 @@ import { COUNT_ROWS, cell, LINE } from '../src/ui/widgets/LabHands.tsx'
 import { average } from '../src/ui/widgets/LookOrLeave.tsx'
 import { inWords } from '../src/ui/widgets/SkatOdds.tsx'
 import { playedCards } from './helpers/annotated.ts'
+import { renderToString } from './helpers/draw.ts'
 
 const SUIT_GAMES = [DIAMONDS, HEARTS, SPADES, CLUBS] as const
 const total = (cards: string, game: Game, forehand = false): number =>
@@ -486,7 +486,9 @@ describe('suits and quiz', () => {
 describe('the page', () => {
   it('renders, with unique anchors and a short description', () => {
     const html = renderToString(h(Pik, {}))
-    const ids = [...html.matchAll(/<(?:section|div) class="[^"]*" id="([^"]+)"/g)].map((m) => m[1])
+    const ids = [
+      ...html.matchAll(/<(?:section|div)(?: data-scope)? class="[^"]*" id="([^"]+)"/g),
+    ].map((m) => m[1])
     expect(ids).toContain('discard')
     expect(new Set(ids).size).toBe(ids.length)
     for (const [, anchor] of html.matchAll(/<a href="#([a-z]+)"/g)) expect(ids).toContain(anchor)

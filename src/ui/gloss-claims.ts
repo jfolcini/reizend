@@ -76,6 +76,13 @@ export function claim(claims: Claims, owner: object, words: ReadonlySet<Word>): 
   }
 }
 
+/** Nobody in the scope says these words any more, so other scopes may have them. */
+export function tidy(claims: Claims): void {
+  for (const book of [claims.books?.page, claims.books?.section])
+    for (const [word, who] of book ?? [])
+      if (who === claims && !claims.texts.has(word)) book?.delete(word)
+}
+
 /** The scope goes away, and other scopes may have its words. */
 export function leave(claims: Claims): void {
   for (const book of [claims.books?.page, claims.books?.section])

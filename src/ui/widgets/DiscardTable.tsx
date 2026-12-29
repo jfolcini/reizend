@@ -1,5 +1,5 @@
 /** Twelve cards, two have to go. Your choice is ranked against all others with win rates from a simulation. */
-import { useMemo, useState } from 'preact/hooks'
+import { computed, shallowRef } from 'vue'
 
 import {
   type Card,
@@ -20,6 +20,7 @@ import {
 } from '../../engine/index.ts'
 import { Label, Nth, SuitName } from '../both.tsx'
 import { Hand } from '../cards.tsx'
+import { component } from '../component.ts'
 import { useFocusOn } from '../focus.ts'
 import { glossed } from '../gloss.tsx'
 import { rich } from '../rich.tsx'
@@ -160,150 +161,176 @@ function Bar({ label, pair, best }: { label: string; pair: RatedPair; best?: boo
   )
 }
 
-export function DiscardTable({ hands }: { hands: readonly DiscardHand[] }) {
-  const [i, setI] = useState(0)
-  const h = hands[i]!
-  const [game, setGame] = useState<Suit | null>(h.games.length === 1 ? h.games[0]! : null)
-  const [picked, setPicked] = useState<readonly Card[]>([])
-  const [done, setDone] = useState(false)
-  const cards = useMemo(() => parseCards(h.cards), [h])
-  const all = useMemo(() => ratePairs(h), [h])
-  const sorted = sortHand(cards, game ?? h.games[0]!)
-  const go = (n: number): void => {
-    setI(n)
-    setGame(hands[n]!.games.length === 1 ? hands[n]!.games[0]! : null)
-    setPicked([])
-    setDone(false)
-  }
-  const pick = (c: Card): void => {
-    if (done) return
-    setPicked(picked.includes(c) ? picked.filter((x) => x !== c) : [...picked.slice(-1), c])
-  }
-  const best = all[0]!
-  const key = picked.length === 2 ? pairKey(picked[0]!, picked[1]!) : ''
-  const mine = done ? all.find((x) => x.game === game && x.key === key) : undefined
-  const rank = mine ? all.filter((x) => x.win > mine.win).length + 1 : 0
-  const isBest = rank === 1
-  // Several pairs can be level at the top; then light up the one that was chosen.
-  const bestCards = parseCards(mine && isBest ? mine.key : best.key)
-  const note = mine ? comment(h, all, mine) : ''
-  const several = h.games.length > 1
-  const head = useFocusOn<HTMLParagraphElement>(i, true, true)
-  const onward = useFocusOn<HTMLButtonElement>(`${i}/${done}`, done)
-  const label = (x: RatedPair): string =>
-    `${list(parseCards(x.key))}${several ? `, ${SUIT_NAME[x.game]}` : ''}`
+/** The game is only a question where there are several. */
+const onlyGame = ({ games }: DiscardHand): Suit | null => (games.length === 1 ? games[0]! : null)
 
-  return glossed(
-    <div class="table dt">
-      <p class="judge-head" ref={head} tabIndex={-1}>
-        <strong>{h.title}</strong>
-        <span class="num">
-          <Nth what="Hand" n={i + 1} of={hands.length} />
-        </span>
-      </p>
-      <p class="cap">
-        {h.seat === 'forehand' ? 'You are forehand and lead.' : `You are ${h.seat}.`}{' '}
-        {rich(
-          several
-            ? 'Choose the trump suit and two cards to put away.'
-            : `${SUIT_SYMBOL[h.games[0]!]} ${SUIT_NAME[h.games[0]!]} are trumps. Tap two cards to put away.`,
-        )}
-      </p>
-      <div class="dt-cards">
-        {[sorted.slice(0, 6), sorted.slice(6)].map((row, k) => (
-          <Hand
-            key={k}
-            cards={row}
-            size="clamp(62px, 18vw, 88px)"
-            align="left"
-            picked={picked.filter((c) => row.includes(c))}
-            onPick={pick}
-            win={done ? row.filter((c) => bestCards.includes(c)) : []}
-            label={k === 0 ? 'first six cards' : 'other six cards'}
-          />
-        ))}
-      </div>
-      {several && (
-        <fieldset class="seg" aria-label="Trump suit">
-          {h.games.map((g) => (
-            <button
-              type="button"
-              key={g}
-              aria-pressed={game === g}
-              disabled={done}
-              onClick={() => setGame(g)}
-            >
-              <SuitName suit={g} plain />
-            </button>
-          ))}
-        </fieldset>
-      )}
-      <div class="dt-out" aria-live="polite">
-        {!done || game === null ? (
-          <>
-            <button
-              type="button"
-              class="btn primary"
-              disabled={picked.length !== 2 || game === null}
-              onClick={() => setDone(true)}
-            >
-              <Label en="Put them away" />
-            </button>
-            <p class="cap">
-              {game === null
-                ? 'First the trump suit.'
-                : picked.length === 2
-                  ? `Into the skat: ${picked.map((c) => cardText(c)).join(' and ')}.`
-                  : `${2 - picked.length} more to choose.`}
-            </p>
-          </>
-        ) : (
-          <>
-            <p>
-              <strong>{mine ? verdict(best.win - mine.win) : 'Nobody does that.'}</strong>{' '}
-              {rich(mine ? note : whyNot(picked, game))}
-            </p>
-            <div class="dt-bars">
-              <p class="cap">Games won out of 100</p>
-              {mine && <Bar label={`Yours: ${label(mine)}`} pair={mine} best={isBest} />}
-              {!isBest && <Bar label={`Best: ${label(best)}`} pair={best} best />}
-            </div>
-            <ul class="dt-facts">
-              <li>
-                <b>Yours</b>
-                {mine && `, number ${rank} of ${all.length} we played out`}:{' '}
-                {rich(discardFacts(cards, picked, game).join('; '))}.
-              </li>
-              {!isBest && (
-                <li>
-                  <b>Best</b>: {rich(discardFacts(cards, bestCards, best.game).join('; '))}.
-                </li>
-              )}
-            </ul>
-            <p>{rich(h.point)}</p>
-            <div class="judge-say">
-              <button
-                type="button"
-                class="btn primary"
-                ref={onward}
-                onClick={() => go((i + 1) % hands.length)}
-              >
-                <Label en={i + 1 < hands.length ? 'Next hand' : 'From the start'} />
-              </button>
-              <button
-                type="button"
-                class="btn"
-                onClick={() => {
-                  setPicked([])
-                  setDone(false)
-                }}
-              >
-                <Label en="Try again" />
-              </button>
-            </div>
-          </>
-        )}
-      </div>
-    </div>,
-  )
-}
+export const DiscardTable = component(
+  (props: { hands: readonly DiscardHand[] }) => {
+    const i = shallowRef(0)
+    const hand = computed(() => props.hands[i.value]!)
+    const game = shallowRef(onlyGame(hand.value))
+    const picked = shallowRef<readonly Card[]>([])
+    const done = shallowRef(false)
+    const cards = computed(() => parseCards(hand.value.cards))
+    const all = computed(() => ratePairs(hand.value))
+    const head = useFocusOn<HTMLParagraphElement>(
+      () => i.value,
+      () => true,
+      true,
+    )
+    const onward = useFocusOn<HTMLButtonElement>(
+      () => `${i.value}/${done.value}`,
+      () => done.value,
+    )
+    return () => {
+      const { hands } = props
+      const h = hand.value
+      const sorted = sortHand(cards.value, game.value ?? h.games[0]!)
+      const go = (n: number): void => {
+        i.value = n
+        game.value = onlyGame(hands[n]!)
+        picked.value = []
+        done.value = false
+      }
+      const pick = (c: Card): void => {
+        if (done.value) return
+        picked.value = picked.value.includes(c)
+          ? picked.value.filter((x) => x !== c)
+          : [...picked.value.slice(-1), c]
+      }
+      const best = all.value[0]!
+      const key = picked.value.length === 2 ? pairKey(picked.value[0]!, picked.value[1]!) : ''
+      const mine = done.value
+        ? all.value.find((x) => x.game === game.value && x.key === key)
+        : undefined
+      const rank = mine ? all.value.filter((x) => x.win > mine.win).length + 1 : 0
+      const isBest = rank === 1
+      // Several pairs can be level at the top; then light up the one that was chosen.
+      const bestCards = parseCards(mine && isBest ? mine.key : best.key)
+      const note = mine ? comment(h, all.value, mine) : ''
+      const several = h.games.length > 1
+      const label = (x: RatedPair): string =>
+        `${list(parseCards(x.key))}${several ? `, ${SUIT_NAME[x.game]}` : ''}`
+
+      return glossed(
+        <div class="table dt">
+          <p class="judge-head" ref={head} tabindex={-1}>
+            <strong>{h.title}</strong>
+            <span class="num">
+              <Nth what="Hand" n={i.value + 1} of={hands.length} />
+            </span>
+          </p>
+          <p class="cap">
+            {h.seat === 'forehand' ? 'You are forehand and lead.' : `You are ${h.seat}.`}{' '}
+            {rich(
+              several
+                ? 'Choose the trump suit and two cards to put away.'
+                : `${SUIT_SYMBOL[h.games[0]!]} ${SUIT_NAME[h.games[0]!]} are trumps. Tap two cards to put away.`,
+            )}
+          </p>
+          <div class="dt-cards">
+            {[sorted.slice(0, 6), sorted.slice(6)].map((row, k) => (
+              <Hand
+                key={k}
+                cards={row}
+                size="clamp(62px, 18vw, 88px)"
+                align="left"
+                picked={picked.value.filter((c) => row.includes(c))}
+                onPick={pick}
+                win={done.value ? row.filter((c) => bestCards.includes(c)) : []}
+                label={k === 0 ? 'first six cards' : 'other six cards'}
+              />
+            ))}
+          </div>
+          {several && (
+            <fieldset class="seg" aria-label="Trump suit">
+              {h.games.map((g) => (
+                <button
+                  type="button"
+                  key={g}
+                  aria-pressed={game.value === g}
+                  disabled={done.value}
+                  onClick={() => {
+                    game.value = g
+                  }}
+                >
+                  <SuitName suit={g} plain />
+                </button>
+              ))}
+            </fieldset>
+          )}
+          <div class="dt-out" aria-live="polite">
+            {!done.value || game.value === null ? (
+              <>
+                <button
+                  type="button"
+                  class="btn primary"
+                  disabled={picked.value.length !== 2 || game.value === null}
+                  onClick={() => {
+                    done.value = true
+                  }}
+                >
+                  <Label en="Put them away" />
+                </button>
+                <p class="cap">
+                  {game.value === null
+                    ? 'First the trump suit.'
+                    : picked.value.length === 2
+                      ? `Into the skat: ${picked.value.map((c) => cardText(c)).join(' and ')}.`
+                      : `${2 - picked.value.length} more to choose.`}
+                </p>
+              </>
+            ) : (
+              <>
+                <p>
+                  <strong>{mine ? verdict(best.win - mine.win) : 'Nobody does that.'}</strong>{' '}
+                  {rich(mine ? note : whyNot(picked.value, game.value))}
+                </p>
+                <div class="dt-bars">
+                  <p class="cap">Games won out of 100</p>
+                  {mine && <Bar label={`Yours: ${label(mine)}`} pair={mine} best={isBest} />}
+                  {!isBest && <Bar label={`Best: ${label(best)}`} pair={best} best />}
+                </div>
+                <ul class="dt-facts">
+                  <li>
+                    <b>Yours</b>
+                    {mine && `, number ${rank} of ${all.value.length} we played out`}:{' '}
+                    {rich(discardFacts(cards.value, picked.value, game.value).join('; '))}.
+                  </li>
+                  {!isBest && (
+                    <li>
+                      <b>Best</b>:{' '}
+                      {rich(discardFacts(cards.value, bestCards, best.game).join('; '))}.
+                    </li>
+                  )}
+                </ul>
+                <p>{rich(h.point)}</p>
+                <div class="judge-say">
+                  <button
+                    type="button"
+                    class="btn primary"
+                    ref={onward}
+                    onClick={() => go((i.value + 1) % hands.length)}
+                  >
+                    <Label en={i.value + 1 < hands.length ? 'Next hand' : 'From the start'} />
+                  </button>
+                  <button
+                    type="button"
+                    class="btn"
+                    onClick={() => {
+                      picked.value = []
+                      done.value = false
+                    }}
+                  >
+                    <Label en="Try again" />
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        </div>,
+      )
+    }
+  },
+  ['hands'],
+)

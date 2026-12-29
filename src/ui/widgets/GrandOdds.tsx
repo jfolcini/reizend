@@ -1,11 +1,12 @@
 /** What the lab found out about Grands: by the rule of five, and by jacks and aces. */
-import { useState } from 'preact/hooks'
+import { shallowRef } from 'vue'
 
 import handcount from '../../../data/lab/handcount.json' with { type: 'json' }
 import hands from '../../../data/lab/hands.json' with { type: 'json' }
 import sayings from '../../../data/lab/sayings.json' with { type: 'json' }
 import seats from '../../../data/lab/seats.json' with { type: 'json' }
 import { Both } from '../both.tsx'
+import { component } from '../component.ts'
 import { glossed } from '../gloss.tsx'
 import { Aces } from './LabHands.tsx'
 
@@ -61,66 +62,79 @@ export const CountBars = () =>
     </figure>,
   )
 
-export function JackAceTable() {
-  const [lead, setLead] = useState(true)
-  return glossed(
-    <figure>
-      <fieldset class="seg" aria-label="Who leads">
-        <button type="button" aria-pressed={lead} onClick={() => setLead(true)}>
-          <Both en="You lead" de="Du spielst aus" />
-        </button>
-        <button type="button" aria-pressed={!lead} onClick={() => setLead(false)}>
-          <Both en="Somebody else leads" de="Ein anderer spielt aus" />
-        </button>
-      </fieldset>
-      <table class="grand-odds num">
-        <thead>
-          <tr>
-            <th scope="col">
-              <span class="vh">Jacks</span>
-            </th>
-            {[0, 1, 2, 3, 4].map((a) => (
-              <th scope="col" key={a}>
-                <Aces n={a} />
+export const JackAceTable = component(() => {
+  const lead = shallowRef(true)
+  return () =>
+    glossed(
+      <figure>
+        <fieldset class="seg" aria-label="Who leads">
+          <button
+            type="button"
+            aria-pressed={lead.value}
+            onClick={() => {
+              lead.value = true
+            }}
+          >
+            <Both en="You lead" de="Du spielst aus" />
+          </button>
+          <button
+            type="button"
+            aria-pressed={!lead.value}
+            onClick={() => {
+              lead.value = false
+            }}
+          >
+            <Both en="Somebody else leads" de="Ein anderer spielt aus" />
+          </button>
+        </fieldset>
+        <table class="grand-odds num">
+          <thead>
+            <tr>
+              <th scope="col">
+                <span class="vh">Jacks</span>
               </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {[1, 2, 3, 4].map((j) => (
-            <tr key={j}>
-              <th scope="row">
-                <Both
-                  en={j === 1 ? '1 jack' : `${j} jacks`}
-                  de={j === 1 ? '1 Bube' : `${j} Buben`}
-                />
-              </th>
-              {[0, 1, 2, 3, 4].map((a) => {
-                const w = grandWin(j, a, lead)
-                const cls =
-                  w === undefined
-                    ? 'none'
-                    : w >= 0.85
-                      ? 'high'
-                      : w * 100 >= BREAK_EVEN
-                        ? 'ok'
-                        : 'low'
-                return (
-                  <td key={a} class={cls}>
-                    {w === undefined ? <span class="vh">too weak for a Grand</span> : per100(w)}
-                  </td>
-                )
-              })}
+              {[0, 1, 2, 3, 4].map((a) => (
+                <th scope="col" key={a}>
+                  <Aces n={a} />
+                </th>
+              ))}
             </tr>
-          ))}
-        </tbody>
-      </table>
-      <figcaption style={{ marginTop: '10px' }}>
-        Grands won out of 100 by the jacks and aces you were dealt, same simulation. Colored fields
-        win more than two out of three, and where nothing stands nobody would say Grand. 120 deals
-        per field, smoothed with a few thousand more, and 500 in the three weakest. The error is up
-        to four.
-      </figcaption>
-    </figure>,
-  )
-}
+          </thead>
+          <tbody>
+            {[1, 2, 3, 4].map((j) => (
+              <tr key={j}>
+                <th scope="row">
+                  <Both
+                    en={j === 1 ? '1 jack' : `${j} jacks`}
+                    de={j === 1 ? '1 Bube' : `${j} Buben`}
+                  />
+                </th>
+                {[0, 1, 2, 3, 4].map((a) => {
+                  const w = grandWin(j, a, lead.value)
+                  const cls =
+                    w === undefined
+                      ? 'none'
+                      : w >= 0.85
+                        ? 'high'
+                        : w * 100 >= BREAK_EVEN
+                          ? 'ok'
+                          : 'low'
+                  return (
+                    <td key={a} class={cls}>
+                      {w === undefined ? <span class="vh">too weak for a Grand</span> : per100(w)}
+                    </td>
+                  )
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <figcaption style={{ marginTop: '10px' }}>
+          Grands won out of 100 by the jacks and aces you were dealt, same simulation. Colored
+          fields win more than two out of three, and where nothing stands nobody would say Grand.
+          120 deals per field, smoothed with a few thousand more, and 500 in the three weakest. The
+          error is up to four.
+        </figcaption>
+      </figure>,
+    )
+})

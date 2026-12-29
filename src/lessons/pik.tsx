@@ -1,5 +1,3 @@
-import type { ComponentChildren } from 'preact'
-
 import handcount from '../../data/lab/handcount.json' with { type: 'json' }
 import sayingsLab from '../../data/lab/sayings.json' with { type: 'json' }
 import seats from '../../data/lab/seats.json' with { type: 'json' }
@@ -9,6 +7,7 @@ import { saying } from '../content/sayings.ts'
 import { parseCards, per100, SPADES } from '../engine/index.ts'
 import { Both } from '../ui/both.tsx'
 import { Hand } from '../ui/cards.tsx'
+import type { Slotted } from '../ui/component.ts'
 import { GameStepper } from '../ui/GameStepper.tsx'
 import { glossed } from '../ui/gloss.tsx'
 import { rich } from '../ui/rich.tsx'
@@ -418,8 +417,8 @@ const effect = (id: string): { diff: number; se: number; n: number; clear: boole
 }
 const seat = (name: string) => seats.seats.find((s) => s.seat === name)!
 
-const HowWeKnow = ({ children }: { children: ComponentChildren }) => (
-  <Fold title={<Both en="How we know" de="Woher wir das wissen" side />}>{children}</Fold>
+const HowWeKnow = (_props: object, { slots }: Slotted) => (
+  <Fold title={<Both en="How we know" de="Woher wir das wissen" side />}>{slots.default?.()}</Fold>
 )
 
 const Name = ({ id, cards, text }: { id: string; cards: string; text: string }) => {
@@ -516,7 +515,7 @@ export default function Pik() {
         <table class="facts count">
           <tbody>
             <tr>
-              <th scope="rowgroup" colSpan={2}>
+              <th scope="rowgroup" colspan={2}>
                 First the trumps
               </th>
             </tr>
@@ -538,7 +537,7 @@ export default function Pik() {
               <td class="r">1 each</td>
             </tr>
             <tr>
-              <th scope="rowgroup" colSpan={2}>
+              <th scope="rowgroup" colspan={2}>
                 Then the outside
               </th>
             </tr>

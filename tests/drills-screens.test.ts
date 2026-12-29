@@ -1,7 +1,6 @@
 /** The exercises as the learner meets them: registry, first screen of every question, and the reasons given. */
-import { h } from 'preact'
-import { renderToString } from 'preact-render-to-string'
 import { describe, expect, it, vi } from 'vitest'
+import { h } from 'vue'
 
 import { waterQuestion, whyWater } from '../src/app/drills/gen/grand.ts'
 import { howHighQuestion, valueQuestion, whyHowHigh } from '../src/app/drills/gen/herz.ts'
@@ -19,6 +18,7 @@ import { DRILLS } from '../src/app/drills/index.tsx'
 import { LEVELS } from '../src/content/levels.ts'
 import { saying } from '../src/content/sayings.ts'
 import { suitOf } from '../src/engine/index.ts'
+import { renderToString } from './helpers/draw.ts'
 
 // These screens are looked at before the computer player has made up its mind, so it may as well stay out of it.
 vi.mock('../src/ai/index.ts', async (original) => {

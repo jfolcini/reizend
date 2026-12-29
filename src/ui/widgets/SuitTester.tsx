@@ -1,8 +1,9 @@
 /** Null: hold any cards of one suit and see whether the defenders can break it, and how. */
-import { useState } from 'preact/hooks'
+import { shallowRef } from 'vue'
 
 import { type Card, cardText, nullRank, parseCards, type Suit } from '../../engine/index.ts'
 import { PlayingCard, Ranks } from '../cards.tsx'
+import { component } from '../component.ts'
 import { glossed } from '../gloss.tsx'
 import { rich } from '../rich.tsx'
 
@@ -67,61 +68,67 @@ function verdict(held: readonly Card[], check: SuitCheck): string {
   return `**A hole.** It holds for ${n === 2 ? 'one round' : `${n - 1} rounds`}. Then ${cardText(bad.lead)} is led and ${cardText(bad.answer)} is the lowest you have left.`
 }
 
-export function SuitTester() {
-  const [held, setHeld] = useState<Card[]>(() => parseCards('S7 S9 SJ'))
-  const check = checkNullSuit(held, SPADES)
-  return glossed(
-    <div class="table st">
-      <p class="cap">Tap cards to hold them or put them back. Null order, high to low.</p>
-      <div class="st-cards" role="group" aria-label="Cards of the suit you hold">
-        {ORDER.map((c) => {
-          const on = held.includes(c)
-          return (
-            <PlayingCard
-              key={c}
-              c={c}
-              up={on}
-              dim={!on}
-              pressed={on}
-              onClick={() => setHeld(on ? held.filter((x) => x !== c) : [...held, c])}
-            />
-          )
-        })}
-      </div>
-      <fieldset class="seg st-presets" aria-label="Examples">
-        {PRESETS.map(([label, cards]) => {
-          const set = parseCards(cards)
-          return (
-            <button
-              type="button"
-              key={label}
-              aria-pressed={same(set, held)}
-              aria-label={`Hold ${label}`}
-              onClick={() => setHeld(set)}
-            >
-              <Ranks>{label}</Ranks>
-            </button>
-          )
-        })}
-      </fieldset>
-      <div class="st-out" aria-live="polite">
-        <p>{rich(verdict(held, check))}</p>
-        {check.rounds.length > 0 && (
-          <ol class="st-rounds">
-            {check.rounds.map((r) => (
-              <li key={r.lead} class={r.taken ? 'bad' : undefined}>
-                <span>
-                  They lead <b>{cardText(r.lead)}</b>
-                </span>
-                <span>
-                  you play <b>{cardText(r.answer)}</b>
-                </span>
-                <span>{r.taken ? 'caught' : 'under it'}</span>
-              </li>
-            ))}
-          </ol>
-        )}
-      </div>
-    </div>,
-  )
-}
+export const SuitTester = component(() => {
+  const held = shallowRef<Card[]>(parseCards('S7 S9 SJ'))
+  return () => {
+    const check = checkNullSuit(held.value, SPADES)
+    return glossed(
+      <div class="table st">
+        <p class="cap">Tap cards to hold them or put them back. Null order, high to low.</p>
+        <div class="st-cards" role="group" aria-label="Cards of the suit you hold">
+          {ORDER.map((c) => {
+            const on = held.value.includes(c)
+            return (
+              <PlayingCard
+                key={c}
+                c={c}
+                up={on}
+                dim={!on}
+                pressed={on}
+                onClick={() => {
+                  held.value = on ? held.value.filter((x) => x !== c) : [...held.value, c]
+                }}
+              />
+            )
+          })}
+        </div>
+        <fieldset class="seg st-presets" aria-label="Examples">
+          {PRESETS.map(([label, cards]) => {
+            const set = parseCards(cards)
+            return (
+              <button
+                type="button"
+                key={label}
+                aria-pressed={same(set, held.value)}
+                aria-label={`Hold ${label}`}
+                onClick={() => {
+                  held.value = set
+                }}
+              >
+                <Ranks>{label}</Ranks>
+              </button>
+            )
+          })}
+        </fieldset>
+        <div class="st-out" aria-live="polite">
+          <p>{rich(verdict(held.value, check))}</p>
+          {check.rounds.length > 0 && (
+            <ol class="st-rounds">
+              {check.rounds.map((r) => (
+                <li key={r.lead} class={r.taken ? 'bad' : undefined}>
+                  <span>
+                    They lead <b>{cardText(r.lead)}</b>
+                  </span>
+                  <span>
+                    you play <b>{cardText(r.answer)}</b>
+                  </span>
+                  <span>{r.taken ? 'caught' : 'under it'}</span>
+                </li>
+              ))}
+            </ol>
+          )}
+        </div>
+      </div>,
+    )
+  }
+})

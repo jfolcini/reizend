@@ -14,7 +14,7 @@ import {
   nextStep,
   type Step,
 } from './learn-next.ts'
-import { type Progress, useProgress } from './progress.ts'
+import { type Progress, progress } from './progress.ts'
 import { Icon } from './shell-icons.tsx'
 import { Coaster, LevelMat } from './shell-tally.tsx'
 import { text } from './shell-text.tsx'
@@ -41,7 +41,7 @@ export function PathScreen({
   content?: Content
   now?: number
 }) {
-  const p = useProgress()
+  const p = progress()
   const next = nextStep(p, content, now)
   const first = nothingYet(p)
   const l = LEVELS.find((x) => x.id === next.level)!

@@ -1,6 +1,5 @@
 /** The smaller sheets: menu, score sheet, what is known about a player, the last trick, a saying explained. */
-import type { ComponentChildren } from 'preact'
-import { useEffect, useRef, useState } from 'preact/hooks'
+import { onMounted, shallowRef, type VNodeChild } from 'vue'
 
 import { BID_MEANS } from '../../content/glossary.ts'
 import { saying } from '../../content/sayings.ts'
@@ -27,6 +26,7 @@ import {
 } from '../../engine/index.ts'
 import { Both } from '../../ui/both.tsx'
 import { Hand, SuitIcon, TrickRow } from '../../ui/cards.tsx'
+import { component } from '../../ui/component.ts'
 import { useFocusOn } from '../../ui/focus.ts'
 import { Glossed } from '../../ui/gloss.tsx'
 import { rich } from '../../ui/rich.tsx'
@@ -43,7 +43,7 @@ import {
   talkOf,
 } from '../choose.tsx'
 import { skipsAuction, strengthOf } from '../learn-next.ts'
-import { type Settings, setSettings, useProgress } from '../progress.ts'
+import { type Settings, setSettings, progress } from '../progress.ts'
 import { BalanceTable } from './Balance.tsx'
 import { dealNumber } from './deal-number.ts'
 import { Portrait } from './Face.tsx'
@@ -59,168 +59,179 @@ const VOICE = [
 ] as const
 
 /** Asks once more, in the place of the button that has just been pressed, and takes the keyboard along. */
-function Sure({
-  question,
-  yes,
-  onYes,
-  onNo,
-}: {
-  question: string
-  yes: ComponentChildren
-  onYes: () => void
-  onNo: () => void
-}) {
-  const box = useRef<HTMLDivElement>(null)
-  useEffect(() => box.current?.focus({ preventScroll: true }), [])
-  return (
-    <div class="pl-sure" role="group" aria-label="Sure?" tabIndex={-1} ref={box}>
-      <p>{question}</p>
-      <button type="button" class="btn primary" onClick={onYes}>
-        {yes}
-      </button>
-      <button type="button" class="btn" onClick={onNo}>
-        <Both side en="Play on" de="weiterspielen" />
-      </button>
-    </div>
-  )
-}
-
-export function MenuBody({
-  table,
-  settings,
-  onSheet,
-  onDone,
-  onLeave,
-}: {
-  table: Table
-  settings: Settings
-  onSheet: () => void
-  onDone: () => void
-  onLeave?: (() => void) | undefined
-}) {
-  const { game: g, deal, prefs } = table.state
-  const [ask, setAsk] = useState<'concede' | 'drop' | null>(null)
-  const speech = useSpeech()
-  const p = useProgress()
-  const mayGiveUp = !!g && g.declarer === 0 && canConcede(g)
-  const rows = useFocusOn<HTMLDivElement>(ask, ask === null)
-  return (
-    <div class="pl-menu">
-      <div class="pl-rows" ref={rows} tabIndex={-1}>
-        <button type="button" onClick={onSheet}>
-          <Both side en="Score sheet" de="Spielliste" />
-        </button>
-        {mayGiveUp &&
-          (ask === 'concede' ? (
-            <Sure
-              question={`Give up now and the game is lost: minus ${priceOfGivingUp(g)}${
-                g.contract?.hand ? ', unless the skat changes its value' : ''
-              }. Sure?`}
-              yes={<Both side en="Give up" de="aufgeben" />}
-              onYes={() => {
-                table.act({ type: 'concede' })
-                onDone()
-              }}
-              onNo={() => setAsk(null)}
-            />
-          ) : (
-            <button type="button" onClick={() => setAsk('concede')}>
-              <Both side en="Give up this game" de="aufgeben" />
-            </button>
-          ))}
-        {g &&
-          (ask === 'drop' && !table.over ? (
-            <Sure
-              question="These cards will be gone. They do not go on the sheet."
-              yes={<Both side en="Put them away" de="weglegen" />}
-              onYes={() => {
-                table.leave()
-                onDone()
-              }}
-              onNo={() => setAsk(null)}
-            />
-          ) : (
-            <button
-              type="button"
-              onClick={() => {
-                if (!table.over) return setAsk('drop')
-                table.leave()
-                onDone()
-              }}
-            >
-              {deal?.practice === 'puzzle' ? (
-                <Both side en="Put these cards away" de="Karten weglegen" />
-              ) : (
-                <Both side en="New cards and other settings" de="neue Karten" />
-              )}
-            </button>
-          ))}
-        {onLeave && (
-          <button type="button" onClick={onLeave}>
-            <Both side en="Leave the table" de="aufstehen" />
+const Sure = component(
+  (props: { question: string; yes: VNodeChild; onYes: () => void; onNo: () => void }) => {
+    const box = shallowRef<HTMLDivElement | null>(null)
+    onMounted(() => box.value?.focus({ preventScroll: true }))
+    return () => {
+      const { question, yes, onYes, onNo } = props
+      return (
+        <div class="pl-sure" role="group" aria-label="Sure?" tabindex={-1} ref={box}>
+          <p>{question}</p>
+          <button type="button" class="btn primary" onClick={onYes}>
+            {yes}
           </button>
-        )}
-      </div>
-      <Choose
-        title="Speed"
-        de="das Tempo"
-        options={SPEEDS}
-        value={settings.speed}
-        onChange={(speed) => setSettings({ speed })}
-      />
-      <Choose
-        title="The coach speaks"
-        de="der Trainer meldet sich"
-        options={COACHES}
-        value={settings.coach}
-        onChange={(coach) => setSettings({ coach })}
-      />
-      <Choose
-        title="Memory aid"
-        de="die Merkhilfe"
-        options={AIDS}
-        value={aidOf(settings.tracker, prefs.test)}
-        onChange={(a) => setAid(table, a)}
-      />
-      <Choose
-        title="Renate and Jupp play like"
-        de="spielen wie"
-        options={STRENGTHS}
-        value={strengthOf(p)}
-        onChange={(strength) => setSettings({ strength })}
-      />
-      <Choose
-        title="The auction, from the next deal on"
-        de="das Reizen"
-        options={AUCTIONS}
-        value={skipsAuction(p) ? 'skip' : 'bid'}
-        onChange={(auction) => setSettings({ auction })}
-      />
-      <RulesChoice title="The rules, from the next deal on" />
-      <Choose
-        title="Table talk"
-        de="die Sprüche"
-        options={TALK}
-        value={talkOf(settings)}
-        onChange={setTalk}
-      />
-      {speech && (
-        <Choose
-          title="Voices"
-          de="die Stimmen"
-          options={VOICE}
-          value={prefs.voice ? 'on' : 'off'}
-          onChange={(x) => table.setPrefs({ voice: x === 'on' })}
-        />
-      )}
-      {g && g.seed > 0 && (
-        <p class="pl-small num">
-          <Both side en={`Deal number ${dealNumber(g.seed, g.dealer)}`} de="Spielnummer" />
-        </p>
-      )}
-    </div>
-  )
-}
+          <button type="button" class="btn" onClick={onNo}>
+            <Both side en="Play on" de="weiterspielen" />
+          </button>
+        </div>
+      )
+    }
+  },
+  ['question', 'yes', 'onYes', 'onNo'],
+)
+
+export const MenuBody = component(
+  (props: {
+    table: Table
+    settings: Settings
+    onSheet: () => void
+    onDone: () => void
+    onLeave?: (() => void) | undefined
+  }) => {
+    const ask = shallowRef<'concede' | 'drop' | null>(null)
+    const rows = useFocusOn<HTMLDivElement>(
+      () => ask.value,
+      () => ask.value === null,
+    )
+    const speech = useSpeech()
+    return () => {
+      const { table, settings, onSheet, onDone, onLeave } = props
+      const { game: g, deal, prefs } = table.state
+      const p = progress()
+      const mayGiveUp = !!g && g.declarer === 0 && canConcede(g)
+      return (
+        <div class="pl-menu">
+          <div class="pl-rows" ref={rows} tabindex={-1}>
+            <button type="button" onClick={onSheet}>
+              <Both side en="Score sheet" de="Spielliste" />
+            </button>
+            {mayGiveUp &&
+              (ask.value === 'concede' ? (
+                <Sure
+                  question={`Give up now and the game is lost: minus ${priceOfGivingUp(g)}${
+                    g.contract?.hand ? ', unless the skat changes its value' : ''
+                  }. Sure?`}
+                  yes={<Both side en="Give up" de="aufgeben" />}
+                  onYes={() => {
+                    table.act({ type: 'concede' })
+                    onDone()
+                  }}
+                  onNo={() => {
+                    ask.value = null
+                  }}
+                />
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    ask.value = 'concede'
+                  }}
+                >
+                  <Both side en="Give up this game" de="aufgeben" />
+                </button>
+              ))}
+            {g &&
+              (ask.value === 'drop' && !table.over ? (
+                <Sure
+                  question="These cards will be gone. They do not go on the sheet."
+                  yes={<Both side en="Put them away" de="weglegen" />}
+                  onYes={() => {
+                    table.leave()
+                    onDone()
+                  }}
+                  onNo={() => {
+                    ask.value = null
+                  }}
+                />
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!table.over) {
+                      ask.value = 'drop'
+                      return
+                    }
+                    table.leave()
+                    onDone()
+                  }}
+                >
+                  {deal?.practice === 'puzzle' ? (
+                    <Both side en="Put these cards away" de="Karten weglegen" />
+                  ) : (
+                    <Both side en="New cards and other settings" de="neue Karten" />
+                  )}
+                </button>
+              ))}
+            {onLeave && (
+              <button type="button" onClick={onLeave}>
+                <Both side en="Leave the table" de="aufstehen" />
+              </button>
+            )}
+          </div>
+          <Choose
+            title="Speed"
+            de="das Tempo"
+            options={SPEEDS}
+            value={settings.speed}
+            change={(speed) => setSettings({ speed })}
+          />
+          <Choose
+            title="The coach speaks"
+            de="der Trainer meldet sich"
+            options={COACHES}
+            value={settings.coach}
+            change={(coach) => setSettings({ coach })}
+          />
+          <Choose
+            title="Memory aid"
+            de="die Merkhilfe"
+            options={AIDS}
+            value={aidOf(settings.tracker, prefs.test)}
+            change={(a) => setAid(table, a)}
+          />
+          <Choose
+            title="Renate and Jupp play like"
+            de="spielen wie"
+            options={STRENGTHS}
+            value={strengthOf(p)}
+            change={(strength) => setSettings({ strength })}
+          />
+          <Choose
+            title="The auction, from the next deal on"
+            de="das Reizen"
+            options={AUCTIONS}
+            value={skipsAuction(p) ? 'skip' : 'bid'}
+            change={(auction) => setSettings({ auction })}
+          />
+          <RulesChoice title="The rules, from the next deal on" />
+          <Choose
+            title="Table talk"
+            de="die Sprüche"
+            options={TALK}
+            value={talkOf(settings)}
+            change={setTalk}
+          />
+          {speech.value && (
+            <Choose
+              title="Voices"
+              de="die Stimmen"
+              options={VOICE}
+              value={prefs.voice ? 'on' : 'off'}
+              change={(x) => table.setPrefs({ voice: x === 'on' })}
+            />
+          )}
+          {g && g.seed > 0 && (
+            <p class="pl-small num">
+              <Both side en={`Deal number ${dealNumber(g.seed, g.dealer)}`} de="Spielnummer" />
+            </p>
+          )}
+        </div>
+      )
+    }
+  },
+  ['table', 'settings', 'onSheet', 'onDone', 'onLeave'],
+)
 
 const minus = (n: number): string => (n < 0 ? `−${-n}` : `${n}`)
 
@@ -260,106 +271,125 @@ function RowName({ r }: { r: SheetRow }) {
 }
 
 /** The sheet as it is kept at the table: only the declarer's column moves, always with the running total. */
-export function ScoreSheet({ rows, onClear }: { rows: readonly SheetRow[]; onClear?: () => void }) {
-  const [sure, setSure] = useState(false)
-  if (rows.length === 0)
-    return (
-      <div class="pl-sheet">
-        <p class="pl-empty-text">
-          Nothing written down yet. After every deal the declarer's score goes on the sheet: the
-          value of the game if it is won, minus twice the value if it is lost. After a Ramsch the
-          loser writes down his points as a minus.
-        </p>
-        <BalanceTable />
-      </div>
-    )
-  const sums = totals(rows)
-  const pub = hasPubScores(rows)
-  const run: [number, number, number] = [0, 0, 0]
-  const line = (f: (s: Seat) => string) => ([0, 1, 2] as Seat[]).map((s) => <td key={s}>{f(s)}</td>)
-  return (
-    <div class="pl-sheet">
-      <table class="num">
-        <thead>
-          <tr>
-            <th>
-              <Both en="Game" de="Spiel" />
-            </th>
-            <th>
-              <Both en="You" de="du" />
-            </th>
-            <th>{PEOPLE[1].name}</th>
-            <th>{PEOPLE[2].name}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r, i) => {
-            const change = rowScores(r)
-            for (const s of [0, 1, 2] as Seat[]) run[s] += change[s]
-            const now = [...run]
-            return (
-              <tr key={i}>
-                <th scope="row">
-                  <RowName r={r} />
-                </th>
-                {line((s) => (change[s] !== 0 || s === r.declarer ? minus(now[s]!) : ''))}
-              </tr>
-            )
-          })}
-        </tbody>
-        <tfoot>
-          <tr>
-            <th scope="row">
-              <Both en="Sum" de="Summe" />
-            </th>
-            {line((s) => minus(sums[s].plain))}
-          </tr>
-          <tr>
-            <th scope="row">
-              <Both en="Won, lost" de="gewonnen, verloren" />
-            </th>
-            {line((s) => `${sums[s].won}, ${sums[s].lost}`)}
-          </tr>
-          <tr>
-            <th scope="row">
-              <Both en="Tournament" de="Turnier" />
-            </th>
-            {line((s) => minus(sums[s].tournament))}
-          </tr>
-        </tfoot>
-      </table>
-      <p class="pl-small">
-        Tournament: the sum, plus 50 for every game won, minus 50 for every game lost, plus 40 for
-        every game somebody else loses.
-        {pub && ' There a Kontra does not count, and a Ramsch does not exist.'}
-      </p>
-      {onClear &&
-        (sure ? (
-          <div class="pl-sure">
-            <p>Tear off this sheet and start a new one?</p>
-            <button
-              type="button"
-              class="btn primary"
-              onClick={() => {
-                onClear()
-                setSure(false)
-              }}
-            >
-              <Both side en="New sheet" de="neue Liste" />
-            </button>
-            <button type="button" class="btn" onClick={() => setSure(false)}>
-              <Both side en="Keep it" de="behalten" />
-            </button>
+export const ScoreSheet = component(
+  (props: { rows: readonly SheetRow[]; onClear?: () => void }) => {
+    const sure = shallowRef(false)
+    return () => {
+      const { rows, onClear } = props
+      if (rows.length === 0)
+        return (
+          <div class="pl-sheet">
+            <p class="pl-empty-text">
+              Nothing written down yet. After every deal the declarer's score goes on the sheet: the
+              value of the game if it is won, minus twice the value if it is lost. After a Ramsch
+              the loser writes down his points as a minus.
+            </p>
+            <BalanceTable />
           </div>
-        ) : (
-          <button type="button" class="btn" onClick={() => setSure(true)}>
-            <Both side en="New sheet" de="neue Liste" />
-          </button>
-        ))}
-      <BalanceTable />
-    </div>
-  )
-}
+        )
+      const sums = totals(rows)
+      const pub = hasPubScores(rows)
+      const run: [number, number, number] = [0, 0, 0]
+      const line = (f: (s: Seat) => string) =>
+        ([0, 1, 2] as Seat[]).map((s) => <td key={s}>{f(s)}</td>)
+      return (
+        <div class="pl-sheet">
+          <table class="num">
+            <thead>
+              <tr>
+                <th>
+                  <Both en="Game" de="Spiel" />
+                </th>
+                <th>
+                  <Both en="You" de="du" />
+                </th>
+                <th>{PEOPLE[1].name}</th>
+                <th>{PEOPLE[2].name}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r, i) => {
+                const change = rowScores(r)
+                for (const s of [0, 1, 2] as Seat[]) run[s] += change[s]
+                const now = [...run]
+                return (
+                  <tr key={i}>
+                    <th scope="row">
+                      <RowName r={r} />
+                    </th>
+                    {line((s) => (change[s] !== 0 || s === r.declarer ? minus(now[s]!) : ''))}
+                  </tr>
+                )
+              })}
+            </tbody>
+            <tfoot>
+              <tr>
+                <th scope="row">
+                  <Both en="Sum" de="Summe" />
+                </th>
+                {line((s) => minus(sums[s].plain))}
+              </tr>
+              <tr>
+                <th scope="row">
+                  <Both en="Won, lost" de="gewonnen, verloren" />
+                </th>
+                {line((s) => `${sums[s].won}, ${sums[s].lost}`)}
+              </tr>
+              <tr>
+                <th scope="row">
+                  <Both en="Tournament" de="Turnier" />
+                </th>
+                {line((s) => minus(sums[s].tournament))}
+              </tr>
+            </tfoot>
+          </table>
+          <p class="pl-small">
+            Tournament: the sum, plus 50 for every game won, minus 50 for every game lost, plus 40
+            for every game somebody else loses.
+            {pub && ' There a Kontra does not count, and a Ramsch does not exist.'}
+          </p>
+          {onClear &&
+            (sure.value ? (
+              <div class="pl-sure">
+                <p>Tear off this sheet and start a new one?</p>
+                <button
+                  type="button"
+                  class="btn primary"
+                  onClick={() => {
+                    onClear()
+                    sure.value = false
+                  }}
+                >
+                  <Both side en="New sheet" de="neue Liste" />
+                </button>
+                <button
+                  type="button"
+                  class="btn"
+                  onClick={() => {
+                    sure.value = false
+                  }}
+                >
+                  <Both side en="Keep it" de="behalten" />
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                class="btn"
+                onClick={() => {
+                  sure.value = true
+                }}
+              >
+                <Both side en="New sheet" de="neue Liste" />
+              </button>
+            ))}
+          <BalanceTable />
+        </div>
+      )
+    }
+  },
+  ['rows', 'onClear'],
+)
 
 /** What it usually means when somebody stops at a number, in a sentence. */
 const stopsAt = (n: number): string => {

@@ -1,5 +1,5 @@
 /** Choose one card of your hand, and hear what the coach says about it. Shared by all exercises about a single card. */
-import { useState } from 'preact/hooks'
+import { shallowRef } from 'vue'
 
 import { type Card, cardText, type View, whyIllegal } from '../../engine/index.ts'
 import { Both } from '../../ui/both.tsx'
@@ -10,37 +10,48 @@ import { type CardMark, CardRows } from './parts.tsx'
 import type { Run } from './run.ts'
 
 export interface CardChoice {
-  chosen: Card | null
+  readonly chosen: Card | null
   choose: (c: Card) => void
   /** Null until a card is chosen. */
-  opinion: CardOpinion | null
+  readonly opinion: CardOpinion | null
   /** Said when an illegal card is tapped. */
-  note: string
+  readonly note: string
 }
 
-/** Tap a card, and that is the answer. */
+/** Tap a card, and that is the answer. To be called while a component is set up, once for every question. */
 export function useCardChoice(
   run: Run<unknown, unknown>,
   view: View,
   legal: readonly Card[],
   opine: (c: Card) => CardOpinion,
 ): CardChoice {
-  const [chosen, setChosen] = useState<Card | null>(null)
-  const [opinion, setOpinion] = useState<CardOpinion | null>(null)
-  const [note, setNote] = useState('')
+  const chosen = shallowRef<Card | null>(null)
+  const opinion = shallowRef<CardOpinion | null>(null)
+  const note = shallowRef('')
   const choose = (c: Card): void => {
-    if (chosen !== null) return
+    if (chosen.value !== null) return
     if (!legal.includes(c)) {
-      setNote(whyIllegal(c, view.hand, view.trick, view.contract!.game) ?? '')
+      note.value = whyIllegal(c, view.hand, view.trick, view.contract!.game) ?? ''
       return
     }
     const said = opine(c)
-    setChosen(c)
-    setOpinion(said)
-    setNote('')
+    chosen.value = c
+    opinion.value = said
+    note.value = ''
     run.answer(said.outcome)
   }
-  return { chosen, choose, opinion, note }
+  return {
+    get chosen() {
+      return chosen.value
+    },
+    choose,
+    get opinion() {
+      return opinion.value
+    },
+    get note() {
+      return note.value
+    },
+  }
 }
 
 /** What the small numbers on the cards count: wins that are missing, or deals in which you pay on top. */

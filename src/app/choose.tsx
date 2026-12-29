@@ -1,13 +1,12 @@
 /** What can be chosen, at the table and on the options page: in both languages, with a line about the choice made. */
-import type { ComponentChildren } from 'preact'
-
 import type { Strength } from '../ai/types.ts'
 import type { HouseRules } from '../engine/index.ts'
 import { Both } from '../ui/both.tsx'
+import { type Slotted } from '../ui/component.ts'
 import { glossed } from '../ui/gloss.tsx'
 import { playsPubRules } from './learn-next.ts'
 import { Icon } from './play/icons.tsx'
-import { type Settings, setSettings, useProgress } from './progress.ts'
+import { type Settings, setSettings, progress } from './progress.ts'
 
 export interface Choice<V extends string> {
   value: V
@@ -31,14 +30,15 @@ export function Choose<V extends string>({
   options,
   value,
   look = 'table',
-  onChange,
+  change,
 }: {
   title: string
   de: string
   options: readonly Choice<V>[]
   value: V
   look?: Look
-  onChange: (v: V) => void
+  /** Not "onChange": that would be a listener on the element. */
+  change: (v: V) => void
 }) {
   const { box, buttons } = LOOK[look]
   return glossed(
@@ -52,7 +52,7 @@ export function Choose<V extends string>({
             type="button"
             key={o.value}
             aria-pressed={o.value === value}
-            onClick={() => onChange(o.value)}
+            onClick={() => change(o.value)}
           >
             {o.de ? <Both en={o.label} de={o.de} /> : o.label}
           </button>
@@ -212,7 +212,7 @@ const AGREED = {
 } as const
 
 /** The form at the table keeps the details folded. */
-const Folded = ({ pub, children }: { pub: HouseRules; children: ComponentChildren }) => (
+const Folded = ({ pub }: { pub: HouseRules }, { slots }: Slotted) => (
   <details class="pl-fold inner">
     <summary>
       <span>
@@ -225,13 +225,13 @@ const Folded = ({ pub, children }: { pub: HouseRules; children: ComponentChildre
       </span>
       <Icon name="next" />
     </summary>
-    {children}
+    {slots.default?.()}
   </details>
 )
 
 /** By the book or as in the pub, and what exactly this pub has agreed on. */
 export function RulesChoice({ title, look = 'table' }: { title: string; look?: Look }) {
-  const p = useProgress()
+  const p = progress()
   const { pub } = p.settings
   const inPub = playsPubRules(p)
   const agree = (x: Partial<HouseRules>): void => setSettings({ pub: { ...pub, ...x } })
@@ -243,7 +243,7 @@ export function RulesChoice({ title, look = 'table' }: { title: string; look?: L
         look={look}
         options={KONTRA}
         value={pub.kontra}
-        onChange={(kontra) => agree({ kontra })}
+        change={(kontra) => agree({ kontra })}
       />
       <Choose
         title="When everybody passes"
@@ -251,7 +251,7 @@ export function RulesChoice({ title, look = 'table' }: { title: string; look?: L
         look={look}
         options={ALL_PASS}
         value={pub.ramsch}
-        onChange={(ramsch) => agree({ ramsch })}
+        change={(ramsch) => agree({ ramsch })}
       />
     </>
   )
@@ -263,7 +263,7 @@ export function RulesChoice({ title, look = 'table' }: { title: string; look?: L
         look={look}
         options={RULES}
         value={inPub ? 'pub' : 'official'}
-        onChange={(rules) => setSettings({ rules })}
+        change={(rules) => setSettings({ rules })}
       />
       {inPub && (look === 'page' ? details : <Folded pub={pub}>{details}</Folded>)}
     </>

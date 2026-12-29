@@ -1,10 +1,11 @@
 /** Labels in both languages: English to read, German to learn. */
-import type { ComponentChildren } from 'preact'
+import type { VNodeChild } from 'vue'
 
 import { COUNTED, type CountedThing, LABELS, type LabelText } from '../content/labels.ts'
 import { SUIT_NAME, SUIT_NAME_DE, type Suit } from '../engine/cards.ts'
 import { type Game, NULL, onlyJacks } from '../engine/rules.ts'
 import { SuitIcon } from './cards.tsx'
+import { component } from './component.ts'
 import { useShown } from './gloss.tsx'
 
 interface Layout {
@@ -20,19 +21,26 @@ const gist = (label: string): string =>
     .replace(/^(?:level )?\d+(?: of \d+)?[.:] /, '')
     .replace(/\b(?:and|of|to)\b/g, (word) => SMALL_WORDS[word] ?? word)
 
-export function Both({ en, de, side }: Layout & { en: ComponentChildren; de: string }) {
-  useShown(de)
-  // "Partner", "3 of 7", "Kontra and Re": whoever reads the English has read the German, and once is enough.
-  if (typeof en === 'string' && gist(en) === gist(de)) return <>{en}</>
-  return (
-    <span class={side ? 'duo is-side' : 'duo'}>
-      <span>{en}</span>{' '}
-      <span class="duo-de" lang="de">
-        {de}
-      </span>
-    </span>
-  )
-}
+export const Both = component(
+  (props: Layout & { en: VNodeChild; de: string }) => {
+    const shown = useShown(() => props.de)
+    return () => {
+      shown()
+      const { en, de, side } = props
+      // "Partner", "3 of 7", "Kontra and Re": whoever reads the English has read the German, and once is enough.
+      if (typeof en === 'string' && gist(en) === gist(de)) return en
+      return (
+        <span class={side ? 'duo is-side' : 'duo'}>
+          <span>{en}</span>{' '}
+          <span class="duo-de" lang="de">
+            {de}
+          </span>
+        </span>
+      )
+    }
+  },
+  ['side', 'en', 'de'],
+)
 
 /** A label from the common list. */
 export const Label = ({ en, side = false }: Layout & { en: LabelText }) => (

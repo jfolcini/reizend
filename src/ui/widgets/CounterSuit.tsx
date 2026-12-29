@@ -1,5 +1,5 @@
 /** The counter-suit signal in a Grand: read your partner's discard, then send one yourself. */
-import { useState } from 'preact/hooks'
+import { shallowRef } from 'vue'
 
 import {
   cardText,
@@ -11,6 +11,7 @@ import {
 } from '../../engine/index.ts'
 import { Both, Label, SuitName } from '../both.tsx'
 import { Hand, TrickRow } from '../cards.tsx'
+import { component } from '../component.ts'
 import { useFocusOn } from '../focus.ts'
 import { glossed } from '../gloss.tsx'
 import { rich } from '../rich.tsx'
@@ -61,71 +62,84 @@ function reply(r: SignalRound, s: Suit): string {
   return `**No.** ${SUIT_SYMBOL[s]} asks for ${SUIT_SYMBOL[counterSuit(s)]}. You want ${SUIT_SYMBOL[r.want!]}.`
 }
 
-export function CounterSuit() {
-  const [i, setI] = useState(0)
-  const [picked, setPicked] = useState<Suit | null>(null)
-  const r = SIGNAL_ROUNDS[i]!
-  const right = signalAnswer(r)
-  const head = useFocusOn<HTMLParagraphElement>(i, true, true)
-  return glossed(
-    <div class="table cs">
-      <p class="cap num" ref={head} tabIndex={-1}>
-        <Both
-          en={`${r.kind === 'read' ? 'Your partner speaks' : 'Your turn to speak'}, ${i + 1} of ${SIGNAL_ROUNDS.length}`}
-          de={r.kind === 'read' ? 'Dein Partner spricht' : 'Jetzt sprichst du'}
-          side
-        />
-      </p>
-      {r.kind === 'read' ? (
-        <TrickRow
-          slots={[
-            { c: parseCard(r.declarer), who: <Label en="declarer" /> },
-            { c: parseCard(r.mine!), who: <Both en="you" de="du" /> },
-            { c: parseCard(r.thrown!), who: <Label en="partner" /> },
-          ]}
-          size="clamp(66px, 19vw, 84px)"
-        />
-      ) : (
-        <div class="cs-send">
-          <TrickRow
-            slots={[{ c: parseCard(r.declarer), who: <Label en="declarer" /> }]}
-            size="clamp(58px, 17vw, 76px)"
-          />
-          <Hand
-            cards={parseCards(r.hand!)}
-            size="clamp(58px, 17vw, 76px)"
-            align="left"
-            label="Your hand"
-          />
-        </div>
-      )}
-      <p class="cs-q">
-        {r.kind === 'read'
-          ? 'Your partner cannot follow and throws this card first. You win the next trick. What do you lead?'
-          : `You cannot follow and would love to see ${SUIT_NAME[r.want!]}. Which suit do you throw?`}
-      </p>
-      <fieldset class="seg" aria-label="Choose a suit">
-        {SUITS.map((s) => (
-          <button type="button" key={s} aria-pressed={picked === s} onClick={() => setPicked(s)}>
-            <SuitName suit={s} plain />
-          </button>
-        ))}
-      </fieldset>
-      <div class="cs-out" aria-live="polite">
-        {picked !== null && <p>{rich(reply(r, picked))}</p>}
-        {picked === right && (
-          <button
-            type="button"
-            class="btn primary"
-            onClick={() => {
-              setI((i + 1) % SIGNAL_ROUNDS.length)
-              setPicked(null)
-            }}
-          >
-            <Label en={i + 1 < SIGNAL_ROUNDS.length ? 'Next' : 'From the start'} />
-          </button>
-        )}
-      </div>
-    </div>,
+export const CounterSuit = component(() => {
+  const i = shallowRef(0)
+  const picked = shallowRef<Suit | null>(null)
+  const head = useFocusOn<HTMLParagraphElement>(
+    () => i.value,
+    () => true,
+    true,
   )
-}
+  return () => {
+    const r = SIGNAL_ROUNDS[i.value]!
+    const right = signalAnswer(r)
+    return glossed(
+      <div class="table cs">
+        <p class="cap num" ref={head} tabindex={-1}>
+          <Both
+            en={`${r.kind === 'read' ? 'Your partner speaks' : 'Your turn to speak'}, ${i.value + 1} of ${SIGNAL_ROUNDS.length}`}
+            de={r.kind === 'read' ? 'Dein Partner spricht' : 'Jetzt sprichst du'}
+            side
+          />
+        </p>
+        {r.kind === 'read' ? (
+          <TrickRow
+            slots={[
+              { c: parseCard(r.declarer), who: <Label en="declarer" /> },
+              { c: parseCard(r.mine!), who: <Both en="you" de="du" /> },
+              { c: parseCard(r.thrown!), who: <Label en="partner" /> },
+            ]}
+            size="clamp(66px, 19vw, 84px)"
+          />
+        ) : (
+          <div class="cs-send">
+            <TrickRow
+              slots={[{ c: parseCard(r.declarer), who: <Label en="declarer" /> }]}
+              size="clamp(58px, 17vw, 76px)"
+            />
+            <Hand
+              cards={parseCards(r.hand!)}
+              size="clamp(58px, 17vw, 76px)"
+              align="left"
+              label="Your hand"
+            />
+          </div>
+        )}
+        <p class="cs-q">
+          {r.kind === 'read'
+            ? 'Your partner cannot follow and throws this card first. You win the next trick. What do you lead?'
+            : `You cannot follow and would love to see ${SUIT_NAME[r.want!]}. Which suit do you throw?`}
+        </p>
+        <fieldset class="seg" aria-label="Choose a suit">
+          {SUITS.map((s) => (
+            <button
+              type="button"
+              key={s}
+              aria-pressed={picked.value === s}
+              onClick={() => {
+                picked.value = s
+              }}
+            >
+              <SuitName suit={s} plain />
+            </button>
+          ))}
+        </fieldset>
+        <div class="cs-out" aria-live="polite">
+          {picked.value !== null && <p>{rich(reply(r, picked.value))}</p>}
+          {picked.value === right && (
+            <button
+              type="button"
+              class="btn primary"
+              onClick={() => {
+                i.value = (i.value + 1) % SIGNAL_ROUNDS.length
+                picked.value = null
+              }}
+            >
+              <Label en={i.value + 1 < SIGNAL_ROUNDS.length ? 'Next' : 'From the start'} />
+            </button>
+          )}
+        </div>
+      </div>,
+    )
+  }
+})

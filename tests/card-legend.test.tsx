@@ -1,16 +1,16 @@
 /** Cards for ears and for beginners: the spoken name in both languages, and the legend below puzzles and games. */
-import type { ComponentChild } from 'preact'
-import { renderToString } from 'preact-render-to-string'
 import { describe, expect, it } from 'vitest'
+import type { VNodeChild } from 'vue'
 
 import { cardName, cardNameDe, DECK, parseCard } from '../src/engine/index.ts'
 import { CardLegend } from '../src/ui/CardLegend.tsx'
 import { GermanLetters, PlayingCard } from '../src/ui/cards.tsx'
 import { GermanWords } from '../src/ui/gloss.tsx'
 import { Tag } from '../src/ui/widgets/TrickSheet.tsx'
+import { renderToString } from './helpers/draw.ts'
 
-const withoutGerman = (node: ComponentChild) => (
-  <GermanWords.Provider value={false}>{node}</GermanWords.Provider>
+const withoutGerman = (node: VNodeChild) => (
+  <GermanWords.Share value={false}>{node}</GermanWords.Share>
 )
 const spoken = (html: string): string | undefined => /aria-label="([^"]+)"/.exec(html)?.[1]
 
@@ -33,9 +33,9 @@ describe('a card', () => {
   it('has the letters of a German deck on its tag, too', () => {
     const tag = (german: boolean): string =>
       renderToString(
-        <GermanLetters.Provider value={german}>
+        <GermanLetters.Share value={german}>
           <Tag c={parseCard('SQ')} />
-        </GermanLetters.Provider>,
+        </GermanLetters.Share>,
       )
     expect(tag(false)).toContain('>Q<')
     expect(tag(true)).toContain('>D<')
@@ -43,7 +43,7 @@ describe('a card', () => {
 })
 
 describe('the legend', () => {
-  const text = (node: ComponentChild): string =>
+  const text = (node: VNodeChild): string =>
     renderToString(<div>{node}</div>)
       .replace(/<svg[^>]*aria-label="(\w+)".*?<\/svg>/gs, '$1')
       .replace(/<[^>]+>/g, ' ')
@@ -54,9 +54,9 @@ describe('the legend', () => {
     const suits = 'clubs Kreuz spades Pik hearts Herz diamonds Karo'
     expect(text(<CardLegend />)).toBe(`J Bube A Ass 10 Zehn K König Q Dame ${suits}`)
     const german = (
-      <GermanLetters.Provider value>
+      <GermanLetters.Share value>
         <CardLegend />
-      </GermanLetters.Provider>
+      </GermanLetters.Share>
     )
     expect(text(german)).toBe(`B Bube A Ass 10 Zehn K König D Dame ${suits}`)
   })

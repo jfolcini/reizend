@@ -1,6 +1,5 @@
 /** The game trick by trick, the words before it, and all cards open: what there is to learn from a deal. */
-import type { ComponentChildren } from 'preact'
-import { useState } from 'preact/hooks'
+import { shallowRef, type VNodeChild } from 'vue'
 
 import type { Ai } from '../../ai/types.ts'
 import { type MoveReview, summarize } from '../../coach/index.ts'
@@ -8,10 +7,11 @@ import { LEVELS, level } from '../../content/levels.ts'
 import { type Card, type GameState, list, type Seat, sortHand } from '../../engine/index.ts'
 import { Both } from '../../ui/both.tsx'
 import { CardRef, Hand } from '../../ui/cards.tsx'
+import { component } from '../../ui/component.ts'
 import { Scope } from '../../ui/gloss.tsx'
 import { rich } from '../../ui/rich.tsx'
 import { reached } from '../learn-next.ts'
-import { useProgress } from '../progress.ts'
+import { progress } from '../progress.ts'
 import { SayingLine } from './Coach.tsx'
 import { Dot, TONE } from './Dot.tsx'
 import { MissedChance, MoveDetail } from './MoveDetail.tsx'
@@ -77,7 +77,7 @@ function passText(g: GameState): string {
 }
 
 /** Word, declaration or card in a few words, for the list of decisions before the first trick. */
-function moveText(m: Move, g: GameState): ComponentChildren {
+function moveText(m: Move, g: GameState): VNodeChild {
   const a = m.action
   switch (a.type) {
     case 'bid': {
@@ -127,56 +127,58 @@ function moveText(m: Move, g: GameState): ComponentChildren {
   }
 }
 
-function TrickList({
-  g,
-  d,
-  open,
-  onOpen,
-  detail,
-}: {
-  g: GameState
-  d: Deal
-  open: number | null
-  onOpen: (id: number | null) => void
-  detail: (m: Move) => ComponentChildren
-}) {
-  const start = d.base.tricks.length
-  return (
-    <ol class="pl-tricks num" start={1}>
-      {g.tricks.map((t, i) => {
-        const at = (s: Seat): Card => t.cards[(s - t.leader + 3) % 3]!
-        const m = d.moves.find((x) => x.action.type === 'play' && x.action.card === at(0)) ?? null
-        const mine = g.ramsch ? t.winner === 0 : (t.winner === g.declarer) === (g.declarer === 0)
-        const on = open === m?.id
-        return (
-          <li key={i} class={on ? 'on' : ''}>
-            <button
-              type="button"
-              class="pl-trickrow"
-              disabled={!m}
-              aria-expanded={on}
-              aria-label={`Trick ${i + 1}, ${m?.review ? wordFor(m.review) : i < start ? 'before the puzzle' : 'not judged'}`}
-              onClick={() => m && onOpen(on ? null : m.id)}
-            >
-              <span class="n">{i + 1}</span>
-              {([1, 2, 0] as Seat[]).map((s) => (
-                <span
-                  key={s}
-                  class={`c on-card${s === t.leader ? ' lead' : ''}${s === t.winner ? ' took' : ''}`}
+const TrickList = component(
+  (props: {
+    g: GameState
+    d: Deal
+    open: number | null
+    onOpen: (id: number | null) => void
+    detail: (m: Move) => VNodeChild
+  }) =>
+    () => {
+      const { g, d, open, onOpen, detail } = props
+      const start = d.base.tricks.length
+      return (
+        <ol class="pl-tricks num" start={1}>
+          {g.tricks.map((t, i) => {
+            const at = (s: Seat): Card => t.cards[(s - t.leader + 3) % 3]!
+            const m =
+              d.moves.find((x) => x.action.type === 'play' && x.action.card === at(0)) ?? null
+            const mine = g.ramsch
+              ? t.winner === 0
+              : (t.winner === g.declarer) === (g.declarer === 0)
+            const on = open === m?.id
+            return (
+              <li key={i} class={on ? 'on' : ''}>
+                <button
+                  type="button"
+                  class="pl-trickrow"
+                  disabled={!m}
+                  aria-expanded={on}
+                  aria-label={`Trick ${i + 1}, ${m?.review ? wordFor(m.review) : i < start ? 'before the puzzle' : 'not judged'}`}
+                  onClick={() => m && onOpen(on ? null : m.id)}
                 >
-                  <CardRef c={at(s)} />
-                </span>
-              ))}
-              <span class={`p ${mine ? 'ours' : 'theirs'}`}>{t.points}</span>
-              <Dot r={m?.review ?? null} />
-            </button>
-            {on && m && detail(m)}
-          </li>
-        )
-      })}
-    </ol>
-  )
-}
+                  <span class="n">{i + 1}</span>
+                  {([1, 2, 0] as Seat[]).map((s) => (
+                    <span
+                      key={s}
+                      class={`c on-card${s === t.leader ? ' lead' : ''}${s === t.winner ? ' took' : ''}`}
+                    >
+                      <CardRef c={at(s)} />
+                    </span>
+                  ))}
+                  <span class={`p ${mine ? 'ours' : 'theirs'}`}>{t.points}</span>
+                  <Dot r={m?.review ?? null} />
+                </button>
+                {on && m && detail(m)}
+              </li>
+            )
+          })}
+        </ol>
+      )
+    },
+  ['g', 'd', 'open', 'onOpen', 'detail'],
+)
 
 /** What the coach has said about these decisions. */
 const judged = (moves: readonly Move[]): MoveReview[] =>
@@ -202,7 +204,7 @@ export const firstMistake = (plays: readonly Move[]): Move | undefined =>
 
 /** The learner's own habits that showed in this deal, with the way to the lesson. */
 function Habits({ d }: { d: Deal }) {
-  const p = useProgress()
+  const p = progress()
   const opened = LEVELS.filter((l) => l.n === 1 || reached(l.id, p)).map((l) => l.id)
   const { habits } = summarize(judged(d.moves), opened)
   if (habits.length > 0)
@@ -256,115 +258,120 @@ function howToRead(plays: readonly Move[]): string {
 interface Opened {
   open: number | null
   onOpen: (id: number | null) => void
-  detail: (m: Move) => ComponentChildren
+  detail: (m: Move) => VNodeChild
 }
 
-function YourCards({
-  g,
-  d,
-  plays,
-  ...opened
-}: { g: GameState; d: Deal; plays: readonly Move[] } & Opened) {
-  const sum = sumOf(plays)
-  return (
-    <section>
-      <h2>
-        <Both side en="Your cards" de="deine Karten" />
-      </h2>
-      <p>
-        {sum && `${sum} out of ${plays.length}. `}
-        {howToRead(plays)}
-      </p>
-      <Habits d={d} />
-      <div class="pl-trickhead" aria-hidden="true">
-        <span class="n" />
-        <span>{PEOPLE[1].name}</span>
-        <span>{PEOPLE[2].name}</span>
-        <span>You</span>
-        <span class="p">
-          <Both en="pts" de="Augen" />
-        </span>
-      </div>
-      <TrickList g={g} d={d} {...opened} />
-      <Scope as="p" class="pl-small">
-        Underlined: led. Framed: took the trick. The mark is what the coach thinks of your card:
-      </Scope>
-      <p class="pl-small pl-marks" aria-hidden="true">
-        {MARKS.map(([mark, en, de]) => (
-          <span key={mark}>
-            <span class={`pl-dot ${mark}`} />
-            <Both side en={en} de={de} />
-          </span>
-        ))}
-      </p>
-    </section>
-  )
-}
-
-/** Bids, the skat and the game that was named. */
-function FirstWords({
-  d,
-  moves,
-  open,
-  onOpen,
-  detail,
-}: { d: Deal; moves: readonly Move[] } & Opened) {
-  return (
-    <section>
-      <h2>
-        <Both side en="Before the first card" de="vor der ersten Karte" />
-      </h2>
-      <ol class="pl-tricks pl-words">
-        {moves.map((m) => (
-          <li key={m.id} class={open === m.id ? 'on' : ''}>
-            <button
-              type="button"
-              class="pl-trickrow"
-              aria-expanded={open === m.id}
-              onClick={() => onOpen(open === m.id ? null : m.id)}
-            >
-              <span class="w">{moveText(m, positionBefore(d, m))}</span>
-              <Dot r={m.review} />
-            </button>
-            {open === m.id && detail(m)}
-          </li>
-        ))}
-      </ol>
-    </section>
-  )
-}
-
-export function Review({ table, ai, g, d }: { table: Table; ai: Ai; g: GameState; d: Deal }) {
-  const [open, onOpen] = useState<number | null>(null)
-  const plays = d.moves.filter((m) => m.action.type === 'play')
-  // Giving up stands on the mat already.
-  const words = d.moves.filter((m) => m.action.type !== 'play' && m.action.type !== 'concede')
-  const opened: Opened = {
-    open,
-    onOpen,
-    detail: (m) => <MoveDetail d={d} m={m} ai={ai} onReplay={() => table.rewind(m.id)} />,
-  }
-  return (
-    <>
-      {plays.length > 0 && <YourCards g={g} d={d} plays={plays} {...opened} />}
-      <MissedChance d={d} g={g} />
-      {words.length > 0 && <FirstWords d={d} moves={words} {...opened} />}
+const YourCards = component(
+  (props: { g: GameState; d: Deal; plays: readonly Move[] } & Opened) => () => {
+    const { g, d, plays, ...opened } = props
+    const sum = sumOf(plays)
+    return (
       <section>
         <h2>
-          <Both side en="Who had what" de="wer was hatte" />
+          <Both side en="Your cards" de="deine Karten" />
         </h2>
-        <AllHands g={g} />
-      </section>
-      {d.heard.length > 0 && (
-        <section>
-          <h2>
-            <Both side en="Heard at the table" de="am Tisch gehört" />
-          </h2>
-          {d.heard.map((h) => (
-            <SayingLine key={h.id} id={h.id} />
+        <p>
+          {sum && `${sum} out of ${plays.length}. `}
+          {howToRead(plays)}
+        </p>
+        <Habits d={d} />
+        <div class="pl-trickhead" aria-hidden="true">
+          <span class="n" />
+          <span>{PEOPLE[1].name}</span>
+          <span>{PEOPLE[2].name}</span>
+          <span>You</span>
+          <span class="p">
+            <Both en="pts" de="Augen" />
+          </span>
+        </div>
+        <TrickList g={g} d={d} {...opened} />
+        <Scope as="p" class="pl-small">
+          Underlined: led. Framed: took the trick. The mark is what the coach thinks of your card:
+        </Scope>
+        <p class="pl-small pl-marks" aria-hidden="true">
+          {MARKS.map(([mark, en, de]) => (
+            <span key={mark}>
+              <span class={`pl-dot ${mark}`} />
+              <Both side en={en} de={de} />
+            </span>
           ))}
-        </section>
-      )}
-    </>
-  )
-}
+        </p>
+      </section>
+    )
+  },
+  ['g', 'd', 'plays', 'open', 'onOpen', 'detail'],
+)
+
+/** Bids, the skat and the game that was named. */
+const FirstWords = component(
+  (props: { d: Deal; moves: readonly Move[] } & Opened) => () => {
+    const { d, moves, open, onOpen, detail } = props
+    return (
+      <section>
+        <h2>
+          <Both side en="Before the first card" de="vor der ersten Karte" />
+        </h2>
+        <ol class="pl-tricks pl-words">
+          {moves.map((m) => (
+            <li key={m.id} class={open === m.id ? 'on' : ''}>
+              <button
+                type="button"
+                class="pl-trickrow"
+                aria-expanded={open === m.id}
+                onClick={() => onOpen(open === m.id ? null : m.id)}
+              >
+                <span class="w">{moveText(m, positionBefore(d, m))}</span>
+                <Dot r={m.review} />
+              </button>
+              {open === m.id && detail(m)}
+            </li>
+          ))}
+        </ol>
+      </section>
+    )
+  },
+  ['d', 'moves', 'open', 'onOpen', 'detail'],
+)
+
+export const Review = component(
+  (props: { table: Table; ai: Ai; g: GameState; d: Deal }) => {
+    const open = shallowRef<number | null>(null)
+    return () => {
+      const { table, ai, g, d } = props
+      const plays = d.moves.filter((m) => m.action.type === 'play')
+      // Giving up stands on the mat already.
+      const words = d.moves.filter((m) => m.action.type !== 'play' && m.action.type !== 'concede')
+      const opened: Opened = {
+        open: open.value,
+        onOpen: (next) => {
+          open.value = next
+        },
+        detail: (m) => <MoveDetail d={d} m={m} ai={ai} onReplay={() => table.rewind(m.id)} />,
+      }
+      return (
+        <>
+          {plays.length > 0 && <YourCards g={g} d={d} plays={plays} {...opened} />}
+          <MissedChance d={d} g={g} />
+          {words.length > 0 && <FirstWords d={d} moves={words} {...opened} />}
+          <section>
+            <h2>
+              <Both side en="Who had what" de="wer was hatte" />
+            </h2>
+            <AllHands g={g} />
+          </section>
+          {d.heard.length > 0 && (
+            <section>
+              <h2>
+                <Both side en="Heard at the table" de="am Tisch gehört" />
+              </h2>
+              {d.heard.map((h) => (
+                <SayingLine key={h.id} id={h.id} />
+              ))}
+            </section>
+          )}
+        </>
+      )
+    }
+  },
+  ['table', 'ai', 'g', 'd'],
+)

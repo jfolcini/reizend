@@ -1,5 +1,4 @@
 /** Everything lesson 8 claims about cards, points and odds is recomputed here or compared with the measured data. */
-import { renderToString } from 'preact-render-to-string'
 import { describe, expect, it } from 'vitest'
 
 import kontra from '../data/lab/kontra.json' with { type: 'json' }
@@ -44,6 +43,7 @@ import { BY_TRUMPS, EVEN, holding } from '../src/ui/widgets/KontraOdds.tsx'
 import { bestPush, CLOSE, PUSHES } from '../src/ui/widgets/PushPick.tsx'
 import { AVERAGE, CARDS, FORTY } from '../src/ui/widgets/RamschOdds.tsx'
 import { rightAnswer } from '../src/ui/widgets/SayIt.tsx'
+import { renderToString } from './helpers/draw.ts'
 
 const H = parseCards
 const SEATS: readonly Seat[] = [0, 1, 2]

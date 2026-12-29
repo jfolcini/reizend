@@ -1,5 +1,5 @@
 /** Level 5: what to put on partner's trick, and who has run out of what. The first lead is in leads.tsx. */
-import { useState } from 'preact/hooks'
+import { shallowRef } from 'vue'
 
 import { SEAT_NAME } from '../../../content/labels.ts'
 import {
@@ -13,6 +13,7 @@ import {
   TRUMP,
 } from '../../../engine/index.ts'
 import { Both, Label, SuitName } from '../../../ui/both.tsx'
+import { component } from '../../../ui/component.ts'
 import { rich } from '../../../ui/rich.tsx'
 import { Choices, Frame } from '../frame.tsx'
 import type { CardQuestion } from '../gen/cards.ts'
@@ -46,41 +47,52 @@ const SMEAR: Spec<CardQuestion, null> = {
   make: fromStack('smear-or-save'),
 }
 
-export function SmearOrSave(p: DrillProps) {
-  const run = useRun(SMEAR, p)
-  return <Smear key={run.n} run={run} q={run.q} />
-}
+export const SmearOrSave = component(
+  (p: DrillProps) => {
+    const run = useRun(SMEAR, p)
+    return () => <Smear key={run.n} run={run} q={run.q} />
+  },
+  ['seed', 'step'],
+)
 
-function Smear({ run, q }: Props<CardQuestion>) {
-  const { view, state } = q
-  const declarer = state.declarer!
-  const choice = useCardChoice(run, view, q.legal, (c) => opinionOn(q, c))
-  return (
-    <Frame
-      run={run}
-      task="Your partner is winning this trick. What do you put on it?"
-      panel={
-        <p class="d-hint">
-          {choice.note
-            ? rich(choice.note)
-            : view.trick.length === 2
-              ? 'You play last: nobody can take it away any more.'
-              : 'The declarer plays after you. Will the trick hold?'}
-        </p>
-      }
-      feedback={cardFeedback(choice)}
-    >
-      <SoFar view={view} />
-      <OnTable
-        cards={view.trick}
-        leader={view.leader}
-        roles={([0, 1, 2] as Seat[]).map((s) => (s === declarer ? 'declarer' : 'partner'))}
-        seen={view}
-      />
-      <ChoiceHand choice={choice} hand={q.hand} legal={q.legal} />
-    </Frame>
-  )
-}
+const Smear = component(
+  (props: Props<CardQuestion>) => {
+    const choice = useCardChoice(props.run, props.q.view, props.q.legal, (c) =>
+      opinionOn(props.q, c),
+    )
+    return () => {
+      const { run, q } = props
+      const { view, state } = q
+      const declarer = state.declarer!
+      return (
+        <Frame
+          run={run}
+          task="Your partner is winning this trick. What do you put on it?"
+          panel={
+            <p class="d-hint">
+              {choice.note
+                ? rich(choice.note)
+                : view.trick.length === 2
+                  ? 'You play last: nobody can take it away any more.'
+                  : 'The declarer plays after you. Will the trick hold?'}
+            </p>
+          }
+          feedback={cardFeedback(choice)}
+        >
+          <SoFar view={view} />
+          <OnTable
+            cards={view.trick}
+            leader={view.leader}
+            roles={([0, 1, 2] as Seat[]).map((s) => (s === declarer ? 'declarer' : 'partner'))}
+            seen={view}
+          />
+          <ChoiceHand choice={choice} hand={q.hand} legal={q.legal} />
+        </Frame>
+      )
+    }
+  },
+  ['run', 'q'],
+)
 
 // ------------------------------------------------------------------------------------------- who is void
 
@@ -90,10 +102,13 @@ const VOID: Spec<VoidQuestion, null> = {
   make: voidQuestion,
 }
 
-export function WhoHasNoneLeft(p: DrillProps) {
-  const run = useRun(VOID, p)
-  return <Voids key={run.n} run={run} q={run.q} />
-}
+export const WhoHasNoneLeft = component(
+  (p: DrillProps) => {
+    const run = useRun(VOID, p)
+    return () => <Voids key={run.n} run={run} q={run.q} />
+  },
+  ['seed', 'step'],
+)
 
 const WHO: readonly { id: Who; en: string; de: string; said: string }[] = [
   { id: 'left', en: 'Left', de: 'Links', said: 'the left player' },
@@ -109,98 +124,116 @@ const LeadLabel = ({ lead, game }: { lead: Lead; game: Game }) =>
     <SuitName suit={lead as Suit} />
   )
 
-function Voids({ run, q }: Props<VoidQuestion>) {
-  const reel = useReel(q.tricks)
-  const [picked, setPicked] = useState<Lead[]>([])
-  const done = run.outcome !== null
-  const { game } = q
-  const leads = leadsOf(game)
-  const name = q.player === null ? '' : SEAT_NAME[q.player]
-  const check = (): void =>
-    run.answer(
-      picked.length === q.out.length && picked.every((l) => q.out.includes(l)) ? 'right' : 'wrong',
-    )
-  const missed = (c: Card, seat: Seat, trick: number): boolean =>
-    q.misses.some(
-      (m) =>
-        m.trick === trick &&
-        m.played === c &&
-        m.seat === seat &&
-        (q.player === null ? m.lead === q.lead : m.seat === q.player),
-    )
-  return (
-    <Frame
-      run={run}
-      task={
-        reel.watching
-          ? 'Watch who cannot follow.'
-          : q.player === null
-            ? `Who has no ${leadName(q.lead, game)} left?`
-            : `What has ${name} run out of?`
-      }
-      panel={
-        reel.watching ? (
-          <Watching
-            reel={reel}
-            total={q.tricks.length}
-            hint="Look at the first card, then at the others."
-          />
-        ) : q.player === null ? (
-          <Asking reel={reel}>
-            <Choices
-              cols={2}
-              items={WHO.map((w) => ({ key: w.id, label: <Both en={w.en} de={w.de} /> }))}
-              onPick={(i) => run.answer(WHO[i]!.id === q.answer ? 'right' : 'wrong')}
-            />
-          </Asking>
-        ) : (
-          <Asking reel={reel}>
-            <div class="d-toggles">
-              {leads.map((l) => (
-                <button
-                  type="button"
-                  key={l}
-                  aria-pressed={picked.includes(l)}
-                  onClick={() =>
-                    setPicked(picked.includes(l) ? picked.filter((x) => x !== l) : [...picked, l])
-                  }
-                >
-                  <LeadLabel lead={l} game={game} />
-                </button>
-              ))}
-              <button
-                type="button"
-                class="btn primary"
-                disabled={picked.length === 0}
-                onClick={check}
-              >
-                <Label en="Check" />
-              </button>
-            </div>
-          </Asking>
+const Voids = component(
+  (props: Props<VoidQuestion>) => {
+    const reel = useReel(props.q.tricks)
+    const picked = shallowRef<Lead[]>([])
+    return () => {
+      const { run, q } = props
+      const done = run.outcome !== null
+      const { game } = q
+      const leads = leadsOf(game)
+      const name = q.player === null ? '' : SEAT_NAME[q.player]
+      const check = (): void =>
+        run.answer(
+          picked.value.length === q.out.length && picked.value.every((l) => q.out.includes(l))
+            ? 'right'
+            : 'wrong',
         )
-      }
-      feedback={
-        done
-          ? {
-              ...(q.player === null ? { answer: WHO.find((w) => w.id === q.answer)!.said } : {}),
-              why: whyVoid(q),
-            }
-          : null
-      }
-    >
-      {done ? (
-        <TrickList
-          tricks={q.tricks}
-          declarer={q.declarer}
-          strong={missed}
-          lines={q.tricks.map((t) => ({
-            pale: q.player === null && leadOf(t.cards[0]!, game) !== q.lead,
-          }))}
-        />
-      ) : (
-        <ReelTable tricks={q.tricks} reel={reel} hand={q.hand} game={game} declarer={q.declarer} />
-      )}
-    </Frame>
-  )
-}
+      const missed = (c: Card, seat: Seat, trick: number): boolean =>
+        q.misses.some(
+          (m) =>
+            m.trick === trick &&
+            m.played === c &&
+            m.seat === seat &&
+            (q.player === null ? m.lead === q.lead : m.seat === q.player),
+        )
+      return (
+        <Frame
+          run={run}
+          task={
+            reel.watching
+              ? 'Watch who cannot follow.'
+              : q.player === null
+                ? `Who has no ${leadName(q.lead, game)} left?`
+                : `What has ${name} run out of?`
+          }
+          panel={
+            reel.watching ? (
+              <Watching
+                reel={reel}
+                total={q.tricks.length}
+                hint="Look at the first card, then at the others."
+              />
+            ) : q.player === null ? (
+              <Asking reel={reel}>
+                <Choices
+                  cols={2}
+                  items={WHO.map((w) => ({ key: w.id, label: <Both en={w.en} de={w.de} /> }))}
+                  onPick={(i) => run.answer(WHO[i]!.id === q.answer ? 'right' : 'wrong')}
+                />
+              </Asking>
+            ) : (
+              <Asking reel={reel}>
+                <div class="d-toggles">
+                  {leads.map((l) => (
+                    <button
+                      type="button"
+                      key={l}
+                      aria-pressed={picked.value.includes(l)}
+                      onClick={() => {
+                        picked.value = picked.value.includes(l)
+                          ? picked.value.filter((x) => x !== l)
+                          : [...picked.value, l]
+                      }}
+                    >
+                      <LeadLabel lead={l} game={game} />
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    class="btn primary"
+                    disabled={picked.value.length === 0}
+                    onClick={check}
+                  >
+                    <Label en="Check" />
+                  </button>
+                </div>
+              </Asking>
+            )
+          }
+          feedback={
+            done
+              ? {
+                  ...(q.player === null
+                    ? { answer: WHO.find((w) => w.id === q.answer)!.said }
+                    : {}),
+                  why: whyVoid(q),
+                }
+              : null
+          }
+        >
+          {done ? (
+            <TrickList
+              tricks={q.tricks}
+              declarer={q.declarer}
+              strong={missed}
+              lines={q.tricks.map((t) => ({
+                pale: q.player === null && leadOf(t.cards[0]!, game) !== q.lead,
+              }))}
+            />
+          ) : (
+            <ReelTable
+              tricks={q.tricks}
+              reel={reel}
+              hand={q.hand}
+              game={game}
+              declarer={q.declarer}
+            />
+          )}
+        </Frame>
+      )
+    }
+  },
+  ['run', 'q'],
+)

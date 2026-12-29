@@ -2,23 +2,23 @@
  * "Show the German words for everything", for the lessons: every word of the game has its German, a new one in each section
  * where it comes up, and one that is known from an earlier level once on the page.
  */
-import type { ComponentType } from 'preact'
-import { renderToString } from 'preact-render-to-string'
 import { describe, expect, it } from 'vitest'
 
 import { inTrainer, PAGES } from '../src/app/lesson.tsx'
 import { LEVELS, type LevelId, level } from '../src/content/levels.ts'
 import { Where } from '../src/lessons/place.ts'
+import type { Screen } from '../src/ui/component.ts'
 import { GermanWords } from '../src/ui/gloss.tsx'
+import { renderToString } from './helpers/draw.ts'
 import { complaints, type Reach, wordsOn } from './helpers/german-visible.ts'
 
-const insideTheTrainer = (id: LevelId, Page: ComponentType, words = true): string =>
+const insideTheTrainer = (id: LevelId, Page: Screen, words = true): string =>
   renderToString(
-    <Where.Provider value={inTrainer(id, () => {})}>
-      <GermanWords.Provider value={words}>
+    <Where.Share value={inTrainer(id, () => {})}>
+      <GermanWords.Share value={words}>
         <Page />
-      </GermanWords.Provider>
-    </Where.Provider>,
+      </GermanWords.Share>
+    </Where.Share>,
   )
 
 const LEVEL_IDS = LEVELS.map((l) => l.id)

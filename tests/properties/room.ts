@@ -6,6 +6,7 @@
  * deal that counts twice, a regular who has changed their mind.
  */
 import { expect, vi } from 'vitest'
+import { watch } from 'vue'
 
 import { simplePush } from '../../src/ai/ramsch.ts'
 import {
@@ -133,9 +134,14 @@ export class Room {
     )
     this.before = this.table.state
     this.minds.clear()
-    this.table.subscribe(() => {
-      if (here()) this.watch()
-    })
+    const { table } = this
+    watch(
+      () => table.state,
+      () => {
+        if (here()) this.watch()
+      },
+      { flush: 'sync' },
+    )
   }
 
   /** Closes the page and opens it again. Cards, sheet and wishes are as they were. */

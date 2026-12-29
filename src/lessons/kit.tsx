@@ -1,7 +1,6 @@
 /** Building blocks shared by all lessons. Text inside is plain JSX; strings from data go through <T>. */
 import '../ui/styles.css'
-import { type ComponentChildren, createContext, type Ref } from 'preact'
-import { useCallback, useContext, useEffect, useMemo, useState } from 'preact/hooks'
+import { computed, type ShallowRef, shallowRef, type VNodeChild } from 'vue'
 
 import type { CountedThing } from '../content/labels.ts'
 import { inlineTitle, LEVELS, type LevelId, level } from '../content/levels.ts'
@@ -10,12 +9,14 @@ import type { Word } from '../content/words.ts'
 import { parseCards, type Suit } from '../engine/cards.ts'
 import { Both, Label, Nth } from '../ui/both.tsx'
 import { GermanLetters, Hand } from '../ui/cards.tsx'
+import { component, type Slotted, whenDrawn } from '../ui/component.ts'
 import { useFocusOn } from '../ui/focus.ts'
 import { ControlsOnTop } from '../ui/GameStepper.tsx'
 import { GermanWords, Glossed, glossed, LongText, Plain, Scope } from '../ui/gloss.tsx'
 import { AnswerMark } from '../ui/mark.tsx'
 import { quizOrder } from '../ui/mixed.ts'
 import { rich, T } from '../ui/rich.tsx'
+import { shared } from '../ui/shared.ts'
 import { SpeakButton } from '../ui/speak.tsx'
 import { SUIT_PATH } from '../ui/suit-shapes.ts'
 import { LevelWords, wordsOf } from './level-words.tsx'
@@ -36,8 +37,8 @@ export const LevelMark = ({ id }: { id: LevelId }) => {
 /** Whoever keeps a choice of the reader. Where nobody does, there is no switch for it. */
 type Keeper = ((x: boolean) => void) | null
 /** Changes the letters on all cards, or shows and hides the German words. The trainer brings its own settings for both. */
-export const SetLetters = createContext<Keeper>(null)
-export const SetGermanWords = createContext<Keeper>(null)
+export const SetLetters = shared<Keeper>(null)
+export const SetGermanWords = shared<Keeper>(null)
 
 /** A choice that is kept in this browser, if it lets us. `yes` and `no` are what is written down. */
 function useKept(
@@ -45,18 +46,18 @@ function useKept(
   yes: string,
   no: string,
   first: boolean,
-): [boolean, (x: boolean) => void] {
-  const [value, setValue] = useState(first)
-  useEffect(() => {
+): [Readonly<ShallowRef<boolean>>, (x: boolean) => void] {
+  const value = shallowRef(first)
+  whenDrawn([], () => {
     try {
       const kept = localStorage.getItem(key)
-      if (kept === yes || kept === no) setValue(kept === yes)
+      if (kept === yes || kept === no) value.value = kept === yes
     } catch {
       /* no storage here: the switch still works for this visit */
     }
-  }, [key, yes, no])
+  })
   const set = (x: boolean): void => {
-    setValue(x)
+    value.value = x
     try {
       localStorage.setItem(key, x ? yes : no)
     } catch {
@@ -67,19 +68,15 @@ function useKept(
 }
 
 /** What a lesson on a page of its own asks and remembers by itself. */
-function OwnChoices({ children }: { children: ComponentChildren }) {
+const OwnChoices = component((_props: object, { slots }: Slotted) => {
   const [letters, setLetters] = useKept('reizend-letters', 'de', 'en', false)
   const [words, setWords] = useKept('reizend-words', 'shown', 'hidden', true)
-  return (
-    <GermanLetters.Provider value={letters}>
-      <SetLetters.Provider value={setLetters}>
-        <GermanWords.Provider value={words}>
-          <SetGermanWords.Provider value={setWords}>{children}</SetGermanWords.Provider>
-        </GermanWords.Provider>
-      </SetLetters.Provider>
-    </GermanLetters.Provider>
-  )
-}
+  GermanLetters.share(() => letters.value)
+  SetLetters.share(() => setLetters)
+  GermanWords.share(() => words.value)
+  SetGermanWords.share(() => setWords)
+  return () => slots.default?.()
+})
 
 interface TwoWaysProps {
   label: string
@@ -87,7 +84,7 @@ interface TwoWaysProps {
   de?: string | false
   value: boolean
   set: Keeper
-  choices: readonly { is: boolean; text: ComponentChildren }[]
+  choices: readonly { is: boolean; text: VNodeChild }[]
 }
 
 const TwoWays = ({ label, de, value, set, choices }: TwoWaysProps) =>
@@ -110,8 +107,8 @@ const TwoWays = ({ label, de, value, set, choices }: TwoWaysProps) =>
 export const LettersSwitch = () => (
   <TwoWays
     label="Letters on the cards"
-    value={useContext(GermanLetters)}
-    set={useContext(SetLetters)}
+    value={GermanLetters.use()}
+    set={SetLetters.use()}
     choices={[
       { is: false, text: 'J Q K A' },
       { is: true, text: 'B D K A' },
@@ -120,31 +117,36 @@ export const LettersSwitch = () => (
 )
 
 /** The German words in the texts, for whoever knows them by now. At the top of a lesson no sentence introduces it. */
-export const WordsSwitch = ({ onTop = false }: { onTop?: boolean }) => (
-  <TwoWays
-    label="German words in the text"
-    de={onTop && 'Deutsche Wörter im Text'}
-    value={useContext(GermanWords)}
-    set={useContext(SetGermanWords)}
-    choices={[
-      { is: true, text: <Label en="Shown" /> },
-      { is: false, text: <Label en="Hidden" /> },
-    ]}
-  />
+export const WordsSwitch = component(
+  (props: { onTop?: boolean }) => () => {
+    const { onTop = false } = props
+    return (
+      <TwoWays
+        label="German words in the text"
+        de={onTop && 'Deutsche Wörter im Text'}
+        value={GermanWords.use()}
+        set={SetGermanWords.use()}
+        choices={[
+          { is: true, text: <Label en="Shown" /> },
+          { is: false, text: <Label en="Hidden" /> },
+        ]}
+      />
+    )
+  },
+  ['onTop'],
 )
 
 export interface LessonProps {
   id: LevelId
   /** One or two sentences under the title. */
-  lead: ComponentChildren
+  lead: VNodeChild
   /** The picture beside the title: something to look at or to try at once. */
-  hero: ComponentChildren
+  hero: VNodeChild
   toc: Contents
-  children: ComponentChildren
 }
 
 /** Which lesson this is and what it contains, for the parts of it. */
-const Around = createContext<{ id: LevelId; toc: Contents }>({ id: 'karo', toc: [] })
+const Around = shared<{ id: LevelId; toc: Contents }>({ id: 'karo', toc: [] })
 
 /** The words of the level stand before the beer mat. */
 const withWords = (id: LevelId, toc: Contents): Contents =>
@@ -154,23 +156,28 @@ const withWords = (id: LevelId, toc: Contents): Contents =>
       : [entry],
   )
 
-export function Lesson(props: LessonProps) {
-  const inTrainer = !!useContext(Where).Head
-  const { id } = props
-  const toc = useMemo(() => withWords(id, props.toc), [id, props.toc])
-  const frame = <Frame {...props} toc={toc} />
-  return (
-    <ControlsOnTop.Provider value>
-      <Around.Provider value={{ id, toc }}>
-        {inTrainer ? frame : <OwnChoices>{frame}</OwnChoices>}
-      </Around.Provider>
-    </ControlsOnTop.Provider>
-  )
-}
+export const Lesson = component(
+  (props: LessonProps, { slots }: Slotted) => {
+    const place = Where.follow()
+    const toc = computed(() => withWords(props.id, props.toc))
+    ControlsOnTop.share(() => true)
+    Around.share(() => ({ id: props.id, toc: toc.value }))
+    return () => {
+      const { id, lead, hero } = props
+      const frame = (
+        <Frame id={id} lead={lead} hero={hero} toc={toc.value}>
+          {slots.default?.()}
+        </Frame>
+      )
+      return place.value.Head ? frame : <OwnChoices>{frame}</OwnChoices>
+    }
+  },
+  ['id', 'lead', 'hero', 'toc'],
+)
 
 /** The bar of a page of its own: home, and the way to all other levels. */
 function Bar({ id }: { id: LevelId }) {
-  const place = useContext(Where)
+  const place = Where.use()
   return (
     <header class="bar">
       <div class="wrap">
@@ -202,8 +209,8 @@ function Bar({ id }: { id: LevelId }) {
 }
 
 /** A link to a section of this lesson. */
-export function SectionLink({ to, children }: { to: string; children: ComponentChildren }) {
-  const place = useContext(Where)
+export function SectionLink({ to }: { to: string }, { slots }: Slotted) {
+  const place = Where.use()
   return (
     <a
       href={place.section(to)}
@@ -213,29 +220,28 @@ export function SectionLink({ to, children }: { to: string; children: ComponentC
         place.jump(to)
       }}
     >
-      {children}
+      {slots.default?.()}
     </a>
   )
 }
 
 /** A link to a screen of the trainer; plain text as long as there is no trainer. */
-export function TrainerLink({ to, children }: { to: string; children: ComponentChildren }) {
-  const href = useContext(Where).trainer(to)
-  return href ? <a href={href}>{children}</a> : children
+export function TrainerLink({ to }: { to: string }, { slots }: Slotted) {
+  const href = Where.use().trainer(to)
+  return href ? <a href={href}>{slots.default?.()}</a> : <>{slots.default?.()}</>
 }
 
 /** A link to another lesson; plain text as long as that one is not published. */
-export function LevelLink({ to, children }: { to: LevelId; children: string }) {
-  const href = useContext(Where).lesson(to)
-  return href ? <a href={href}>{children}</a> : children
+export function LevelLink({ to }: { to: LevelId }, { slots }: Slotted) {
+  const href = Where.use().lesson(to)
+  return href ? <a href={href}>{slots.default?.()}</a> : <>{slots.default?.()}</>
 }
 
-function Frame({ id, lead, hero, toc, children }: LessonProps) {
+function Frame({ id, lead, hero, toc }: LessonProps, { slots }: Slotted) {
   const l = level(id)
-  const { Head } = useContext(Where)
-  const knows = useCallback((word: Word) => level(word.level).n < l.n, [l])
+  const { Head } = Where.use()
   return (
-    <LongText knows={knows}>
+    <LongText knows={KNOWN[id]}>
       <div class={`lesson lv-${id}`} id="top">
         {Head ? <Head contents={toc} /> : <Bar id={id} />}
         <Scope class="hero">
@@ -261,17 +267,22 @@ function Frame({ id, lead, hero, toc, children }: LessonProps) {
           </div>
         </nav>
         {/* inside the trainer the screen around it is the main part already */}
-        {Head ? children : <main>{children}</main>}
+        {Head ? slots.default?.() : <main>{slots.default?.()}</main>}
         <Onward id={id} />
       </div>
     </LongText>
   )
 }
 
+/** Level → does its reader know a word from an earlier one? Always the same function, or the text would begin anew. */
+const KNOWN = Object.fromEntries(
+  LEVELS.map((l) => [l.id, (word: Word) => level(word.level).n < l.n]),
+) as Record<LevelId, (word: Word) => boolean>
+
 function Onward({ id }: { id: LevelId }) {
   const l = level(id)
   const next = LEVELS[l.n]
-  const place = useContext(Where)
+  const place = Where.use()
   // On a page of its own the trainer cannot see that the lesson has been read, so the way there says it.
   const practice = place.trainer(`${place.Head ? 'train' : 'read'}-${id}`)
   return (
@@ -323,7 +334,7 @@ const PracticeLevel = ({ n }: { n: number }) => (
 
 /** What the section is about, in the two words that the contents have for it. */
 function Topic({ of }: { of: string }) {
-  const [, en, de = en] = useContext(Around).toc.find(([anchor]) => anchor === of) ?? []
+  const [, en, de = en] = Around.use().toc.find(([anchor]) => anchor === of) ?? []
   if (!en || !de) return null
   return (
     <p class="topic">
@@ -333,46 +344,48 @@ function Topic({ of }: { of: string }) {
 }
 
 /** A section with a readable column. Put <Say> right after the paragraph it belongs to. */
-export const Section = ({
-  id,
-  title,
-  children,
-}: {
-  id: string
-  title: string
-  children: ComponentChildren
-}) => (
+export const Section = (
+  {
+    id,
+    title,
+  }: {
+    id: string
+    title: string
+  },
+  { slots }: Slotted,
+) => (
   <Scope as="section" class="sec" id={id}>
     <div class="wrap">
       <div class="col">
         <Topic of={id} />
         <h2>{title}</h2>
-        {children}
+        {slots.default?.()}
       </div>
     </div>
   </Scope>
 )
 
 /** A figure on the brown table, wider than the text on big screens. */
-export const Table = ({
-  children,
-  caption,
-  wide,
-}: {
-  children: ComponentChildren
-  caption?: ComponentChildren
-  wide?: boolean
-}) => (
+export const Table = (
+  {
+    caption,
+    wide,
+  }: {
+    caption?: VNodeChild
+    wide?: boolean
+  },
+  { slots }: Slotted,
+) => (
   <Glossed>
     <figure class={wide ? 'wide' : undefined}>
-      <div class="table">{children}</div>
+      <div class="table">{slots.default?.()}</div>
       {caption && <figcaption style={{ marginTop: '10px' }}>{caption}</figcaption>}
     </figure>
   </Glossed>
 )
 
 /** A German saying from the approved list, on a beer mat. */
-export function Say({ id, children }: { id: string; children?: ComponentChildren }) {
+export function Say({ id }: { id: string }, { slots }: Slotted) {
   const s = saying(id)
   return (
     <aside class="say">
@@ -382,7 +395,7 @@ export function Say({ id, children }: { id: string; children?: ComponentChildren
         <Plain>{s.en}</Plain>
       </p>
       <p class="means">
-        <Glossed>{children ?? s.means}</Glossed>
+        <Glossed>{slots.default?.() ?? s.means}</Glossed>
       </p>
       {s.coarse && <p class="coarse">Coarse, and very common.</p>}
     </aside>
@@ -390,24 +403,25 @@ export function Say({ id, children }: { id: string; children?: ComponentChildren
 }
 
 /** First-person thoughts of a good player. */
-export const Think = ({
-  title = <Both en="How a player thinks" de="So denkt ein Spieler" side />,
-  children,
-}: {
-  title?: ComponentChildren
-  children: ComponentChildren
-}) => (
+export const Think = (
+  {
+    title = <Both en="How a player thinks" de="So denkt ein Spieler" side />,
+  }: {
+    title?: VNodeChild
+  },
+  { slots }: Slotted,
+) => (
   <div class="think">
     <h3>{title}</h3>
-    <Glossed>{children}</Glossed>
+    <Glossed>{slots.default?.()}</Glossed>
   </div>
 )
 
 /** A technique for keeping the state of play in mind. */
-export const Keep = ({ title, children }: { title: string; children: ComponentChildren }) => (
+export const Keep = ({ title }: { title: string }, { slots }: Slotted) => (
   <div class="keep">
     <h3>{title}</h3>
-    <Glossed>{children}</Glossed>
+    <Glossed>{slots.default?.()}</Glossed>
   </div>
 )
 
@@ -438,36 +452,29 @@ export const Sentences = ({
 )
 
 /** Extra material that most readers may skip: closed until somebody wants it. */
-export const Fold = ({
-  title,
-  children,
-}: {
-  title: ComponentChildren
-  children: ComponentChildren
-}) =>
+export const Fold = (
+  {
+    title,
+  }: {
+    title: VNodeChild
+  },
+  { slots }: Slotted,
+) =>
   glossed(
     <details class="fold">
       <summary>{title}</summary>
-      <div>{children}</div>
+      <div>{slots.default?.()}</div>
     </details>,
   )
 
 /** A place to stop: what comes next is useful, but not needed yet. */
-export const Pause = ({
-  id,
-  title,
-  children,
-}: {
-  id: LevelId
-  title: string
-  children: ComponentChildren
-}) => {
-  const practice = useContext(Where).trainer(`train-${id}`)
+export function Pause({ id, title }: { id: LevelId; title: string }, { slots }: Slotted) {
+  const practice = Where.use().trainer(`train-${id}`)
   return (
     <aside class="pause">
       <h3>{title}</h3>
       <p>
-        <Glossed>{children}</Glossed>
+        <Glossed>{slots.default?.()}</Glossed>
       </p>
       {practice && (
         <a class="btn" href={practice}>
@@ -490,7 +497,7 @@ export interface MatProps {
  * the tiny markup of <T>.
  */
 export const Mat = (props: MatProps) => {
-  const { id } = useContext(Around)
+  const { id } = Around.use()
   return (
     <>
       {wordsOf(id).length > 0 && (
@@ -556,7 +563,7 @@ interface ScoreProps {
   all: readonly number[]
   midway: boolean
   start: (which: readonly number[]) => void
-  head: Ref<HTMLParagraphElement>
+  head: ShallowRef<HTMLParagraphElement | null>
 }
 
 /** How a round has gone, and what can be asked again. */
@@ -565,7 +572,7 @@ function Score({ asked, missed, all, midway, start, head }: ScoreProps) {
   return (
     <Scope class="quiz">
       <div aria-live="polite">
-        <p class="q" ref={head} tabIndex={-1}>
+        <p class="q" ref={head} tabindex={-1}>
           {right} of {asked} right.
         </p>
         <p class="fb">{afterwards(right, asked, asked < all.length, midway)}</p>
@@ -595,99 +602,110 @@ function Score({ asked, missed, all, midway, start, head }: ScoreProps) {
  * Multiple choice, one at a time, with the reason after every answer. Exercises in the middle of a page bring a title
  * of their own; without one it is the quiz at the end.
  */
-export function Quiz({
-  questions,
-  title,
-}: {
-  questions: readonly Question[]
-  title?: CountedThing
-}) {
-  const orders = useMemo(() => quizOrder(questions), [questions])
-  const all = useMemo(() => questions.map((_, k) => k), [questions])
-  /** What is asked in this round: everything, or only what was missed before. */
-  const [round, setRound] = useState<readonly number[]>(all)
-  const [i, setI] = useState(0)
-  const [picked, setPicked] = useState<number | null>(null)
-  const [missed, setMissed] = useState<readonly number[]>([])
-  const done = picked !== null
-  const head = useFocusOn<HTMLParagraphElement>(`${round.join()}/${i}`, true, true)
-  const onward = useFocusOn<HTMLButtonElement>(`${i}/${done}`, done)
-  const start = (which: readonly number[]): void => {
-    setRound(which)
-    setI(0)
-    setPicked(null)
-    setMissed([])
-  }
-  const n = round[i]
-  if (n === undefined)
-    return (
-      <Score
-        asked={round.length}
-        missed={missed}
-        all={all}
-        midway={!!title}
-        start={start}
-        head={head}
-      />
+export const Quiz = component(
+  (props: { questions: readonly Question[]; title?: CountedThing }) => {
+    const orders = computed(() => quizOrder(props.questions))
+    const all = computed(() => props.questions.map((_, k) => k))
+    /** What is asked in this round: everything, or only what was missed before. */
+    const round = shallowRef<readonly number[]>(all.value)
+    const i = shallowRef(0)
+    const picked = shallowRef<number | null>(null)
+    const missed = shallowRef<readonly number[]>([])
+    const isDone = (): boolean => picked.value !== null
+    const head = useFocusOn<HTMLParagraphElement>(
+      () => `${round.value.join()}/${i.value}`,
+      () => true,
+      true,
     )
-  const q = questions[n]!
-  const pick = (k: number): void => {
-    setPicked(k)
-    if (k !== q.answer) setMissed([...missed, n])
-  }
-  return (
-    <Scope class="quiz" page={`${round.join()}/${i}`}>
-      <p class="count num">
-        <Nth what={title ?? 'Question'} n={i + 1} of={round.length} side />
-      </p>
-      <p class="q" ref={head} tabIndex={-1}>
-        {rich(q.q)}
-      </p>
-      {q.cards && (
-        <div class="cards">
-          <Hand cards={parseCards(q.cards)} size={66} align="left" />
-        </div>
-      )}
-      <div class="opts">
-        {orders[n]!.map((k) => {
-          const mark = !done ? null : k === q.answer ? 'right' : k === picked ? 'wrong' : null
-          return (
+    const onward = useFocusOn<HTMLButtonElement>(() => `${i.value}/${isDone()}`, isDone)
+    return () => {
+      const { questions, title } = props
+      const done = picked.value !== null
+      const start = (which: readonly number[]): void => {
+        round.value = which
+        i.value = 0
+        picked.value = null
+        missed.value = []
+      }
+      const n = round.value[i.value]
+      if (n === undefined)
+        return (
+          <Score
+            asked={round.value.length}
+            missed={missed.value}
+            all={all.value}
+            midway={!!title}
+            start={start}
+            head={head}
+          />
+        )
+      const q = questions[n]!
+      const pick = (k: number): void => {
+        picked.value = k
+        if (k !== q.answer) missed.value = [...missed.value, n]
+      }
+      return (
+        <Scope class="quiz" page={`${round.value.join()}/${i.value}`}>
+          <p class="count num">
+            <Nth what={title ?? 'Question'} n={i.value + 1} of={round.value.length} side />
+          </p>
+          <p class="q" ref={head} tabindex={-1}>
+            {rich(q.q)}
+          </p>
+          {q.cards && (
+            <div class="cards">
+              <Hand cards={parseCards(q.cards)} size={66} align="left" />
+            </div>
+          )}
+          <div class="opts">
+            {orders.value[n]!.map((k) => {
+              const mark = !done
+                ? null
+                : k === q.answer
+                  ? 'right'
+                  : k === picked.value
+                    ? 'wrong'
+                    : null
+              return (
+                <button
+                  type="button"
+                  key={`${n}-${k}`}
+                  class={`opt${mark ? ` ${mark}` : ''}`}
+                  disabled={done}
+                  onClick={() => pick(k)}
+                >
+                  <span>{rich(q.options[k]!)}</span>
+                  {mark && <AnswerMark is={mark} />}
+                </button>
+              )
+            })}
+          </div>
+          <div aria-live="polite">
+            {done && (
+              <p class="fb">
+                <b class={picked.value === q.answer ? '' : 'no'}>
+                  <Label en={picked.value === q.answer ? 'Right.' : 'Not quite.'} side />
+                </b>{' '}
+                {rich(q.why)}
+              </p>
+            )}
+          </div>
+          {done && (
             <button
               type="button"
-              key={`${n}-${k}`}
-              class={`opt${mark ? ` ${mark}` : ''}`}
-              disabled={done}
-              onClick={() => pick(k)}
+              class="btn primary next"
+              ref={onward}
+              onClick={() => {
+                i.value += 1
+                picked.value = null
+              }}
             >
-              <span>{rich(q.options[k]!)}</span>
-              {mark && <AnswerMark is={mark} />}
+              <Label en={i.value + 1 < round.value.length ? 'Next question' : 'See the result'} />
             </button>
-          )
-        })}
-      </div>
-      <div aria-live="polite">
-        {done && (
-          <p class="fb">
-            <b class={picked === q.answer ? '' : 'no'}>
-              <Label en={picked === q.answer ? 'Right.' : 'Not quite.'} side />
-            </b>{' '}
-            {rich(q.why)}
-          </p>
-        )}
-      </div>
-      {done && (
-        <button
-          type="button"
-          class="btn primary next"
-          ref={onward}
-          onClick={() => {
-            setI(i + 1)
-            setPicked(null)
-          }}
-        >
-          <Label en={i + 1 < round.length ? 'Next question' : 'See the result'} />
-        </button>
-      )}
-    </Scope>
-  )
-}
+          )}
+        </Scope>
+      )
+    }
+  },
+  ['questions', 'title'],
+)

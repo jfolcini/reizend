@@ -1,7 +1,6 @@
 /** Labels in two languages: what they show, and that the text around them does not repeat it. */
-import type { ComponentChild } from 'preact'
-import { renderToString } from 'preact-render-to-string'
 import { describe, expect, it } from 'vitest'
+import type { VNodeChild } from 'vue'
 
 import { findWords } from '../src/content/find-words.ts'
 import {
@@ -17,9 +16,10 @@ import {
 import { Both, Count, Label, Nth, SuitName, TrumpIs } from '../src/ui/both.tsx'
 import { Scope } from '../src/ui/gloss.tsx'
 import { Player, roleOf } from '../src/ui/TrickTable.tsx'
+import { renderToString } from './helpers/draw.ts'
 
 /** What eyes see, the German in square brackets: "Next [Weiter]". */
-const read = (node: ComponentChild): string =>
+const read = (node: VNodeChild): string =>
   renderToString(<div>{node}</div>)
     .replace(/<span class="(?:gl|duo-de)" lang="de">([^<]*)<\/span>/g, '[$1]')
     .replace(/<[^>]+>/g, ' ')

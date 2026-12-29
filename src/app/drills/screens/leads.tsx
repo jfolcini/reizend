@@ -9,6 +9,7 @@ import {
   type View,
 } from '../../../engine/index.ts'
 import { Both, Label } from '../../../ui/both.tsx'
+import { component } from '../../../ui/component.ts'
 import { NoneLeft } from '../../seen.tsx'
 import { Frame } from '../frame.tsx'
 import type { CardQuestion } from '../gen/cards.ts'
@@ -26,10 +27,13 @@ const FIRST: Spec<CardQuestion, null> = {
   make: fromStack('first-lead'),
 }
 
-export function FirstLead(p: DrillProps) {
-  const run = useRun(FIRST, p)
-  return <Lead key={run.n} run={run} q={run.q} />
-}
+export const FirstLead = component(
+  (p: DrillProps) => {
+    const run = useRun(FIRST, p)
+    return () => <Lead key={run.n} run={run} q={run.q} />
+  },
+  ['seed', 'step'],
+)
 
 const NO_TRUMP: Spec<CardQuestion, null> = {
   id: 'lead-no-trump',
@@ -37,10 +41,13 @@ const NO_TRUMP: Spec<CardQuestion, null> = {
   make: fromStack('lead-no-trump'),
 }
 
-export function LeadNoTrump(p: DrillProps) {
-  const run = useRun(NO_TRUMP, p)
-  return <Lead key={run.n} run={run} q={run.q} />
-}
+export const LeadNoTrump = component(
+  (p: DrillProps) => {
+    const run = useRun(NO_TRUMP, p)
+    return () => <Lead key={run.n} run={run} q={run.q} />
+  },
+  ['seed', 'step'],
+)
 
 /** You, then the others in the order they play, and what they have shown. The lead depends on who comes next. */
 function OrderStrip({ declarer, game, view }: { declarer: Seat; game: Game; view: View }) {
@@ -67,40 +74,48 @@ function OrderStrip({ declarer, game, view }: { declarer: Seat; game: Game; view
   )
 }
 
-function Lead({ run, q }: { run: Run<CardQuestion>; q: CardQuestion }) {
-  const { view, state } = q
-  const choice = useCardChoice(run, view, q.legal, (c) => opinionOn(q, c))
-  const { game } = state.contract!
-  const first = view.tricks.length === 0
-  const hint =
-    game === NULL
-      ? 'The declarer must not take a trick. Look for the hole.'
-      : nextSeat(0) === state.declarer
-        ? 'The declarer plays right after you, your partner last.'
-        : 'Your partner plays right after you, the declarer last.'
-  return (
-    <Frame
-      run={run}
-      task={
-        first
-          ? 'You defend and lead to the first trick. Which card?'
-          : 'You defend, have won a trick and lead for the first time. Which card?'
-      }
-      panel={<p class="d-hint">{hint}</p>}
-      feedback={cardFeedback(choice)}
-    >
-      <OrderStrip declarer={state.declarer!} game={game} view={view} />
-      {first ? (
-        <p class="d-info">
-          <GameChip game={game} />
-          <span class="num">
-            bid <b>{state.bid}</b>, <i lang="de">{spokenBid(state.bid)}</i>
-          </span>
-        </p>
-      ) : (
-        <SoFar view={view} />
-      )}
-      <ChoiceHand choice={choice} hand={q.hand} legal={q.legal} />
-    </Frame>
-  )
-}
+const Lead = component(
+  (props: { run: Run<CardQuestion>; q: CardQuestion }) => {
+    const choice = useCardChoice(props.run, props.q.view, props.q.legal, (c) =>
+      opinionOn(props.q, c),
+    )
+    return () => {
+      const { run, q } = props
+      const { view, state } = q
+      const { game } = state.contract!
+      const first = view.tricks.length === 0
+      const hint =
+        game === NULL
+          ? 'The declarer must not take a trick. Look for the hole.'
+          : nextSeat(0) === state.declarer
+            ? 'The declarer plays right after you, your partner last.'
+            : 'Your partner plays right after you, the declarer last.'
+      return (
+        <Frame
+          run={run}
+          task={
+            first
+              ? 'You defend and lead to the first trick. Which card?'
+              : 'You defend, have won a trick and lead for the first time. Which card?'
+          }
+          panel={<p class="d-hint">{hint}</p>}
+          feedback={cardFeedback(choice)}
+        >
+          <OrderStrip declarer={state.declarer!} game={game} view={view} />
+          {first ? (
+            <p class="d-info">
+              <GameChip game={game} />
+              <span class="num">
+                bid <b>{state.bid}</b>, <i lang="de">{spokenBid(state.bid)}</i>
+              </span>
+            </p>
+          ) : (
+            <SoFar view={view} />
+          )}
+          <ChoiceHand choice={choice} hand={q.hand} legal={q.legal} />
+        </Frame>
+      )
+    }
+  },
+  ['run', 'q'],
+)

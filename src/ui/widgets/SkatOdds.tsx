@@ -1,5 +1,5 @@
 /** What are the chances that the skat helps? Tap the cards that would, and read off the exact odds. */
-import { useContext, useState } from 'preact/hooks'
+import { shallowRef } from 'vue'
 
 import { percent, skatHolds } from '../../content/odds.ts'
 import {
@@ -14,6 +14,7 @@ import {
 } from '../../engine/index.ts'
 import { Both } from '../both.tsx'
 import { GermanLetters, Hand, SuitIcon, useCardName } from '../cards.tsx'
+import { component } from '../component.ts'
 import { glossed } from '../gloss.tsx'
 
 const COLS: readonly Suit[] = [3, 2, 1, 0]
@@ -46,114 +47,118 @@ export interface Preset {
   cards: string
 }
 
-export function SkatOdds({
-  hand,
-  game,
-  presets,
-}: {
-  hand: string
-  game: Game
-  presets: readonly Preset[]
-}) {
-  const mine = parseCards(hand)
-  const letters = useContext(GermanLetters) ? RANK_LABEL_DE : RANK_LABEL
-  const nameOf = useCardName()
-  const [useful, setUseful] = useState<readonly Card[]>(() => parseCards(presets[0]!.cards))
-  const n = useful.length
-  const one = skatHolds(n, 1)
-  const two = skatHolds(n, 2)
-  const same = (p: Preset): boolean => {
-    const cards = parseCards(p.cards)
-    return cards.length === n && cards.every((c) => useful.includes(c))
-  }
-  return glossed(
-    <div class="table odds">
-      <div class="odds-hand">
-        <Hand
-          cards={sortHand(mine, game)}
-          size="clamp(54px, 16vw, 78px)"
-          align="left"
-          label="your ten cards"
-        />
-        <p class="cap">
-          Your ten cards. The skat is two of the other 22. Which of them would help? Tap them, or
-          start with one of these:
-        </p>
-        <fieldset class="seg" aria-label="Useful cards">
-          {presets.map((p) => (
-            <button
-              type="button"
-              key={p.label}
-              aria-pressed={same(p)}
-              onClick={() => setUseful(parseCards(p.cards))}
-            >
-              <Both en={p.label} de={p.de} />
-            </button>
-          ))}
-        </fieldset>
-      </div>
-      <div class="odds-grid">
-        {COLS.map((s) => (
-          <span key={s} class="odds-col">
-            <SuitIcon suit={s} plain />
-          </span>
-        ))}
-        {ROWS.map((r) =>
-          COLS.map((s) => {
-            const c = s * 8 + r
-            if (mine.includes(c))
-              return (
-                <span key={c} class="odds-mine">
-                  yours
-                </span>
-              )
-            const on = useful.includes(c)
-            return (
-              <button
-                type="button"
-                key={c}
-                class="odds-card"
-                aria-pressed={on}
-                aria-label={nameOf(c)}
-                onClick={() => setUseful(on ? useful.filter((x) => x !== c) : [...useful, c])}
-              >
+export const SkatOdds = component(
+  (props: { hand: string; game: Game; presets: readonly Preset[] }) => {
+    const useful = shallowRef<readonly Card[]>(parseCards(props.presets[0]!.cards))
+    return () => {
+      const { hand, game, presets } = props
+      const mine = parseCards(hand)
+      const letters = GermanLetters.use() ? RANK_LABEL_DE : RANK_LABEL
+      const nameOf = useCardName()
+      const n = useful.value.length
+      const one = skatHolds(n, 1)
+      const two = skatHolds(n, 2)
+      const same = (p: Preset): boolean => {
+        const cards = parseCards(p.cards)
+        return cards.length === n && cards.every((c) => useful.value.includes(c))
+      }
+      return glossed(
+        <div class="table odds">
+          <div class="odds-hand">
+            <Hand
+              cards={sortHand(mine, game)}
+              size="clamp(54px, 16vw, 78px)"
+              align="left"
+              label="your ten cards"
+            />
+            <p class="cap">
+              Your ten cards. The skat is two of the other 22. Which of them would help? Tap them,
+              or start with one of these:
+            </p>
+            <fieldset class="seg" aria-label="Useful cards">
+              {presets.map((p) => (
+                <button
+                  type="button"
+                  key={p.label}
+                  aria-pressed={same(p)}
+                  onClick={() => {
+                    useful.value = parseCards(p.cards)
+                  }}
+                >
+                  <Both en={p.label} de={p.de} />
+                </button>
+              ))}
+            </fieldset>
+          </div>
+          <div class="odds-grid">
+            {COLS.map((s) => (
+              <span key={s} class="odds-col">
                 <SuitIcon suit={s} plain />
-                {letters[r]}
-              </button>
-            )
-          }),
-        )}
-      </div>
-      <div class="odds-out">
-        <div class="odds-result num" aria-live="polite">
-          <p>
-            <b>{percent(one)}</b>
-            <span>
-              at least one of your {n} card{n === 1 ? '' : 's'} is in the skat, {inWords(one)}
-            </span>
+              </span>
+            ))}
+            {ROWS.map((r) =>
+              COLS.map((s) => {
+                const c = s * 8 + r
+                if (mine.includes(c))
+                  return (
+                    <span key={c} class="odds-mine">
+                      yours
+                    </span>
+                  )
+                const on = useful.value.includes(c)
+                return (
+                  <button
+                    type="button"
+                    key={c}
+                    class="odds-card"
+                    aria-pressed={on}
+                    aria-label={nameOf(c)}
+                    onClick={() => {
+                      useful.value = on ? useful.value.filter((x) => x !== c) : [...useful.value, c]
+                    }}
+                  >
+                    <SuitIcon suit={s} plain />
+                    {letters[r]}
+                  </button>
+                )
+              }),
+            )}
+          </div>
+          <div class="odds-out">
+            <div class="odds-result num" aria-live="polite">
+              <p>
+                <b>{percent(one)}</b>
+                <span>
+                  at least one of your {n} card{n === 1 ? '' : 's'} is in the skat, {inWords(one)}
+                </span>
+              </p>
+              <p>
+                <b class="small">{percent(two)}</b>
+                <span>both cards in the skat are useful</span>
+              </p>
+            </div>
+            <div class="odds-bars num" role="img" aria-label={chartText}>
+              {BARS.map((k) => (
+                <span key={k} class={k === n ? 'now' : ''}>
+                  <i style={{ height: `${skatHolds(k, 1) * 100}px` }} />
+                  <small>{Math.round(skatHolds(k, 1) * 100)}</small>
+                  <em>{k}</em>
+                </span>
+              ))}
+            </div>
+            <p class="cap">
+              Number of useful cards, and the chance in percent that at least one of them is in the
+              skat. Exact.
+            </p>
+          </div>
+          <p class="vh">
+            Marked as useful: {useful.value.map((c) => cardText(c)).join(' ') || 'none'}
           </p>
-          <p>
-            <b class="small">{percent(two)}</b>
-            <span>both cards in the skat are useful</span>
-          </p>
-        </div>
-        <div class="odds-bars num" role="img" aria-label={chartText}>
-          {BARS.map((k) => (
-            <span key={k} class={k === n ? 'now' : ''}>
-              <i style={{ height: `${skatHolds(k, 1) * 100}px` }} />
-              <small>{Math.round(skatHolds(k, 1) * 100)}</small>
-              <em>{k}</em>
-            </span>
-          ))}
-        </div>
-        <p class="cap">
-          Number of useful cards, and the chance in percent that at least one of them is in the
-          skat. Exact.
-        </p>
-      </div>
-      <p class="vh">Marked as useful: {useful.map((c) => cardText(c)).join(' ') || 'none'}</p>
-    </div>,
-  )
-}
+        </div>,
+      )
+    }
+  },
+  ['hand', 'game', 'presets'],
+)
 
 const chartText = `Chance of at least one useful card in the skat: ${BARS.map((k) => `${k} cards ${percent(skatHolds(k, 1), 0)}`).join(', ')}.`

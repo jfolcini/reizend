@@ -1,12 +1,12 @@
 /** The tiny markup of texts in data files (src/ui/rich.tsx). */
 import * as fc from 'fast-check'
-import { renderToString } from 'preact-render-to-string'
 import { describe, expect } from 'vitest'
 
 import { cardText, SUIT_SYMBOL, type Suit } from '../../src/engine/index.ts'
 import { CardRef, SuitIcon } from '../../src/ui/cards.tsx'
 import { Gloss, Scope } from '../../src/ui/gloss.tsx'
 import { rich, T } from '../../src/ui/rich.tsx'
+import { renderToString } from '../helpers/draw.ts'
 import { type Piece, type Props, written } from '../helpers/written.ts'
 import { card } from './arbitraries.ts'
 import { forAll } from './property.ts'
@@ -56,9 +56,9 @@ describe('a text in the tiny markup', () => {
     const check = (pieces: readonly Piece[]): void => {
       for (const x of pieces) {
         if (typeof x === 'string') continue
-        const { children, within, at } = x.props as Props
-        if (x.type === Gloss) expect(within?.slice(at, at! + children!.length)).toBe(children)
-        if (x.type === 'strong') check(children as Piece[])
+        const { text: said, within, at } = (x.props ?? {}) as Props
+        if (x.type === Gloss) expect(within?.slice(at, at! + said!.length)).toBe(said)
+        if (x.type === 'strong') check(x.children as Piece[])
       }
     }
     check(rich(text))

@@ -1,6 +1,5 @@
 /** A hand of cards is one stop for the Tab key; inside it the arrow keys go from card to card. */
-import type { TargetedKeyboardEvent } from 'preact'
-import { useState } from 'preact/hooks'
+import { computed, shallowRef } from 'vue'
 
 const STEP: Readonly<Record<string, number>> = {
   ArrowRight: 1,
@@ -10,8 +9,9 @@ const STEP: Readonly<Record<string, number>> = {
 }
 
 /** Moves the focus among the buttons of the group that this button stands in. */
-function onKeyDown(e: TargetedKeyboardEvent<HTMLElement>): void {
-  const group = e.currentTarget.closest('[role="group"]')
+function onKeyDown(e: KeyboardEvent): void {
+  const button = e.currentTarget as HTMLElement
+  const group = button.closest('[role="group"]')
   if (!group) return
   const buttons = [...group.querySelectorAll<HTMLElement>('button:not(:disabled)')]
   const step = STEP[e.key]
@@ -20,15 +20,15 @@ function onKeyDown(e: TargetedKeyboardEvent<HTMLElement>): void {
   else if (e.key === 'End') to = buttons.length - 1
   else if (step === undefined) return
   // At the end of the row it goes on at the beginning.
-  else to = (buttons.indexOf(e.currentTarget) + step) % buttons.length
+  else to = (buttons.indexOf(button) + step) % buttons.length
   buttons.at(to)?.focus()
   e.preventDefault()
 }
 
 export interface Stop {
-  tabIndex: number
+  tabindex: number
   onFocus: () => void
-  onKeyDown: typeof onKeyDown
+  onKeydown: typeof onKeyDown
 }
 
 /**
@@ -36,10 +36,20 @@ export interface Stop {
  * nowhere yet.
  */
 export function useRoving<T>(
-  items: readonly T[],
+  items: () => readonly T[],
   first: (item: T) => boolean = () => true,
 ): (item: T) => Stop {
-  const [last, setLast] = useState<T | null>(null)
-  const stop = last !== null && items.includes(last) ? last : (items.find(first) ?? items[0])
-  return (item) => ({ tabIndex: item === stop ? 0 : -1, onFocus: () => setLast(item), onKeyDown })
+  const last = shallowRef<{ item: T } | null>(null)
+  const stop = computed(() => {
+    const now = items()
+    const been = last.value
+    return been && now.includes(been.item) ? been.item : (now.find(first) ?? now[0])
+  })
+  return (item) => ({
+    tabindex: item === stop.value ? 0 : -1,
+    onFocus: () => {
+      last.value = { item }
+    },
+    onKeydown: onKeyDown,
+  })
 }

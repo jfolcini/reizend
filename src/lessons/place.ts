@@ -2,10 +2,11 @@
  * Where a lesson is being read: on a page of its own, or on a screen inside the trainer. Lessons ask here for every
  * address, so that the same text works in both places.
  */
-import { type ComponentType, createContext } from 'preact'
+import type { DefineSetupFnComponent, FunctionalComponent } from 'vue'
 
 import type { LevelId } from '../content/levels.ts'
 import { links } from '../ui/links.ts'
+import { shared } from '../ui/shared.ts'
 
 /** Section links of a lesson: the anchor, and a label in both languages unless they share the word. */
 export type Contents = readonly (readonly [anchor: string, label: string, de?: string])[]
@@ -20,7 +21,9 @@ export interface Place {
   /** Goes to a section without a new address. On a page of its own the browser does it by itself. */
   jump?: (anchor: string) => void
   /** The head of the screen, in place of the bar with the levels. */
-  Head?: ComponentType<{ contents: Contents }>
+  Head?:
+    | FunctionalComponent<{ contents: Contents }>
+    | DefineSetupFnComponent<{ contents: Contents }>
 }
 
 const OWN_PAGE: Place = {
@@ -29,4 +32,4 @@ const OWN_PAGE: Place = {
   section: (anchor) => `#${anchor}`,
 }
 
-export const Where = createContext<Place>(OWN_PAGE)
+export const Where = shared<Place>(OWN_PAGE)

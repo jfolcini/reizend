@@ -1,6 +1,5 @@
 /** Playing cards, drawn from scratch as SVG so that every page can show any card at any size. */
-import { type ComponentChildren, type CSSProperties, createContext, type JSX } from 'preact'
-import { useContext } from 'preact/hooks'
+import type { CSSProperties, VNode, VNodeChild } from 'vue'
 
 import {
   type Card,
@@ -20,16 +19,18 @@ import {
   type Suit,
   suitOf,
 } from '../engine/cards.ts'
-import { GermanWords } from './gloss.tsx'
+import { component, type Slotted } from './component.ts'
+import { GermanWords, textBetween } from './gloss.tsx'
 import { type Stop, useRoving } from './roving.ts'
+import { shared } from './shared.ts'
 import { SUIT_PATH } from './suit-shapes.ts'
 
 /** Which letters are printed on the court cards: J Q K A or the B D K A of a German deck. */
-export const GermanLetters = createContext(false)
+export const GermanLetters = shared(false)
 
 /** What a screen reader says for a card: "jack of clubs, Kreuz-Bube". The German goes with the words in the text. */
 export function useCardName(): (c: Card) => string {
-  const german = useContext(GermanWords)
+  const german = GermanWords.use()
   return (c) => (german ? `${cardName(c)}, ${cardNameDe(c)}` : cardName(c))
 }
 
@@ -59,7 +60,7 @@ export const SuitIcon = ({
 
 /** A card named in running text: "♣J". */
 export const CardRef = ({ c }: { c: Card }) => {
-  const german = useContext(GermanLetters)
+  const german = GermanLetters.use()
   return (
     <span class="cardref">
       <SuitIcon suit={suitOf(c)} />
@@ -69,16 +70,17 @@ export const CardRef = ({ c }: { c: Card }) => {
 }
 
 /** Ranks in a row in running text, "A 10 K Q 9 8 7", with the letters of the deck. */
-export const Ranks = ({ children }: { children: string }) => {
-  const german = useContext(GermanLetters)
+export const Ranks = (_props: object, { slots }: Slotted) => {
+  const german = GermanLetters.use()
+  const ranks = textBetween(slots)
   return (
     <span class="ranks">
-      {german ? children.replace(/[JQ]/g, (x) => (x === 'J' ? 'B' : 'D')) : children}
+      {german ? ranks.replace(/[JQ]/g, (x) => (x === 'J' ? 'B' : 'D')) : ranks}
     </span>
   )
 }
 
-const pip = (suit: Suit, x: number, y: number, size: number, flip = false): JSX.Element => (
+const pip = (suit: Suit, x: number, y: number, size: number, flip = false): VNode => (
   <path
     key={`${x}-${y}`}
     d={SUIT_PATH[suit]}
@@ -242,7 +244,7 @@ export interface CardFaceProps {
 
 /** The bare SVG of a card face. */
 export function CardFace({ c, german }: CardFaceProps) {
-  const ctx = useContext(GermanLetters)
+  const ctx = GermanLetters.use()
   const s = suitOf(c)
   const r = rankOf(c)
   const label = ((german ?? ctx) ? RANK_LABEL_DE : RANK_LABEL)[r]!
@@ -331,45 +333,41 @@ export interface PlayingCardProps {
 }
 
 /** One card. `null` shows the back. With `onClick` it is a button. Size it with the CSS variable --cw. */
-export function PlayingCard({
-  c,
-  onClick,
-  up,
-  dim,
-  win,
-  disabled,
-  pressed,
-  german,
-  class: k,
-  style,
-  stop,
-}: PlayingCardProps) {
-  const nameOf = useCardName()
-  const cls = ['card', up && 'up', dim && 'dim', win && 'win', k].filter(Boolean).join(' ')
-  const face =
-    c === null ? <CardBackFace /> : <CardFace c={c} {...(german === undefined ? {} : { german })} />
-  const name = c === null ? 'face-down card' : nameOf(c)
-  if (onClick)
+export const PlayingCard = component(
+  (props: PlayingCardProps) => () => {
+    const { c, onClick, up, dim, win, disabled, pressed, german, class: k, style, stop } = props
+    const nameOf = useCardName()
+    const cls = ['card', up && 'up', dim && 'dim', win && 'win', k].filter(Boolean).join(' ')
+    const face =
+      c === null ? (
+        <CardBackFace />
+      ) : (
+        <CardFace c={c} {...(german === undefined ? {} : { german })} />
+      )
+    const name = c === null ? 'face-down card' : nameOf(c)
+    if (onClick)
+      return (
+        <button
+          type="button"
+          class={cls}
+          {...(style && { style })}
+          onClick={onClick}
+          disabled={disabled}
+          aria-label={name}
+          aria-pressed={pressed}
+          {...stop}
+        >
+          {face}
+        </button>
+      )
     return (
-      <button
-        type="button"
-        class={cls}
-        style={style}
-        onClick={onClick}
-        disabled={disabled}
-        aria-label={name}
-        aria-pressed={pressed}
-        {...stop}
-      >
+      <span class={cls} {...(style && { style })} role="img" aria-label={name}>
         {face}
-      </button>
+      </span>
     )
-  return (
-    <span class={cls} style={style} role="img" aria-label={name}>
-      {face}
-    </span>
-  )
-}
+  },
+  ['c', 'onClick', 'up', 'dim', 'win', 'disabled', 'pressed', 'german', 'class', 'style', 'stop'],
+)
 
 export interface HandProps {
   cards: readonly (Card | null)[]
@@ -390,51 +388,60 @@ export interface HandProps {
 const ONE_ROW = 6
 
 /** A fanned hand that overlaps as much as the width demands. Cards appear in the order given. */
-export function Hand({
-  cards,
-  size = 72,
-  onPick,
-  picked = [],
-  dim = [],
-  win = [],
-  disabled,
-  align,
-  label,
-  as: Box = 'div',
-}: HandProps) {
-  const cw = typeof size === 'number' ? `${size}px` : size
-  const flat = !onPick && picked.length === 0
-  const half = !flat && cards.length > ONE_ROW ? Math.ceil(cards.length / 2) : null
-  const roving = useRoving(cards, (c) => c !== null && !dim.includes(c))
-  return (
-    <Box
-      class={`hand${flat ? ' flat' : ''}${half ? ' long' : ''}${align === 'left' ? ' left' : ''}`}
-      style={{ '--n': Math.max(cards.length, 2), '--half': half, '--cw': cw }}
-      role="group"
-      aria-label={label ?? 'hand of cards'}
-    >
-      {cards.map((c, i) => (
-        <PlayingCard
-          key={c ?? `back${i}`}
-          c={c}
-          up={c !== null && picked.includes(c)}
-          dim={c !== null && dim.includes(c)}
-          win={c !== null && win.includes(c)}
-          pressed={onPick && c !== null ? picked.includes(c) : undefined}
-          {...(half && i >= half ? { class: 'low' } : {})}
-          disabled={disabled}
-          onClick={onPick && c !== null ? () => onPick(c) : undefined}
-          {...(onPick && c !== null ? { stop: roving(c) } : {})}
-        />
-      ))}
-    </Box>
-  )
-}
+export const Hand = component(
+  (props: HandProps) => {
+    const roving = useRoving(
+      () => props.cards,
+      (c) => c !== null && !(props.dim ?? []).includes(c),
+    )
+    return () => {
+      const {
+        cards,
+        size = 72,
+        onPick,
+        picked = [],
+        dim = [],
+        win = [],
+        disabled,
+        align,
+        label,
+        as: Box = 'div',
+      } = props
+      const cw = typeof size === 'number' ? `${size}px` : size
+      const flat = !onPick && picked.length === 0
+      const half = !flat && cards.length > ONE_ROW ? Math.ceil(cards.length / 2) : null
+      return (
+        <Box
+          class={`hand${flat ? ' flat' : ''}${half ? ' long' : ''}${align === 'left' ? ' left' : ''}`}
+          style={{ '--n': Math.max(cards.length, 2), ...(half && { '--half': half }), '--cw': cw }}
+          role="group"
+          aria-label={label ?? 'hand of cards'}
+        >
+          {cards.map((c, i) => (
+            <PlayingCard
+              key={c ?? `back${i}`}
+              c={c}
+              up={c !== null && picked.includes(c)}
+              dim={c !== null && dim.includes(c)}
+              win={c !== null && win.includes(c)}
+              pressed={onPick && c !== null ? picked.includes(c) : undefined}
+              {...(half && i >= half ? { class: 'low' } : {})}
+              disabled={disabled}
+              onClick={onPick && c !== null ? () => onPick(c) : undefined}
+              {...(onPick && c !== null ? { stop: roving(c) } : {})}
+            />
+          ))}
+        </Box>
+      )
+    }
+  },
+  ['cards', 'size', 'onPick', 'picked', 'dim', 'win', 'disabled', 'align', 'label', 'as'],
+)
 
 export interface TrickSlot {
   c: Card | null
-  who: ComponentChildren
-  note?: ComponentChildren
+  who: VNodeChild
+  note?: VNodeChild
   win?: boolean
 }
 

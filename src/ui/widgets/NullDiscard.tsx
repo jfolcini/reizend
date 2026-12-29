@@ -1,5 +1,5 @@
 /** Twelve cards, two have to go, Null is announced. Shows the holes that are left and what they cost. */
-import { useMemo, useState } from 'preact/hooks'
+import { computed, shallowRef } from 'vue'
 
 import {
   type Card,
@@ -12,6 +12,7 @@ import {
 } from '../../engine/index.ts'
 import { Label, Nth } from '../both.tsx'
 import { Hand } from '../cards.tsx'
+import { component } from '../component.ts'
 import { useFocusOn } from '../focus.ts'
 import { Scope } from '../gloss.tsx'
 import { rich } from '../rich.tsx'
@@ -77,114 +78,121 @@ export function judgeDiscard(h: NullHand, away: readonly Card[]): NullChoice {
 const list = (cards: readonly Card[]): string =>
   cards.map((c) => cardText(c)).join(cards.length === 2 ? ' and ' : ', ')
 
-export function NullDiscard() {
-  const [k, setK] = useState(0)
-  const [picked, setPicked] = useState<Card[]>([])
-  const [shown, setShown] = useState(false)
-  const h = NULL_HANDS[k]!
-  const cards = useMemo(() => sortHand(parseCards(h.cards), NULL), [h])
-  const mine = shown ? judgeDiscard(h, picked) : undefined
-  const best = bestOf(h)
-  const head = useFocusOn<HTMLParagraphElement>(k, true, true)
-  return (
-    <Scope class="quiz nd" page={k}>
-      <p class="count num">
-        <Nth what="Hand" n={k + 1} of={NULL_HANDS.length} side />
-      </p>
-      <p class="q" ref={head} tabIndex={-1}>
-        You have picked up the skat, you are going to play Null, and somebody else leads. Which two
-        cards go into the skat?
-      </p>
-      <div class="cards">
-        <Hand
-          cards={mine ? cards.filter((c) => !picked.includes(c)) : cards}
-          size={62}
-          align="left"
-          picked={mine ? mine.holes : picked}
-          onPick={
-            shown
-              ? undefined
-              : (c) =>
-                  setPicked(
-                    picked.includes(c)
-                      ? picked.filter((x) => x !== c)
-                      : [...picked.slice(-1), c].slice(-2),
-                  )
-          }
-        />
-      </div>
-      <div aria-live="polite">
-        {mine ? (
-          <>
-            <p class="fb">
-              <b class={mine.good ? '' : 'no'}>
-                <Label en={mine.good ? 'Yes.' : 'Not the best.'} side />
-              </b>{' '}
-              {rich(
-                mine.holes.length === 0
-                  ? 'What is left is watertight.'
-                  : `What is left can still be caught at ${list(mine.holes)}.`,
-              )}
-              {mine.lost !== undefined && (
-                <>
-                  {' '}
-                  It loses <b class="num">{mine.lost}</b> of 100.
-                </>
-              )}
-              {!mine.good && (
-                <>
-                  {' '}
-                  {rich(`Without ${list(best.away)} you lose`)} <b class="num">{best.lost}</b> of
-                  100.
-                </>
-              )}
-            </p>
-            <p class="fb">{rich(h.why)}</p>
-            <p class="fb cap">
-              From the same simulation as the chart above. The same hole costs a little more or less
-              when the cards around it change. Pairs without a number were not played out.
-            </p>
-          </>
-        ) : (
-          <p class="fb cap">Tap two cards.</p>
-        )}
-      </div>
-      <div class="nd-nav">
-        {!shown ? (
-          <button
-            type="button"
-            class="btn primary"
-            disabled={picked.length !== 2}
-            onClick={() => setShown(true)}
-          >
-            <Label en="Put them away" />
-          </button>
-        ) : (
-          <>
-            <button
-              type="button"
-              class="btn"
-              onClick={() => {
-                setShown(false)
-                setPicked([])
-              }}
-            >
-              <Label en="Try again" />
-            </button>
+export const NullDiscard = component(() => {
+  const k = shallowRef(0)
+  const picked = shallowRef<Card[]>([])
+  const shown = shallowRef(false)
+  const cards = computed(() => sortHand(parseCards(NULL_HANDS[k.value]!.cards), NULL))
+  const head = useFocusOn<HTMLParagraphElement>(
+    () => k.value,
+    () => true,
+    true,
+  )
+  return () => {
+    const h = NULL_HANDS[k.value]!
+    const mine = shown.value ? judgeDiscard(h, picked.value) : undefined
+    const best = bestOf(h)
+    return (
+      <Scope class="quiz nd" page={k.value}>
+        <p class="count num">
+          <Nth what="Hand" n={k.value + 1} of={NULL_HANDS.length} side />
+        </p>
+        <p class="q" ref={head} tabindex={-1}>
+          You have picked up the skat, you are going to play Null, and somebody else leads. Which
+          two cards go into the skat?
+        </p>
+        <div class="cards">
+          <Hand
+            cards={mine ? cards.value.filter((c) => !picked.value.includes(c)) : cards.value}
+            size={62}
+            align="left"
+            picked={mine ? mine.holes : picked.value}
+            onPick={
+              shown.value
+                ? undefined
+                : (c) => {
+                    picked.value = picked.value.includes(c)
+                      ? picked.value.filter((x) => x !== c)
+                      : [...picked.value.slice(-1), c].slice(-2)
+                  }
+            }
+          />
+        </div>
+        <div aria-live="polite">
+          {mine ? (
+            <>
+              <p class="fb">
+                <b class={mine.good ? '' : 'no'}>
+                  <Label en={mine.good ? 'Yes.' : 'Not the best.'} side />
+                </b>{' '}
+                {rich(
+                  mine.holes.length === 0
+                    ? 'What is left is watertight.'
+                    : `What is left can still be caught at ${list(mine.holes)}.`,
+                )}
+                {mine.lost !== undefined && (
+                  <>
+                    {' '}
+                    It loses <b class="num">{mine.lost}</b> of 100.
+                  </>
+                )}
+                {!mine.good && (
+                  <>
+                    {' '}
+                    {rich(`Without ${list(best.away)} you lose`)} <b class="num">{best.lost}</b> of
+                    100.
+                  </>
+                )}
+              </p>
+              <p class="fb">{rich(h.why)}</p>
+              <p class="fb cap">
+                From the same simulation as the chart above. The same hole costs a little more or
+                less when the cards around it change. Pairs without a number were not played out.
+              </p>
+            </>
+          ) : (
+            <p class="fb cap">Tap two cards.</p>
+          )}
+        </div>
+        <div class="nd-nav">
+          {!shown.value ? (
             <button
               type="button"
               class="btn primary"
+              disabled={picked.value.length !== 2}
               onClick={() => {
-                setK((k + 1) % NULL_HANDS.length)
-                setShown(false)
-                setPicked([])
+                shown.value = true
               }}
             >
-              <Label en={k + 1 < NULL_HANDS.length ? 'Next hand' : 'From the start'} />
+              <Label en="Put them away" />
             </button>
-          </>
-        )}
-      </div>
-    </Scope>
-  )
-}
+          ) : (
+            <>
+              <button
+                type="button"
+                class="btn"
+                onClick={() => {
+                  shown.value = false
+                  picked.value = []
+                }}
+              >
+                <Label en="Try again" />
+              </button>
+              <button
+                type="button"
+                class="btn primary"
+                onClick={() => {
+                  k.value = (k.value + 1) % NULL_HANDS.length
+                  shown.value = false
+                  picked.value = []
+                }}
+              >
+                <Label en={k.value + 1 < NULL_HANDS.length ? 'Next hand' : 'From the start'} />
+              </button>
+            </>
+          )}
+        </div>
+      </Scope>
+    )
+  }
+})

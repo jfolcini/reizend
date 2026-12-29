@@ -49,7 +49,7 @@ export interface PageOptions {
 /** What a page module exports besides the component. */
 interface PageModule {
   page: { title: string; description: string; bodyClass?: string }
-  html: () => string
+  html: () => Promise<string>
 }
 
 const localLinks = (): Record<string, string> =>
@@ -94,9 +94,16 @@ const common = (links: PageOptions['links']) =>
     write: false,
     target: 'es2022',
     jsx: 'automatic',
-    jsxImportSource: 'preact',
+    jsxImportSource: '#ui',
     loader: { '.woff2': 'dataurl', '.json': 'json' },
-    define: { __LINKS__: JSON.stringify(links), 'process.env.NODE_ENV': '"production"' },
+    define: {
+      __LINKS__: JSON.stringify(links),
+      'process.env.NODE_ENV': '"production"',
+      // Parts of Vue that nobody here uses, so that they stay out of the pages.
+      __VUE_OPTIONS_API__: 'false',
+      __VUE_PROD_DEVTOOLS__: 'false',
+      __VUE_PROD_HYDRATION_MISMATCH_DETAILS__: 'false',
+    },
     plugins: [workerPlugin],
     legalComments: 'none',
     logLevel: 'warning',
@@ -123,11 +130,19 @@ async function prerender(
   const ssr = await build({
     ...options,
     stdin: {
-      contents: `import { renderToString } from 'preact-render-to-string';
-        import { h } from 'preact';
+      contents: `import { createSSRApp } from 'vue';
+        import { renderToString } from 'vue/server-renderer';
         import Page, { page } from './${file}';
         export { page };
-        export const html = () => renderToString(h(Page, {}));`,
+        // Vue would leave a hole where a component fails. Such a page must not be published.
+        export async function html() {
+          const wrong = [];
+          const app = createSSRApp(Page);
+          app.config.errorHandler = (e) => wrong.push(e);
+          const markup = await renderToString(app);
+          if (wrong.length > 0) throw wrong[0];
+          return markup;
+        }`,
       resolveDir: root,
       loader: 'js',
     },
@@ -150,10 +165,10 @@ async function bundle(
   const web = await build({
     ...common(links),
     stdin: {
-      contents: `import { h, hydrate, render } from 'preact';
+      contents: `import { createApp, createSSRApp } from 'vue';
         import Page, { page } from './${file}';
         const el = document.getElementById('root');
-        if (page.rerender) { el.textContent = ''; render(h(Page, {}), el); } else hydrate(h(Page, {}), el);`,
+        if (page.rerender) { el.textContent = ''; createApp(Page).mount(el); } else createSSRApp(Page).mount(el);`,
       resolveDir: root,
       loader: 'js',
     },
@@ -172,7 +187,7 @@ export async function buildPage(id: string, options: PageOptions): Promise<strin
   if (file === undefined) throw new Error(`There is no page "${id}".`)
   const { page, html } = await prerender(id, file, options.links)
   const { js, css } = await bundle(file, options)
-  const markup = html()
+  const markup = await html()
   const style = `\n${css}\n`
   const script = `\n${js.replaceAll('</script', '<\\/script')}\n`
   const policy = options.policy

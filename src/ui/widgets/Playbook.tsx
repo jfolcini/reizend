@@ -1,5 +1,5 @@
 /** What the table expects: every branch by role and place in the trick, each with one hand. Look it up or test yourself. */
-import { useRef, useState } from 'preact/hooks'
+import { shallowRef } from 'vue'
 
 import handcount from '../../../data/lab/handcount.json' with { type: 'json' }
 import lab from '../../../data/lab/sayings.json' with { type: 'json' }
@@ -16,6 +16,7 @@ import {
 } from '../../engine/index.ts'
 import { Both, Label, SuitName } from '../both.tsx'
 import { Hand } from '../cards.tsx'
+import { component } from '../component.ts'
 import { glossed } from '../gloss.tsx'
 import { rich } from '../rich.tsx'
 import { SpeakButton } from '../speak.tsx'
@@ -511,89 +512,103 @@ const NAMES_DE: Record<Role, string> = {
   defend: 'Ich bin Gegenspieler',
 }
 
-export function Playbook() {
-  const [role, setRole] = useState<Role | 'all'>('defend')
-  const [at, setAt] = useState<Moment>('first')
-  const [hide, setHide] = useState(false)
-  const choose = (r: Role | 'all'): void => {
-    setRole(r)
-    if (r !== 'all') setAt(MOMENTS[r][r === 'alone' ? 1 : 0]!.id)
-  }
-  const groups = (role === 'all' ? (['alone', 'defend'] as const) : [role]).flatMap((r) =>
-    MOMENTS[r].filter((m) => role === 'all' || m.id === at).map((m) => ({ role: r, ...m })),
-  )
-  const top = useRef<HTMLDivElement>(null)
-  return glossed(
-    <div class="pb" ref={top}>
-      <div class="pb-bar">
-        <div class="seg" role="group" aria-label="Your role">
-          {(['alone', 'defend'] as const).map((r) => (
-            <button type="button" key={r} aria-pressed={role === r} onClick={() => choose(r)}>
-              <Both en={NAMES[r]} de={NAMES_DE[r]} />
-            </button>
-          ))}
-          <button type="button" aria-pressed={role === 'all'} onClick={() => choose('all')}>
-            <Both en={`All ${BOOK.length}`} de="Alle" />
-          </button>
-        </div>
-        {role !== 'all' && (
-          <div class="seg" role="group" aria-label="Your place in the trick">
-            {MOMENTS[role].map((m) => (
+export const Playbook = component(() => {
+  const role = shallowRef<Role | 'all'>('defend')
+  const at = shallowRef<Moment>('first')
+  const hide = shallowRef(false)
+  const top = shallowRef<HTMLDivElement | null>(null)
+  return () => {
+    const choose = (r: Role | 'all'): void => {
+      role.value = r
+      if (r !== 'all') at.value = MOMENTS[r][r === 'alone' ? 1 : 0]!.id
+    }
+    const groups = (role.value === 'all' ? (['alone', 'defend'] as const) : [role.value]).flatMap(
+      (r) =>
+        MOMENTS[r]
+          .filter((m) => role.value === 'all' || m.id === at.value)
+          .map((m) => ({ role: r, ...m })),
+    )
+    return glossed(
+      <div class="pb" ref={top}>
+        <div class="pb-bar">
+          <div class="seg" role="group" aria-label="Your role">
+            {(['alone', 'defend'] as const).map((r) => (
               <button
                 type="button"
-                key={m.id}
-                aria-pressed={at === m.id}
-                onClick={() => setAt(m.id)}
+                key={r}
+                aria-pressed={role.value === r}
+                onClick={() => choose(r)}
               >
-                <Both en={m.label} de={m.de} />
+                <Both en={NAMES[r]} de={NAMES_DE[r]} />
               </button>
             ))}
+            <button type="button" aria-pressed={role.value === 'all'} onClick={() => choose('all')}>
+              <Both en={`All ${BOOK.length}`} de="Alle" />
+            </button>
           </div>
-        )}
-        <label class="gs-toggle">
-          <input
-            type="checkbox"
-            checked={hide}
-            onChange={(e) => setHide(e.currentTarget.checked)}
-          />{' '}
-          hide the answers, I want to choose myself
-        </label>
-      </div>
-      {groups.map((g) => (
-        <section
-          key={`${g.role}-${g.id}`}
-          class="pb-group"
-          aria-label={`${NAMES[g.role]}: ${g.label}`}
-        >
-          {role === 'all' && (
-            <h3>
-              {NAMES[g.role]}. {g.label}
-            </h3>
+          {role.value !== 'all' && (
+            <div class="seg" role="group" aria-label="Your place in the trick">
+              {MOMENTS[role.value].map((m) => (
+                <button
+                  type="button"
+                  key={m.id}
+                  aria-pressed={at.value === m.id}
+                  onClick={() => {
+                    at.value = m.id
+                  }}
+                >
+                  <Both en={m.label} de={m.de} />
+                </button>
+              ))}
+            </div>
           )}
-          <ul>
-            {BOOK.filter((e) => e.role === g.role && e.at === g.id).map((e) => (
-              <Row key={`${e.id}${hide}`} e={e} hide={hide} />
-            ))}
-          </ul>
-        </section>
-      ))}
-      {role === 'all' && (
-        <p class="pb-back">
-          <button
-            type="button"
-            class="btn"
-            onClick={() => {
-              top.current?.scrollIntoView({ block: 'start' })
-              top.current?.querySelector('button')?.focus({ preventScroll: true })
-            }}
+          <label class="gs-toggle">
+            <input
+              type="checkbox"
+              checked={hide.value}
+              onChange={(e) => {
+                hide.value = (e.currentTarget as HTMLInputElement).checked
+              }}
+            />{' '}
+            hide the answers, I want to choose myself
+          </label>
+        </div>
+        {groups.map((g) => (
+          <section
+            key={`${g.role}-${g.id}`}
+            class="pb-group"
+            aria-label={`${NAMES[g.role]}: ${g.label}`}
           >
-            Back to the choice
-          </button>
-        </p>
-      )}
-    </div>,
-  )
-}
+            {role.value === 'all' && (
+              <h3>
+                {NAMES[g.role]}. {g.label}
+              </h3>
+            )}
+            <ul>
+              {BOOK.filter((e) => e.role === g.role && e.at === g.id).map((e) => (
+                <Row key={`${e.id}${hide.value}`} e={e} hide={hide.value} />
+              ))}
+            </ul>
+          </section>
+        ))}
+        {role.value === 'all' && (
+          <p class="pb-back">
+            <button
+              type="button"
+              class="btn"
+              onClick={() => {
+                top.value?.scrollIntoView({ block: 'start' })
+                top.value?.querySelector('button')?.focus({ preventScroll: true })
+              }}
+            >
+              Back to the choice
+            </button>
+          </p>
+        )}
+      </div>,
+    )
+  }
+})
 
 const Trump = ({ game }: { game: Game }) =>
   game === GRAND ? <>Grand</> : game === NULL ? <>Null</> : <SuitName suit={game as Suit} side />
@@ -636,72 +651,90 @@ function Advice({
   )
 }
 
-function Row({ e, hide }: { e: Entry; hide: boolean }) {
-  const [tapped, setTapped] = useState<Card | null>(null)
-  /** Advice without a card to tap, such as how far to bid, is only covered. */
-  const [shown, setShown] = useState(false)
-  const hand = sortHand(parseCards(e.hand), e.game)
-  const table = e.table ? parseCards(e.table) : []
-  const picks = e.pick ? parseCards(e.pick) : []
-  const asking = hide && picks.length > 0
-  const covered = hide && picks.length === 0 && !shown
-  /** A card that may not be played is no answer. The question stays open. */
-  const illegal = tapped === null ? null : whyIllegal(tapped, hand, table, e.game)
-  const chosen = illegal ? null : tapped
-  const open = !covered && (!asking || chosen !== null)
-  const right = chosen !== null && picks.includes(chosen)
-  // Ten cards in one row leave a thumb too little of each, so a hand to choose from lies in two.
-  const half = Math.ceil(hand.length / 2)
-  const rows = asking && hand.length > 7 ? [hand.slice(0, half), hand.slice(half)] : [hand]
-  return glossed(
-    <li class="pb-row">
-      <p class="pb-when">{rich(e.when)}</p>
-      <p class="pb-trump">
-        <span>
-          {e.game < 4 && 'Trump: '}
-          <Trump game={e.game} />
-        </span>
-        {table.length > 0 && (
-          <span class="pb-on">
-            on the table <Tags cards={table} label="On the table" />
-          </span>
-        )}
-      </p>
-      {rows.map((cards, k) => (
-        <Hand
-          key={k}
-          cards={cards}
-          size="clamp(50px, 14.5vw, 58px)"
-          align="left"
-          picked={open ? picks : []}
-          dim={asking && chosen !== null && !right ? [chosen] : []}
-          onPick={asking && chosen === null ? setTapped : undefined}
-          {...(rows.length > 1
-            ? { label: k === 0 ? 'your cards, first row' : 'your cards, second row' }
-            : {})}
-        />
-      ))}
-      <div aria-live="polite">
-        {open && <Advice e={e} right={asking ? right : null} />}
-        {covered && (
-          <button type="button" class="btn" onClick={() => setShown(true)}>
-            What would you do? Show it
-          </button>
-        )}
-        {!open && !covered && (
-          <p class="cap">
-            {illegal ? (
-              <>
-                <b class="no">Not allowed.</b> {illegal}
-              </>
-            ) : e.id === 'discard' ? (
-              'Tap one of the two you would put away.'
-            ) : (
-              'Tap the card you would play.'
+const Row = component(
+  (props: { e: Entry; hide: boolean }) => {
+    const tapped = shallowRef<Card | null>(null)
+    /** Advice without a card to tap, such as how far to bid, is only covered. */
+    const shown = shallowRef(false)
+    return () => {
+      const { e, hide } = props
+      const hand = sortHand(parseCards(e.hand), e.game)
+      const table = e.table ? parseCards(e.table) : []
+      const picks = e.pick ? parseCards(e.pick) : []
+      const asking = hide && picks.length > 0
+      const covered = hide && picks.length === 0 && !shown.value
+      /** A card that may not be played is no answer. The question stays open. */
+      const illegal = tapped.value === null ? null : whyIllegal(tapped.value, hand, table, e.game)
+      const chosen = illegal ? null : tapped.value
+      const open = !covered && (!asking || chosen !== null)
+      const right = chosen !== null && picks.includes(chosen)
+      // Ten cards in one row leave a thumb too little of each, so a hand to choose from lies in two.
+      const half = Math.ceil(hand.length / 2)
+      const rows = asking && hand.length > 7 ? [hand.slice(0, half), hand.slice(half)] : [hand]
+      return glossed(
+        <li class="pb-row">
+          <p class="pb-when">{rich(e.when)}</p>
+          <p class="pb-trump">
+            <span>
+              {e.game < 4 && 'Trump: '}
+              <Trump game={e.game} />
+            </span>
+            {table.length > 0 && (
+              <span class="pb-on">
+                on the table <Tags cards={table} label="On the table" />
+              </span>
             )}
           </p>
-        )}
-      </div>
-    </li>,
-  )
-}
+          {rows.map((cards, k) => (
+            <Hand
+              key={k}
+              cards={cards}
+              size="clamp(50px, 14.5vw, 58px)"
+              align="left"
+              picked={open ? picks : []}
+              dim={asking && chosen !== null && !right ? [chosen] : []}
+              onPick={
+                asking && chosen === null
+                  ? (next) => {
+                      tapped.value = next
+                    }
+                  : undefined
+              }
+              {...(rows.length > 1
+                ? { label: k === 0 ? 'your cards, first row' : 'your cards, second row' }
+                : {})}
+            />
+          ))}
+          <div aria-live="polite">
+            {open && <Advice e={e} right={asking ? right : null} />}
+            {covered && (
+              <button
+                type="button"
+                class="btn"
+                onClick={() => {
+                  shown.value = true
+                }}
+              >
+                What would you do? Show it
+              </button>
+            )}
+            {!open && !covered && (
+              <p class="cap">
+                {illegal ? (
+                  <>
+                    <b class="no">Not allowed.</b> {illegal}
+                  </>
+                ) : e.id === 'discard' ? (
+                  'Tap one of the two you would put away.'
+                ) : (
+                  'Tap the card you would play.'
+                )}
+              </p>
+            )}
+          </div>
+        </li>,
+      )
+    }
+  },
+  ['e', 'hide'],
+)

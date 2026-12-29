@@ -1,9 +1,10 @@
 /** Will my ace go round? One dot per deal out of a hundred, for every length of the suit. */
-import { useState } from 'preact/hooks'
+import { shallowRef } from 'vue'
 
 import { goesRound, percent } from '../../content/odds.ts'
 import { parseCards, SPADES } from '../../engine/index.ts'
 import { PlayingCard } from '../cards.tsx'
+import { component } from '../component.ts'
 import { glossed } from '../gloss.tsx'
 
 export interface AceHolding {
@@ -51,57 +52,66 @@ export const ACE_HOLDINGS: readonly AceHolding[] = [
 
 export const aceChance = (h: AceHolding): number => goesRound(parseCards(h.cards).length, h.rounds)
 
-export function AceOdds() {
-  const [k, setK] = useState(2)
-  const h = ACE_HOLDINGS[k]!
-  const mine = parseCards(h.cards)
-  const p = aceChance(h)
-  const n = Math.round(p * 100)
-  return glossed(
-    <div class="table aceodds">
-      <fieldset class="seg" aria-label="What you hold in the suit">
-        {ACE_HOLDINGS.map((x, i) => (
-          <button type="button" key={x.label} aria-pressed={k === i} onClick={() => setK(i)}>
-            {x.label}
-          </button>
-        ))}
-      </fieldset>
-      <div
-        class="ao-suit"
-        role="img"
-        aria-label={`You hold ${mine.length} of the seven spades, the others ${7 - mine.length}`}
-      >
-        <span>
-          {mine.map((c) => (
-            <PlayingCard key={c} c={c} />
+export const AceOdds = component(() => {
+  const k = shallowRef(2)
+  return () => {
+    const h = ACE_HOLDINGS[k.value]!
+    const mine = parseCards(h.cards)
+    const p = aceChance(h)
+    const n = Math.round(p * 100)
+    return glossed(
+      <div class="table aceodds">
+        <fieldset class="seg" aria-label="What you hold in the suit">
+          {ACE_HOLDINGS.map((x, i) => (
+            <button
+              type="button"
+              key={x.label}
+              aria-pressed={k.value === i}
+              onClick={() => {
+                k.value = i
+              }}
+            >
+              {x.label}
+            </button>
           ))}
-        </span>
-        <span>
-          {Array.from({ length: 7 - mine.length }, (_, i) => (
-            <PlayingCard key={`${SPADES}-${i}`} c={null} />
-          ))}
-        </span>
-        <small>yours</small>
-        <small>theirs: {7 - mine.length}</small>
-      </div>
-      <div class="ao-body" aria-live="polite">
-        <svg viewBox="0 0 100 100" role="img" aria-label={`${n} of 100 dots are filled`}>
-          {Array.from({ length: 100 }, (_, i) => (
-            <circle
-              key={i}
-              cx={5 + (i % 10) * 10}
-              cy={5 + Math.floor(i / 10) * 10}
-              r="3.7"
-              class={i < n ? 'yes' : 'no'}
-            />
-          ))}
-        </svg>
-        <p>
-          <b class="ao-num num">{percent(p)}</b>
-          {h.rounds === 1 ? 'The ace goes round.' : 'Ace and ten both go round.'}
-        </p>
-        <p class="ao-note">{h.note}</p>
-      </div>
-    </div>,
-  )
-}
+        </fieldset>
+        <div
+          class="ao-suit"
+          role="img"
+          aria-label={`You hold ${mine.length} of the seven spades, the others ${7 - mine.length}`}
+        >
+          <span>
+            {mine.map((c) => (
+              <PlayingCard key={c} c={c} />
+            ))}
+          </span>
+          <span>
+            {Array.from({ length: 7 - mine.length }, (_, i) => (
+              <PlayingCard key={`${SPADES}-${i}`} c={null} />
+            ))}
+          </span>
+          <small>yours</small>
+          <small>theirs: {7 - mine.length}</small>
+        </div>
+        <div class="ao-body" aria-live="polite">
+          <svg viewBox="0 0 100 100" role="img" aria-label={`${n} of 100 dots are filled`}>
+            {Array.from({ length: 100 }, (_, i) => (
+              <circle
+                key={i}
+                cx={5 + (i % 10) * 10}
+                cy={5 + Math.floor(i / 10) * 10}
+                r="3.7"
+                class={i < n ? 'yes' : 'no'}
+              />
+            ))}
+          </svg>
+          <p>
+            <b class="ao-num num">{percent(p)}</b>
+            {h.rounds === 1 ? 'The ace goes round.' : 'Ace and ten both go round.'}
+          </p>
+          <p class="ao-note">{h.note}</p>
+        </div>
+      </div>,
+    )
+  }
+})

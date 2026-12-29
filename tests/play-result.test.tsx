@@ -1,5 +1,4 @@
 /** The result on the beer mat, and the words around it: names in a row, German headlines with English, what no card shows. */
-import { renderToString } from 'preact-render-to-string'
 import { describe, expect, it } from 'vitest'
 
 import { endOf } from '../src/app/play/events.ts'
@@ -19,6 +18,7 @@ import {
   type RamschResult,
   type Seat,
 } from '../src/engine/index.ts'
+import { renderToString } from './helpers/draw.ts'
 import { rig, simple } from './helpers/table-rig.ts'
 
 const text = (html: string): string =>
@@ -134,7 +134,7 @@ describe('a pass in the review', () => {
     })
     const d = { base, log: words, moves, heard: [], chance: null } as unknown as Deal
     const { table } = rig(1)
-    return text(renderToString(<Review table={table} ai={simple as never} g={g} d={d} />))
+    return text(renderToString(<Review table={table} ai={simple} g={g} d={d} />))
   }
 
   it('tells a number that was refused from one that was not said', () => {

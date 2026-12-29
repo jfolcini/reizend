@@ -1,5 +1,5 @@
 /** Plays short, commented lines of one deal with all cards open, so that two ways of playing it can be compared. */
-import { useMemo, useState } from 'preact/hooks'
+import { computed, shallowRef } from 'vue'
 
 import { SEAT_NAME } from '../../content/labels.ts'
 import {
@@ -18,6 +18,7 @@ import {
 } from '../../engine/index.ts'
 import { Both, Count, Label } from '../both.tsx'
 import { Hand } from '../cards.tsx'
+import { component } from '../component.ts'
 import { glossed } from '../gloss.tsx'
 import { rich } from '../rich.tsx'
 import { Player, perSeat, TrickTable } from '../TrickTable.tsx'
@@ -68,105 +69,120 @@ export function count(g: GameState): { declarer: number; defenders: number } {
   return { declarer: p.declarer + sumPoints(g.skat), defenders: p.defenders }
 }
 
-export function LineViewer({ deal, lines }: { deal: DealtHands; lines: readonly PlayedLine[] }) {
-  const [tab, setTab] = useState(0)
-  const [n, setN] = useState(0)
-  const line = lines[tab]!
-  const states = useMemo(() => playLine(deal, line), [deal, line])
-  const g = states[n]!
-  const last = n > 0 ? g.tricks.at(-1)! : null
-  const cards: [Card | null, Card | null, Card | null] = [null, null, null]
-  last?.cards.forEach((c, i) => {
-    cards[(last.leader + i) % 3] = c
-  })
-  const p = count(g)
-  const mine = deal.declarer === 0 ? p.declarer : p.defenders
-  const theirs = deal.declarer === 0 ? p.defenders : p.declarer
-  const goal = deal.declarer === 0 ? 61 : 60
-  const leader = last ? last.leader : line.leader
-  const names = perSeat((s) => (
-    <Player
-      seat={s}
-      tags={[
-        deal.declarer === s && s !== 0 && 'declarer',
-        leader === s && (s === 0 ? 'lead' : 'leads'),
-      ]}
-    />
-  ))
-  return glossed(
-    <div class="table lv">
-      <fieldset class="seg" aria-label="Choose a line">
-        {lines.map((l, i) => (
-          <button
-            type="button"
-            key={l.label}
-            aria-pressed={i === tab}
-            onClick={() => {
-              setTab(i)
-              setN(0)
-            }}
-          >
-            <Both en={l.label} de={l.de} />
-          </button>
-        ))}
-      </fieldset>
-      {deal.game !== NULL && (
-        <div class="lv-count num">
-          <p>
-            <Count of="You" n={mine} side />
-            <Count of="They" n={theirs} side />
-          </p>
-          <div class="lv-bar" aria-hidden="true">
-            <span class="me" style={{ width: `${(mine / 120) * 100}%` }} />
-            <span class="them" style={{ width: `${(theirs / 120) * 100}%` }} />
-            <i style={{ left: `${(goal / 120) * 100}%` }} />
+export const LineViewer = component(
+  (props: { deal: DealtHands; lines: readonly PlayedLine[] }) => {
+    const tab = shallowRef(0)
+    const n = shallowRef(0)
+    const states = computed(() => playLine(props.deal, props.lines[tab.value]!))
+    return () => {
+      const { deal, lines } = props
+      const line = lines[tab.value]!
+      const g = states.value[n.value]!
+      const last = n.value > 0 ? g.tricks.at(-1)! : null
+      const cards: [Card | null, Card | null, Card | null] = [null, null, null]
+      last?.cards.forEach((c, i) => {
+        cards[(last.leader + i) % 3] = c
+      })
+      const p = count(g)
+      const mine = deal.declarer === 0 ? p.declarer : p.defenders
+      const theirs = deal.declarer === 0 ? p.defenders : p.declarer
+      const goal = deal.declarer === 0 ? 61 : 60
+      const leader = last ? last.leader : line.leader
+      const names = perSeat((s) => (
+        <Player
+          seat={s}
+          tags={[
+            deal.declarer === s && s !== 0 && 'declarer',
+            leader === s && (s === 0 ? 'lead' : 'leads'),
+          ]}
+        />
+      ))
+      return glossed(
+        <div class="table lv">
+          <fieldset class="seg" aria-label="Choose a line">
+            {lines.map((l, i) => (
+              <button
+                type="button"
+                key={l.label}
+                aria-pressed={i === tab.value}
+                onClick={() => {
+                  tab.value = i
+                  n.value = 0
+                }}
+              >
+                <Both en={l.label} de={l.de} />
+              </button>
+            ))}
+          </fieldset>
+          {deal.game !== NULL && (
+            <div class="lv-count num">
+              <p>
+                <Count of="You" n={mine} side />
+                <Count of="They" n={theirs} side />
+              </p>
+              <div class="lv-bar" aria-hidden="true">
+                <span class="me" style={{ width: `${(mine / 120) * 100}%` }} />
+                <span class="them" style={{ width: `${(theirs / 120) * 100}%` }} />
+                <i style={{ left: `${(goal / 120) * 100}%` }} />
+              </div>
+            </div>
+          )}
+          <div class="lv-others">
+            {([1, 2] as Seat[]).map((s) => (
+              <Hand
+                key={s}
+                cards={sortHand(g.hands[s], deal.game)}
+                size={44}
+                align="left"
+                label={`${SEAT_NAME[s]} holds`}
+              />
+            ))}
           </div>
-        </div>
-      )}
-      <div class="lv-others">
-        {([1, 2] as Seat[]).map((s) => (
-          <Hand
-            key={s}
-            cards={sortHand(g.hands[s], deal.game)}
-            size={44}
-            align="left"
-            label={`${SEAT_NAME[s]} holds`}
+          <TrickTable
+            cards={cards}
+            names={names}
+            winner={last?.winner ?? null}
+            size="clamp(56px, 16vw, 72px)"
           />
-        ))}
-      </div>
-      <TrickTable
-        cards={cards}
-        names={names}
-        winner={last?.winner ?? null}
-        size="clamp(56px, 16vw, 72px)"
-      />
-      <div class="lv-mine">
-        {g.hands[0].length > 0 ? (
-          <Hand
-            cards={sortHand(g.hands[0], deal.game)}
-            size="clamp(54px, 16vw, 68px)"
-            label="Your hand"
-          />
-        ) : (
-          <p class="cap">All cards are played.</p>
-        )}
-      </div>
-      <p class="lv-note" aria-live="polite">
-        {rich(line.notes[n] ?? '')}
-      </p>
-      <div class="lv-nav">
-        <button type="button" class="btn" disabled={n === 0} onClick={() => setN(n - 1)}>
-          <Label en="Back" />
-        </button>
-        <button
-          type="button"
-          class="btn primary"
-          disabled={n === states.length - 1}
-          onClick={() => setN(n + 1)}
-        >
-          <Label en="Next trick" />
-        </button>
-      </div>
-    </div>,
-  )
-}
+          <div class="lv-mine">
+            {g.hands[0].length > 0 ? (
+              <Hand
+                cards={sortHand(g.hands[0], deal.game)}
+                size="clamp(54px, 16vw, 68px)"
+                label="Your hand"
+              />
+            ) : (
+              <p class="cap">All cards are played.</p>
+            )}
+          </div>
+          <p class="lv-note" aria-live="polite">
+            {rich(line.notes[n.value] ?? '')}
+          </p>
+          <div class="lv-nav">
+            <button
+              type="button"
+              class="btn"
+              disabled={n.value === 0}
+              onClick={() => {
+                n.value = n.value - 1
+              }}
+            >
+              <Label en="Back" />
+            </button>
+            <button
+              type="button"
+              class="btn primary"
+              disabled={n.value === states.value.length - 1}
+              onClick={() => {
+                n.value = n.value + 1
+              }}
+            >
+              <Label en="Next trick" />
+            </button>
+          </div>
+        </div>,
+      )
+    }
+  },
+  ['deal', 'lines'],
+)

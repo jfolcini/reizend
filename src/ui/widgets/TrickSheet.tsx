@@ -1,6 +1,4 @@
 /** Finished tricks at a glance: one row per player, one column per trick. Used to reason about what is gone. */
-import { useContext } from 'preact/hooks'
-
 import { SEAT_NAME } from '../../content/labels.ts'
 import {
   type Card,
@@ -25,7 +23,7 @@ export interface PlayedTrick {
 /** A card as a small white tag: rank and suit, nothing else. */
 export function Tag({ c, on, off }: { c: Card; on?: boolean; off?: boolean }) {
   const nameOf = useCardName()
-  const letters = useContext(GermanLetters) ? RANK_LABEL_DE : RANK_LABEL
+  const letters = GermanLetters.use() ? RANK_LABEL_DE : RANK_LABEL
   return (
     <span
       class={`ov-tag on-card s${suitOf(c)}${on ? ' on' : ''}${off ? ' off' : ''}`}

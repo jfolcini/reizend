@@ -1,5 +1,5 @@
 /** The middle of the table seen from your chair: left player, right player, you at the bottom. */
-import type { ComponentChildren, JSX } from 'preact'
+import type { VNode, VNodeChild } from 'vue'
 
 import { type LabelText, SEAT_NAME } from '../content/labels.ts'
 import type { Card, Seat } from '../engine/index.ts'
@@ -9,9 +9,9 @@ import { PlayingCard } from './cards.tsx'
 export interface TrickTableProps {
   /** Card played by each seat (0 = you, 1 = left, 2 = right); null = not played yet. */
   cards: readonly [Card | null, Card | null, Card | null]
-  names?: readonly [ComponentChildren, ComponentChildren, ComponentChildren]
+  names?: readonly [VNodeChild, VNodeChild, VNodeChild]
   /** Small line under a name: "leads", "declarer", a spoken bid … */
-  notes?: readonly [ComponentChildren, ComponentChildren, ComponentChildren]
+  notes?: readonly [VNodeChild, VNodeChild, VNodeChild]
   leader?: Seat | null
   winner?: Seat | null
   size?: number | string
@@ -24,7 +24,7 @@ export const Player = ({
 }: {
   seat: Seat
   /** Words from the common list, or a <Both> of their own. */
-  tags?: readonly (LabelText | JSX.Element | false)[]
+  tags?: readonly (LabelText | VNode | false)[]
 }) => (
   <>
     <Label en={SEAT_NAME[seat]} side />

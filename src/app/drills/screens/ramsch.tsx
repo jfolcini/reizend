@@ -1,5 +1,5 @@
 /** Level 8: which card to throw away in a Ramsch, and Kontra or not. */
-import { useState } from 'preact/hooks'
+import { shallowRef } from 'vue'
 
 import { explainKontra } from '../../../coach/index.ts'
 import { SEAT_NAME } from '../../../content/labels.ts'
@@ -13,6 +13,7 @@ import {
 } from '../../../engine/index.ts'
 import { Both, Count, Label } from '../../../ui/both.tsx'
 import { SuitIcon } from '../../../ui/cards.tsx'
+import { component } from '../../../ui/component.ts'
 import { rich } from '../../../ui/rich.tsx'
 import { Choices, Frame } from '../frame.tsx'
 import { gameWord, gameWordDe } from '../gen/common.ts'
@@ -50,66 +51,77 @@ const PAYS: Scale = {
   },
 }
 
-export function WhichCardIsTheDanger(p: DrillProps) {
-  const run = useRun(THROW, p)
-  return <Throw key={run.n} run={run} q={run.q} />
-}
+export const WhichCardIsTheDanger = component(
+  (p: DrillProps) => {
+    const run = useRun(THROW, p)
+    return () => <Throw key={run.n} run={run} q={run.q} />
+  },
+  ['seed', 'step'],
+)
 
-function Throw({ run, q }: Props<ThrowQuestion>) {
-  const { view } = q
-  const choice = useCardChoice(run, view, q.legal, (c) => opinionInRamsch(q, c))
-  const last = view.trick.length === 2
-  const { points } = seatTally(view.tricks)
-  const pot = sumPoints(view.trick)
-  return (
-    <Frame
-      run={run}
-      task="A Ramsch, and you cannot follow suit. What do you throw?"
-      panel={
-        <p class="d-hint">
-          {last
-            ? 'The trick belongs to somebody else. Which card would hurt you most later?'
-            : `${SEAT_NAME[nextSeat(0)]} still plays after you. Which card would hurt you most later?`}
-        </p>
-      }
-      feedback={cardFeedback(choice)}
-    >
-      <p class="d-info d-ramsch num">
-        <GameChip game={RAMSCH} />
-        <span>
-          Trick {view.tricks.length + 1}, {pot === 0 ? 'nothing' : pot} in it.
-        </span>
-        {SEAT_NAME.map((name, s) => (
-          <Count key={name} of={name} n={points[s]!} side />
-        ))}
-      </p>
-      <OnTable cards={view.trick} leader={view.leader} />
-      <table class="d-out num">
-        <caption>
-          <Both en="Still out in your suits" de="Noch draußen in deinen Farben" side />
-        </caption>
-        <tbody>
-          {stillOut(view).map(({ suit, cards }) => (
-            <tr key={suit}>
-              <th scope="row">
-                <SuitIcon suit={suit} />
-                <span class="vh">{SUIT_NAME[suit]}</span>
-              </th>
-              <td>
-                {cards.length > 0 ? (
-                  cards.map((c) => <CardTag key={c} c={c} />)
-                ) : (
-                  <Both en="none" de="keine" side />
-                )}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <ChoiceHand choice={choice} hand={q.hand} legal={q.legal} scale={PAYS} />
-    </Frame>
-  )
-}
+const Throw = component(
+  (props: Props<ThrowQuestion>) => {
+    const choice = useCardChoice(props.run, props.q.view, props.q.legal, (c) =>
+      opinionInRamsch(props.q, c),
+    )
+    return () => {
+      const { run, q } = props
+      const { view } = q
+      const last = view.trick.length === 2
+      const { points } = seatTally(view.tricks)
+      const pot = sumPoints(view.trick)
+      return (
+        <Frame
+          run={run}
+          task="A Ramsch, and you cannot follow suit. What do you throw?"
+          panel={
+            <p class="d-hint">
+              {last
+                ? 'The trick belongs to somebody else. Which card would hurt you most later?'
+                : `${SEAT_NAME[nextSeat(0)]} still plays after you. Which card would hurt you most later?`}
+            </p>
+          }
+          feedback={cardFeedback(choice)}
+        >
+          <p class="d-info d-ramsch num">
+            <GameChip game={RAMSCH} />
+            <span>
+              Trick {view.tricks.length + 1}, {pot === 0 ? 'nothing' : pot} in it.
+            </span>
+            {SEAT_NAME.map((name, s) => (
+              <Count key={name} of={name} n={points[s]!} side />
+            ))}
+          </p>
+          <OnTable cards={view.trick} leader={view.leader} />
+          <table class="d-out num">
+            <caption>
+              <Both en="Still out in your suits" de="Noch draußen in deinen Farben" side />
+            </caption>
+            <tbody>
+              {stillOut(view).map(({ suit, cards }) => (
+                <tr key={suit}>
+                  <th scope="row">
+                    <SuitIcon suit={suit} />
+                    <span class="vh">{SUIT_NAME[suit]}</span>
+                  </th>
+                  <td>
+                    {cards.length > 0 ? (
+                      cards.map((c) => <CardTag key={c} c={c} />)
+                    ) : (
+                      <Both en="none" de="keine" side />
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <ChoiceHand choice={choice} hand={q.hand} legal={q.legal} scale={PAYS} />
+        </Frame>
+      )
+    }
+  },
+  ['run', 'q'],
+)
 
 // -------------------------------------------------------------------------------------------- Kontra or not
 
@@ -119,10 +131,13 @@ const KONTRA: Spec<KontraQuestion, null> = {
   make: kontraQuestion,
 }
 
-export function KontraOrNot(p: DrillProps) {
-  const run = useRun(KONTRA, p)
-  return <Double key={run.n} run={run} q={run.q} />
-}
+export const KontraOrNot = component(
+  (p: DrillProps) => {
+    const run = useRun(KONTRA, p)
+    return () => <Double key={run.n} run={run} q={run.q} />
+  },
+  ['seed', 'step'],
+)
 
 /** The three players in the order in which they play to the first trick. */
 function Order({ q }: { q: KontraQuestion }) {
@@ -161,61 +176,73 @@ const ANSWERS = [
   { key: 'silent', label: <Both en="Play on" de="Weiterspielen" /> },
 ]
 
-function Double({ run, q }: Props<KontraQuestion>) {
-  const [judged, setJudged] = useState<ReturnType<typeof doubling> | null>(null)
-  const { advice } = q
-  const say = (kontra: boolean): void => {
-    const now = doubling(kontra, advice)
-    setJudged(now)
-    run.answer(now.outcome)
-  }
-  const { reasons } = explainKontra(q.view, advice)
-  // Whoever was tempted by high cards hears why they are no reason.
-  const tempted = judged?.outcome === 'wrong' && reasons.find((r) => r.id === 'kontra-priced-in')
-  const { contract: c, bid } = q.state
-  const won = Math.round(100 * advice.declarerWins)
-  const even = Math.round(100 * advice.even)
-  return (
-    <Frame
-      run={run}
-      task="You defend. Do you double before the first card?"
-      panel={
-        <Choices cols={2} items={ANSWERS} onPick={(i) => say(i === 0)} label="Double or play on" />
+const Double = component(
+  (props: Props<KontraQuestion>) => {
+    const judged = shallowRef<ReturnType<typeof doubling> | null>(null)
+    return () => {
+      const { run, q } = props
+      const { advice } = q
+      const say = (kontra: boolean): void => {
+        const now = doubling(kontra, advice)
+        judged.value = now
+        run.answer(now.outcome)
       }
-      feedback={
-        judged
-          ? {
-              verdict: judged.verdict,
-              why: (
-                <>
-                  <p>{rich(reasons[0]!.text)}</p>
-                  {tempted && <p>{rich(tempted.text)}</p>}
-                  <div
-                    class="say-it-bar num"
-                    role="img"
-                    aria-label={`The declarer wins ${won} of 100. Even is at ${even}.`}
-                  >
-                    <i style={{ width: `${won}%` }} />
-                    <span style={{ left: `${even}%` }} />
-                  </div>
-                  <p>
-                    With all ten of your cards counted, the declarer wins about{' '}
-                    <b class="num">{won}</b> of 100. The line is at <b class="num">{even}</b>.
-                  </p>
-                </>
-              ),
-            }
-          : null
-      }
-    >
-      <Order q={q} />
-      <p class="d-info">
-        <GameChip game={c!.game} />
-        <span class="num">
-          bid <b>{bid}</b>
-        </span>
-      </p>
-      <CardRows cards={q.hand} />
-    </Frame>
-  )
-}
+      const { reasons } = explainKontra(q.view, advice)
+      // Whoever was tempted by high cards hears why they are no reason.
+      const tempted =
+        judged.value?.outcome === 'wrong' && reasons.find((r) => r.id === 'kontra-priced-in')
+      const { contract: c, bid } = q.state
+      const won = Math.round(100 * advice.declarerWins)
+      const even = Math.round(100 * advice.even)
+      return (
+        <Frame
+          run={run}
+          task="You defend. Do you double before the first card?"
+          panel={
+            <Choices
+              cols={2}
+              items={ANSWERS}
+              onPick={(i) => say(i === 0)}
+              label="Double or play on"
+            />
+          }
+          feedback={
+            judged.value
+              ? {
+                  verdict: judged.value.verdict,
+                  why: (
+                    <>
+                      <p>{rich(reasons[0]!.text)}</p>
+                      {tempted && <p>{rich(tempted.text)}</p>}
+                      <div
+                        class="say-it-bar num"
+                        role="img"
+                        aria-label={`The declarer wins ${won} of 100. Even is at ${even}.`}
+                      >
+                        <i style={{ width: `${won}%` }} />
+                        <span style={{ left: `${even}%` }} />
+                      </div>
+                      <p>
+                        With all ten of your cards counted, the declarer wins about{' '}
+                        <b class="num">{won}</b> of 100. The line is at <b class="num">{even}</b>.
+                      </p>
+                    </>
+                  ),
+                }
+              : null
+          }
+        >
+          <Order q={q} />
+          <p class="d-info">
+            <GameChip game={c!.game} />
+            <span class="num">
+              bid <b>{bid}</b>
+            </span>
+          </p>
+          <CardRows cards={q.hand} />
+        </Frame>
+      )
+    }
+  },
+  ['run', 'q'],
+)

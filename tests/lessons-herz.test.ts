@@ -1,7 +1,6 @@
 /** Level 2: every number, best answer and card on the bidding page that a machine can check. */
-import { h } from 'preact'
-import renderToString from 'preact-render-to-string'
 import { describe, expect, it } from 'vitest'
+import { h } from 'vue'
 
 import breakeven from '../data/lab/breakeven.json' with { type: 'json' }
 import { countSuitGame } from '../src/ai/handcount.ts'
@@ -49,6 +48,7 @@ import { matadorQuestion, whyMatadors } from '../src/ui/widgets/MatadorDrill.tsx
 import { TRAP_HAND, TRAP_SKATS, trapValues } from '../src/ui/widgets/SkatTrap.tsx'
 import { chant, toggleExtra } from '../src/ui/widgets/ValueCalculator.tsx'
 import { playedCards } from './helpers/annotated.ts'
+import { renderToString } from './helpers/draw.ts'
 
 const value = (cards: string, game: Game, extra = {}): number =>
   gameValue(parseCards(cards), contract(game, extra)).value
@@ -381,7 +381,9 @@ describe('the trap and the price of a loss', () => {
 describe('the page', () => {
   it('renders, with unique anchors and a short description', () => {
     const html = renderToString(h(Herz, {}))
-    const ids = [...html.matchAll(/<(?:section|div) class="[^"]*" id="([^"]+)"/g)].map((m) => m[1])
+    const ids = [
+      ...html.matchAll(/<(?:section|div)(?: data-scope)? class="[^"]*" id="([^"]+)"/g),
+    ].map((m) => m[1])
     expect(ids).toContain('auction')
     expect(new Set(ids).size).toBe(ids.length)
     for (const [, anchor] of html.matchAll(/<a href="#([a-z]+)"/g)) expect(ids).toContain(anchor)

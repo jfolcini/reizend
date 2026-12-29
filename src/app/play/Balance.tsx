@@ -1,22 +1,21 @@
 /** All deals of the learner in four lines, under the score sheet of the evening. */
-import type { ComponentChildren } from 'preact'
-
 import { Both } from '../../ui/both.tsx'
-import { useProgress } from '../progress.ts'
+import type { Slotted } from '../../ui/component.ts'
+import { progress } from '../progress.ts'
 import { balance, LATELY, type Share } from './balance.ts'
 
-const Line = ({ en, de, children }: { en: string; de: string; children: ComponentChildren }) => (
+const Line = ({ en, de }: { en: string; de: string }, { slots }: Slotted) => (
   <tr>
     <th scope="row">
       <Both en={en} de={de} />
     </th>
-    <td>{children}</td>
+    <td>{slots.default?.()}</td>
   </tr>
 )
 const share = (s: Share, word: string): string => `${word} ${s.well} of ${s.of}`
 
 export function BalanceTable() {
-  const { games } = useProgress()
+  const { games } = progress()
   const { alone, defending, ramsch, mistakes } = balance(games)
   if (alone.of + defending.of + ramsch.of === 0) return null
   return (

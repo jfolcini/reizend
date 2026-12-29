@@ -9,7 +9,7 @@ export default defineConfig({
     'no-inline-style': 'off',
     // An aside inside a section is no landmark of the page, so it needs no name.
     'unique-landmark': 'off',
-    // Preact writes <input/>, and browsers read it as <input>.
+    // Vue writes <input>, but an empty shape in a drawing as <path/>.
     'void-style': 'off',
     // Our groups of buttons have a label (aria-label) instead of a legend.
     'wcag/h71': 'off',

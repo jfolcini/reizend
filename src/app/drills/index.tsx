@@ -1,4 +1,4 @@
-import type { ComponentType } from 'preact'
+import type { DefineSetupFnComponent } from 'vue'
 
 import { type DrillId, type DrillInfo, INFO } from './info.ts'
 import type { DrillProps } from './run.ts'
@@ -13,10 +13,10 @@ import { IsItAGame, WhatToPutAway } from './screens/pik.tsx'
 import { KontraOrNot, WhichCardIsTheDanger } from './screens/ramsch.tsx'
 
 export interface Drill extends DrillInfo {
-  Component: ComponentType<DrillProps>
+  Component: DefineSetupFnComponent<DrillProps>
 }
 
-const SCREENS: Record<DrillId, ComponentType<DrillProps>> = {
+const SCREENS: Record<DrillId, DefineSetupFnComponent<DrillProps>> = {
   'who-takes-it': WhoTakesTheTrick,
   'legal-cards': WhatMayYouPlay,
   'add-points': AddPoints,

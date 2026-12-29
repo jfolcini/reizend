@@ -1,5 +1,5 @@
 /**
- * Just enough of an HTML parser for what preact-render-to-string writes, and a browser when it is asked for `outerHTML`:
+ * Just enough of an HTML parser for what Vue writes on the server, and a browser when it is asked for `outerHTML`:
  * well-formed, attributes in double quotes.
  */
 export interface Element {
@@ -14,17 +14,19 @@ const ENTITIES: Readonly<Record<string, string>> = {
   lt: '<',
   gt: '>',
   quot: '"',
+  '#39': "'",
   nbsp: '\u00A0',
 }
 const decode = (s: string): string =>
-  s.replace(/&(amp|lt|gt|quot|nbsp);/g, (_, name: string) => ENTITIES[name]!)
+  s.replace(/&(amp|lt|gt|quot|#39|nbsp);/g, (_, name: string) => ENTITIES[name]!)
 
 export function parseHtml(html: string): Element {
   const root: Element = { tag: '#root', attrs: {}, children: [] }
   const open = [root]
-  for (const [, close, tag, attrs, alone, text] of html.matchAll(
-    /<(\/)?([\w:-]+)((?:\s+[\w:@-]+(?:="[^"]*")?)*)\s*(\/)?>|([^<]+)/g,
-  )) {
+  // Vue marks the ends of its lists with comments, in the browser as well.
+  for (const [, close, tag, attrs, alone, text] of html
+    .replaceAll(/<!--.*?-->/gs, '')
+    .matchAll(/<(\/)?([\w:-]+)((?:\s+[\w:@-]+(?:="[^"]*")?)*)\s*(\/)?>|([^<]+)/g)) {
     const parent = open.at(-1)!
     if (text !== undefined) parent.children.push(decode(text))
     else if (close) {

@@ -5,6 +5,9 @@
   "description": "Learn Skat in English, the way your German friends actually play it.",
   "license": "MIT",
   "type": "module",
+  "imports": {
+    "#ui/jsx-runtime": "./src/ui/jsx-runtime.ts"
+  },
   "scripts": {
     "setup": "node scripts/setup.ts",
     "dev": "node scripts/build.ts --serve",
@@ -25,7 +28,7 @@
     "test:browser": "node scripts/check.ts browser"
   },
   "dependencies": {
-    "preact": "11.3.0"
+    "vue": "3.5.48"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
@@ -45,7 +48,6 @@
     "oxfmt": "0.84.0",
     "oxlint": "1.99.0",
     "oxlint-tsgolint": "7.1.2000",
-    "preact-render-to-string": "6.8.4",
     "typescript": "7.1.2",
     "vitest": "5.1.2"
   },

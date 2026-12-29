@@ -1,5 +1,5 @@
 /** Things that lie on the table in more than one exercise. */
-import type { ComponentChildren } from 'preact'
+import type { VNodeChild } from 'vue'
 
 import { type LabelText, SEAT_NAME } from '../../content/labels.ts'
 import {
@@ -14,6 +14,7 @@ import {
 } from '../../engine/index.ts'
 import { Both, Label, SuitName, TrumpIs } from '../../ui/both.tsx'
 import { CardFace, CardRef, SuitIcon, useCardName } from '../../ui/cards.tsx'
+import { component } from '../../ui/component.ts'
 import { glossed } from '../../ui/gloss.tsx'
 import { Player } from '../../ui/TrickTable.tsx'
 import { NoneLeft } from '../seen.tsx'
@@ -44,16 +45,22 @@ export const GameChip = ({
 const GAMES: readonly Game[] = [3, 2, 1, 0, GRAND, NULL]
 
 /** The six games as buttons. */
-export const GameChoices = ({ onPick }: { onPick: (g: Game) => void }) => (
-  <Choices
-    cols={3}
-    label="Games"
-    items={GAMES.map((g) => ({
-      key: g,
-      label: g < 4 ? <SuitName suit={g as Suit} /> : gameWord(g),
-    }))}
-    onPick={(i) => onPick(GAMES[i]!)}
-  />
+export const GameChoices = component(
+  (props: { onPick: (g: Game) => void }) => () => {
+    const { onPick } = props
+    return (
+      <Choices
+        cols={3}
+        label="Games"
+        items={GAMES.map((g) => ({
+          key: g,
+          label: g < 4 ? <SuitName suit={g as Suit} /> : gameWord(g),
+        }))}
+        onPick={(i) => onPick(GAMES[i]!)}
+      />
+    )
+  },
+  ['onPick'],
 )
 
 export type CardMark = 'yes' | 'no' | 'also'
@@ -90,89 +97,99 @@ const COLS: Record<number, number> = {
 const MARK: Record<CardMark, string> = { yes: 'right', no: 'wrong', also: 'missed' }
 
 /** Cards in rows instead of a fan: every one is wide enough for a thumb. The second row covers the first a little. */
-export function CardRows({
-  cards,
-  cols = COLS[cards.length] ?? 6,
-  onTap,
-  picked = [],
-  marks,
-  tags,
-  dim,
-  glow,
-  disabled,
-  label = 'your hand',
-}: CardRowsProps) {
-  const nameOf = useCardName()
-  const rows: Card[][] = []
-  for (let i = 0; i < cards.length; i += cols) rows.push(cards.slice(i, i + cols))
-  const one = (c: Card) => {
-    const mark = marks?.get(c)
-    const tag = tags?.get(c)
-    const cls = [
-      'd-card',
-      picked.includes(c) && 'up',
-      dim?.(c) && 'dim',
-      glow?.(c) && 'glow',
-      mark && `m-${mark}`,
-    ]
-      .filter(Boolean)
-      .join(' ')
-    const name = `${nameOf(c)}${mark ? `, ${MARK[mark]}` : ''}${tag ? `, ${tag}` : ''}`
-    const inside = (
-      <>
-        <CardFace c={c} />
-        {mark && (
-          <svg class="d-cardmark" viewBox="0 0 24 24" aria-hidden="true">
-            <circle cx="12" cy="12" r="11" />
-            <path
-              d={
-                mark === 'no'
-                  ? 'M7.500 7.500l9 9m0-9l-9 9'
-                  : mark === 'yes'
-                    ? 'M6.500 12.500l3.700 3.700 7.300-8'
-                    : 'M12 6.500v11M6.500 12h11'
-              }
-            />
-          </svg>
-        )}
-        {tag && (
-          <span class="d-cardtag num" aria-hidden="true">
-            {tag}
-          </span>
-        )}
-      </>
+export const CardRows = component(
+  (props: CardRowsProps) => () => {
+    const {
+      cards,
+      cols = COLS[cards.length] ?? 6,
+      onTap,
+      picked = [],
+      marks,
+      tags,
+      dim,
+      glow,
+      disabled,
+      label = 'your hand',
+    } = props
+    const nameOf = useCardName()
+    const rows: Card[][] = []
+    for (let i = 0; i < cards.length; i += cols) rows.push(cards.slice(i, i + cols))
+    const one = (c: Card) => {
+      const mark = marks?.get(c)
+      const tag = tags?.get(c)
+      const cls = [
+        'd-card',
+        picked.includes(c) && 'up',
+        dim?.(c) && 'dim',
+        glow?.(c) && 'glow',
+        mark && `m-${mark}`,
+      ]
+        .filter(Boolean)
+        .join(' ')
+      const name = `${nameOf(c)}${mark ? `, ${MARK[mark]}` : ''}${tag ? `, ${tag}` : ''}`
+      const inside = (
+        <>
+          <CardFace c={c} />
+          {mark && (
+            <svg class="d-cardmark" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="11" />
+              <path
+                d={
+                  mark === 'no'
+                    ? 'M7.500 7.500l9 9m0-9l-9 9'
+                    : mark === 'yes'
+                      ? 'M6.500 12.500l3.700 3.700 7.300-8'
+                      : 'M12 6.500v11M6.500 12h11'
+                }
+              />
+            </svg>
+          )}
+          {tag && (
+            <span class="d-cardtag num" aria-hidden="true">
+              {tag}
+            </span>
+          )}
+        </>
+      )
+      return onTap && !disabled ? (
+        <button
+          type="button"
+          key={c}
+          class={cls}
+          aria-label={name}
+          aria-pressed={picked.includes(c)}
+          onClick={() => onTap(c)}
+        >
+          {inside}
+        </button>
+      ) : (
+        <span key={c} class={cls} role="img" aria-label={name}>
+          {inside}
+        </span>
+      )
+    }
+    return (
+      <div class="d-rows" style={{ '--cols': cols }} role="group" aria-label={label}>
+        {rows.map((row) => (
+          <div key={row[0]}>{row.map(one)}</div>
+        ))}
+      </div>
     )
-    return onTap && !disabled ? (
-      <button
-        type="button"
-        key={c}
-        class={cls}
-        aria-label={name}
-        aria-pressed={picked.includes(c)}
-        onClick={() => onTap(c)}
-      >
-        {inside}
-      </button>
-    ) : (
-      <span key={c} class={cls} role="img" aria-label={name}>
-        {inside}
-      </span>
-    )
-  }
-  return (
-    <div class="d-rows" style={{ '--cols': cols }} role="group" aria-label={label}>
-      {rows.map((row) => (
-        <div key={row[0]}>{row.map(one)}</div>
-      ))}
-    </div>
-  )
-}
+  },
+  ['cards', 'cols', 'onTap', 'picked', 'marks', 'tags', 'dim', 'glow', 'disabled', 'label'],
+)
 
 /** A card named on a white tag: ♣J. */
-export const CardTag = ({ c, class: k = '' }: { c: Card; class?: string }) => (
-  <span class={`d-tag on-card ${k}`}>
-    <CardRef c={c} />
-  </span>
+export const CardTag = component(
+  (props: { c: Card; class?: string }) => () => {
+    const { c, class: k = '' } = props
+    return (
+      <span class={`d-tag on-card ${k}`}>
+        <CardRef c={c} />
+      </span>
+    )
+  },
+  ['c', 'class'],
 )
 
 /**
@@ -225,9 +242,9 @@ export const OnTable = ({
 
 export interface TrickLine {
   /** What stands at the end of the line: the running number after this trick. */
-  after?: ComponentChildren
+  after?: VNodeChild
   /** Something small before it: "+17". */
-  change?: ComponentChildren
+  change?: VNodeChild
   /** Tricks that do not count are pale. */
   pale?: boolean
 }
@@ -251,7 +268,7 @@ export function TrickList({
   /** Heading of the last column; without one the column is left out. */
   head?: { en: string; de: string } | undefined
   /** Number before the first trick, with a word on where it comes from. */
-  start?: { text: ComponentChildren; value: ComponentChildren }
+  start?: { text: VNodeChild; value: VNodeChild }
   declarer: Seat
 }) {
   return glossed(
@@ -285,7 +302,7 @@ export function TrickList({
         {start && (
           <tr>
             <td />
-            <td colSpan={3}>{start.text}</td>
+            <td colspan={3}>{start.text}</td>
             <td class="r">
               <b>{start.value}</b>
             </td>
@@ -325,9 +342,9 @@ export function Bill({
   total,
   title,
 }: {
-  rows: readonly { text: ComponentChildren; value: ComponentChildren; key?: string }[]
-  total?: { text: ComponentChildren; value: ComponentChildren }
-  title?: ComponentChildren
+  rows: readonly { text: VNodeChild; value: VNodeChild; key?: string }[]
+  total?: { text: VNodeChild; value: VNodeChild }
+  title?: VNodeChild
 }) {
   return glossed(
     <div class="d-bill">

@@ -52,7 +52,7 @@ export function FirstCards({ holdings }: { holdings: readonly Holding[] }) {
               ))}
             </tr>
             <tr>
-              <td colSpan={3}>{rich(why)}</td>
+              <td colspan={3}>{rich(why)}</td>
             </tr>
           </tbody>
         ))}

@@ -1,5 +1,5 @@
 /** The result of a Ramsch on a beer mat: three players, three piles of points, and one of them pays. */
-import type { ComponentChildren } from 'preact'
+import type { VNodeChild } from 'vue'
 
 import {
   type Card,
@@ -59,8 +59,8 @@ export function RamschMat({
 }: {
   g: GameState
   r: RamschResult
-  faces: ComponentChildren
-  talk: ComponentChildren
+  faces: VNodeChild
+  talk: VNodeChild
   /** Why this deal is not written down, if it is not. */
   note: string | null
 }) {

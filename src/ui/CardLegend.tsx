@@ -1,6 +1,4 @@
 /** What stands on the cards and what Germans call it: "J Bube", "♣ Kreuz". One glance below a puzzle or a game. */
-import { useContext } from 'preact/hooks'
-
 import {
   R10,
   RA,
@@ -21,8 +19,8 @@ const RANKS = [RJ, RA, R10, RK, RQ]
 const SUITS_DOWN = [...SUITS].toReversed()
 
 export function CardLegend() {
-  const letters = useContext(GermanLetters) ? RANK_LABEL_DE : RANK_LABEL
-  if (!useContext(GermanWords)) return null
+  const letters = GermanLetters.use() ? RANK_LABEL_DE : RANK_LABEL
+  if (!GermanWords.use()) return null
   return (
     <dl class="card-legend" aria-label="The cards in German">
       {RANKS.map((rank) => (
