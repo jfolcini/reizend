@@ -37,7 +37,9 @@ can repair something does it and then fails, so that somebody looks at it: stage
 | Markdown | rumdl, `.rumdl.toml` | Structure, tables, links between files and headings | `rumdl fmt .` |
 | shell scripts | shellcheck, shfmt | Mistakes and format | |
 | workflows | actionlint, zizmor | Mistakes, and ways to misuse a workflow | |
-| Python | ruff and ty, `pyproject.toml` | Mistakes, format and types, every rule on | |
+| Python | ruff and ty, `pyproject.toml` | Mistakes, format and types, every rule on | `poe fmt` |
+| Python dependencies | deptry | Imports that `pyproject.toml` does not name, and the other way round | |
+| Python tests | pytest with hypothesis, `lab/tests` | Fits that miss an effect that was put in, weights and tables that no longer agree with the page, coverage below the floor | `poe test -k <name>` |
 | C format | clang-format, `lab/.clang-format` | | |
 | secrets | gitleaks, `.gitleaks.toml` | Keys and tokens, in what is staged and in every commit there is | Revoke the key first. Removing the commit does not make it secret again |
 
@@ -50,9 +52,22 @@ packages.
 
 ### Group `lab`
 
-The slow part of the C programs, in the stage `manual` of `prek.toml`. All of them have to compile without a warning (`-Wall -Wextra -Wconversion` and more,
-see `lab/run.sh`), and the self-tests of solver and players run under the address, undefined behavior and memory sanitizers. clang-tidy and
-cppcheck read the code. What is switched off, and why, is in `lab/.clang-tidy`.
+The slow part of the C programs, in the stage `manual` of `prek.toml`.
+
+- `lab/run.sh check`: gcc and clang both have to compile everything without a warning (`-Wall -Wextra -Wconversion -Wsign-conversion` and more). Then
+  the tests of the parts, the solver and the players run, and every program for a moment, plain and with the address, undefined behavior, memory and thread
+  sanitizers. All builds have to print the same numbers, with one thread and with four.
+- `lab/run.sh coverage`: how much of the C code all this reaches (gcovr), with a floor.
+- `lab/run.sh analyze`: clang-tidy, cppcheck and `gcc -fanalyzer` read the code. What is switched off, and why, is in `lab/.clang-tidy`.
+
+C has types, but a card and a number are both an `int`, and a set of cards is a `u32` in either of its two orders (`lab/skat.h`). The compiler keeps `int`,
+`u32` and floating point apart; it cannot tell the two orders from each other. That is what `lab/test_unit.c` is for.
+
+### Poe and just
+
+`just` has the short names for the whole repository, as in agaric and minutas. What belongs to Python alone is a [Poe](https://poethepoet.natn.io) task in
+`pyproject.toml`: `.venv/bin/poe` lists them, `poe check` runs all of them, and `just poe …` hands its arguments on. Hooks and CI call the tools themselves, so neither
+of the two is needed for a commit.
 
 ### Group `test`
 

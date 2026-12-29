@@ -58,12 +58,12 @@ static inline u32 promote(u32 hand, u32 skat) {
 static inline float eval_suit(u32 ten, u32 skat, int pts, int fore) {
   int n = POP(ten >> 21);
   int b = trump_bucket(n);
-  float v = W.s_cnt[n] + W.s_jack[b * 16 + (ten >> 28)] + W.s_own[(ten >> 21) & 127];
+  float v = W.s_cnt[n] + W.s_jack[b * 16 + (int)(ten >> 28)] + W.s_own[(ten >> 21) & 127];
   int lose = 0;
   for (int s = 0; s < 21; s += 7) {
     u32 m = (ten >> s) & 127, k = (skat >> s) & 127;
     if (k) m = promote(m, k);
-    v += W.s_side[b * 128 + m];
+    v += W.s_side[b * 128 + (int)m];
     lose += LOSERS[m];
   }
   v += W.s_lose[b * 10 + (lose > 9 ? 9 : lose)];
@@ -79,7 +79,7 @@ static inline float eval_grand(u32 ten, u32 skat, int pts, int fore) {
   for (int s = 0; s < 28; s += 7) {
     u32 m = (ten >> s) & 127, k = (skat >> s) & 127;
     if (k) m = promote(m, k);
-    v += W.g_side[b * 128 + m];
+    v += W.g_side[b * 128 + (int)m];
     if (fore) v += W.g_sidef[m];
     lose += LOSERS[m];
     any |= m;

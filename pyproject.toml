@@ -22,6 +22,14 @@ dev = [
   "clang-format",
   "clang-tidy",
   "cppcheck",
+  "gcovr",      # how much of the C code the tests reach
+  "deptry",      # imports and the list above agree
+  "hypothesis",
+  "poethepoet",  # the tasks at the end of this file
+  "pytest",
+  "pytest-cov",
+  "pytest-randomly",
+  "pytest-timeout",
   "ruff",
   "scipy-stubs",
   "ty",
@@ -35,7 +43,7 @@ no-build = true
 exclude-newer = "7 days"
 
 [tool.ruff]
-src = ["lab"]
+src = ["lab", "lab/tests"]
 line-length = 120
 target-version = "py312"
 
@@ -53,6 +61,9 @@ ignore = [
   "T201",             # printing is what a script does
 ]
 
+[tool.ruff.lint.per-file-ignores]
+"lab/tests/**" = ["S101"] # assert is how pytest checks
+
 [tool.ruff.lint.pylint]
 max-args = 7
 
@@ -60,10 +71,63 @@ max-args = 7
 include = ["lab"]
 
 [tool.ty.environment]
-root = ["lab"]
+root = ["lab", "lab/tests"]
 
 [tool.ty.rules]
 # Every rule, the ones off by default included.
 all = "error"
 # "if m := mean(…)" is read as "if there were enough games", and no result is empty.
 truthiness-test-of-none-union = "ignore"
+
+[tool.pytest.ini_options]
+minversion = "9.0"
+testpaths = ["lab/tests"]
+pythonpath = ["lab", "lab/tests"]
+addopts = ["--strict-config", "--strict-markers", "--import-mode=importlib", "--cov", "--cov-report=term-missing:skip-covered"]
+xfail_strict = true
+filterwarnings = ["error"]
+timeout = 120
+cache_dir = ".cache/pytest"
+
+[tool.coverage.run]
+branch = true
+source = ["lab"]
+omit = ["lab/tests/*"]
+data_file = ".cache/coverage"
+
+[tool.coverage.report]
+# Just under what is reached today. What is missing are mostly the texts and tables in tables.py and sayings.py, which need the
+# results of a whole run of the lab; lab/tests/test_output.py checks what comes out of them against docs/lab.md.
+fail_under = 67
+
+[tool.deptry]
+extend_exclude = ["lab/tests"] # they may import what only the tests need
+known_first_party = ["cards", "fit", "output", "refine", "samples", "weightsio", "worth"]
+
+# `poe` lists them, `poe check` runs all of them.
+[tool.poe]
+executor = { type = "virtualenv", location = ".venv" }
+
+[tool.poe.tasks.fmt]
+help = "Repair and format the Python of the lab"
+sequence = [{ cmd = "ruff check --fix" }, { cmd = "ruff format" }]
+
+[tool.poe.tasks.lint]
+help = "Mistakes and format, without changing anything (ruff)"
+sequence = [{ cmd = "ruff check" }, { cmd = "ruff format --check" }]
+
+[tool.poe.tasks.typecheck]
+help = "Types, every rule on (ty)"
+cmd = "ty check"
+
+[tool.poe.tasks.deps]
+help = "Imports and dependencies agree (deptry)"
+cmd = "deptry lab"
+
+[tool.poe.tasks.test]
+help = "Tests with coverage (pytest); arguments go to pytest"
+cmd = "pytest"
+
+[tool.poe.tasks.check]
+help = "All of the above, as CI does it"
+sequence = ["lint", "typecheck", "deps", "test"]

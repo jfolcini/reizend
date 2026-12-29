@@ -161,7 +161,7 @@ def apply_terms(kind: str, b: Floats, w0: Weights) -> Weights:
     w["g_side"] = w["g_side"] + b[4] * ace
     w["g_side"][:, 0] += b[7]
     w["g_pts"] = w["g_pts"] + b[5]
-    w["g_noace"] = np.array([b[8]])
+    w["g_noace"] = b[1] * w0["g_noace"] + b[8]
     return w
 
 

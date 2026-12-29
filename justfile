@@ -27,11 +27,20 @@ check *GROUPS:
 lint:
     npm run lint
     npm run typecheck
+    .venv/bin/poe lint
+    .venv/bin/poe typecheck
+
+# The Python of the lab: its tasks are in pyproject.toml (`just poe test -k null`); alone it lists them.
+poe *ARGS:
+    .venv/bin/poe {{ ARGS }}
+
+# The C programs of the lab: check, coverage or analyze.
+lab WHAT="check":
+    lab/run.sh {{ WHAT }}
 
 # Repair and format what can be repaired by itself.
 fmt:
     npm run fix
-    .venv/bin/ruff check --fix lab
-    .venv/bin/ruff format lab
+    .venv/bin/poe fmt
     .venv/bin/shfmt --write lab/*.sh
     .venv/bin/clang-format -i lab/*.c lab/*.h

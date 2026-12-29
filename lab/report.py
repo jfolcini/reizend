@@ -310,6 +310,11 @@ def fill(m: re.Match[str]) -> str:
     return f"<!-- lab:{m[1]} -->\n{TABLES[m[1]]()}\n<!-- /lab -->"
 
 
+def refreshed(text: str) -> str:
+    """The text with every table as the data have it."""
+    return re.sub(r"<!-- lab:(\w+) -->\n.*?<!-- /lab -->", fill, text, flags=re.DOTALL)
+
+
 if __name__ == "__main__":
-    DOC.write_text(re.sub(r"<!-- lab:(\w+) -->\n.*?<!-- /lab -->", fill, DOC.read_text(), flags=re.DOTALL))
+    DOC.write_text(refreshed(DOC.read_text()))
     print("refreshed", DOC)

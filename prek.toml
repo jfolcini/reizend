@@ -3,7 +3,7 @@
 #
 #   pre-commit   what is staged. A hook that repairs a file stops the commit: look, stage, and commit again.
 #   pre-push     what has to see the whole project
-#   manual       the C programs of the lab: a minute of compiling, only in the workflow "Lab" and in `npm run check lab`
+#   manual       the C programs of the lab: a few minutes of compiling and running, only in the workflow "Lab" and in `npm run check lab`
 #
 # What each tool guards, and what to do when it complains, is in docs/tooling.md.
 
@@ -181,6 +181,24 @@ pass_filenames = false
 stages = ["pre-commit"]
 
 [[repos.hooks]]
+id = "deptry"
+name = "Python dependencies (deptry)"
+entry = ".venv/bin/deptry lab"
+language = "system"
+files = '\.py$|^(pyproject\.toml|uv\.lock)$'
+pass_filenames = false
+stages = ["pre-commit"]
+
+[[repos.hooks]]
+id = "pytest"
+name = "Python tests with coverage (pytest)"
+entry = ".venv/bin/pytest --quiet"
+language = "system"
+files = '^lab/.*\.(py|txt)$|^data/lab/|^docs/lab\.md$|^src/ai/(weights|handcount)\.ts$|^(pyproject\.toml|uv\.lock)$'
+pass_filenames = false
+stages = ["pre-push"]
+
+[[repos.hooks]]
 id = "clang-format"
 name = "C format (clang-format)"
 entry = ".venv/bin/clang-format -i"
@@ -190,7 +208,7 @@ stages = ["pre-commit"]
 
 [[repos.hooks]]
 id = "lab-check"
-name = "C without warnings, tests with sanitizers"
+name = "C without warnings, all programs with sanitizers"
 entry = "lab/run.sh check"
 language = "system"
 files = '^lab/'
@@ -198,8 +216,17 @@ pass_filenames = false
 stages = ["manual"]
 
 [[repos.hooks]]
+id = "lab-coverage"
+name = "C coverage (gcovr)"
+entry = "lab/run.sh coverage"
+language = "system"
+files = '^lab/'
+pass_filenames = false
+stages = ["manual"]
+
+[[repos.hooks]]
 id = "lab-analyze"
-name = "C analysis (clang-tidy, cppcheck)"
+name = "C analysis (clang-tidy, cppcheck, gcc)"
 entry = "lab/run.sh analyze"
 language = "system"
 files = '^lab/'

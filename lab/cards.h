@@ -12,7 +12,7 @@ static inline int has(u32 hand, int suit, int rank) { return hand >> (suit * 8 +
 static inline int suit_length(u32 hand, int suit) { return POP(hand >> (8 * suit) & 0x7F); }
 static inline int jacks(u32 hand) { return POP(hand & JACKS); }
 
-static inline void fail(const char *what, const char *detail) {
+_Noreturn static inline void fail(const char *what, const char *detail) {
   fprintf(stderr, "%s%s\n", what, detail);
   exit(1);
 }
@@ -107,7 +107,4 @@ static inline int wins_played(Solver *s, int game, u32 mine, u32 away, u32 left,
   table_init(&t, game, hands, away, leader);
   return play_out(s, &t, k, seed);
 }
-
-/* Seed of the play of deal i, apart from the seed of its cards. */
-static inline u64 play_seed(u64 seed, long i) { return seed * 1000003 + (u64)i; }
 #endif

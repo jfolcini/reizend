@@ -522,7 +522,7 @@ static void one_deal(Lab *l, long i) {
   Rng r = rng_for(l->seed, i);
   u32 h[3], skat, mate_led[3] = {0};
   int game, leader = rng_below(&r, 3), third = -1, done[NRULES] = {0};
-  u64 seed = l->seed * 1000003ull + i;
+  u64 seed = play_seed(l->seed, i);
   Skill quick = SKILL_DEFAULT;
   quick.first = 5;
   quick.layouts = 8;
@@ -558,7 +558,7 @@ int main(int argc, char **argv) {
   long n = arg_int(argc, argv, "--n", 100), from = arg_int(argc, argv, "--from", 0);
   Lab l = {.play = solver_new(14),
            .open = solver_new(17),
-           .seed = arg_int(argc, argv, "--seed", 61),
+           .seed = arg_seed(argc, argv, 61),
            .played = arg_int(argc, argv, "--played", 0)};
   if (weights_load(arg_str(argc, argv, "--weights", "lab/weights.txt"))) return fprintf(stderr, "no weights\n"), 1;
   long to_the_end = l.played - from;
@@ -566,5 +566,7 @@ int main(int argc, char **argv) {
   double c0 = cpu();
   for (long i = from; i < from + n; i++) one_deal(&l, i);
   fprintf(stderr, "%ld deals, %.0f s CPU\n", n, cpu() - c0);
+  solver_free(l.play);
+  solver_free(l.open);
   return 0;
 }

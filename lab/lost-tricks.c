@@ -58,7 +58,7 @@ static float best_suit(u32 twelve, int fore, int *game, u32 *skat) {
 
 int main(int argc, char **argv) {
   long n = arg_int(argc, argv, "--n", 100);
-  u64 seed = arg_int(argc, argv, "--seed", 1);
+  u64 seed = arg_seed(argc, argv, 1);
   double least = arg_num(argc, argv, "--min", 8);
   if (weights_load(arg_str(argc, argv, "--weights", "lab/weights.txt"))) fail("cannot read the weights", "");
   Solver *s = solver_new(17);
@@ -93,8 +93,8 @@ int main(int argc, char **argv) {
                                trump_led ? 'T' : 'S', led_by, t.taken + t.lost - before);
     }
     u32 mine = cards_to_bits(hands[0], game);
-    printf("%ld,%d,%.1f,%.2f,%d,%d,%d,%d,%d,%d%s|", i, game, count, chance, POP(mine >> 21), POP(mine >> 28), leader,
-           bits_points(t.skat), t.taken + bits_points(t.skat), lost, tricks);
+    printf("%ld,%d,%.1f,%.2f,%d,%d,%d,%d,%d,%d%s|", i, game, count, (double)chance, POP(mine >> 21), POP(mine >> 28),
+           leader, bits_points(t.skat), t.taken + bits_points(t.skat), lost, tricks);
     for (int p = 0; p < 3; p++) {
       print_cards(stdout, hands[p]);
       printf("|");
