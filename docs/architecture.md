@@ -53,7 +53,7 @@ then the plain address takes its place, so that a reload or a bookmark does not 
 ## Components
 
 The pages are Vue 3, written in TSX. There are no single-file components: the types reach into the markup, and oxlint, oxfmt, knip and TypeScript 7 read all of it.
-Their checker (Vue-tsc) does not run with TypeScript 7 yet.
+Their type checker does not run with TypeScript 7 yet.
 
 - A component that remembers nothing is a function that returns markup. What it gets between its tags is `slots.default?.()`.
 - Everything else is `component((props) => { …; return () => <p>…</p> }, ['seed', 'step'])` from `ui/component.ts`. The outer function runs once, the
