@@ -21,7 +21,7 @@ int main(int argc, char **argv) {
     int game = only >= 0 ? only : (int)(i % 6), leader = rng_below(&r, 3);
     u32 twelve, skat;
     do twelve = rng_subset(&r, 0xFFFFFFFFu, 12);
-    while (best_discard(twelve, game, leader == 0, &skat) < 0.5);
+    while (best_discard(twelve, game, leader == 0, &skat) < 0.5f);
     u32 rest = ~twelve, h[3] = {twelve & ~skat, 0, 0};
     h[1] = rng_subset(&r, rest, 10);
     h[2] = rest & ~h[1];
@@ -41,7 +41,7 @@ int main(int argc, char **argv) {
     }
     while (table_result(&t) < 0) {
       int me = pos_turn(&t.pos);
-      Rng q = rng_for(i, 1000 + POP(t.played));
+      Rng q = rng_for((u64)i, 1000 + POP(t.played));
       u32 hands[64][3], sk[64];
       double w[64];
       int m = sample_layouts(&t, &k, &q, 20, hands, sk, w);

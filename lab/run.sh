@@ -5,8 +5,9 @@
 #
 #   lab/run.sh            everything
 #   lab/run.sh build      only the programs and their self-tests
-#   lab/run.sh check      the programs without a warning, and the self-tests with sanitizers (needs clang as well)
-#   lab/run.sh analyze    clang-tidy and cppcheck, which come with `npm run setup`
+#   lab/run.sh check      no warning, all tests and a short run of every program, with sanitizers (needs clang as well)
+#   lab/run.sh coverage   how much of the C code the tests reach
+#   lab/run.sh analyze    clang-tidy, cppcheck and the analyzer of gcc; the first two come with `npm run setup`
 #   lab/run.sh tables     only the JSON files and docs/lab.md, from existing results
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -17,43 +18,69 @@ out=lab/out
 mkdir -p lab/bin "$out" data/lab
 
 standard=(-std=gnu17)
-# Every warning worth reading, except the one about signs: a card is an int, a set of cards a u32, and every shift mixes them.
-warnings=(-Wall -Wextra -Wpedantic -Wshadow -Wconversion -Wno-sign-conversion -Wformat=2 -Wundef -Wvla -Wcast-qual
-  -Wwrite-strings -Wstrict-prototypes -Wmissing-prototypes -Wnull-dereference)
-programs=(test_solver test_play evaldump gen exp sim bench_play lost-tricks hand pick handgame equal-suits hand-score last-jack defense)
+# Every warning worth reading. gcc and clang both have to be silent; the last lines are what only one of them knows.
+warnings=(-Wall -Wextra -Wpedantic -Wshadow -Wconversion -Wsign-conversion -Wdouble-promotion -Wfloat-equal -Wformat=2 -Wundef -Wvla
+  -Wcast-qual -Wcast-align -Wwrite-strings -Wstrict-prototypes -Wmissing-prototypes -Wredundant-decls -Wnull-dereference -Wswitch-enum
+  -Wunused-macros)
+gcc_warnings=("${warnings[@]}" -Warith-conversion -Wlogical-op -Wduplicated-cond -Wduplicated-branches -Wjump-misses-init)
+clang_warnings=("${warnings[@]}" -Wimplicit-int-conversion -Wshorten-64-to-32 -Wassign-enum -Wunreachable-code -Wthread-safety)
+tests=(test_solver test_play test_unit)
+programs=(evaldump gen exp sim bench_play lost-tricks hand pick handgame equal-suits hand-score last-jack defense)
 
-# compile <folder> <program> <compiler and flags>
+# compile <folder> <compiler and flags>: all programs and tests, next to each other.
 compile() {
-  local folder=$1 program=$2
-  shift 2
+  local folder=$1 p pids=()
+  shift
   mkdir -p "$folder"
-  "$@" "${standard[@]}" -o "$folder/$program" "lab/$program.c" lab/play.c lab/eval.c lab/solver.c -lm -lpthread
+  for p in "${tests[@]}" "${programs[@]}"; do
+    "$@" "${standard[@]}" -o "$folder/$p" "lab/$p.c" lab/play.c lab/eval.c lab/solver.c -lm -lpthread &
+    pids+=($!)
+  done
+  for p in "${pids[@]}"; do wait "$p"; done
 }
 
 # self_test <folder> <endgames for the solver> <games for the players>
 self_test() {
+  "$1/test_unit" --weights lab/weights.txt
   "$1/test_solver" "$2"
   "$1/test_play" --weights lab/weights.txt --n "$3"
 }
 
 build() {
-  local p
-  for p in "${programs[@]}"; do compile lab/bin "$p" gcc -O3 -march=native "${warnings[@]}"; done
+  compile lab/bin gcc -O3 -march=native "${gcc_warnings[@]}"
   self_test lab/bin 60000 60
 }
 
-# What CI runs: no warning in any program, then the self-tests of solver and players with a compiler that watches every access to
-# memory, every shift, and every value that was never set.
+# What CI runs: no warning from two compilers, the tests, and a short run of every program. Then the same with compilers that watch
+# every access to memory, every shift, every value that was never set, and what the threads do to each other. All of them have to
+# print the same numbers, with one thread and with four.
 check() {
-  local p watched=(clang -g -O1 -fno-omit-frame-pointer -fno-sanitize-recover=all)
-  for p in "${programs[@]}"; do compile lab/bin/plain "$p" gcc -O2 "${warnings[@]}" -Werror; done
+  local kind watched=(clang -g -O1 -fno-omit-frame-pointer -fno-sanitize-recover=all "${clang_warnings[@]}" -Werror)
+  compile lab/bin/plain gcc -O2 "${gcc_warnings[@]}" -Werror
+  compile lab/bin/address "${watched[@]}" -fsanitize=address,undefined
+  compile lab/bin/memory "${watched[@]}" -fsanitize=memory -fsanitize-memory-track-origins
+  compile lab/bin/thread "${watched[@]}" -fsanitize=thread
   self_test lab/bin/plain 20000 60
-  for p in test_solver test_play; do
-    compile lab/bin/address "$p" "${watched[@]}" -fsanitize=address,undefined
-    compile lab/bin/memory "$p" "${watched[@]}" -fsanitize=memory -fsanitize-memory-track-origins
-  done
   self_test lab/bin/address 20000 60
   self_test lab/bin/memory 10000 30
+  lab/bin/thread/test_unit
+  lab/test_programs.sh lab/bin/plain lab/bin/said/plain 1
+  for kind in address memory thread; do
+    lab/test_programs.sh "lab/bin/$kind" "lab/bin/said/$kind" 4
+    diff -r lab/bin/said/plain "lab/bin/said/$kind"
+  done
+  echo "ok: every program says the same in every build, with one thread and with four"
+}
+
+# How much of the C code the tests and the short runs reach. The thresholds stand just under what is reached today.
+coverage() {
+  local folder=$PWD/lab/bin/coverage
+  rm -rf "$folder"
+  compile "$folder" gcc -O0 --coverage -fprofile-update=atomic
+  self_test "$folder" 2000 20
+  lab/test_programs.sh "$folder" "$folder/said" 2
+  gcovr --root . --filter lab/ --exclude 'lab/test_' --merge-mode-functions=merge-use-line-0 --print-summary \
+    --fail-under-line 95 --fail-under-branch 85 "$folder"
 }
 
 # Reads the C code without running it. What is checked and what is not: lab/.clang-tidy.
@@ -61,6 +88,9 @@ analyze() {
   # cppcheck does not see that skip_similar reads the list "val" of the solver.
   cppcheck --std=c17 --language=c --enable=warning,style,performance,portability --suppress=missingIncludeSystem \
     --suppress=unreadVariable:lab/solver.c --error-exitcode=1 --quiet lab/*.c
+  # The analyzer of gcc follows every path through a function: memory that is lost, files left open, values never set.
+  local c
+  for c in lab/*.c; do gcc "${standard[@]}" -O2 -fanalyzer -Werror -c -o /dev/null "$c"; done
   printf '%s\n' lab/*.c | xargs -P 2 -I{} clang-tidy --quiet {} -- "${standard[@]}" -march=x86-64-v3
 }
 
@@ -149,6 +179,7 @@ case "${1:-all}" in
   build) build ;;
   check) check ;;
   analyze) analyze ;;
+  coverage) coverage ;;
   tables) tables ;;
   all)
     build
@@ -159,7 +190,7 @@ case "${1:-all}" in
     tables
     ;;
   *)
-    echo "usage: lab/run.sh [build|check|analyze|tables]"
+    echo "usage: lab/run.sh [build|check|coverage|analyze|tables]"
     exit 1
     ;;
 esac

@@ -98,12 +98,15 @@ static inline u64 rng_next(Rng *r) {
   z = (z ^ (z >> 27)) * 0x94D049BB133111EBull;
   return z ^ (z >> 31);
 }
-static inline Rng rng_for(u64 seed, u64 item) {
-  Rng r = {seed * 0x9E3779B97F4A7C15ull ^ (item + 1) * 0xD1B54A32D192ED03ull};
+static inline Rng rng_for(u64 seed, long item) {
+  Rng r = {seed * 0x9E3779B97F4A7C15ull ^ ((u64)item + 1) * 0xD1B54A32D192ED03ull};
   rng_next(&r);
   return r;
 }
-static inline u32 rng_below(Rng *r, u32 n) { return (u32)(((rng_next(r) >> 32) * n) >> 32); }
+/* 0 to n - 1 */
+static inline int rng_below(Rng *r, int n) { return (int)(((rng_next(r) >> 32) * (u64)n) >> 32); }
+/* Seed of the play of deal i, apart from the seed of its cards. */
+static inline u64 play_seed(u64 seed, long i) { return seed * 1000003 + (u64)i; }
 static inline double rng_unit(Rng *r) { return (double)(rng_next(r) >> 11) * (1.0 / 9007199254740992.0); }
 
 /* n random cards out of a set. */

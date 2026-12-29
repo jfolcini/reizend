@@ -97,8 +97,9 @@ static void play_dealt(Exp *e, int th, Rng *r, u32 ten, int game, int leader, lo
   Table t;
   table_init(&t, game, h, sk, leader);
   int open = open_result(e->open[th], &t, 0);
-  int win = play_out(e->play[th], &t, &e->skill, e->seed * 1000003ull + item);
-  EMIT(e, "%s,%ld,%u,%u,%u,%u,%d,%d,%d,%d,%.4f\n", tag, item, ten, sk0, h[0], sk, game, leader, win, open, sigmoid(v));
+  int win = play_out(e->play[th], &t, &e->skill, play_seed(e->seed, item));
+  EMIT(e, "%s,%ld,%u,%u,%u,%u,%d,%d,%d,%d,%.4f\n", tag, item, ten, sk0, h[0], sk, game, leader, win, open,
+       sigmoid((double)v));
 }
 
 static void item_hands(void *ctx, int th, long i) {
@@ -139,7 +140,7 @@ static void item_weakgrands(void *ctx, int th, long i) {
 static double candidate(const Exp *e, long i, u64 k, int game, int leader, Rng *r, Table *t) {
   u32 h[3], sk;
   int g;
-  *r = rng_for(e->seed, (u64)i << 20 | k);
+  *r = rng_for(e->seed, (long)((u64)i << 20 | k));
   double p = declared(r, game, leader, LO, HI, h, &sk, &g);
   table_init(t, g, h, sk, leader);
   return p;
@@ -171,7 +172,7 @@ static void item_suitlead(void *ctx, int th, long i) {
            t.pos.h[leader] >> (7 * b) & 127);
       return;
     }
-    u64 seed = e->seed * 1000003ull + i;
+    u64 seed = play_seed(e->seed, i);
     int w1 = forced_result(e, th, &t, cls_mask(a, g), seed, NULL);
     int w2 = forced_result(e, th, &t, cls_mask(b, g), seed, NULL);
     EMIT(e, "suitlead,%s,%ld,%d,%d,%d,%d,%d,%.4f\n", e->openmode ? "open" : "play", i, leader, hi, lo, w1, w2, p);
@@ -190,7 +191,7 @@ static void item_trumplead(void *ctx, int th, long i) {
     u32 T = cls_mask(4, g);
     int n = POP(t.pos.h[leader] & T), mine = POP(t.pos.h[0] & T);
     if (!n || n == 10) continue;
-    u64 seed = e->seed * 1000003ull + i;
+    u64 seed = play_seed(e->seed, i);
     int w1 = forced_result(e, th, &t, T, seed, NULL);
     int w2 = forced_result(e, th, &t, ~T, seed, NULL);
     EMIT(e, "trumplead,%s,%ld,%d,%d,%d,%d,%d,%.4f\n", e->openmode ? "open" : "play", i, leader, n, mine, w1, w2, p);
@@ -221,7 +222,7 @@ static void item_cardlead(void *ctx, int th, long i) {
   Exp *e = ctx;
   int leader = 1 + (int)(i & 1);
   for (u64 k = 0;; k++) {
-    Rng r = rng_for(e->seed, (u64)i << 20 | k);
+    Rng r = rng_for(e->seed, (long)((u64)i << 20 | k));
     u32 h[3], sk, set[KINDS];
     int g;
     double p = declared(&r, -1, leader, LO, HI, h, &sk, &g);
@@ -232,7 +233,7 @@ static void item_cardlead(void *ctx, int th, long i) {
     for (int c = 0; c < KINDS; c++)
       if (set[c]) have[n++] = c;
     if (n < 2) continue;
-    u64 seed = e->seed * 1000003ull + i;
+    u64 seed = play_seed(e->seed, i);
     int res[KINDS];
     for (int c = 0; c < KINDS; c++) res[c] = -1;
     if (e->openmode) {
@@ -261,8 +262,8 @@ static void item_drawing(void *ctx, int th, long i) {
     u32 mine = t.pos.h[0], T = cls_mask(4, g), aces = mine & M_A & ~T;
     int n = POP(mine & T);
     if ((want == 7 ? n < 7 : n != want) || !aces) continue;
-    int jacks = mine >> 28;
-    u64 seed = e->seed * 1000003ull + i;
+    int jacks = (int)(mine >> 28);
+    u64 seed = play_seed(e->seed, i);
     int w1 = forced_result(e, th, &t, T, seed, NULL);
     int w2 = forced_result(e, th, &t, aces, seed, NULL);
     EMIT(e, "drawing,%s,%ld,%d,%d,%d,%d,%d,%.4f\n", e->openmode ? "open" : "play", i, n, jacks, POP(aces), w1, w2, p);
@@ -280,7 +281,7 @@ static void item_grandlead(void *ctx, int th, long i) {
     int g = t.game;
     u32 mine = t.pos.h[leader], aces = mine & M_A, other = mine & ~M_A & ~cls_mask(4, g);
     if (!aces || !other) continue;
-    u64 seed = e->seed * 1000003ull + i;
+    u64 seed = play_seed(e->seed, i);
     int w1 = forced_result(e, th, &t, aces, seed, NULL);
     int w2 = forced_result(e, th, &t, other, seed, NULL);
     EMIT(e, "grandlead,%s,%ld,%d,%d,%d,%d,%.4f\n", e->openmode ? "open" : "play", i, leader, POP(aces), w1, w2, p);
@@ -292,13 +293,13 @@ static void item_grandlead(void *ctx, int th, long i) {
 static void item_leave(void *ctx, int th, long i) {
   Exp *e = ctx;
   for (u64 k = 0;; k++) {
-    Rng r = rng_for(e->seed, (u64)i << 20 | k);
+    Rng r = rng_for(e->seed, (long)((u64)i << 20 | k));
     u32 h[3], sk;
     int g, leader = rng_below(&r, 3);
     double p = declared(&r, -1, leader, LO, HI, h, &sk, &g);
     Table t;
     table_init(&t, g, h, sk, leader);
-    u64 seed = (e->seed * 1000003ull + i) * 64 + k;
+    u64 seed = play_seed(e->seed, i) * 64 + k;
     Skill quick = e->skill;
     quick.first = 5;
     quick.layouts = 8;
@@ -343,7 +344,7 @@ static int after_discard(Exp *e, int th, u32 twelve, u32 sk, const u32 opp[2], i
 static void item_discard(Exp *e, int th, long i, int ten_test) {
   int leader = (int)(i % 3);
   for (u64 k = 0;; k++) {
-    Rng r = rng_for(e->seed, (u64)i << 20 | k);
+    Rng r = rng_for(e->seed, (long)((u64)i << 20 | k));
     u32 h[3], sk;
     int g;
     double p = declared(&r, -1, leader, LO, HI, h, &sk, &g);
@@ -385,12 +386,13 @@ static void item_discard(Exp *e, int th, long i, int ten_test) {
            twelve, bits_to_cards(pick[0], g), bits_to_cards(pick[1], g));
       return;
     }
-    u64 seed = e->seed * 1000003ull + i;
+    u64 seed = play_seed(e->seed, i);
     int w1 = after_discard(e, th, twelve, bits_to_cards(pick[0], g), &h[1], g, leader, seed);
     int w2 = after_discard(e, th, twelve, bits_to_cards(pick[1], g), &h[1], g, leader, seed);
     int bare = ten_test ? POP(all & (0x7Fu << (7 * (LOW(pick[0] & tens) / 7)))) : 0;
     EMIT(e, "%s,%s,%ld,%d,%d,%d,%d,%d,%d,%.4f,%.4f,%.4f\n", ten_test ? "ten" : "void", e->openmode ? "open" : "play", i,
-         leader, bare, bits_points(pick[0]), bits_points(pick[1]), w1, w2, p, sigmoid(best[0]), sigmoid(best[1]));
+         leader, bare, bits_points(pick[0]), bits_points(pick[1]), w1, w2, p, sigmoid((double)best[0]),
+         sigmoid((double)best[1]));
     return;
   }
 }
@@ -412,7 +414,7 @@ static void run_item(void *ctx, int th, long j) {
 }
 static long run_all(Exp *e, ItemFn fn, long n, int threads, int chunk, const char *path, const char *name,
                     const char *mode) {
-  Run r = {e, fn, n, calloc(n, 1)};
+  Run r = {e, fn, n, calloc((size_t)n, 1)};
   long skipped = 0;
   FILE *f = path ? fopen(path, "r") : NULL;
   if (f && !e->noplay) {
@@ -438,13 +440,13 @@ static void item_seats(void *ctx, int th, long i) {
   Exp *e = ctx;
   Rng r = rng_for(e->seed, i);
   u32 h[3], sk;
-  int g, w[3], o[3];
+  int g, w[3] = {0}, o[3] = {0};
   double p = declared(&r, e->kind, 1, LO, HI, h, &sk, &g);
   for (int leader = 0; leader < 3; leader++) {
     Table t;
     table_init(&t, g, h, sk, leader);
     o[leader] = open_result(e->open[th], &t, 0);
-    w[leader] = e->openmode ? o[leader] : play_out(e->play[th], &t, &e->skill, e->seed * 1000003ull + i);
+    w[leader] = e->openmode ? o[leader] : play_out(e->play[th], &t, &e->skill, play_seed(e->seed, i));
   }
   EMIT(e, "seats,%s,%ld,%d,%d,%d,%d,%d,%d,%d,%.4f\n", e->openmode ? "open" : "play", i, g < 4 ? 0 : g, w[0], w[1], w[2],
        o[0], o[1], o[2], p);
@@ -466,7 +468,7 @@ static void item_strength(void *ctx, int th, long i) {
   for (int k = 0; k < 4; k++) {
     Table t;
     table_init(&t, g, h, sk, leader);
-    w[k] = play_out2(e->play[th], &t, k & 1 ? &care : &e->skill, k & 2 ? &care : &e->skill, e->seed * 1000003ull + i);
+    w[k] = play_out2(e->play[th], &t, k & 1 ? &care : &e->skill, k & 2 ? &care : &e->skill, play_seed(e->seed, i));
   }
   Table t;
   table_init(&t, g, h, sk, leader);
@@ -497,7 +499,7 @@ int main(int argc, char **argv) {
   int threads = arg_threads(argc, argv, 2);
   Exp e = {0};
   e.per = arg_int(argc, argv, "--n", 100);
-  e.seed = arg_int(argc, argv, "--seed", 5);
+  e.seed = arg_seed(argc, argv, 5);
   e.only = arg_int(argc, argv, "--only", -1);
   e.dry = (int)arg_int(argc, argv, "--dry", 0);
   e.skill = SKILL_DEFAULT;
@@ -533,6 +535,7 @@ int main(int argc, char **argv) {
       fprintf(stderr, "%s, open cards: %ld items, %.0f s, %.0f s CPU\n", name, did, now() - t0, cpu() - c0);
     }
     if (out) fclose(e.out);
+    for (int i = 0; i < threads; i++) solver_free(e.play[i]), solver_free(e.open[i]);
     return 0;
   }
   return fprintf(stderr, "unknown experiment %s\n", name), 1;

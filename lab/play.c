@@ -43,7 +43,7 @@ void table_play(Table *t, int bit) {
   int me = pos_turn(&t->pos), g = t->game;
   if (t->pos.n > 0) {
     int c = class_of(t->pos.c[0], g);
-    if (class_of(bit, g) != c) t->voids[me] |= 1 << c;
+    if (class_of(bit, g) != c) t->voids[me] |= (u8)(1 << c);
   }
   t->played |= 1u << bit;
   t->shown[me] |= 1u << bit;
@@ -153,11 +153,11 @@ static int sample_defender(const Table *t, const Skill *k, Rng *r, int want, u32
     float e[66];
     for (int j = 0; j < n; j++) {
       e[j] = plaus((v[j] - best) / (float)k->temp);
-      all += e[j];
+      all += (double)e[j];
       if ((d[j] & ~rest) || (must & ~d[j]))
         e[j] = 0;
       else
-        fit += e[j];
+        fit += (double)e[j];
     }
     if (fit <= 0) { /* everything he could have put away has been played: the rest are trumps */
       cm[i] = m;
@@ -172,12 +172,12 @@ static int sample_defender(const Table *t, const Skill *k, Rng *r, int want, u32
     for (int j = 0; j < n; j++)
       if (e[j] > 0) {
         pick = j;
-        y -= e[j];
+        y -= (double)e[j];
         if (y <= 0) break;
       }
     cm[i] = m;
     cs[i] = d[pick];
-    cw[i] = fit / all * sigmoid(2.0 * (best - k->take)) * exp(tilt * c) + 1e-12;
+    cw[i] = fit / all * sigmoid(2.0 * ((double)best - k->take)) * exp(tilt * c) + 1e-12;
     total += cw[i];
   }
   /* systematic resampling; equal picks are merged into one layout with a larger weight */

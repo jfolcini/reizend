@@ -25,7 +25,7 @@ int main(int argc, char **argv) {
   for (long i = 0, got = 0; got < hands; i++) {
     Rng r = rng_for(seed, i);
     u32 ten = rng_subset(&r, ~0u, 10);
-    int leader = (int)rng_below(&r, 3), suit = 0;
+    int leader = rng_below(&r, 3), suit = 0;
     double count = 0;
     for (int q = 0; q < 4; q++) {
       double c = club_count(ten, q, leader == 0);

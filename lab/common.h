@@ -47,7 +47,7 @@ static void *pool_run(void *arg) {
 static inline void parallel(long n, int threads, int chunk, ItemFn fn, void *ctx) {
   Pool p = {0, n, chunk, fn, ctx};
   Worker w[MAX_THREADS] = {{&p, 0}};
-  pthread_t t[MAX_THREADS];
+  pthread_t t[MAX_THREADS] = {0};
   for (int i = 0; i < threads; i++) {
     w[i].pool = &p;
     w[i].id = i;
@@ -71,6 +71,10 @@ static inline const char *arg_str(int argc, char **argv, const char *name, const
 static inline long arg_int(int argc, char **argv, const char *name, long dflt) {
   const char *s = arg_str(argc, argv, name, NULL);
   return s ? atol(s) : dflt;
+}
+static inline u64 arg_seed(int argc, char **argv, u64 dflt) {
+  const char *s = arg_str(argc, argv, "--seed", NULL);
+  return s ? strtoull(s, NULL, 10) : dflt;
 }
 /* "--threads 4", kept within what the programs have room for. */
 static inline int arg_threads(int argc, char **argv, int dflt) {
@@ -112,7 +116,7 @@ static inline double declared(Rng *r, int game, int leader, double lo, double hi
       float v = best_discard(twelve, k, leader == 0, &sk);
       if (v > best) best = v, pick = k, best_sk = sk;
     }
-    double p = sigmoid(best);
+    double p = sigmoid((double)best);
     if (p < lo || p > hi) continue;
     u32 rest = ~twelve;
     h[0] = twelve & ~best_sk;

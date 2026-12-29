@@ -4,7 +4,7 @@ Weights W;
 u8 LOSERS[128];
 
 void eval_init(void) {
-  for (int m = 0; m < 128; m++) {
+  for (u32 m = 0; m < 128; m++) {
     int n = POP(m), w = 0;
     for (int r = 6; r >= 0 && (m >> r & 1); r--) w++;
     LOSERS[m] = (u8)(n - w);
