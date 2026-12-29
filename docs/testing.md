@@ -14,7 +14,8 @@ lessons say true, and does the table survive whatever people and browsers do to 
 | Mutation tests | `stryker.config.mjs` | The tests: does one of them notice if the code changes? | `npm run test:mutation` |
 | Coverage | `vitest.config.ts` | Code that no test runs at all | `npm run test:coverage` |
 | Browser tests | `tests/browser` | The built pages in real browsers, keyboard and accessibility | `npm run test:browser` |
-| Tests of the lab | `lab` | The C programs behind the numbers, with sanitizers | `lab/run.sh check` |
+| C of the lab | `lab/test_*.c`, `lab/test_programs.sh` | The programs behind the numbers, with sanitizers; one thread or four, the result is the same | `lab/run.sh check` |
+| Python of the lab | `lab/tests` | The fits find what was put in; C, Python and TypeScript agree on a hand | `.venv/bin/poe test` |
 
 `npm test` runs with every push. The long properties, the fuzzer, the mutation tests and the coverage run once a week
 (`.github/workflows/weekly.yml`).
@@ -179,4 +180,5 @@ to somebody who puts away three cards or gives up too late (`tests/game.test.ts`
 
 - The set of mixed puzzles and the last answer to a puzzle have properties for a damaged store, but no fuzz target.
 - The C programs in `lab` have tests and sanitizers, but no fuzzer yet.
+- `lab/tables.py` has no test of its own, because it needs the results of a whole run. Only the tables that come out of it are compared with `docs/lab.md`.
 - The mutation tests know the engine and the state of the table, not the coach and not the players.
