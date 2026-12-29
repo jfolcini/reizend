@@ -86,7 +86,7 @@ const whatStays = (p: Pos, b: Card, x: Card): Thought | null => {
       `it guards ${t(tenOf(x))} as long as ${t(aceOf(x))} is out`,
       `${t(x)}, or ${t(tenOf(x))} stands alone.`,
     )
-  if (isBoss(p, x) && !isBoss(p, b) && lineOf(p, x).out.length)
+  if (isBoss(p, x) && !isBoss(p, b) && lineOf(p, x).out.length > 0)
     return keep(
       'nothing out there beats it, so it can still win a trick',
       `${t(x)}, the highest ${suitOne(suitOf(x))} left.`,
@@ -105,7 +105,12 @@ const whatGoes = (p: Pos, b: Card, x: Card): Thought | null => {
       weight: 0.2,
       think: [`Which of the two would I lose later? ${t(b)}, to ${t(aceOf(b))}.`],
     }
-  if (line.mine.length === 1 && p.trumps.length && !p.mustFollow && lineOf(p, x).mine.length > 1)
+  if (
+    line.mine.length === 1 &&
+    p.trumps.length > 0 &&
+    !p.mustFollow &&
+    lineOf(p, x).mine.length > 1
+  )
     return {
       id: 'last-of-the-suit',
       text: `${t(b)} is your only ${suitOne(line.suit)}. Without it you can trump ${suitName(line.suit)}.`,

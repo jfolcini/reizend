@@ -82,7 +82,7 @@ export function summarize(reviews: readonly MoveReview[], opened?: readonly Leve
     })
   }
   const habits: Habit[] = []
-  for (const [id, s] of [...score].sort((a, b) => b[1].cost - a[1].cost)) {
+  for (const [id, s] of [...score].toSorted((a, b) => b[1].cost - a[1].cost)) {
     const m = maxim(id) ?? BEFORE[id]
     if (!m || (opened && !opened.includes(m.level))) continue
     habits.push({

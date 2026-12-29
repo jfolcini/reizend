@@ -375,7 +375,7 @@ export function Strip({
         <span class="pl-lab">
           <Both en="still out" de="noch draußen" />
         </span>
-        {[...SUITS].reverse().map((s) => (
+        {[...SUITS].toReversed().map((s) => (
           <span key={s} class="pl-cell num">
             <SuitIcon suit={s} plain /> <b>{covered ? q : k.suitOut[s].length}</b>
           </span>

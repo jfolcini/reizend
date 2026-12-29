@@ -72,14 +72,14 @@ export function countGrand(hand: readonly Card[], isForehand: boolean): HandCoun
   const lines: CountLine[] = []
   const jacks = hand.filter(isJack)
   const aces = hand.filter((c) => rankOf(c) === RA)
-  if (jacks.length)
+  if (jacks.length > 0)
     lines.push({
       label: `${jacks.length} jack${jacks.length === 1 ? '' : 's'}`,
       points: jacks.length,
     })
   if (jacks.some((c) => suitOf(c) === 3))
     lines.push({ label: 'jack of clubs counts double', points: 1 })
-  if (aces.length)
+  if (aces.length > 0)
     lines.push({ label: `${aces.length} ace${aces.length === 1 ? '' : 's'}`, points: aces.length })
   if (isForehand) lines.push({ label: 'forehand: you lead', points: 1 })
   return { total: lines.reduce((n, l) => n + l.points, 0), lines }

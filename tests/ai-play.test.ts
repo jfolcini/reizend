@@ -66,8 +66,8 @@ function table(o: {
     for (const s of [0, 1, 2] as Seat[])
       while (hands[s].length < 10)
         hands[s].push(rest.pop() ?? DECK.find((c) => !hands.flat().includes(c))!)
-    const all = hands.flat()
-    const skat = DECK.filter((c) => !all.includes(c)) as [Card, Card]
+    const all = new Set(hands.flat())
+    const skat = DECK.filter((c) => !all.has(c)) as [Card, Card]
     let g = newGame(0, 0, { hands, skat })
     // The declarer gets the game for the first number.
     while (g.phase === 'bidding') {
@@ -314,8 +314,8 @@ describe('card play', () => {
     const v = table({ hand: 'CJ C9 SA S10 HK HQ D7 D8 D9 H8', seat: 1, declarer: 0, game: 3 })
     const a = advisePlay(v, QUICK)
     expect(advisePlay(v, QUICK)).toEqual(a)
-    expect(a.options.map((o) => o.card).sort((x, y) => x - y)).toEqual(
-      [...v.hand].sort((x, y) => x - y),
+    expect(a.options.map((o) => o.card).toSorted((x, y) => x - y)).toEqual(
+      [...v.hand].toSorted((x, y) => x - y),
     )
     expect(a.samples).toBeGreaterThan(25)
     for (let i = 1; i < a.options.length; i++)

@@ -30,7 +30,7 @@ export default function Sheet() {
           picked={[picked]}
           onPick={setPicked}
         />
-        <GermanLetters.Provider value={true}>
+        <GermanLetters.Provider value>
           <Hand cards={[31, 23, 15, 7, 27, 28, 19, 20, 11, 12, 3, 4]} size={66} />
         </GermanLetters.Provider>
       </div>

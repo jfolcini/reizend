@@ -198,7 +198,7 @@ function OneSuit({
   said: 'leak' | 'not' | 'rest' | null
   onPick: () => void
 }) {
-  if (!cards.length)
+  if (cards.length === 0)
     return (
       <p class="none">
         <Both en={`no ${SUIT_NAME[suit]}`} de={`kein ${SUIT_NAME_DE[suit]}`} side />

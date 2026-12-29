@@ -170,7 +170,7 @@ describe('the order of the buttons', () => {
       expect(share).toBeLessThan(0.37)
     }
     expect(picks('choice', 'x', ...list)).toEqual(picks('choice', 'x', ...list))
-    expect(picks('choice', 'x', ...list).sort()).toEqual([...list].sort())
+    expect(picks('choice', 'x', ...list).toSorted()).toEqual([...list].toSorted())
   })
 })
 

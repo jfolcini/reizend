@@ -6,11 +6,10 @@ import { expect, test } from './app.ts'
 
 const glosses = (page: Page): Locator => page.locator('.gl')
 /** The switch stands at the top of a lesson and at its foot. */
-const choice = (page: Page, name: RegExp, where: 'first' | 'last'): Locator =>
-  page
-    .getByRole('group', { name: 'German words in the text' })
-    [where]()
-    .getByRole('button', { name })
+const choice = (page: Page, name: RegExp, where: 'first' | 'last'): Locator => {
+  const switches = page.getByRole('group', { name: 'German words in the text' })
+  return switches[where]().getByRole('button', { name })
+}
 
 test('hidden in the options, they are gone from every text and stay on the buttons', async ({
   app,
@@ -87,7 +86,7 @@ test('every step of a game says its words afresh, on the way back as well', asyn
     await app.speaksGerman(`step ${step + 1}`)
     await next!.click()
   }
-  for (const before of seen.reverse()) {
+  for (const before of seen.toReversed()) {
     await back!.click()
     await expect(text).toHaveText(before!)
   }

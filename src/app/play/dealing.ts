@@ -97,23 +97,29 @@ function fits(
     return lower && !(suitsOnly && (game ?? 0) >= GRAND) ? game : null
   }
   switch (wish) {
-    case 'alone':
+    case 'alone': {
       return mine
-    case 'grand':
+    }
+    case 'grand': {
       return mine && best(me) === GRAND
-    case 'null':
+    }
+    case 'null': {
       return mine && best(me) === NULL
-    case 'defend':
+    }
+    case 'defend': {
       return against() !== null
+    }
     case 'kontra': {
       const game = against()
       const heard = saidBy(me, other === left ? right : left)
       return game !== null && kontraQuestion(g.hands[0], game, heard) === question
     }
-    case 'ramsch':
+    case 'ramsch': {
       return me.limit < 18 && other.limit < 18
-    default:
+    }
+    default: {
       return true
+    }
   }
 }
 

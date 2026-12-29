@@ -41,7 +41,7 @@ const COUNT = ['', 'one step', 'two steps', 'three steps', 'four steps', 'five s
 export function gamesWorth(n: number): { game: Game; steps: number; name: string }[] {
   const out: { game: Game; steps: number; name: string }[] = []
   for (const { name, value } of NULLS) if (value === n) out.push({ game: NULL, steps: 1, name })
-  for (const g of [...ROWS].reverse()) {
+  for (const g of [...ROWS].toReversed()) {
     const base = BASE_VALUE[g]!
     const max = g === GRAND ? 11 : 18
     if (n % base === 0 && n / base >= 2 && n / base <= max)

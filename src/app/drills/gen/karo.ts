@@ -116,20 +116,25 @@ function whyLegal(
   const mine = sortHand(legal, game)
   const jack = cardText(suitOf(led) * 8 + RJ)
   switch (kind) {
-    case 'follow':
+    case 'follow': {
       return legal.length === 1
         ? `${cardText(led)} was led and you have to follow. ${cardText(legal[0]!)} is your only ${suit.slice(0, -1)}, so nothing else is allowed.`
         : `${cardText(led)} was led, so it has to be one of your ${suit}: ${cards(mine, 'or')}.`
-    case 'jack-apart':
+    }
+    case 'jack-apart': {
       return `You have to follow with a ${suit.slice(0, -1)}: ${cards(mine, 'or')}. ${jack} is a trump and no longer counts as one.`
-    case 'jack-alone':
+    }
+    case 'jack-alone': {
       return `${jack} is a trump, so you have no ${suit.slice(0, -1)} at all. You cannot follow and may play any card.`
-    case 'trump':
+    }
+    case 'trump': {
       return game === GRAND
         ? `A jack was led, and in Grand the jacks are the trumps. It has to be ${cards(mine, 'or')}.`
         : `${cardText(led)} is a trump, so you have to play one: ${cards(mine, 'or')}. Jacks count${legal.some(isJack) ? '' : ' too, if you have any'}.`
-    case 'only-jacks':
+    }
+    case 'only-jacks': {
       return `Trump was led. ${legal.length === 1 ? `Your only trump is ${cardText(legal[0]!)}, so it has to go` : `Your only trumps are ${cards(mine)}, so one of them has to go`}, whatever suit is printed on it.`
+    }
     case 'void': {
       const none = lead === TRUMP ? (game === GRAND ? 'jack' : 'trump') : suit.slice(0, -1)
       const ruff = lead !== TRUMP && hand.some((c) => isTrump(c, game))
@@ -159,26 +164,27 @@ const PILE: readonly number[] = [3, 5, 7, 9]
  * a lone full with king and queen (18, 17), then the small ones together. Cards without points come last.
  */
 export function blocksOf(pile: readonly Card[]): Block[] {
-  const of = (rank: number): Card[] => pile.filter((c) => rankOf(c) === rank).sort((x, y) => y - x)
+  const of = (rank: number): Card[] =>
+    pile.filter((c) => rankOf(c) === rank).toSorted((x, y) => y - x)
   const a = of(RA)
   const t = of(R10)
   const k = of(RK)
   const q = of(RQ)
   const j = of(RJ)
   const blocks: Card[][] = []
-  while (a.length && t.length) blocks.push([a.shift()!, t.shift()!])
-  for (const b of blocks) if (k.length) b.push(k.shift()!)
+  while (a.length > 0 && t.length > 0) blocks.push([a.shift()!, t.shift()!])
+  for (const b of blocks) if (k.length > 0) b.push(k.shift()!)
   while (t.length >= 2) blocks.push([t.shift()!, t.shift()!])
   while (a.length >= 2) blocks.push([a.shift()!, a.shift()!])
   const lone = a.shift() ?? t.shift()
   if (lone !== undefined)
-    blocks.push(k.length && q.length ? [lone, k.shift()!, q.shift()!] : [lone])
+    blocks.push(k.length > 0 && q.length > 0 ? [lone, k.shift()!, q.shift()!] : [lone])
   const small = [...k, ...q, ...j]
-  if (small.length) blocks.push(small)
+  if (small.length > 0) blocks.push(small)
   const zeros = pile
     .filter((c) => pointsOf(c) === 0)
-    .sort((x, y) => strength(y, GRAND) - strength(x, GRAND) || y - x)
-  if (zeros.length) blocks.push(zeros)
+    .toSorted((x, y) => strength(y, GRAND) - strength(x, GRAND) || y - x)
+  if (zeros.length > 0) blocks.push(zeros)
   return blocks.map((c) => ({ cards: c, sum: sumPoints(c) }))
 }
 
@@ -214,5 +220,5 @@ export function howToAdd(q: AddQuestion): string {
         : a === RA && b === RA
           ? 'Two aces'
           : cards(first!.cards)
-  return `${name} make ${first!.sum}${more.length ? `, then ${list(more)}` : ', and that is all'}.`
+  return `${name} make ${first!.sum}${more.length > 0 ? `, then ${list(more)}` : ', and that is all'}.`
 }

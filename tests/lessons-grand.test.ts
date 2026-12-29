@@ -149,8 +149,8 @@ describe('annotated games of level 6', () => {
     // Step 9: five cards, all spades; six spades are out.
     const at9 = states[9]!
     expect(at9.hands[2].map((c) => c >> 3)).toEqual([2, 2, 2, 2, 2])
-    const seen = [...at9.hands[0], ...at9.tricks.flatMap((t) => t.cards)]
-    expect(H('SA SK SQ SJ S10 S9 S8 S7').filter((c) => !seen.includes(c))).toHaveLength(6)
+    const seen = new Set([...at9.hands[0], ...at9.tricks.flatMap((t) => t.cards)])
+    expect(H('SA SK SQ SJ S10 S9 S8 S7').filter((c) => !seen.has(c))).toHaveLength(6)
     expect(at9.tricks.flatMap((t) => t.cards).filter((c) => c >> 3 === 1)).toHaveLength(7)
     // ♠7 now lets the declarer off, ♥J first does not; one trick later ♠7 is deadly.
     const now = open(at9)
@@ -281,7 +281,7 @@ function breakable(mine: number[], a: number[], b: number[]): boolean {
     for (const x of lead) {
       const rest = lead.filter((y) => y !== x)
       // The declarer sits second or last; second is the harder seat, because the third card is still unknown.
-      const replies = other.length ? other : [-1]
+      const replies = other.length > 0 ? other : [-1]
       const survives = mine.some((d) =>
         replies.every((o) => {
           const left = mine.filter((y) => y !== d)
@@ -321,7 +321,7 @@ describe('Null', () => {
       const held = Array.from({ length: 8 }, (_, r) => 16 + r).filter((c) => (set >> (c - 16)) & 1)
       const byRule = held
         .map(nullRank)
-        .sort((a, b) => a - b)
+        .toSorted((a, b) => a - b)
         .every((r, i) => r <= (limit[i] ?? 7))
       expect(checkNullSuit(held, 2).safe).toBe(byRule)
     }

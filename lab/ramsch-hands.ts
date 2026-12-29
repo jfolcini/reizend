@@ -87,7 +87,7 @@ const PLAYER = createHash('sha1')
   .update(
     readdirSync('src/ai')
       .filter((f) => /^(ramsch|layouts)/.test(f))
-      .sort()
+      .toSorted()
       .map((f) => readFileSync(`src/ai/${f}`, 'utf8'))
       .join(''),
   )
@@ -133,12 +133,12 @@ function around(
 const wouldPass = (g: GameState, s: Seat): boolean => adviseBid(viewOf(g, s)).limit < 18
 const dudsIn = (hand: readonly Card[]): number => hand.filter((c) => pointsOf(c) === 0).length
 const mean = (xs: readonly number[]): number =>
-  xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0
+  xs.length > 0 ? xs.reduce((a, b) => a + b, 0) / xs.length : 0
 /** Rows by a number, in ascending order. */
 function grouped<R>(rows: readonly R[], key: (r: R) => number): [number, R[]][] {
   const groups = new Map<number, R[]>()
   for (const r of rows) groups.set(key(r), [...(groups.get(key(r)) ?? []), r])
-  return [...groups].sort(([a], [b]) => a - b)
+  return [...groups].toSorted(([a], [b]) => a - b)
 }
 const allPass = (g: GameState): GameState => SEATS.reduce((x) => apply(x, { type: 'pass' }), g)
 
@@ -238,7 +238,7 @@ const unseen: Hand = () => null
 const plain = (hand: readonly Card[]): Card[] => hand.filter((c) => !isJack(c))
 /** The most expensive cards first; among equals the higher one. */
 const dear = (cards: readonly Card[]): Card[] =>
-  [...cards].sort((a, b) => pointsOf(b) - pointsOf(a) || rankOf(b) - rankOf(a))
+  [...cards].toSorted((a, b) => pointsOf(b) - pointsOf(a) || rankOf(b) - rankOf(a))
 const RULES: Record<string, Hand> = {
   computer,
   /** The two most expensive cards. */
@@ -255,7 +255,7 @@ const RULES: Record<string, Hand> = {
     const suits = [0, 1, 2, 3]
       .map((s) => dear(plain(hand).filter((c) => suitOf(c) === s)))
       .filter((x) => x.length > 0)
-      .sort((a, b) => a.length - b.length || pointsOf(b[0]!) - pointsOf(a[0]!))
+      .toSorted((a, b) => a.length - b.length || pointsOf(b[0]!) - pointsOf(a[0]!))
     return pairOf(suits[0]!.length > 1 ? suits[0]! : [suits[0]![0]!, suits[1]![0]!])
   },
   unseen,

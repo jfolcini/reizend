@@ -151,7 +151,7 @@ function note(p: Pos, best: Card, advice: PlayAdvice, found: readonly Found<Pos>
   const reasons = [
     ...support.slice(0, 3).map((f) => toReason(f, f.hit.why(best))),
     ...[key, back].flatMap((x) => (x ? [{ id: x.id, text: x.text, weight: x.weight }] : [])),
-  ].sort((a, b) => b.weight - a.weight)
+  ].toSorted((a, b) => b.weight - a.weight)
 
   const steps = main ? (main.hit.think?.(best) ?? []) : ((key ?? back)?.think ?? [])
   const thinking = [stand(p), ...steps]

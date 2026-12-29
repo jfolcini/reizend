@@ -66,21 +66,27 @@ export function occasions(before: GameState, seat: Seat, a: Action, after: GameS
   const others = regulars(1, 2).filter((s) => s !== seat)
   switch (a.type) {
     case 'kontra':
-    case 're':
+    case 're': {
       return occasion(a.type, [...regulars(seat), ...others], 0.5)
-    case 'pass':
+    }
+    case 'pass': {
       return onPass(before, seat, after)
-    case 'pickup':
+    }
+    case 'pickup': {
       if (before.ramsch) return []
       return occasion('take-skat', seat === 0 ? others : regulars(seat), 0.14, [
         seat === 0 ? 'nicht-auf-den-skat' : 'goldene-ohren',
       ])
-    case 'declare':
+    }
+    case 'declare': {
       return onDeclare(a.contract, seat, others)
-    case 'play':
+    }
+    case 'play': {
       return before.ramsch ? inRamsch(before, after) : onCard(before, seat, a.card, after)
-    default:
+    }
+    default: {
       return []
+    }
   }
 }
 
@@ -113,16 +119,21 @@ function onGame(c: Contract, declarer: Regular[], others: Regular[]): Occasion[]
   const cue = GAME_CUE[c.game]
   if (!cue) return []
   switch (c.game) {
-    case NULL:
+    case NULL: {
       return c.ouvert ? [] : occasion(cue, others, 0.3, ['null-ist-gut'])
-    case GRAND:
+    }
+    case GRAND: {
       return occasion(cue, others, 0.35)
-    case DIAMONDS:
+    }
+    case DIAMONDS: {
       return occasion(cue, others, 0.22)
-    case SPADES:
+    }
+    case SPADES: {
       return occasion(cue, declarer, 0.25)
-    default:
+    }
+    default: {
       return occasion(cue, [...declarer, ...others], 0.2)
+    }
   }
 }
 
@@ -234,8 +245,8 @@ function fullsGone(p: Played): Occasion[] {
   if (!leads(p) || p.seat === p.declarer || p.trump || !last || first === undefined) return []
   const suit = leadOf(first, p.game)
   if (suit === TRUMP || suit === leadOf(p.card, p.game) || last.winner !== p.seat) return []
-  const seen = p.before.tricks.flatMap((t) => t.cards)
-  const gone = seen.includes(suit * 8 + RA) && seen.includes(suit * 8 + R10)
+  const seen = new Set(p.before.tricks.flatMap((t) => t.cards))
+  const gone = seen.has(suit * 8 + RA) && seen.has(suit * 8 + R10)
   return gone ? occasion('fulls-gone', regulars(p.seat), 0.35) : []
 }
 
@@ -361,7 +372,7 @@ export function speak(
       const pool = sayingsFor(o.cue, coarse).filter(
         (s) => !rules.recent.includes(s.id) && (!o.only || o.only.includes(s.id)),
       )
-      if (pool.length) return { seat, saying: pool[Math.floor(rules.random() * pool.length)]! }
+      if (pool.length > 0) return { seat, saying: pool[Math.floor(rules.random() * pool.length)]! }
     }
   }
   return null

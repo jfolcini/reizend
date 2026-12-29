@@ -213,6 +213,7 @@ function useAnswer(s: Scenario, g: GameState, before: Given | null, onGiven: (v:
   return { picked, legal, game, given, note, ready, givenAt, give, confirm, pick, name, setNote }
 }
 
+// oxlint-disable-next-line eslint/complexity -- one condition for each part of the puzzle that may be in sight
 function Round({ s, next, onJudged, afresh, again }: PuzzlePlayerProps & { again: () => void }) {
   const g = useMemo(() => gameAtQuestion(s), [s])
   const frames = useMemo(() => framesOf(s, g), [s, g])

@@ -37,7 +37,7 @@ export class Claims {
   /** How often each kind of sentence was met, rarest first. */
   report(): string {
     return [...this.said]
-      .sort((a, b) => a[1] - b[1])
+      .toSorted((a, b) => a[1] - b[1])
       .map(([k, n]) => `${String(n).padStart(6)}  ${k}`)
       .join('\n')
   }

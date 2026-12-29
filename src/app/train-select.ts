@@ -27,11 +27,11 @@ export function mixedTen(p: Progress, c: Content, seed: number, size = MIXED_SIZ
   const fresh = mix(pool.filter((s) => !p.missed[s.id] && !p.done[s.id]).map((s) => s.id))
   const old = pool
     .filter((s) => !p.missed[s.id] && p.done[s.id])
-    .sort((a, b) => p.done[a.id]! - p.done[b.id]!)
+    .toSorted((a, b) => p.done[a.id]! - p.done[b.id]!)
     .map((s) => s.id)
   const out = missed.slice(0, size)
-  for (let i = 0; out.length < size && (fresh.length || old.length); i++) {
-    const from = (i % 3 < 2 && fresh.length) || !old.length ? fresh : old
+  for (let i = 0; out.length < size && (fresh.length > 0 || old.length > 0); i++) {
+    const from = (i % 3 < 2 && fresh.length > 0) || old.length === 0 ? fresh : old
     out.push(from.shift()!)
   }
   return out

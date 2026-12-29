@@ -113,7 +113,7 @@ const adviceFor = (
   return {
     options: legalCards(v.hand, v.trick, game)
       .map((card, i) => ({ card, ...results[i]!, score: score(results[i]!) }))
-      .sort((a, b) => b.score - a.score),
+      .toSorted((a, b) => b.score - a.score),
     samples,
   }
 }
@@ -266,7 +266,7 @@ describe('the coach', () => {
           ? [{ cards: a.cards, win: ((i * 7) % 10) / 10, expected: -((i * n) % 90) }]
           : [],
       )
-      const advice = { look, options: results.sort((a, b) => b.expected - a.expected) }
+      const advice = { look, options: results.toSorted((a, b) => b.expected - a.expected) }
       cleanNote(explainPush(v, advice, called))
       const done = allowed[n % allowed.length]!
       const r = reviewPush(v, done, advice, called)

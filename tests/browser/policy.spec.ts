@@ -64,7 +64,7 @@ test('nothing gets out, whatever runs in the page', async ({ page }) => {
     document.head.append(script)
     await fetch('https://example.org/').catch(() => null)
     await new Promise((resolve) => setTimeout(resolve, 100))
-    return seen.sort()
+    return seen.toSorted()
   })
   expect(blocked).toEqual(['connect-src', 'img-src', 'script-src-elem'])
   await expect(page).not.toHaveTitle('taken over')

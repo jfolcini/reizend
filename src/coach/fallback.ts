@@ -80,7 +80,7 @@ const whenLevel = (a: PlayAdvice): Thought | null =>
 function exception(p: Pos, a: PlayAdvice, found: readonly Found<Pos>[]): Thought | null {
   const best = a.options[0]!
   const usual = found.find(
-    (f) => f.weight >= USUAL && f.hit.pro.length && !f.hit.pro.includes(best.card),
+    (f) => f.weight >= USUAL && f.hit.pro.length > 0 && !f.hit.pro.includes(best.card),
   )
   // The favored card that does best is the fair comparison.
   const o = usual && a.options.find(({ card }) => usual.hit.pro.includes(card))
@@ -110,7 +110,7 @@ function avoid(a: PlayAdvice): Thought | null {
   const best = a.options[0]!
   const bad = a.options.filter((o) => best.win - o.win >= 0.05).map((o) => o.card)
   const same = a.options.filter((o) => best.win - o.win < 0.015 && best.points - o.points < 2)
-  if (!a.samples || !bad.length || bad.length > 3 || same.length < 3) return null
+  if (!a.samples || bad.length === 0 || bad.length > 3 || same.length < 3) return null
   if (bad.length + same.length !== a.options.length) return null
   return thought(
     'avoid',

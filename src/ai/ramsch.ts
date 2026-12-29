@@ -28,7 +28,7 @@ function thumbScore(v: View, c: Card): number {
 export function simpleRamsch(v: View): PlayAdvice {
   const options = legalCards(v.hand, v.trick, RAMSCH)
     .map((card) => ({ card, win: 2 / 3, points: 40, score: thumbScore(v, card) }))
-    .sort((a, b) => b.score - a.score)
+    .toSorted((a, b) => b.score - a.score)
   return { options, samples: 0 }
 }
 
@@ -37,7 +37,7 @@ export function simplePush(v: View): PushAdvice {
   if (v.hand.length < 12) return { look: true, options: [] }
   const [a, b] = v.hand
     .filter((c) => !isJack(c))
-    .sort((x, y) => strength(y, RAMSCH) - strength(x, RAMSCH) || x - y)
+    .toSorted((x, y) => strength(y, RAMSCH) - strength(x, RAMSCH) || x - y)
   const cards: Pair = [a!, b!]
   return { look: true, options: [{ cards, win: 2 / 3, expected: -15 }] }
 }

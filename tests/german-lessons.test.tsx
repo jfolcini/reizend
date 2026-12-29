@@ -50,7 +50,7 @@ describe.each(LEVEL_IDS)('lesson %s', (id) => {
       insideTheTrainer(id, Page, words).replace(/ aria-pressed="[a-z]+"/g, '')
     const html = page(true)
     const bare = html
-      .replace(/<span class="gl" lang="de">\u00a0[^<]*<\/span>/g, '')
+      .replace(/<span class="gl" lang="de">\u00A0[^<]*<\/span>/g, '')
       .replace(/(aria-label="[a-z]+ of [a-z]+), [^"]+"/g, '$1"') // "jack of clubs, Kreuz-Bube"
     expect(bare).toBe(page(false))
     expect(html.match(/class="gl"/g)?.length).toBeGreaterThan(20)

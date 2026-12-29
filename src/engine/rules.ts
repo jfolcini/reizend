@@ -104,7 +104,7 @@ export function whyIllegal(
 export function nullHoles(hand: readonly Card[], gone: readonly Card[] = []): Card[] {
   const out: Card[] = []
   for (let suit = 0; suit < 4; suit++) {
-    const mine = hand.filter((c) => c >> 3 === suit).sort((a, b) => nullRank(a) - nullRank(b))
+    const mine = hand.filter((c) => c >> 3 === suit).toSorted((a, b) => nullRank(a) - nullRank(b))
     const away = gone.filter((c) => c >> 3 === suit)
     mine.forEach((c, i) => {
       const theirs = nullRank(c) - i - away.filter((x) => nullRank(x) < nullRank(c)).length
@@ -126,7 +126,7 @@ export function trumpOrder(game: Game): Card[] {
 /** Display order: trumps first (jacks ♣♠♥♦, then the trump suit), then the other suits ♣♠♥♦, high to low. */
 export function sortHand(hand: readonly Card[], game: Game): Card[] {
   const suitKey = (s: Suit): number => (game < 4 && s === game ? 4 : s)
-  return [...hand].sort((a, b) => {
+  return [...hand].toSorted((a, b) => {
     if (game !== NULL) {
       const ja = isJack(a)
       const jb = isJack(b)

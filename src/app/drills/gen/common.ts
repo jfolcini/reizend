@@ -52,14 +52,14 @@ export function numberChoices(right: number, r: Random, o: ChoiceOptions = {}): 
       : [1, 2, 3, 4, 10, 5, 6, 7, 8, 9, 11, 12].flatMap((d) => [right - d, right + d])
   )
     .filter((x) => allowed(x) && !mistakes.includes(x))
-    .sort((a, b) => (only ? Math.abs(a - right) - Math.abs(b - right) : 0))
+    .toSorted((a, b) => (only ? Math.abs(a - right) - Math.abs(b - right) : 0))
   const pool = [...mistakes, ...near]
   const below = pool.filter((x) => x < right)
   const above = pool.filter((x) => x > right)
   const lo = Math.max(0, n - 1 - above.length)
   const hi = Math.min(n - 1, below.length)
   const k = int(r, Math.min(lo, hi), hi)
-  return [...below.slice(0, k), right, ...above.slice(0, n - 1 - k)].sort((a, b) => a - b)
+  return [...below.slice(0, k), right, ...above.slice(0, n - 1 - k)].toSorted((a, b) => a - b)
 }
 
 /**
@@ -94,7 +94,7 @@ export function sumChoices(
         Array.from({ length: width }, (_, i) => c - shift + i),
       ),
     )
-    if (out.size === 6 && [...out].every(ok)) return [...out].sort((x, y) => x - y)
+    if (out.size === 6 && [...out].every(ok)) return [...out].toSorted((x, y) => x - y)
   }
   return numberChoices(right, r, { min, max })
 }

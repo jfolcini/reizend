@@ -119,7 +119,7 @@ export function findWords(text: string): Found[] {
 
 const bare = (german: string): string =>
   ` ${german
-    .replaceAll('\u00ad', '') // a soft hyphen
+    .replaceAll('\u00AD', '') // a soft hyphen
     .toLowerCase()
     .replace(/[^\p{L}\p{N}]+/gu, ' ')
     .trim()} `

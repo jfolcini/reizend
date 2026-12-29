@@ -38,7 +38,7 @@ const LEVELS: [string, Scenario[], number][] = [
 ]
 const ALL = LEVELS.flatMap(([, list]) => list)
 const find = (id: string): Scenario => ALL.find((s) => s.id === id)!
-const texts = (cards: readonly Card[]): string[] => cards.map((c) => cardText(c)).sort()
+const texts = (cards: readonly Card[]): string[] => cards.map((c) => cardText(c)).toSorted()
 const named = (cards: string): string[] => texts(parseCards(cards))
 
 describe.each(LEVELS)('puzzles of level %s', (level, list, count) => {

@@ -75,32 +75,43 @@ function PuzzleTable({ id }: { id: string }) {
 
 function Screen({ route: r }: { route: Route }) {
   switch (r.at) {
-    case 'path':
+    case 'path': {
       return <PathScreen />
-    case 'train':
+    }
+    case 'train': {
       return <TrainScreen />
-    case 'level':
+    }
+    case 'level': {
       return <LevelScreen id={r.level} />
-    case 'lesson':
+    }
+    case 'lesson': {
       return <LessonScreen key={r.level} id={r.level} part={r.part} />
-    case 'mixed':
+    }
+    case 'mixed': {
       return <MixedScreen />
-    case 'puzzle':
+    }
+    case 'puzzle': {
       return <PuzzleScreen id={r.id} />
-    case 'game':
+    }
+    case 'game': {
       return <GameScreen key={r.id} id={r.id} />
-    case 'drill':
+    }
+    case 'drill': {
       return <DrillScreen id={r.id} />
-    case 'play':
+    }
+    case 'play': {
       return r.from ? (
         <PuzzleTable key={r.from} id={r.from} />
       ) : (
         <PlayScreen key="table" wish={r.wish} onWished={() => settle(r)} onLeave={toPath} />
       )
-    case 'phrases':
+    }
+    case 'phrases': {
       return <PhrasesScreen part={r.part} />
-    case 'options':
+    }
+    case 'options': {
       return <OptionsScreen />
+    }
   }
 }
 

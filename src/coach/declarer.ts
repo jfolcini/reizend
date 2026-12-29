@@ -71,7 +71,7 @@ const drawTop: Maxim = {
     const out = p.trumpsOut.length
     // My last trump goes too if it pulls their last one and leaves my winners free to run.
     const clears = out === 1 && sidesOf(p).some((c) => isBoss(p, c) && pointsOf(c) >= 3)
-    if (!run.length || (p.trumps.length < 2 && !clears)) return null
+    if (run.length === 0 || (p.trumps.length < 2 && !clears)) return null
     // Drawing makes sense if my trumps outlast theirs, or if the pull itself clears the way.
     const enough = p.trumps.length >= out || p.trumps.length >= 5
     if (!enough && run.length < 2) return null
@@ -118,7 +118,7 @@ const drawHigh: Maxim = {
     if (!leads(p) || !foesMayTrump(p)) return null
     const run = topRun(p)
     const con = p.trumps.filter((c) => !run.includes(c))
-    if (run.length < 2 || !con.length) return null
+    if (run.length < 2 || con.length === 0) return null
     return {
       pro: [],
       con,
@@ -143,14 +143,14 @@ const drawLow: Maxim = {
     if (run.length >= 2) return null
     const above = p.trumpsOut.filter(isJack)
     const low = p.trumps.filter((c) => pointsOf(c) <= 4 && !isJack(c))
-    if (!above.length || !low.length) return null
+    if (above.length === 0 || low.length === 0) return null
     const one = above.length === 1
     return {
       pro: low,
       con: p.trumps.filter((c) => isFull(c) && !isBoss(p, c)),
       weight: 0.58,
       why: (c) =>
-        run.length
+        run.length > 0
           ? `Draw trumps with a cheap one, ${t(c)}, and keep ${t(run[0]!)} to get back in. ${cards(above)} ${one ? 'is' : 'are'} still out and may fall on a trick that costs you little.`
           : vary(p, 'dl', [
               `${cards(above)} ${one ? 'is' : 'are'} still out. Lead a cheap trump like ${t(c)}, so that ${one ? 'it falls' : 'they fall'} on a trick that costs you little.`,
@@ -161,7 +161,7 @@ const drawLow: Maxim = {
       head: () => 'draw trumps from below',
       think: (c) => [
         `${areOut(p.trumpsOut.length)}, among them ${cards(above)}.`,
-        run.length
+        run.length > 0
           ? `${t(run[0]!)} is my way back on lead, so the pulling is done by ${t(c)}.`
           : `I cannot win every round anyway, so I pull with ${t(c)}, not with a full.`,
       ],
@@ -176,10 +176,10 @@ const forceJack: Maxim = {
   look(p) {
     if (!leads(p) || !foesMayTrump(p)) return null
     const jacks = p.trumps.filter(isJack)
-    if (!jacks.length) return null
+    if (jacks.length === 0) return null
     const above = higherOut(p, jacks[0]!)
     // With fewer than five trumps the tempo is worth more than the jack.
-    if (!above.length || above.length > 2 || p.trumps.length < 5) return null
+    if (above.length === 0 || above.length > 2 || p.trumps.length < 5) return null
     const pro = jacks.filter((c) => higherOut(p, c).length === above.length)
     const fulls = p.trumps.filter(isFull)
     // Only one of them falls at a time. My fulls are safe afterwards if nothing else that is out beats them.
@@ -192,14 +192,14 @@ const forceJack: Maxim = {
         `${t(c)} forces out ${cards(above, 'or')}. ${
           jacks.length > above.length
             ? 'After that the highest trumps are yours.'
-            : fulls.length
+            : fulls.length > 0
               ? `It costs you 2 points, ${safe ? `and ${cards(fulls)} ${fulls.length === 1 ? 'stays' : 'stay'} out of danger` : `not the ${pointsOf(fulls[0]!)} of ${t(fulls[0]!)}`}.`
               : 'It costs you 2 points and moves your other trumps up.'
         }`,
       head: () => `force out ${cards(above, 'or')}`,
       think: (c) => [
         `Only ${cards(above)} ${above.length === 1 ? 'beats' : 'beat'} my ${t(c)}.`,
-        fulls.length
+        fulls.length > 0
           ? `Better ${above.length === 1 ? 'it falls' : 'one of them falls'} on a jack worth 2 points than on ${cards(fulls, 'or')} later.`
           : `${above.length === 1 ? 'It has' : 'They have'} to come out some time. Better now, while I still have trumps behind it.`,
       ],
@@ -212,7 +212,7 @@ const stopDrawing: Maxim = {
   rule: 'Stop drawing when the defenders are out of trumps, or when only the boss is left.',
   level: 'kreuz',
   look(p) {
-    if (!leads(p) || !p.trumps.length || !sidesOf(p).length) return null
+    if (!leads(p) || p.trumps.length === 0 || sidesOf(p).length === 0) return null
     const out = p.trumpsOut
     const none = !foesMayTrump(p)
     const bossOnly =
@@ -262,7 +262,7 @@ const sideAce = (weak: boolean): Maxim['look'] =>
   function look(p) {
     if (!leads(p) || !foesMayTrump(p) || fewTrumps(p) !== weak) return null
     const pro = sideTops(p)
-    if (!pro.length) return null
+    if (pro.length === 0) return null
     const out = p.trumpsOut.length
     const short = weak && out > p.trumps.length
     return {
@@ -283,7 +283,7 @@ const sideAce = (weak: boolean): Maxim['look'] =>
         const both =
           r === null || r >= 0.995 ? '' : ` Both have to follow in ${pct(r)} of the cases.`
         if (!short) return `${top}Take ${it} now, while ${name} still go round.${both}`
-        if (!p.trumps.length)
+        if (p.trumps.length === 0)
           return `${top}The defenders still have ${count(out, 'trump')} and you have none. Take ${it} now, while ${name} still go round.${both}`
         return vary(p, 'vi', [
           `${top}Your ${count(p.trumps.length, 'trump')} cannot pull ${out === 2 ? 'both of theirs' : `all ${num(out)}`} and still be there afterwards, so cash ${it} before anybody throws ${name} away.${both}`,
@@ -323,7 +323,7 @@ const longSuit: Maxim = {
     const long = held(p).filter(
       (s) => s.mine.length >= 3 && s.out.length > 0 && isBoss(p, s.mine[0]!),
     )
-    if (!long.length) return null
+    if (long.length === 0) return null
     const max = Math.max(...long.map((s) => s.mine.length))
     const pro = long
       .filter((s) => s.mine.length === max)
@@ -362,7 +362,7 @@ const develop: Maxim = {
       return strong && s.mine.some(isDud)
     })
     const pro = good.flatMap((s) => s.mine.filter(isDud))
-    if (!pro.length || pro.length === p.legal.length) return null
+    if (pro.length === 0 || pro.length === p.legal.length) return null
     return {
       pro,
       weight: 0.45,
@@ -404,7 +404,7 @@ const driveOut: Maxim = {
       const least = Math.min(...bait.map(pointsOf))
       return least <= 4 && comesBack(s.suit) ? bait.filter((c) => pointsOf(c) === least) : []
     })
-    if (!pro.length || pro.length === p.legal.length) return null
+    if (pro.length === 0 || pro.length === p.legal.length) return null
     const last = (c: Card): string => t(higherOut(p, c)[0]!)
     return {
       pro,
@@ -436,7 +436,7 @@ const giveUpLoser: Maxim = {
           s.out.length > 0,
       )
       .map((s) => s.mine[0]!)
-    if (!pro.length) return null
+    if (pro.length === 0) return null
     return {
       pro,
       also: (c) => !isTrumpCard(p, c) && !isBoss(p, c) && pointsOf(c) <= 4,
@@ -460,7 +460,7 @@ const oldMan: Maxim = {
   look(p) {
     if (!leads(p) || !foesMayTrump(p) || !p.trumps.includes(CJ)) return null
     const above = p.trumpsOut.filter(isJack)
-    if (p.trumps.filter(isJack).length > 1 || p.trumps.length < 2 || !above.length) return null
+    if (p.trumps.filter(isJack).length > 1 || p.trumps.length < 2 || above.length === 0) return null
     return {
       pro: [],
       con: [CJ],
@@ -479,7 +479,7 @@ const fullIntoJack: Maxim = {
   look(p) {
     if (!leads(p) || !foesMayTrump(p)) return null
     const con = p.trumps.filter((c) => isFull(c) && !isBoss(p, c))
-    if (!con.length || con.length === p.legal.length) return null
+    if (con.length === 0 || con.length === p.legal.length) return null
     return {
       pro: [],
       con,
@@ -499,15 +499,15 @@ const throwLoser: Maxim = {
   rule: 'Let a thin trick go and throw a loser on it.',
   level: 'kreuz',
   look(p) {
-    if (!follows(p) || p.mustFollow || p.ours || p.pot > 5 || !p.trumps.length) return null
+    if (!follows(p) || p.mustFollow || p.ours || p.pot > 5 || p.trumps.length === 0) return null
     const losers = sidesOf(p).filter((c) => !isBoss(p, c) && pointsOf(c) <= 4)
     const single = losers.filter((c) => lineOf(p, c).mine.length === 1)
-    const pro = single.length ? single : losers.filter((c) => pointsOf(c) === 0)
-    if (!pro.length) return null
+    const pro = single.length > 0 ? single : losers.filter((c) => pointsOf(c) === 0)
+    if (pro.length === 0) return null
     return {
       pro,
       also: (c) => losers.includes(c),
-      weight: single.length ? 0.6 : 0.4,
+      weight: single.length > 0 ? 0.6 : 0.4,
       why: (c) =>
         `${p.pot ? `Only ${pts(p.pot)} on the table` : 'No points on the table yet'}: throw ${t(c)} and keep your trump.${single.includes(c) ? ` That was your last ${suitOne(suitOf(c))}, so you can trump the suit from now on.` : ''}`,
       head: () => 'throw a loser',
@@ -527,7 +527,7 @@ const ruffFat: Maxim = {
   look(p) {
     if (!follows(p) || p.mustFollow || p.ours || p.pot < 10) return null
     const pro = winnersOf(p)
-    if (!pro.length || pro.length === p.legal.length) return null
+    if (pro.length === 0 || pro.length === p.legal.length) return null
     return {
       pro,
       con: p.legal.filter((c) => !pro.includes(c)),
@@ -548,7 +548,7 @@ const trumpIn: Maxim = {
   look(p) {
     if (!follows(p) || p.turn !== 1 || p.mustFollow || p.lead === TRUMP) return null
     const winners = winnersOf(p)
-    if (!winners.length) return null
+    if (winners.length === 0) return null
     const risk = new Map(winners.map((c) => [c, foeTakes(p, c)]))
     // What I lose if they go over it, plus what the card would be worth later.
     const price = (c: Card): number =>
@@ -572,7 +572,7 @@ const trumpIn: Maxim = {
       pro,
       con,
       also: (c) => winners.includes(c) && !isFull(c) && !isJack(c) && risk.get(c)! <= 0.12,
-      weight: con.length ? 0.55 : p.pot >= 3 ? 0.45 : 0.3,
+      weight: con.length > 0 ? 0.55 : p.pot >= 3 ? 0.45 : 0.3,
       why: (c) => {
         const h = higherOut(p, c)
         const pot = p.pot ? `${cap(pts(p.pot))} on the table. ` : ''
@@ -580,7 +580,7 @@ const trumpIn: Maxim = {
           h.length <= 4
             ? `Only ${cards(h, 'or')} could beat ${t(c)}.`
             : `${cap(num(h.length))} trumps could beat ${t(c)}.`
-        return !h.length
+        return h.length === 0
           ? `${pot}${t(c)} takes the trick, and nothing out there beats it.`
           : out
             ? `${pot}${behind(p)} is out of ${suit} too. ${beats}`
@@ -590,9 +590,9 @@ const trumpIn: Maxim = {
       },
       but: (c) =>
         `${behind(p)} still had to play and could go over ${t(c)}. That ${howOften(of(c), 'happens')}${isFull(c) ? `, and then ${pointsOf(c)} points of your own are gone` : ''}.`,
-      head: (c) => (higherOut(p, c).length && of(c) > 0.12 ? 'trump high enough' : 'trump it'),
+      head: (c) => (higherOut(p, c).length > 0 && of(c) > 0.12 ? 'trump high enough' : 'trump it'),
       think: (c) => [
-        higherOut(p, c).length
+        higherOut(p, c).length > 0
           ? `One defender still plays behind me${out ? ` and is out of ${suit} as well.` : `. Out of ${suit} as well?`} ${t(c)} ${howOften(of(c), 'gets', 'beaten')}.`
           : `One defender still plays behind me, but nothing that is out beats ${t(c)}.`,
       ],
@@ -612,7 +612,7 @@ const finesse: Maxim = {
     const ten = outOf(p, p.lead).find((c) => rankOf(c) === R10)
     if (ten === undefined) return null
     const pro = mine.filter((c) => after(p, c).mine && rankOf(c) === RK)
-    if (!pro.length) return null
+    if (pro.length === 0) return null
     return {
       pro,
       con: p.last ? [boss] : [],
@@ -641,7 +641,7 @@ const takeInSuit: Maxim = {
   look(p) {
     if (!follows(p) || !p.mustFollow || p.ours || p.lead === TRUMP) return null
     const winners = winnersOf(p)
-    if (!winners.length) return null
+    if (winners.length === 0) return null
     const risk = new Map(p.legal.map((c) => [c, after(p, c).mine ? foeTakes(p, c) : 1]))
     const danger = (c: Card): number => risk.get(c) ?? foeTakes(p, c)
     const least = Math.min(...risk.values())
@@ -679,10 +679,10 @@ const holdInTheMiddle: Maxim = {
     if (!follows(p) || p.turn !== 1 || !p.mustFollow || p.ours || p.lead === TRUMP) return null
     const winners = winnersOf(p)
     const risk = new Map(winners.map((c) => [c, foeTakes(p, c)]))
-    const [best] = [...winners].sort((x, y) => risk.get(x)! - risk.get(y)!)
+    const [best] = [...winners].toSorted((x, y) => risk.get(x)! - risk.get(y)!)
     if (best === undefined) return null
     const con = winners.filter((c) => risk.get(c)! >= risk.get(best)! + 0.35)
-    if (!con.length) return null
+    if (con.length === 0) return null
     return {
       pro: [],
       con,
@@ -703,7 +703,7 @@ const soloTake: Maxim = {
     // From ten points on trump-the-fat-one says it.
     if (!p.mustFollow && p.pot >= 10) return null
     const pro = winnersOf(p)
-    if (!pro.length || pro.length === p.legal.length || p.pot < 3) return null
+    if (pro.length === 0 || pro.length === p.legal.length || p.pot < 3) return null
     return {
       pro,
       weight: 0.4,

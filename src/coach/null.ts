@@ -40,7 +40,7 @@ export const upperOut = (p: Pos, c: Card): Card[] =>
  * (none for the lowest, one for the second …). A suit without such cards is watertight.
  */
 export function holes(p: Pos, s: SuitView): Card[] {
-  return [...s.mine].reverse().filter((c, i) => lowerOut(p, c).length > i)
+  return [...s.mine].toReversed().filter((c, i) => lowerOut(p, c).length > i)
 }
 
 /** Up to the ten (7 8 9 10) a card is hard to duck. */
@@ -63,7 +63,7 @@ const loneEight: Maxim = {
           s.mine.length === 1 && nullRank(s.mine[0]!) === 1 && lowerOut(p, s.mine[0]!).length === 1,
       )
       .map((s) => s.mine[0]!)
-    if (!pro.length || pro.length === p.legal.length) return null
+    if (pro.length === 0 || pro.length === p.legal.length) return null
     return {
       pro,
       weight: p.v.tricks.length === 0 ? 0.95 : 0.7,
@@ -91,7 +91,7 @@ const safeLead: Maxim = {
     const con = held(p)
       .flatMap((s) => s.mine)
       .filter((c) => upperOut(p, c).length === 0)
-    if ((!pro.length && !con.length) || pro.length === p.legal.length) return null
+    if ((pro.length === 0 && con.length === 0) || pro.length === p.legal.length) return null
     return {
       pro,
       con,
@@ -123,7 +123,7 @@ const clearHole: Maxim = {
         (c) =>
           lowerOut(p, c).length > 0 && lowerOut(p, c).length <= 2 && upperOut(p, c).length >= 3,
       )
-    if (!pro.length || pro.length === p.legal.length) return null
+    if (pro.length === 0 || pro.length === p.legal.length) return null
     return {
       pro,
       weight: 0.5,
@@ -145,8 +145,11 @@ const duck: Maxim = {
     if (!solo(p) || p.turn === 0 || !p.mustFollow || p.top === null) return null
     const under = p.legal
       .filter((c) => nullRank(c) < nullRank(p.top!))
-      .sort((a, b) => nullRank(b) - nullRank(a))
-    if ((!under.length || under.length === p.legal.length) && (!under.length || under.length < 2))
+      .toSorted((a, b) => nullRank(b) - nullRank(a))
+    if (
+      (under.length === 0 || under.length === p.legal.length) &&
+      (under.length === 0 || under.length < 2)
+    )
       return null
     const best = under.reduce((a, b) => (nullRank(b) > nullRank(a) ? b : a))
     const over = p.legal.filter((c) => !under.includes(c))
@@ -182,20 +185,20 @@ const throwDanger: Maxim = {
     if (!solo(p) || p.turn === 0 || p.mustFollow) return null
     const weak = held(p).filter((s) => holes(p, s).length > 0)
     // Without a hole the high cards still go first: the low ones are what keeps the declarer alive.
-    const from = weak.length ? weak : held(p).filter((s) => s.mine.length > 1)
-    if (!from.length) return null
+    const from = weak.length > 0 ? weak : held(p).filter((s) => s.mine.length > 1)
+    if (from.length === 0) return null
     const pro = from.map((s) => s.mine[0]!)
     const con = p.legal.filter(
       (c) => !pro.includes(c) && lowerOut(p, c).length === 0 && line(p, c).out.length > 0,
     )
-    if (!pro.length || pro.length === p.legal.length) return null
+    if (pro.length === 0 || pro.length === p.legal.length) return null
     return {
       pro,
       con,
-      weight: weak.length ? 0.8 : 0.6,
+      weight: weak.length > 0 ? 0.8 : 0.6,
       why: (c) => {
         const s = line(p, c)
-        if (!weak.length)
+        if (weak.length === 0)
           return `A free discard: throw a high card like ${t(c)}. Your low ones are the ones that keep you alive.`
         return s.mine.length === 1
           ? `You cannot follow, so throw a card away: ${t(c)}, and ${suitName(s.suit)} can never hurt you again.`
@@ -203,9 +206,9 @@ const throwDanger: Maxim = {
       },
       but: (c) =>
         `${t(c)} is one of the low cards you duck with. A free discard is the chance to get rid of ${cards(pro.slice(0, 2), 'or')}.`,
-      head: () => (weak.length ? 'the dangerous one goes' : 'the high ones go first'),
+      head: () => (weak.length > 0 ? 'the dangerous one goes' : 'the high ones go first'),
       think: () => [
-        weak.length
+        weak.length > 0
           ? `I cannot follow, so I may throw what I like. Where can they catch me? In ${list(weak.map((s) => suitName(s.suit)))}.`
           : 'I cannot follow, so I may throw what I like. No suit of mine has a hole. Then the high cards go, and the low ones stay.',
       ],
@@ -256,7 +259,7 @@ const caught: Maxim = {
     if (!against(p) || p.turn === 0 || p.topSeat !== p.decl) return null
     const pro = p.legal.filter((c) => !after(p, c).mine)
     const con = p.legal.filter((c) => after(p, c).mine)
-    if (!pro.length || !con.length) return null
+    if (pro.length === 0 || con.length === 0) return null
     const luck = p.last ? 1 : partnerStaysUnder(p, p.top!)
     if (luck < 0.3) return null
     return {
@@ -282,18 +285,18 @@ const keepItLow: Maxim = {
   rule: 'Against Null, keep the trick low while the declarer still has to play.',
   level: 'grand',
   look(p) {
-    if (!against(p) || p.turn !== 1 || !p.foesAfter.length || !p.mustFollow || p.top === null)
+    if (!against(p) || p.turn !== 1 || p.foesAfter.length === 0 || !p.mustFollow || p.top === null)
       return null
     const under = p.legal.filter((c) => nullRank(c) < nullRank(p.top!))
     const low = p.legal.reduce((a, b) => (nullRank(b) < nullRank(a) ? b : a))
-    const pro = under.length ? under : [low]
+    const pro = under.length > 0 ? under : [low]
     if (pro.length === p.legal.length) return null
     return {
       pro,
       con: p.legal.filter((c) => !pro.includes(c)),
       weight: 0.75,
       why: (c) =>
-        under.length
+        under.length > 0
           ? `The declarer plays after you. Stay under ${t(p.top!)} with ${t(c)}, and there is little room to duck.`
           : `The declarer plays after you, so go over as little as possible: ${t(c)}.`,
       but: (c) =>
@@ -311,7 +314,7 @@ const dumpHigh: Maxim = {
   rule: 'Against Null, once the declarer is safe in a trick, get rid of your high cards.',
   level: 'grand',
   look(p) {
-    if (!against(p) || p.turn === 0 || p.foesAfter.length || !p.mustFollow || p.top === null)
+    if (!against(p) || p.turn === 0 || p.foesAfter.length > 0 || !p.mustFollow || p.top === null)
       return null
     // A declarer who has none of this suit cannot be caught in it, not now and not later.
     if (isVoid(p.k, p.decl, p.lead!)) return null
@@ -327,7 +330,9 @@ const dumpHigh: Maxim = {
     const low = p.legal.reduce((a, b) => (nullRank(b) < nullRank(a) ? b : a))
     // Only a low card is a weapon. Of ace and king the ace goes first, but nothing depends on it.
     const armed = nullRank(low) <= LOW
-    const rest = cards(p.legal.filter((c) => c !== high).sort((a, b) => nullRank(b) - nullRank(a)))
+    const rest = cards(
+      p.legal.filter((c) => c !== high).toSorted((a, b) => nullRank(b) - nullRank(a)),
+    )
     return {
       pro: [high],
       con: armed ? [low] : [],
@@ -356,12 +361,12 @@ const openHole: Maxim = {
   look(p) {
     if (!against(p) || p.turn !== 0 || !p.v.open) return null
     const lowestOf = (s: Suit): Card | undefined =>
-      p.v.open!.filter((c) => suitOf(c) === s).sort((a, b) => nullRank(a) - nullRank(b))[0]
+      p.v.open!.filter((c) => suitOf(c) === s).toSorted((a, b) => nullRank(a) - nullRank(b))[0]
     const pro = p.legal.filter((c) => {
       const d = lowestOf(suitOf(c))
       return d !== undefined && nullRank(d) > nullRank(c) && partnerStaysUnder(p, d) >= 0.25
     })
-    if (!pro.length || pro.length === p.legal.length) return null
+    if (pro.length === 0 || pro.length === p.legal.length) return null
     return {
       pro,
       also: (c) => nullRank(lowestOf(suitOf(c)) ?? c) > nullRank(c),
@@ -391,7 +396,7 @@ const partnerVoid: Maxim = {
         !isVoid(p.k, p.decl, suitOf(c)) &&
         line(p, c).out.length > 0,
     )
-    if (!pro.length || pro.length === p.legal.length) return null
+    if (pro.length === 0 || pro.length === p.legal.length) return null
     return {
       pro,
       weight: 0.7,
@@ -418,7 +423,7 @@ const singleton: Maxim = {
       .map((s) => s.mine[0]!)
       // The seven gets under everything. It waits until the partner has run out of the suit.
       .filter((c) => nullRank(c) > 0)
-    if (!pro.length || pro.length === p.legal.length) return null
+    if (pro.length === 0 || pro.length === p.legal.length) return null
     return {
       pro,
       weight: p.v.tricks.length <= 1 ? 0.75 : 0.5,
@@ -451,7 +456,7 @@ const attackShort: Maxim = {
       .flatMap((s) =>
         s.mine.filter((c) => nullRank(c) - nullRank(lowest(s)) >= 2 && !sameCard(p, c, lowest(s))),
       )
-    if (!open.length) return null
+    if (open.length === 0) return null
     const min = Math.min(...open.map((s) => s.mine.length))
     const pro = open.filter((s) => s.mine.length === min).map(lowest)
     if (pro.length === p.legal.length) return null
@@ -504,7 +509,7 @@ const bringBack: Maxim = {
     const pro = held(p)
       .filter((s) => led.has(s.suit) && !isVoid(p.k, p.decl, s.suit) && s.out.length > 0)
       .map(lowest)
-    if (!pro.length || pro.length === p.legal.length) return null
+    if (pro.length === 0 || pro.length === p.legal.length) return null
     return {
       pro,
       weight: 0.6,
@@ -533,9 +538,9 @@ function idleCards(p: Pos): { kind: 'attack' | 'idle' | 'high'; pro: Card[] } | 
     .filter((s) => isVoid(p.k, p.decl, s.suit))
     .flatMap((s) => s.mine)
   const high = live.map((s) => s.mine[0]!).filter((c) => nullRank(c) >= 5)
-  const pro = attack.length ? attack : idle.length ? idle : high
-  if (!pro.length || pro.length === p.legal.length) return null
-  return { kind: attack.length ? 'attack' : idle.length ? 'idle' : 'high', pro }
+  const pro = attack.length > 0 ? attack : idle.length > 0 ? idle : high
+  if (pro.length === 0 || pro.length === p.legal.length) return null
+  return { kind: attack.length > 0 ? 'attack' : idle.length > 0 ? 'idle' : 'high', pro }
 }
 
 const discardAttacked: Maxim = {

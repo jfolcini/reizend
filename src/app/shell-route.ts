@@ -40,10 +40,12 @@ export function parseRoute(hash: string): Route {
   const head = cut < 0 ? name : name.slice(0, cut)
   const rest = cut < 0 ? '' : name.slice(cut + 1)
   switch (head) {
-    case 'train':
+    case 'train': {
       return isLevel(rest) ? { at: 'level', level: rest } : { at: 'train' }
-    case 'read':
+    }
+    case 'read': {
       return isLevel(rest) ? { at: 'level', level: rest, read: true } : { at: 'train' }
+    }
     case 'lesson': {
       const [id = '', ...part] = rest.split('-')
       if (!isLevel(id)) return { at: 'path' }
@@ -51,41 +53,53 @@ export function parseRoute(hash: string): Route {
         ? { at: 'lesson', level: id, part: part.join('-') }
         : { at: 'lesson', level: id }
     }
-    case 'mixed':
+    case 'mixed': {
       return { at: 'mixed' }
+    }
     case 'puzzle':
     case 'game':
-    case 'drill':
+    case 'drill': {
       return rest ? { at: head, id: rest } : { at: 'train' }
-    case 'play':
+    }
+    case 'play': {
       return rest
         ? { at: 'play', ...(isWish(rest) ? { wish: rest } : { from: rest }) }
         : { at: 'play' }
-    case 'phrases':
+    }
+    case 'phrases': {
       return { at: 'phrases', part: PARTS.find((p) => p === rest) ?? 'sayings' }
-    case 'options':
+    }
+    case 'options': {
       return { at: 'options' }
-    default:
+    }
+    default: {
       return { at: 'path' }
+    }
   }
 }
 
 export function hashOf(r: Route): string {
   switch (r.at) {
-    case 'level':
+    case 'level': {
       return `#${r.read ? 'read' : 'train'}-${r.level}`
-    case 'lesson':
+    }
+    case 'lesson': {
       return r.part ? `#lesson-${r.level}-${r.part}` : `#lesson-${r.level}`
+    }
     case 'puzzle':
     case 'game':
-    case 'drill':
+    case 'drill': {
       return `#${r.at}-${r.id}`
-    case 'play':
+    }
+    case 'play': {
       return `#play${r.from ? `-${r.from}` : r.wish ? `-${r.wish}` : ''}`
-    case 'phrases':
+    }
+    case 'phrases': {
       return r.part === 'sayings' ? '#phrases' : `#phrases-${r.part}`
-    default:
+    }
+    default: {
       return `#${r.at}`
+    }
   }
 }
 
@@ -93,12 +107,15 @@ export function hashOf(r: Route): string {
 export function plain(r: Route): Route {
   switch (r.at) {
     case 'level':
-    case 'lesson':
+    case 'lesson': {
       return { at: r.at, level: r.level }
-    case 'play':
+    }
+    case 'play': {
       return r.from ? r : { at: 'play' }
-    default:
+    }
+    default: {
       return r
+    }
   }
 }
 
@@ -107,15 +124,25 @@ export function tabOf(r: Route): Tab | null {
   switch (r.at) {
     case 'path':
     case 'play':
-    case 'phrases':
+    case 'phrases': {
       return r.at
-    case 'options':
+    }
+    case 'options': {
       return null
-    default:
+    }
+    default: {
       return 'train'
+    }
   }
 }
 
 /** Screens that take the whole phone: one thing to do, a way back, no tabs. */
-const INNER: readonly Route['at'][] = ['lesson', 'puzzle', 'game', 'drill', 'mixed', 'options']
-export const isInner = (r: Route): boolean => INNER.includes(r.at)
+const INNER: ReadonlySet<Route['at']> = new Set([
+  'lesson',
+  'puzzle',
+  'game',
+  'drill',
+  'mixed',
+  'options',
+])
+export const isInner = (r: Route): boolean => INNER.has(r.at)

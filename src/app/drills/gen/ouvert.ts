@@ -164,7 +164,7 @@ export function stopQuestion(seed: number, step: number): StopQuestion {
     const hand = step <= 1 ? [] : mixed(r, DECK).slice(0, 10)
     const all = readings(stop)
     const left = readings(stop, hand)
-    if (!left.length || !left.every((x) => believable(x, hand))) continue
+    if (left.length === 0 || !left.every((x) => believable(x, hand))) continue
     const games = [...new Set(left.map((x) => x.game))]
     const jacks = kind === 'jacks' ? settledJacks(left, all) : null
     const clear =
@@ -172,7 +172,12 @@ export function stopQuestion(seed: number, step: number): StopQuestion {
         ? jacks !== null
         : step <= 1 || (games.length === 1 && new Set(all.map((x) => x.game)).size > 1)
     if (!clear) continue
-    const { bidding, dealer } = duel(who, stop, hand.length ? hand : mixed(r, DECK).slice(0, 10), r)
+    const { bidding, dealer } = duel(
+      who,
+      stop,
+      hand.length > 0 ? hand : mixed(r, DECK).slice(0, 10),
+      r,
+    )
     return {
       dealer,
       bidding,
@@ -211,10 +216,10 @@ export function whyStop(q: StopQuestion): string {
     .join(', and ')
   const base = `${name} went along to ${q.stop} and not to ${q.next}. ${cap(sums)}.`
   const out = all.filter((x) => !q.readings.includes(x) && !q.readings.some((y) => same(x, y)))
-  if (!q.hand.length || !out.length) return base
-  const blocked = [...new Set(out.flatMap((x) => x.holds.filter((c) => q.hand.includes(c))))].sort(
-    (a, b) => b - a,
-  )
+  if (q.hand.length === 0 || out.length === 0) return base
+  const blocked = [
+    ...new Set(out.flatMap((x) => x.holds.filter((c) => q.hand.includes(c)))),
+  ].toSorted((a, b) => b - a)
   const left = q.readings
     .map((x) => `${gameWord(x.game)} ${x.with ? 'with' : 'without'} ${x.run}`)
     .filter((x, i, a) => a.indexOf(x) === i)
@@ -308,7 +313,7 @@ export function rebuildQuestion(seed: number, step: number): RebuildQuestion {
     const k = knowledge(v)
     const declarer = end.declarer as 1 | 2
     const partner = (3 - declarer) as 1 | 2
-    if (!isVoid(k, partner, TRUMP) || k.trumpsOut.length < 1) continue
+    if (!isVoid(k, partner, TRUMP) || k.trumpsOut.length === 0) continue
     const side = (seat: Seat): Lead[] => leadsOf(game).filter((l) => isVoid(k, seat, l))
     const hidden: Hidden = {
       game,
@@ -352,7 +357,7 @@ export function whyRebuild(q: RebuildQuestion): string {
         ? 'the last two are'
         : `all ${word(trumps.length)} are`
   const first = `${partner} has shown out of trumps, so ${all} with the declarer: ${texts(trumps)}.`
-  if (!aces.length) return first
+  if (aces.length === 0) return first
   const suits = list(
     aces.map((c) => SUIT_NAME[suitOf(c)]!),
     'or',
@@ -374,16 +379,16 @@ export function aboutRebuilt(q: RebuildQuestion, marked: readonly Card[]): strin
   )
   const missing = q.must.filter((c) => !marked.includes(c))
   const doubtful = maybe(q)
-  const inSkat = doubtful.length ? `${texts(doubtful)} may just as well lie in the skat.` : ''
+  const inSkat = doubtful.length > 0 ? `${texts(doubtful)} may just as well lie in the skat.` : ''
   const suits = [...new Set(theirs.map((c) => leadName(leadOf(c, q.game), q.game)))]
   const early = wrong.some((c) => doubtful.includes(c))
   return [
-    theirs.length &&
+    theirs.length > 0 &&
       `${texts(theirs)} may be with ${SEAT_NAME[q.partner]}, who has not run out of ${list(suits, 'or')} so far.`,
     early && inSkat,
-    marked.length &&
-      !wrong.length &&
-      missing.length &&
+    marked.length > 0 &&
+      wrong.length === 0 &&
+      missing.length > 0 &&
       `${texts(missing)} ${missing.length === 1 ? 'is' : 'are'} missing.`,
     whyRebuild(q),
     !early && inSkat,

@@ -40,7 +40,7 @@ export const trumpsIn = (hand: readonly Card[], game: Game): Card[] =>
 export const suitIn = (hand: readonly Card[], game: Game, s: Suit): Card[] =>
   hand
     .filter((c) => leadOf(c, game) === s)
-    .sort((a, b) => (game === NULL ? nullRank(b) - nullRank(a) : rankOf(b) - rankOf(a)))
+    .toSorted((a, b) => (game === NULL ? nullRank(b) - nullRank(a) : rankOf(b) - rankOf(a)))
 
 export const handCount = (hand: readonly Card[], game: Game, forehand: boolean): HandCount | null =>
   game === NULL
@@ -93,11 +93,11 @@ export function valueReason(cardsKnown: readonly Card[], c: Contract, after = ''
 /** "Six trumps in clubs with ♣J ♠J, and ♥A outside." */
 export function shape(hand: readonly Card[], game: Game): string {
   if (game === NULL) return 'Null: my cards are more low than high.'
-  const trumps = trumpsIn(hand, game).sort((a, b) => b - a)
+  const trumps = trumpsIn(hand, game).toSorted((a, b) => b - a)
   const jacks = trumps.filter((c) => c % 8 === 7)
   const aces = hand.filter((c) => rankOf(c) === RA && !isTrump(c, game))
-  const outside = aces.length ? `${cards(aces)} outside` : 'no ace outside'
+  const outside = aces.length > 0 ? `${cards(aces)} outside` : 'no ace outside'
   if (game === GRAND)
-    return `Grand: ${jacks.length ? cards(jacks) : 'no jack'}, ${aces.length ? `plus ${cards(aces)}` : 'no ace'}.`
-  return `${cap(gameName(game))}: ${count(trumps.length, 'trump')}${jacks.length ? ` with ${cards(jacks)}` : ', no jack'}, ${outside}.`
+    return `Grand: ${jacks.length > 0 ? cards(jacks) : 'no jack'}, ${aces.length > 0 ? `plus ${cards(aces)}` : 'no ace'}.`
+  return `${cap(gameName(game))}: ${count(trumps.length, 'trump')}${jacks.length > 0 ? ` with ${cards(jacks)}` : ', no jack'}, ${outside}.`
 }

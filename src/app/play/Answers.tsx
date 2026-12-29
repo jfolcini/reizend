@@ -22,7 +22,7 @@ export function Answers({
   // The buttons of the auction stay in place while the others speak, so that nothing jumps.
   if (g.phase === 'bidding') return <AuctionButtons g={g} onAct={onAct} />
   switch (task) {
-    case 'skat':
+    case 'skat': {
       return (
         <div class="pl-bigs">
           <BigButton de="Hand" en="play without it" onClick={() => d.set({ hand: true })} />
@@ -34,7 +34,8 @@ export function Answers({
           />
         </div>
       )
-    case 'declare':
+    }
+    case 'declare': {
       return (
         <div class="pl-bigs">
           {d.hand && (
@@ -47,7 +48,8 @@ export function Answers({
           <DeclareButton d={d} onGo={onAct} />
         </div>
       )
-    case 'look':
+    }
+    case 'look': {
       return (
         <div class="pl-bigs">
           <BigButton
@@ -63,13 +65,15 @@ export function Answers({
           />
         </div>
       )
-    case 'push':
+    }
+    case 'push': {
       return (
         <div class="pl-bigs">
           <PushButton g={g} put={d.put} onGo={(cards) => onAct({ type: 'push', cards })} />
         </div>
       )
-    case 're':
+    }
+    case 're': {
       return (
         <div class="pl-bigs">
           {/* The usual answer is none, and it is the one that the Enter key should give. */}
@@ -77,7 +81,9 @@ export function Answers({
           <BigButton de="Re" en="double again" onClick={() => onAct({ type: 're' })} />
         </div>
       )
-    default:
+    }
+    default: {
       return null
+    }
   }
 }

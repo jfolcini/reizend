@@ -34,7 +34,7 @@ function verdict(r: RamschResult): { de: string; en: string } {
 function story(r: RamschResult): string {
   if (r.march !== null)
     return `${has([r.march])} taken all ten tricks. That turns everything round: plus 120.`
-  if (!r.losers.length) return 'Forty points each. Nobody pays.'
+  if (r.losers.length === 0) return 'Forty points each. Nobody pays.'
   const level = r.losers.length > 1 ? ', level at the top. Both pay' : ' the most points and'
   const pays = r.losers.length > 1 ? '' : r.losers[0] === 0 ? ' pay' : ' pays'
   return `${has(r.losers)}${level}${pays}.`
@@ -45,7 +45,7 @@ function reasons(g: GameState, r: RamschResult): string[] {
   const shoved = g.ramsch?.shoved ?? []
   const maiden = r.virgins.length === 1 ? r.virgins[0]! : null
   return [
-    ...(shoved.length ? [`${namesOf(shoved)} handed the skat on unseen`] : []),
+    ...(shoved.length > 0 ? [`${namesOf(shoved)} handed the skat on unseen`] : []),
     ...(maiden !== null ? [`${nameOf(maiden)} took no trick (*Jungfrau*)`] : []),
   ]
 }

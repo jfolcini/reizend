@@ -54,7 +54,7 @@ describe('the legend', () => {
     const suits = 'clubs Kreuz spades Pik hearts Herz diamonds Karo'
     expect(text(<CardLegend />)).toBe(`J Bube A Ass 10 Zehn K König Q Dame ${suits}`)
     const german = (
-      <GermanLetters.Provider value={true}>
+      <GermanLetters.Provider value>
         <CardLegend />
       </GermanLetters.Provider>
     )

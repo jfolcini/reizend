@@ -77,7 +77,7 @@ export const cost = (p: Pos, c: Card): number => pointsOf(c) + keepValue(p, c)
  * How much a full is in danger if I keep it, 0..7. The one in most danger goes on a safe trick first.
  */
 export function danger(p: Pos, c: Card): number {
-  if (isTrumpCard(p, c)) return higherOut(p, c).length ? 6 : 1
+  if (isTrumpCard(p, c)) return higherOut(p, c).length > 0 ? 6 : 1
   const s = lineOf(p, c)
   const other = s.mine.find((x) => x !== c && isFull(x))
   if (looseTen(p, c)) return s.mine.length === 1 ? 7 : 5
@@ -108,7 +108,7 @@ export const underAceLead = (p: Pos, c: Card): boolean =>
 
 /** The fulls among these cards, most endangered first. */
 export const byDanger = (p: Pos, cs: readonly Card[]): Card[] =>
-  cs.filter(isFull).sort((a, b) => danger(p, b) - danger(p, a) || pointsOf(b) - pointsOf(a))
+  cs.filter(isFull).toSorted((a, b) => danger(p, b) - danger(p, a) || pointsOf(b) - pointsOf(a))
 
 /** The declarer led a ten whose ace is still out. Nobody does that without holding the ace as well. */
 export const tenWithAce = (p: Pos): boolean =>

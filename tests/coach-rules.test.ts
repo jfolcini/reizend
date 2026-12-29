@@ -32,7 +32,7 @@ function made(v: View, numbers: readonly { win: number; points: number }[]): Pla
       const { win, points } = numbers[i]!
       return { card, win, points, score: game === RAMSCH ? 100 * win - points : win }
     })
-    .sort((a, b) => b.score - a.score)
+    .toSorted((a, b) => b.score - a.score)
   return { options, samples: 90 }
 }
 

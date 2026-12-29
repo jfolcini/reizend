@@ -165,7 +165,7 @@ function GameValue({ run, q }: Props<ValueQuestion>) {
       }
     >
       <p class="d-info">
-        <GameChip game={c.game} said={facts.length ? said : undefined} />
+        <GameChip game={c.game} said={facts.length > 0 ? said : undefined} />
       </p>
       {done && !nul ? (
         <Bill

@@ -62,7 +62,7 @@ describe('registry', () => {
     ])
     const order = LEVELS.map((l) => l.id as string)
     const levels = DRILLS.map((d) => order.indexOf(d.level))
-    expect(levels).toEqual([...levels].sort((a, b) => a - b))
+    expect(levels).toEqual([...levels].toSorted((a, b) => a - b))
     for (const d of DRILLS) {
       const words = d.title.split(' ').length
       expect(words >= 2 && words <= 6, d.title).toBe(true)

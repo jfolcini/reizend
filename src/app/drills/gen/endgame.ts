@@ -58,7 +58,7 @@ export function best(e: Ending): Line {
   if (hand.length === 0) return { points: 0, cards: [] }
   const wants = seat === e.declarer ? 1 : -1
   let found: Line | null = null
-  for (const c of [...legalCards(hand, e.trick, e.game)].sort(modest(e.game))) {
+  for (const c of [...legalCards(hand, e.trick, e.game)].toSorted(modest(e.game))) {
     const { next, won } = after(e, c)
     const line = best(next)
     const points = line.points + won

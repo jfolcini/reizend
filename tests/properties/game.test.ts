@@ -45,7 +45,7 @@ import { pencil } from './pencil.ts'
 import { forAll } from './property.ts'
 import { everything, may } from './rulebook.ts'
 
-const ascending = (cs: readonly Card[]): Card[] => [...cs].sort((a, b) => a - b)
+const ascending = (cs: readonly Card[]): Card[] => [...cs].toSorted((a, b) => a - b)
 /** Every card on the table, wherever it lies. */
 const allCards = (g: GameState): Card[] => [
   ...g.hands.flat(),
@@ -111,7 +111,7 @@ describe('at every moment of a deal', () => {
   forAll('the phases follow each other, and none comes back', [played()], ({ states }) => {
     const order = ['bidding', 'push', 'skat', 'declare', 'play', 'done']
     const steps = states.map((g) => order.indexOf(g.phase))
-    expect(steps).toEqual([...steps].sort((a, b) => a - b))
+    expect(steps).toEqual([...steps].toSorted((a, b) => a - b))
   })
 })
 

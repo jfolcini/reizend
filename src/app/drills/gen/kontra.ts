@@ -89,7 +89,7 @@ type Asked = Pick<VoidQuestion, 'lead' | 'answer' | 'player' | 'out'>
 function askPlayer(r: Random, k: Knowledge, counted: (l: Lead) => boolean): Asked | null {
   const player = pick(r, [1, 2] as const)
   const out = leadsOf(k.game).filter((l) => isVoid(k, player, l))
-  if (out.length < 1 || out.some(counted)) return null
+  if (out.length === 0 || out.some(counted)) return null
   if (out.length === 1 && chance(r, 0.5)) return null
   return { lead: out[0]!, answer: player === 1 ? 'left' : 'right', player, out }
 }
@@ -107,10 +107,10 @@ function askSuit(
   const missed = led.filter((l) => misses.some((m) => m.lead === l))
   const pool = want.nobody ? led.filter((l) => !missed.includes(l)) : missed
   // "Nobody" is only a fair question if there was something to notice elsewhere.
-  if (!pool.length || !misses.length) return null
+  if (pool.length === 0 || misses.length === 0) return null
   const both = pool.filter((l) => misses.filter((m) => m.lead === l).length === 2)
-  if (want.twice && !both.length) return null
-  const lead = pick(r, both.length ? both : pool)
+  if (want.twice && both.length === 0) return null
+  const lead = pick(r, both.length > 0 ? both : pool)
   const who = misses.filter((m) => m.lead === lead).map((m) => m.seat)
   const answer: Who =
     who.length === 2 ? 'both' : who.length === 0 ? 'nobody' : who[0] === 1 ? 'left' : 'right'
@@ -158,7 +158,7 @@ export function whyVoid(q: VoidQuestion): string {
   }
   const name = leadName(q.lead, q.game)
   const hits = q.misses.filter((m) => m.lead === q.lead)
-  if (!hits.length) {
+  if (hits.length === 0) {
     const rounds = q.tricks.filter((t) => leadOf(t.cards[0]!, q.game) === q.lead).length
     const often = rounds === 1 ? 'once' : rounds === 2 ? 'twice' : `${rounds} times`
     return `${cap(name)} went round ${often}, and both of them followed. So nobody has shown out.`

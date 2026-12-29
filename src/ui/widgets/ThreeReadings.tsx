@@ -34,7 +34,7 @@ export interface Group {
  * number of cards the others can have, everything below it wins as well.
  */
 function runners(hand: readonly Card[], suit: Suit): Card[] {
-  const mine = hand.filter((c) => suitOf(c) === suit && rankOf(c) <= RA).sort((a, b) => b - a)
+  const mine = hand.filter((c) => suitOf(c) === suit && rankOf(c) <= RA).toSorted((a, b) => b - a)
   let top = 0
   while (top < mine.length && rankOf(mine[top]!) === RA - top) top++
   return top >= 7 - mine.length ? mine : mine.slice(0, top)

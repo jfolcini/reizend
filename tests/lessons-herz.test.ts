@@ -191,7 +191,7 @@ describe('values and matadors on the page', () => {
       'ouvert',
     ] as const
     const random = rng(3)
-    let on: Set<(typeof extras)[number]> = new Set()
+    let on = new Set<(typeof extras)[number]>()
     for (let i = 0; i < 500; i++) {
       on = toggleExtra(on, extras[Math.floor(random() * 6)]!)
       if (!on.has('hand')) for (const x of extras.slice(3)) on.delete(x)

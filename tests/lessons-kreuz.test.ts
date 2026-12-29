@@ -132,7 +132,7 @@ describe('the annotated game', () => {
     expect(
       knowledge(viewOf(at('DJ CQ HJ'), 0))
         .trumpsOut.map(cardCode)
-        .sort(),
+        .toSorted(),
     ).toEqual(['C7', 'CK', 'SJ'])
     expect(pointsBySide(at('H10 C8 SJ')).defenders).toBe(55)
     expect(mine(at('C9'))).toBe(45)
@@ -487,7 +487,7 @@ it(
 
 it('knows the legal cards of every position', () => {
   for (const s of Object.values(KREUZ_SPOTS) as Spot[]) {
-    const legal = legalCards(H(s.hands[0]), H(s.trick), CLUBS).map(cardCode).sort()
-    expect([...openSpot(s).keys()].sort()).toEqual(legal)
+    const legal = legalCards(H(s.hands[0]), H(s.trick), CLUBS).map(cardCode).toSorted()
+    expect([...openSpot(s).keys()].toSorted()).toEqual(legal)
   }
 })

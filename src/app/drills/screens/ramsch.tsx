@@ -96,7 +96,7 @@ function Throw({ run, q }: Props<ThrowQuestion>) {
                 <span class="vh">{SUIT_NAME[suit]}</span>
               </th>
               <td>
-                {cards.length ? (
+                {cards.length > 0 ? (
                   cards.map((c) => <CardTag key={c} c={c} />)
                 ) : (
                   <Both en="none" de="keine" side />

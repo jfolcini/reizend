@@ -222,8 +222,9 @@ export function decide(g: GameState, n: number, o: Manner): Action {
       if (higher.length > 0 && n % 8 === 7) return { type: 'bid', value: pick(higher, n >> 3) }
       return pick([pass, say, say])
     }
-    case 'skat':
+    case 'skat': {
       return pick([{ type: 'pickup' }, { type: 'pickup' }, ...handGames(g, o.games)])
+    }
     case 'declare': {
       const all = openTo(g, o.games, false)
       const pairs = pairsOf(g.hands[g.declarer!])
@@ -233,8 +234,9 @@ export function decide(g: GameState, n: number, o: Manner): Action {
         discard: pick(pairs, Math.floor(n / all.length)),
       }
     }
-    default:
+    default: {
       return pick(legalActions(g))
+    }
   }
 }
 
@@ -251,16 +253,18 @@ function sensible(g: GameState, n: number, o: Manner): Action | null {
         ? { type: 'bid', value: 18 }
         : a
     }
-    case 'skat':
+    case 'skat': {
       return n % 8 === 3 ? null : { type: 'pickup' }
+    }
     case 'declare': {
       const best = idea(simpleDeclare(v).filter((x) => o.games.includes(x.contract.game)))
       return best?.discard
         ? { type: 'declare', contract: best.contract, discard: best.discard }
         : null
     }
-    case 'push':
+    case 'push': {
       return n % 8 === 3 ? null : pushAction(simplePush(v))
+    }
     default: {
       const best = idea(simplePlay(v).options)
       return best ? { type: 'play', card: best.card } : null

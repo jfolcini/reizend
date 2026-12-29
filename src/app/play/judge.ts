@@ -99,16 +99,21 @@ export class Judge {
     const v = viewOf(g, 0)
     return this.ask(async (ai) => {
       switch (g.phase) {
-        case 'bidding':
+        case 'bidding': {
           return { kind: 'bid', data: await ai.bid(v, 'master') }
-        case 'skat':
+        }
+        case 'skat': {
           return { kind: 'skat', data: await ai.skat(v, 'master') }
-        case 'declare':
+        }
+        case 'declare': {
           return { kind: 'declare', data: await ai.declare(v, 'master') }
-        case 'push':
+        }
+        case 'push': {
           return { kind: 'push', data: await ai.push(v, 'master') }
-        default:
+        }
+        default: {
           return { kind: 'play', data: settle(v, await ai.play(v, 'master')) }
+        }
       }
     })
   }
@@ -174,7 +179,7 @@ export class Judge {
   private async judgeAgain(): Promise<void> {
     const { desk } = this
     const base = desk.state.deal?.base
-    while (this.rushed.length && desk.state.deal?.base === base) {
+    while (this.rushed.length > 0 && desk.state.deal?.base === base) {
       const { turn } = desk
       const { id, game } = this.rushed[0]!
       const there = desk.state.deal?.moves.some((m) => m.id === id)
@@ -190,8 +195,8 @@ export class Judge {
   /** Waits until every decision of this deal has its verdict. */
   async settle(): Promise<void> {
     const base = this.desk.state.deal?.base
-    await Promise.allSettled([...this.opinions.values()])
-    while (this.rushed.length && this.desk.over && this.desk.state.deal?.base === base)
+    await Promise.allSettled(this.opinions.values())
+    while (this.rushed.length > 0 && this.desk.over && this.desk.state.deal?.base === base)
       await this.reconsider()
   }
 }
@@ -203,21 +208,27 @@ const isDoubling = (a: Action): boolean => a.type === 'kontra' || a.type === 're
 function judgment(g: GameState, a: Action, advice: Advice): MoveReview | null {
   const v = viewOf(g, 0)
   switch (advice.kind) {
-    case 'bid':
+    case 'bid': {
       return a.type === 'bid' || a.type === 'hold' || a.type === 'pass'
         ? reviewBid(v, a, advice.data)
         : null
-    case 'skat':
+    }
+    case 'skat': {
       return reviewSkat(v, a, advice.data)
-    case 'declare':
+    }
+    case 'declare': {
       return a.type === 'declare'
         ? reviewDeclare(v, { contract: a.contract, discard: a.discard ?? null }, advice.data)
         : null
-    case 'push':
+    }
+    case 'push': {
       return reviewPush(v, a, advice.data, NAMES)
-    case 'kontra':
+    }
+    case 'kontra': {
       return reviewKontra(v, isDoubling(a), advice.data, NAMES)
-    case 'play':
+    }
+    case 'play': {
       return a.type === 'play' ? reviewPlay(v, a.card, advice.data, NAMES) : null
+    }
   }
 }

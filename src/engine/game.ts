@@ -170,17 +170,22 @@ export function newGame(
 /** Whose turn it is, or null when the deal is over. */
 export function toAct(g: GameState): Seat | null {
   switch (g.phase) {
-    case 'bidding':
+    case 'bidding': {
       return g.bidding.turn
-    case 'push':
+    }
+    case 'push': {
       return g.ramsch?.turn ?? null
+    }
     case 'skat':
-    case 'declare':
+    case 'declare': {
       return g.declarer
-    case 'play':
+    }
+    case 'play': {
       return ((g.leader + g.trick.length) % 3) as Seat
-    default:
+    }
+    default: {
       return null
+    }
   }
 }
 
@@ -228,24 +233,33 @@ export function apply(g: GameState, a: Action): GameState {
   switch (a.type) {
     case 'bid':
     case 'hold':
-    case 'pass':
+    case 'pass': {
       return speak(g, a)
-    case 'pickup':
+    }
+    case 'pickup': {
       return pickUp(g)
-    case 'push':
+    }
+    case 'push': {
       return push(g, a.cards)
-    case 'shove':
+    }
+    case 'shove': {
       return shove(g)
-    case 'kontra':
+    }
+    case 'kontra': {
       return sayKontra(g, a.seat)
-    case 're':
+    }
+    case 're': {
       return sayRe(g)
-    case 'declare':
+    }
+    case 'declare': {
       return declare(g, a.contract, a.discard)
-    case 'play':
+    }
+    case 'play': {
       return playCard(g, a.card)
-    case 'concede':
+    }
+    case 'concede': {
       return concede(g)
+    }
   }
 }
 
@@ -473,27 +487,32 @@ export function announcements(g: GameState): Action[] {
  */
 export function legalActions(g: GameState): Action[] {
   switch (g.phase) {
-    case 'bidding':
+    case 'bidding': {
       return legalBidActions(g.bidding)
-    case 'push':
+    }
+    case 'push': {
       return g.skat.length > 0
         ? [{ type: 'pickup' }, { type: 'shove' }]
         : pairs(g.hands[toAct(g)!].filter((c) => !isJack(c))).map((cards): Action => ({
             type: 'push',
             cards,
           }))
-    case 'skat':
+    }
+    case 'skat': {
       return [
         { type: 'pickup' },
         ...handContracts(g).map((c): Action => ({ type: 'declare', contract: c })),
       ]
-    case 'play':
+    }
+    case 'play': {
       return legalCards(g.hands[toAct(g)!], g.trick, g.contract!.game).map((c): Action => ({
         type: 'play',
         card: c,
       }))
-    default:
+    }
+    default: {
       return []
+    }
   }
 }
 

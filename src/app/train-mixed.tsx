@@ -36,7 +36,7 @@ export function MixedScreen() {
     setRun(r)
   }
 
-  if (!run.ids.length)
+  if (run.ids.length === 0)
     return (
       <div class="ipage">
         <InnerHead back="#train" backLabel="Back to practice" {...MIXED} />

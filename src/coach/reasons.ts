@@ -27,8 +27,8 @@ export function gather<P>(
     // Cards that do the same job are favored or disfavored together.
     const pro = legal.filter((c) => among(hit.pro, c))
     const con = legal.filter((c) => !pro.includes(c) && among(hit.con ?? [], c))
-    if (!pro.length && !con.length) continue
-    const share = pro.length ? (pro.length - 1) / Math.max(1, legal.length - 1) : 0
+    if (pro.length === 0 && con.length === 0) continue
+    const share = pro.length > 0 ? (pro.length - 1) / Math.max(1, legal.length - 1) : 0
     found.push({
       maxim,
       hit: { ...hit, pro, con },
@@ -36,7 +36,7 @@ export function gather<P>(
       named: hit.pro,
     })
   }
-  return found.sort((a, b) => b.weight - a.weight)
+  return found.toSorted((a, b) => b.weight - a.weight)
 }
 
 export const sayingOf = <P>(f: Found<P>): string | undefined =>

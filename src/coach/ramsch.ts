@@ -24,17 +24,19 @@ export const consultRamsch = (p: RamschPos): Found<RamschPos>[] =>
 export function ramschFacts(v: View, names?: Names): string[] {
   const p = readRamsch(v, names)
   const out: string[] = []
-  if (!v.tricks.length)
+  if (v.tricks.length === 0)
     out.push(
       '*Ramsch*: everybody plays alone, only the jacks are trumps, and whoever has the most points pays.',
     )
   else out.push(standing(p))
   out.push(trickFact(p))
   out.push(
-    p.jacksOut.length ? `Jacks still out: ${cards(p.jacksOut)}.` : 'No jack is out any more.',
+    p.jacksOut.length > 0 ? `Jacks still out: ${cards(p.jacksOut)}.` : 'No jack is out any more.',
   )
-  const low = p.suits.filter((s) => s.mine.length && s.out.length && s.out.at(-1)! > s.mine.at(-1)!)
-  if (low.length)
+  const low = p.suits.filter(
+    (s) => s.mine.length > 0 && s.out.length > 0 && s.out.at(-1)! > s.mine.at(-1)!,
+  )
+  if (low.length > 0)
     out.push(
       `You can always get under in ${list(low.map((s) => suitName(s.suit)))}: ${cards(low.map((s) => s.mine.at(-1)!))} ${low.length === 1 ? 'is' : 'are'} lower than everything that is out.`,
     )
@@ -46,14 +48,14 @@ export function ramschFacts(v: View, names?: Names): string[] {
     const suits = p.suits
       .filter((x) => x.out.length > 0 && isVoid(p.k, s, x.suit))
       .map((x) => suitName(x.suit))
-    if (suits.length) out.push(`${cap(name(p, s))} has no ${list(suits, 'and no')}.`)
+    if (suits.length > 0) out.push(`${cap(name(p, s))} has no ${list(suits, 'and no')}.`)
   }
   if (out.length < 6) out.push(skatFact(p))
   return out.slice(0, 6)
 }
 
 function standing(p: RamschPos): string {
-  if (!p.ahead.length) return 'Nobody has any points yet.'
+  if (p.ahead.length === 0) return 'Nobody has any points yet.'
   const mine = `You have ${bold(p.points[p.me])}`
   const rest = p.others.map((s) => `${name(p, s)} ${p.points[s]}`).join(', ')
   const pays =
@@ -70,9 +72,8 @@ function standing(p: RamschPos): string {
 function trickFact(p: RamschPos): string {
   if (p.turn === 0)
     return `You lead. ${cap(name(p, p.others[0]))} plays next, ${name(p, p.others[1])} last.`
-  const rest = p.after.length
-    ? `${cap(name(p, p.after[0]!))} still plays after you.`
-    : 'You play last.'
+  const rest =
+    p.after.length > 0 ? `${cap(name(p, p.after[0]!))} still plays after you.` : 'You play last.'
   return `${cap(name(p, p.topSeat!))} is on top with ${t(p.top!)}, ${pts(p.pot)} on the table. ${rest}`
 }
 
@@ -166,7 +167,7 @@ function plainReasons(
     ]
   const others = a.options.map((o) => o.card).filter((c) => c !== best)
   const usual = found.find(
-    (f) => f.weight >= USUAL && f.hit.pro.length && !f.hit.pro.includes(best),
+    (f) => f.weight >= USUAL && f.hit.pro.length > 0 && !f.hit.pro.includes(best),
   )
   // Of the cards a rule asks for, the one that does best is the fair comparison.
   const rival = usual && a.options.find((o) => usual.hit.pro.includes(o.card))?.card
@@ -216,10 +217,10 @@ function plainReasons(
 }
 
 function stand(p: RamschPos): string {
-  if (!p.v.tricks.length) return 'A Ramsch. I want few points, and best of all no trick.'
+  if (p.v.tricks.length === 0) return 'A Ramsch. I want few points, and best of all no trick.'
   const mine = p.points[p.me]
   const left = `${cap(count(p.left, 'trick is', 'tricks are'))} left.`
-  if (!p.ahead.length) return `Nobody has any points yet. ${left}`
+  if (p.ahead.length === 0) return `Nobody has any points yet. ${left}`
   if (p.ahead.includes(p.me))
     return `I have ${mine} points, ${p.ahead.length > 1 ? 'and nobody has more' : 'more than the others'}. Every further one hurts. ${left}`
   const most = p.points[p.ahead[0]!]
@@ -249,11 +250,11 @@ export function explainRamsch(v: View, given: PlayAdvice, names?: Names): CoachN
   const reasons: Reason[] = main
     ? support.slice(0, 3).map((f) => toReason(f, f.hit.why(best)))
     : plain.map(({ id, text, weight }) => ({ id, text, weight }))
-  const steps = main ? (main.hit.think?.(best) ?? []) : plain.map((x) => x.think).reverse()
+  const steps = main ? (main.hit.think?.(best) ?? []) : plain.map((x) => x.think).toReversed()
   const twins = p.legal.filter((c) => c !== best && sameCard(p, c, best))
   return {
     headline: `${cards(
-      [best, ...twins].sort((a, b) => a - b),
+      [best, ...twins].toSorted((a, b) => a - b),
       'or',
     )}${main?.hit.head ? `, ${main.hit.head(best)}` : ''}`,
     reasons,
@@ -317,7 +318,7 @@ function praise({ p, chosen, best, advice, found }: Case, verdict: 'best' | 'goo
     .slice(0, 2)
     .map((f) => toReason(f, f.hit.why(chosen)))
   const others = verdict === 'best' ? plainReasons(p, advice, chosen, found) : []
-  const reasons = rules.length ? rules : plain(others.filter(({ id }) => id !== 'exception'))
+  const reasons = rules.length > 0 ? rules : plain(others.filter(({ id }) => id !== 'exception'))
   const word =
     verdict === 'best'
       ? vary(p, 'yes', ['That is the card.', 'Right.', 'Yes.', 'Exactly.'])
@@ -340,12 +341,12 @@ interface Fault {
 }
 
 function faultOf({ p, chosen, best, found }: Case): Fault {
-  const [warned] = found.filter(
+  const warned = found.find(
     (f) => f.hit.con.includes(chosen) && f.hit.but?.(chosen) && !f.hit.con.includes(best.card),
   )
   // What was wrong with this card says more than what is right about the other one.
   if (warned) return { why: warned.hit.but?.(chosen, best.card), lesson: warned, usual: false }
-  const [missed] = speaksFor(found, best.card).filter(
+  const missed = speaksFor(found, best.card).find(
     (f) => !f.hit.pro.includes(chosen) && !f.hit.also?.(chosen),
   )
   const [contrast] = contrasts(p, best.card, chosen)
@@ -373,9 +374,10 @@ function criticize(
       alike ? '' : price(advice, best, mine),
     ),
     better: best.card,
-    reasons: forBest.length
-      ? forBest.slice(0, 3).map((f) => toReason(f, f.hit.why(best.card)))
-      : plain(plainReasons(p, advice, best.card, found)),
+    reasons:
+      forBest.length > 0
+        ? forBest.slice(0, 3).map((f) => toReason(f, f.hit.why(best.card)))
+        : plain(plainReasons(p, advice, best.card, found)),
     // One mistake, one lesson. Whoever followed a rule has no lesson to repeat.
     broke: lesson && !usual ? [lesson.maxim.id] : [],
     ...(saying ? { saying } : {}),

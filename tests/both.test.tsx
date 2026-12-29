@@ -23,7 +23,7 @@ const read = (node: ComponentChild): string =>
   renderToString(<div>{node}</div>)
     .replace(/<span class="(?:gl|duo-de)" lang="de">([^<]*)<\/span>/g, '[$1]')
     .replace(/<[^>]+>/g, ' ')
-    .replace(/[\s\u00a0]+/g, ' ')
+    .replace(/[\s\u00A0]+/g, ' ')
     .replace(/\[ /g, ' [')
     .trim()
 
@@ -114,7 +114,7 @@ describe('a player at the table', () => {
     const text = read(
       <Player seat={1} tags={[roleOf(1, 1), false, <Both key="b" en="bids" de="reizt" />]} />,
     )
-    expect(text.replace('\u00ad', '')).toBe('Left [Links] declarer [Alleinspieler] bids [reizt]')
+    expect(text.replace('\u00AD', '')).toBe('Left [Links] declarer [Alleinspieler] bids [reizt]')
   })
 })
 

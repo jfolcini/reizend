@@ -65,7 +65,7 @@ export interface BidPlan {
 const pick = (pool: readonly Bid[], ...tests: ((g: Bid) => boolean)[]): readonly Bid[] =>
   tests.reduce((left, test) => {
     const some = left.filter(test)
-    return some.length ? some : left
+    return some.length > 0 ? some : left
   }, pool)
 
 /**
@@ -77,7 +77,7 @@ function gameFor(v: View, advice: BidAdvice, next: number): Bid | undefined {
   const counted = (g: Bid): boolean =>
     g.game !== GRAND || (handCount(v.hand, GRAND, isForehand(v))?.total ?? 0) >= 5
   const carry = advice.games.filter((g) => g.limit > 0 && g.limit >= next)
-  if (carry.length) {
+  if (carry.length > 0) {
     const pool = pick(carry, counted)
     const top = Math.max(...pool.map((g) => g.win))
     const asGood = pool.filter((g) => g.win === top || (g.win >= 0.9 && g.win >= top - 0.1))
@@ -176,11 +176,11 @@ function markOfGrand(total: number, stand: Stand, hand: readonly Card[]): string
       ? 'From six on you play a Grand.'
       : `Six is the mark. On paper it is a Grand, but ${LESS_THAN_PROMISED}`
   if (total >= 5)
-    return stand === 'sound' && extra.length
+    return stand === 'sound' && extra.length > 0
       ? `Five is worth a thought, and the rule does not even see ${behind}.`
       : 'Five is worth a thought, six is a Grand.'
   if (stand === 'sound')
-    return extra.length
+    return extra.length > 0
       ? `Five is the usual mark. But the rule does not see ${behind}, and ${extra.length > 1 ? 'they win tricks' : 'it wins a trick'} too.`
       : 'Five is the usual mark, but it is only a rule of thumb, and with the skat this hand does better.'
   return stand === 'thin'
@@ -222,13 +222,14 @@ function countReason({ v, plan, stand }: Case): Reason | null {
 
 function nullReason({ v, plan, stand }: Case): Reason | null {
   if (plan.best.game !== NULL || plan.best.win < 0.5) return null
-  const holes = nullHoles(v.hand).sort((x, y) => y - x)
+  const holes = nullHoles(v.hand).toSorted((x, y) => y - x)
   const spots = `${holes.length === 1 ? 'spot is' : 'spots are'} ${cards(holes)}`
-  const hand = !holes.length
-    ? 'Low cards and no gaps: this hand can duck.'
-    : stand === 'sound'
-      ? `Low cards: this hand can duck most of the time. The weak ${spots}, and you may still put two cards away.`
-      : `For a Null the weak ${spots}, and you may put away ${holes.length > 2 ? 'no more than two cards' : 'two cards'}.`
+  const hand =
+    holes.length === 0
+      ? 'Low cards and no gaps: this hand can duck.'
+      : stand === 'sound'
+        ? `Low cards: this hand can duck most of the time. The weak ${spots}, and you may still put two cards away.`
+        : `For a Null the weak ${spots}, and you may put away ${holes.length > 2 ? 'no more than two cards' : 'two cards'}.`
   const worth = stand === 'pass' ? ' Null is always worth 23, open 46, whatever the jacks do.' : ''
   return { id: 'null-hand', text: `${hand}${worth}`, weight: 0.7 }
 }
@@ -260,7 +261,7 @@ function worthReason(x: Case): Reason {
   const tail = (): string => {
     if (plan.byHand)
       return ` With the skat ${aGame(best.game)} ${best.game < GRAND ? 'are' : 'is'} worth only ${plan.byHand.withSkat}, too little for ${next}. So this bid means: you leave the skat alone.`
-    if (!go && thin && open.length) return ` Only ${choice} would still cover ${next}.`
+    if (!go && thin && open.length > 0) return ` Only ${choice} would still cover ${next}.`
     if (!go) {
       const byHand =
         plan.further?.how === 'hand' ? ` From the hand it would be ${plan.further.value}.` : ''
@@ -296,8 +297,8 @@ function withoutTrap(v: View, game: Game, end: number): Reason | null {
     gameValue([...v.hand, ...extra], contract(game)).value
   const now = worth([])
   const unseen = DECK.filter((c) => !v.hand.includes(c))
-  const guilty = unseen.filter((c) => worth([c]) < end).sort((a, b) => b - a)
-  if (!guilty.length) return null
+  const guilty = unseen.filter((c) => worth([c]) < end).toSorted((a, b) => b - a)
+  if (guilty.length === 0) return null
   const skats = unseen.flatMap((a, k) => unseen.slice(k + 1).map((b) => worth([a, b])))
   const tooHigh = skats.filter((x) => x < end).length
   return {

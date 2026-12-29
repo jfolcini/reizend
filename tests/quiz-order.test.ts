@@ -32,7 +32,7 @@ it('keeps rising numbers in order and every answer in the game, always the same 
     const orders = quizOrder(quiz)
     expect(quizOrder(quiz)).toEqual(orders)
     orders.forEach((o, i) => {
-      expect([...o].sort((a, b) => a - b)).toEqual(quiz[i]!.options.map((_, k) => k))
+      expect([...o].toSorted((a, b) => a - b)).toEqual(quiz[i]!.options.map((_, k) => k))
     })
   }
 })

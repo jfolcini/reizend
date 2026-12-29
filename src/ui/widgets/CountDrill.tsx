@@ -83,7 +83,7 @@ export function tapeFacts(t: Tape): TapeFacts {
 export function pointChoices(f: TapeFacts): number[] {
   const set = new Set([f.points, f.points - f.blocks[0]!, f.points + 4, f.points - 3])
   for (let d = 7; set.size < 4; d += 3) set.add(f.points + d)
-  return [...set].sort((a, b) => a - b)
+  return [...set].toSorted((a, b) => a - b)
 }
 const trumpChoices = (n: number): number[] => (n === 0 ? [0, 1, 2, 3] : [n - 1, n, n + 1, n + 2])
 
@@ -105,8 +105,8 @@ export function CountDrill({ tapes }: { tapes: readonly Tape[] }) {
   trick?.cards.forEach((c, j) => {
     cards[(trick.leader + j) % 3] = c
   })
-  const played = f.tricks.slice(0, i + 1).flatMap((t) => t.cards)
-  const hand = parseCards(tape.hand).filter((c) => !played.includes(c))
+  const played = new Set(f.tricks.slice(0, i + 1).flatMap((t) => t.cards))
+  const hand = parseCards(tape.hand).filter((c) => !played.has(c))
   const right = {
     trumps: trumps === f.trumpsOut,
     points: points === f.points,
@@ -221,7 +221,7 @@ export function CountDrill({ tapes }: { tapes: readonly Tape[] }) {
                     : `${f.trumpsOut} trump${f.trumpsOut === 1 ? '' : 's'} out`}
                   . Points: {f.blocks.join(' + ')} = <strong>{f.points}</strong>, the skat first
                   {lost > 0 ? ', the lost tricks not counted' : ''}. Still against you:{' '}
-                  {f.fulls.length
+                  {f.fulls.length > 0
                     ? rich(f.fulls.map((c) => cardText(c)).join(' '))
                     : 'none, what is left is yours'}
                   .

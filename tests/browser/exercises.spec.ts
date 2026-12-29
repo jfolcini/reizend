@@ -91,7 +91,7 @@ async function choose(app: App, s: Scenario, option: ScenarioOption): Promise<vo
 
 for (const { id: level, n } of LEVELS) {
   const puzzles = SCENARIOS.filter((s) => s.level === level)
-  if (!puzzles.length) continue
+  if (puzzles.length === 0) continue
   test(`puzzles of level ${n}: a wrong answer, then the right one, then the rest of the deal`, async ({
     app,
   }) => {

@@ -69,7 +69,7 @@ const seeds = (n: number, from = 0): number[] => Array.from({ length: n }, (_, i
 const each = (steps: number, n: number, f: (seed: number, step: number) => void): void => {
   for (let step = 1; step <= steps; step++) for (const s of seeds(n)) f(s, step)
 }
-const sorted = (cs: readonly Card[]): Card[] => [...cs].sort((a, b) => a - b)
+const sorted = (cs: readonly Card[]): Card[] => [...cs].toSorted((a, b) => a - b)
 
 /** A game in which seat 0 is about to answer the given cards, built by hand so that the engine can judge. */
 function tableWith(hand: readonly Card[], trick: readonly Card[], game: Game): GameState {
@@ -129,7 +129,7 @@ describe('choices', () => {
       const right = 20 + Math.floor(r() * 60)
       const o = sumChoices(right, r, [right + 10, right + 20, right - 10, right - 20])
       expect(new Set(o).size).toBe(6)
-      expect(o).toEqual([...o].sort((a, b) => a - b))
+      expect(o).toEqual([...o].toSorted((a, b) => a - b))
       place[o.indexOf(right)]!++
       const n = numberChoices(right, r, { n: 5, min: 0, max: 120 })
       expect(new Set(n).size).toBe(5)
@@ -146,7 +146,7 @@ describe('level 1', () => {
       const inPlay = cards.some((c) => isTrump(c, game))
         ? cards.filter((c) => isTrump(c, game))
         : cards.filter((c) => suitOf(c) === suitOf(cards[0]))
-      const top = [...inPlay].sort((a, b) => strength(b, game) - strength(a, game))[0]!
+      const top = [...inPlay].toSorted((a, b) => strength(b, game) - strength(a, game))[0]!
       expect(cards[winningIndex(cards, game)]).toBe(top)
       const trumps = cards.filter((c) => isTrump(c, game)).length
       if (step === 1) expect(trumps).toBeLessThanOrEqual(1)
@@ -172,7 +172,7 @@ describe('level 1', () => {
       expect(sorted(q.legal)).toEqual(sorted(allowed))
       expect(q.why.length).toBeGreaterThan(20)
     })
-    expect([...kinds].sort()).toEqual([
+    expect([...kinds].toSorted()).toEqual([
       'follow',
       'jack-alone',
       'jack-apart',
@@ -266,7 +266,7 @@ describe('level 2', () => {
       herz
         .gamesWorth(v)
         .map((w) => `${'DHSCGN'[w.game]}${w.run}${w.hand ? 'h' : ''}${w.ouvert ? 'o' : ''}`)
-        .sort()
+        .toSorted()
         .join(' ')
     // "One step" = with or without 1, and so on.
     // oxfmt-ignore
@@ -404,7 +404,7 @@ describe('level 4', () => {
   it('plan for 61: losers and tricks agree with brute force', () => {
     /** Most tricks a suit can cost if every round they win with one card: try every way to answer. */
     const most = (mine: readonly Card[], theirs: readonly Card[], game: Game): number => {
-      if (!mine.length) return 0
+      if (mine.length === 0) return 0
       const [c, ...rest] = mine
       let top = most(rest, theirs, game)
       for (const t of theirs)
@@ -437,7 +437,7 @@ describe('level 4', () => {
       const side = theirs
         .filter((c) => !isTrump(c, q.game))
         .map(pointsOf)
-        .sort((a, b) => b - a)
+        .toSorted((a, b) => b - a)
       const rich = side.slice(0, 2 * q.losers.length).reduce((a, b) => a + b, 0)
       expect(q.cost).toBe(rich + sumPoints(q.losers))
       for (const [n, o] of [
@@ -460,10 +460,10 @@ describe('level 4', () => {
       const mine = trumps.slice(0, n)
       const out = trumps.slice(n)
       const long = [...out]
-        .sort((a, b) => strength(b, game) - strength(a, game))
+        .toSorted((a, b) => strength(b, game) - strength(a, game))
         .slice(0, Math.ceil(out.length / 2))
       const pairs = (l: readonly Card[], m: readonly Card[]): number => {
-        if (!l.length) return 0
+        if (l.length === 0) return 0
         const [c, ...rest] = l
         let top = pairs(rest, m)
         for (const x of m)
@@ -521,7 +521,7 @@ describe('level 6', () => {
    * lead, make you take a trick? Every lead, every second card, every answer is tried.
    */
   function breakable(mine: readonly number[], theirs: readonly number[]): boolean {
-    if (!mine.length || !theirs.length) return false
+    if (mine.length === 0 || theirs.length === 0) return false
     for (const led of theirs) {
       // The other defender adds a higher or lower card of the suit, or nothing.
       for (const second of [-1, ...theirs.filter((x) => x !== led)]) {
@@ -738,10 +738,10 @@ describe('level 7', () => {
   function naive(e: Ending): number {
     const seat = ((e.leader + e.trick.length) % 3) as Seat
     const hand = e.hands[seat]
-    if (!hand.length) return 0
-    const lead = e.trick.length ? leadOf(e.trick[0]!, e.game) : null
+    if (hand.length === 0) return 0
+    const lead = e.trick.length > 0 ? leadOf(e.trick[0]!, e.game) : null
     const same = hand.filter((c) => lead === null || leadOf(c, e.game) === lead)
-    const values = (same.length ? same : hand).map((c) => {
+    const values = (same.length > 0 ? same : hand).map((c) => {
       const hands = e.hands.map((h, i) =>
         i === seat ? h.filter((x) => x !== c) : h,
       ) as unknown as Ending['hands']
@@ -831,11 +831,11 @@ describe('level 7', () => {
         const { legal, game, answer } = ending(s, step)
         const trump = legal
           .filter((c) => isTrump(c, game))
-          .sort((a, b) => strength(b, game) - strength(a, game))
+          .toSorted((a, b) => strength(b, game) - strength(a, game))
         const side = legal
           .filter((c) => !isTrump(c, game))
-          .sort((a, b) => strength(b, game) - strength(a, game))
-        const worth = [...legal].sort((a, b) => pointsOf(b) - pointsOf(a))
+          .toSorted((a, b) => strength(b, game) - strength(a, game))
+        const worth = [...legal].toSorted((a, b) => pointsOf(b) - pointsOf(a))
         const habits = {
           'smallest side card': side.at(-1) ?? trump.at(-1),
           'biggest side card': side[0] ?? trump[0],

@@ -71,8 +71,8 @@ describe('a computer player', () => {
       const v = mine(game)
       const { options, samples }: PlayAdvice = await atOnce((ai) => ai.play(v, strength))
       const legal = legalCards(v.hand, v.trick, v.contract!.game)
-      expect(options.map((o) => o.card).sort((a, b) => a - b)).toEqual(
-        [...legal].sort((a, b) => a - b),
+      expect(options.map((o) => o.card).toSorted((a, b) => a - b)).toEqual(
+        [...legal].toSorted((a, b) => a - b),
       )
       expect(falling(options.map((o) => o.score))).toBe(true)
       for (const o of options) {

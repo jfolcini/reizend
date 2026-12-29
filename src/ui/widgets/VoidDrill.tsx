@@ -93,7 +93,7 @@ export function VoidDrill({ rounds }: { rounds: readonly VoidRound[] }) {
   trick?.cards.forEach((c, j) => {
     cards[(trick.leader + j) % 3] = c
   })
-  const gone = g.tricks.slice(0, i + 1).flatMap((t) => t.cards)
+  const gone = new Set(g.tricks.slice(0, i + 1).flatMap((t) => t.cards))
   const start = [...g.hands[0], ...g.tricks.map((t) => t.cards[(3 - t.leader) % 3]!)]
   const rows = rowsOf(g)
   const cells = rows.flatMap((lead) => ([1, 2] as Seat[]).map((seat) => ({ seat, lead })))
@@ -122,7 +122,7 @@ export function VoidDrill({ rounds }: { rounds: readonly VoidRound[] }) {
         </p>
         <Hand
           cards={sortHand(
-            start.filter((c) => !gone.includes(c)),
+            start.filter((c) => !gone.has(c)),
             game,
           )}
           size={52}

@@ -47,7 +47,7 @@ describe('data/lab', () => {
       expect(cell(t, 2)).toBeGreaterThan(cell(t, 0))
     }
     const count = handcount.suitFrom.map((c) => c.win)
-    expect([...count].sort((a, b) => a - b)).toEqual(count)
+    expect([...count].toSorted((a, b) => a - b)).toEqual(count)
   })
 
   it('computes the break-even chances exactly', () => {

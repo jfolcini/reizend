@@ -116,14 +116,14 @@ function multipliers(r: Random, m: number): number[] {
 /** Two families of three: the right base value and a wrong one, or the won and the lost game. */
 function valueChoices(r: Random, base: number, m: number, sheet: boolean): number[] {
   const row = multipliers(r, m)
-  if (sheet) return row.flatMap((x) => [base * x, -2 * base * x]).sort((a, b) => a - b)
+  if (sheet) return row.flatMap((x) => [base * x, -2 * base * x]).toSorted((a, b) => a - b)
   // Neighboring suits are the likely mix-up; for Grand any suit will do.
   for (const other of mixed(
     r,
     BASE_VALUE.filter((b) => b !== base && b < 24),
   )) {
     const all = new Set(row.flatMap((x) => [base * x, other * x]))
-    if (all.size === 6) return [...all].sort((a, b) => a - b)
+    if (all.size === 6) return [...all].toSorted((a, b) => a - b)
   }
   return row.map((x) => base * x)
 }
@@ -190,7 +190,7 @@ export function valueQuestion(seed: number, step: number): ValueQuestion {
     value,
     answer: onSheet(value.value),
     options: nul
-      ? [23, 35, 46, 59].map(onSheet).sort((a, b) => a - b)
+      ? [23, 35, 46, 59].map(onSheet).toSorted((a, b) => a - b)
       : valueChoices(r, value.base, value.multiplier, step >= 3),
   }
 }
@@ -263,7 +263,7 @@ export function whatIsBehind(value: number): string {
   const nulls = games.filter((w) => w.game === NULL)
   const one = (w: Worth): string =>
     `${w.run + 1} × ${BASE_VALUE[w.game]}, ${w.game === GRAND ? 'Grand' : SUIT_NAME[w.game]} with or without ${w.run}`
-  if (nulls.length) return `${value} is the fixed price of ${NULL_NAME(nulls[0]!)}.`
+  if (nulls.length > 0) return `${value} is the fixed price of ${NULL_NAME(nulls[0]!)}.`
   return `${value} is ${suits.map(one).join(', or ')}.`
 }
 
@@ -332,7 +332,7 @@ export function howHighQuestion(seed: number, step: number): HowHighQuestion {
     const c = contract(NULL, { hand: chance(r, 0.5), ouvert: chance(r, 0.4) })
     const v = gameValue([], c)
     // Four values, and two of the neighbors people confuse them with.
-    const options = [23, 35, 46, 59, ...mixed(r, [24, 36, 48, 60]).slice(0, 2)].sort(
+    const options = [23, 35, 46, 59, ...mixed(r, [24, 36, 48, 60]).slice(0, 2)].toSorted(
       (a, b) => a - b,
     )
     return {

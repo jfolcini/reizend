@@ -79,7 +79,7 @@ export function OptionsScreen() {
   const all = [
     `${n} finished ${n === 1 ? 'item' : 'items'}`,
     'every drill record',
-    ...(games.length
+    ...(games.length > 0
       ? [`the record of ${games.length} ${games.length === 1 ? 'deal' : 'deals'}`]
       : []),
   ]

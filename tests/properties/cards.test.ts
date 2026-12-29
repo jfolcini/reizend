@@ -24,7 +24,7 @@ import {
 import { cards, complaint } from './arbitraries.ts'
 import { forAll, forEvery } from './property.ts'
 
-const ascending = (cs: readonly Card[]): Card[] => [...cs].sort((a, b) => a - b)
+const ascending = (cs: readonly Card[]): Card[] => [...cs].toSorted((a, b) => a - b)
 
 describe('a card', () => {
   forEvery(

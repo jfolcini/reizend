@@ -18,6 +18,7 @@ import { problems as pageProblems, takeApart } from '../scripts/check-pages.ts'
 import { newest } from '../scripts/check-pins.ts'
 import { checkScenario, choose, type Report, summary } from '../scripts/check-scenarios.ts'
 import { CHECKS } from '../scripts/check.ts'
+import { isConventional } from '../scripts/conventional-commit.ts'
 import { contentSecurityPolicy, styleAttributes } from '../scripts/csp.ts'
 import { isMain } from '../scripts/is-main.ts'
 import { TURNS, turnOf, weekOf } from '../scripts/mutate-in-turn.ts'
@@ -307,6 +308,24 @@ describe('comparison of old pins', () => {
   })
 })
 
+describe('the hook for the message of a commit', () => {
+  it('wants a kind and an empty line before the text', () => {
+    for (const good of [
+      'fix: a card',
+      'feat(coach)!: a reason\n\nWhy.',
+      "Merge branch 'x'",
+      'fixup! fix: a',
+    ])
+      expect(isConventional(good), good).toBe(true)
+    for (const bad of ['A card', 'Docs a card', 'fix: a card\nWhy.', 'Merger of cards', ''])
+      expect(isConventional(bad), bad).toBe(false)
+  })
+
+  it('reads past what git drops', () => {
+    expect(isConventional('# Please enter\nfix: a card\n# On branch main\n')).toBe(true)
+  })
+})
+
 describe('check of the puzzles', () => {
   it('takes names of levels and of puzzles, and every puzzle without a name', () => {
     const level = SCENARIOS.filter((s) => s.level === 'kontra')
@@ -328,13 +347,18 @@ describe('check of the puzzles', () => {
     const judged = [...oneOfEach.values()]
       .filter((s) => checkScenario(s, { samples: 1, quick: true }).rows.length > 0)
       .map((s) => s.kind)
-    expect(judged.sort()).toEqual(['bid', 'discard', 'kontra', 'play', 'push'])
+    expect(judged.toSorted()).toEqual(['bid', 'discard', 'kontra', 'play', 'push'])
   }, 120_000)
 
   it('says how many it could not judge', () => {
     const report = (kind: Report['kind'], ...problems: string[]): Report => ({
-      ...{ id: 'a', level: 'karo', kind, problems },
-      ...{ notes: [], rows: [], samples: 0 },
+      id: 'a',
+      level: 'karo',
+      kind,
+      problems,
+      notes: [],
+      rows: [],
+      samples: 0,
     })
     expect(summary([report('bid'), report('play', 'x')])).toBe('2 puzzles, 1 with problems')
     expect(summary([report('bid'), report('choice'), report('choice')])).toBe(
@@ -351,6 +375,6 @@ describe('the one command', () => {
         (m[1] ?? '').split(' '),
       )
     })
-    expect(groups.sort()).toEqual(Object.keys(CHECKS).sort())
+    expect(groups.toSorted()).toEqual(Object.keys(CHECKS).toSorted())
   })
 })

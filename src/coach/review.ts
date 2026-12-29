@@ -109,7 +109,7 @@ const warnsOf = (x: Case): Found<Pos>[] =>
 function forgiven(x: Case, warned: Found<Pos>): string {
   if (GIVES.has(warned.maxim.id) && isFull(x.chosen))
     return `${t(x.chosen)} was lost anyway: sooner or later they would have caught it, so it costs nothing now.`
-  return speaksFor(x.found, x.best.card).length
+  return speaksFor(x.found, x.best.card).length > 0
     ? `${t(x.best.card)} is the usual card, but here it comes to the same.`
     : `${t(x.best.card)} is worth about the same.`
 }
@@ -138,13 +138,13 @@ function praise(
           { ...advice, options: [x.mine, ...advice.options.filter((o) => o !== x.mine)] },
           found,
         ).text)
-      : habit && !reasons.length
+      : habit && reasons.length === 0
         ? forgiven(x, habit)
         : (reasons[0]?.text ?? others)
   const word =
     verdict === 'best'
       ? vary(p, 'yes', ['That is the card.', 'Right.', 'Yes.', 'Exactly.'])
-      : habit && !reasons.length
+      : habit && reasons.length === 0
         ? 'Good enough.'
         : vary(p, 'fine', ['Good enough.', 'Fine.', 'Nothing wrong with that.'])
   // "Better" only if the numbers that everybody sees say so.
@@ -172,7 +172,7 @@ interface Complaint {
 function complaint(x: Case): Complaint {
   const { p, chosen, best, advice, found } = x
   const [warned] = warnsOf(x)
-  const [missed] = speaksFor(found, best.card).filter((f) => missedBy(f, chosen))
+  const missed = speaksFor(found, best.card).find((f) => missedBy(f, chosen))
   const key = deciding(p, advice, best.card, chosen)
   // A strong warning says what was wrong with this card. A weak one steps back behind a better reason.
   if (warned && (warned.weight >= HABIT || (!key && warned.weight >= (missed?.weight ?? 0))))
@@ -224,7 +224,7 @@ function criticize(
   return {
     ...compose(`Better was ${t(best.card)}.`, text, price.join(' ')),
     better: best.card,
-    reasons: support.length ? support : [{ id, text: other, weight }],
+    reasons: support.length > 0 ? support : [{ id, text: other, weight }],
     // One mistake, one lesson: the one the text is about.
     broke: lesson ? [lesson.maxim.id] : [],
     ...(saying ? { saying } : {}),

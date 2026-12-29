@@ -21,7 +21,7 @@ import { SuitIcon } from '../ui/cards.tsx'
 export function NoneLeft({ v, seat }: { v: View; seat: Seat }) {
   if (!v.contract || (v.open && seat === v.declarer)) return null
   const out = shownVoids(knowledge(v), seat)
-  if (!out.length) return null
+  if (out.length === 0) return null
   const names = out.map((l) => (l === TRUMP ? 'trumps' : SUIT_NAME[l]!))
   return (
     <span class="pl-voids on-card" role="img" aria-label={`none left: ${names.join(', ')}`}>

@@ -37,7 +37,7 @@ export function quizOrder(
       return options.map((_, k) => k)
     }
     const order = mixed(q, options.length, options.length)
-    const place = [...order].sort(
+    const place = [...order].toSorted(
       (a, b) => count(a) + (a === last ? 1 : 0) - (count(b) + (b === last ? 1 : 0)),
     )[0]!
     take(place)

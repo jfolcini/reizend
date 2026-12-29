@@ -182,7 +182,7 @@ describe('the review of a declaration', () => {
             expected: value * (3 * win - 2),
           }
         })
-        .sort((a, b) => b.expected - a.expected)
+        .toSorted((a, b) => b.expected - a.expected)
       for (const c of contracts)
         for (const { discard } of options.slice(0, 6)) {
           const r = reviewDeclare(seen, { contract: c, discard }, { options })

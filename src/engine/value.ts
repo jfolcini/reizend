@@ -129,7 +129,7 @@ export const BIDS: readonly number[] = (() => {
   const set = new Set<number>([23, 35, 46, 59])
   for (let g = 0; g < 4; g++) for (let m = 2; m <= 18; m++) set.add(BASE_VALUE[g]! * m)
   for (let m = 2; m <= 11; m++) set.add(24 * m)
-  return [...set].sort((a, b) => a - b)
+  return [...set].toSorted((a, b) => a - b)
 })()
 
 export const nextBid = (value: number): number | null => BIDS.find((b) => b > value) ?? null

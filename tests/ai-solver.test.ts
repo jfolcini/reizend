@@ -51,8 +51,8 @@ function reference(p: OpenPosition): (first?: Card) => number {
     if (known !== undefined) return known
     const max = (seat === p.declarer) !== (p.game === NULL)
     let cards = fromMask(hands[seat]!)
-    const follow = trick.length ? cards.filter((c) => lead[c] === lead[trick[0]!]) : []
-    if (follow.length) cards = follow
+    const follow = trick.length > 0 ? cards.filter((c) => lead[c] === lead[trick[0]!]) : []
+    if (follow.length > 0) cards = follow
     let best = max ? -1 : 999
     for (const c of cards) {
       const rest = [...hands]

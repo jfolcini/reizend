@@ -326,10 +326,10 @@ function hintsFrom(v: View, k: Knowledge, t: Trick, place: 1 | 2): Hint[] {
   const instead = k.unseen.filter((c) => !followed || leadOf(c, game) === lead)
   const hints: Hint[] = []
   const cheaper = instead.filter((c) => pointsOf(c) + 3 <= pointsOf(card))
-  if (enemies(t.winner) && cheaper.length)
+  if (enemies(t.winner) && cheaper.length > 0)
     hints.push({ seat, cards: toMask(cheaper), factor: followed ? 0.08 : 0.7 })
   const winners = instead.filter(beats)
-  if (place === 2 && t.points >= 10 && winners.length)
+  if (place === 2 && t.points >= 10 && winners.length > 0)
     hints.push({ seat, cards: toMask(winners), factor: 0.12 })
   return hints
 }
@@ -443,7 +443,7 @@ export function drawLayouts(
   if (l.complete && l.count <= n) {
     for (let i = 0; i < l.count; i++)
       if (l.weight[i]! > 0) out.push({ index: i, share: l.weight[i]! / total })
-    return out.sort((x, y) => y.share - x.share)
+    return out.toSorted((x, y) => y.share - x.share)
   }
   const step = total / n
   let mark = random() * step

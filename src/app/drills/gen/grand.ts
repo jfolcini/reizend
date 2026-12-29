@@ -35,7 +35,7 @@ import { chance, int, mixed, pick, type Random, stream } from './common.ts'
 
 const low = (a: Card, b: Card): number => nullRank(a) - nullRank(b)
 /** The eight cards of a suit from the seven up, in the order of Null: 7 8 9 10 J Q K A. */
-export const nullSuit = (s: Suit): Card[] => DECK.filter((c) => suitOf(c) === s).sort(low)
+export const nullSuit = (s: Suit): Card[] => DECK.filter((c) => suitOf(c) === s).toSorted(low)
 
 /** Can you always play under in this suit, whatever they lead and however the rest lies? */
 export const isWatertight = (suit: readonly Card[]): boolean => nullHoles(suit).length === 0
@@ -52,12 +52,12 @@ export interface Duck {
  * one has none of it. You always answer with the highest card that still goes under.
  */
 export function attack(suit: readonly Card[]): Duck[] {
-  const mine = [...suit].sort(low)
+  const mine = [...suit].toSorted(low)
   const theirs = nullSuit(suitOf(suit[0]!)).filter((c) => !suit.includes(c))
   const out: Duck[] = []
   for (const led of theirs) {
-    if (!mine.length) break
-    const under = mine.filter((c) => nullRank(c) < nullRank(led)).at(-1)
+    if (mine.length === 0) break
+    const under = mine.findLast((c) => nullRank(c) < nullRank(led))
     const card = under ?? mine[0]!
     out.push({ led, mine: card, under: under !== undefined })
     if (under === undefined) break
@@ -90,7 +90,7 @@ export function waterQuestion(seed: number, step: number): WaterQuestion {
   if (step <= 2) {
     const s = pick(r, SUITS)
     const size = step <= 1 ? int(r, 2, 3) : int(r, 3, 5)
-    const hand = oneSuit(r, s, size, chance(r, 0.5)).sort((a, b) => low(b, a))
+    const hand = oneSuit(r, s, size, chance(r, 0.5)).toSorted((a, b) => low(b, a))
     return { hand, suits: [s], leak: isWatertight(hand) ? null : s }
   }
   const leaks = chance(r, 0.78)
@@ -115,7 +115,7 @@ const NTH = ['first', 'second', 'third', 'fourth', 'fifth']
 
 /** Why the suit holds, or where it breaks. The single ducks are shown on the table, see `attack`. */
 export function whyWater(suit: readonly Card[]): string {
-  const mine = [...suit].sort(low)
+  const mine = [...suit].toSorted(low)
   const names = mine.map((c) => cardText(c)).join(' ')
   if (isWatertight(suit)) {
     if (mine.length === 1) return `${names} is under everything. You can always duck.`
@@ -164,7 +164,7 @@ export const onAverage = (value: number, win: number): number => value * (3 * wi
 export function prospects(a: BidAdvice): Prospect[] {
   return a.games
     .map((g) => ({ game: g.game, value: g.value, win: g.win, brings: onAverage(g.value, g.win) }))
-    .sort((x, y) => y.brings - x.brings)
+    .toSorted((x, y) => y.brings - x.brings)
 }
 
 /** The best game is worth playing. On the first step it stands out, on the second one another comes close. */

@@ -5,26 +5,36 @@ import { gameEn } from './words.ts'
 
 export function eventOf(seat: Seat, a: Action, g: GameState): string {
   switch (a.type) {
-    case 'bid':
+    case 'bid': {
       return `${verb(seat, 'say', 'says')} ${a.value}.`
-    case 'hold':
+    }
+    case 'hold': {
       return `${verb(seat, 'say', 'says')} yes to ${g.bidding.value}.`
-    case 'pass':
+    }
+    case 'pass': {
       return `${verb(seat, 'pass', 'passes')}.${g.ramsch ? ' Everybody has passed: Ramsch.' : ''}`
-    case 'pickup':
+    }
+    case 'pickup': {
       return `${verb(seat, 'pick', 'picks')} up the skat.`
-    case 'declare':
+    }
+    case 'declare': {
       return `${verb(seat, 'play', 'plays')} ${gameEn(a.contract)}.`
-    case 'concede':
+    }
+    case 'concede': {
       return `${verb(seat, 'give', 'gives')} up.`
-    case 'kontra':
+    }
+    case 'kontra': {
       return `${verb(seat, 'say', 'says')} Kontra. The game counts double.`
-    case 're':
+    }
+    case 're': {
       return `${verb(seat, 'answer', 'answers')} with Re. The game counts four times.`
-    case 'push':
+    }
+    case 'push': {
       return `${verb(seat, 'hand', 'hands')} two cards on.`
-    case 'shove':
+    }
+    case 'shove': {
       return `${verb(seat, 'hand', 'hands')} the skat on unseen. The deal counts double.`
+    }
     case 'play': {
       const t = g.trick.length === 0 ? g.tricks.at(-1) : undefined
       const card = `${verb(seat, 'play', 'plays')} the ${cardName(a.card)}.`
@@ -39,7 +49,7 @@ export function endOf(g: GameState): string {
   if (r) {
     if (r.march !== null)
       return `${verb(r.march, 'have', 'has')} taken every trick and won the Ramsch.`
-    if (!r.losers.length) return 'All three have 40 points. Nobody pays.'
+    if (r.losers.length === 0) return 'All three have 40 points. Nobody pays.'
     const who = namesOf(r.losers)
     const points = r.points[r.losers[0]!]
     return `${who} ${r.losers.length > 1 || r.losers[0] === 0 ? 'have' : 'has'} the most points, ${points}, and ${

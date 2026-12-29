@@ -66,7 +66,7 @@ export function OpenPanel(p: OpenPanelProps) {
     </Panel>
   )
   switch (open?.what) {
-    case 'coach':
+    case 'coach': {
       return panel(
         'Coach',
         'der Trainer',
@@ -83,6 +83,7 @@ export function OpenPanel(p: OpenPanelProps) {
           <TakeOver g={g} advice={p.advice} doubling={s.doubling} onAct={p.onAct} />
         ),
       )
+    }
     case 'why': {
       const move = s.deal?.moves.find((m) => m.id === open.move)
       if (!s.deal || !move) return null
@@ -107,7 +108,7 @@ export function OpenPanel(p: OpenPanelProps) {
         </button>,
       )
     }
-    case 'menu':
+    case 'menu': {
       return panel(
         'At the table',
         'am Tisch',
@@ -119,27 +120,35 @@ export function OpenPanel(p: OpenPanelProps) {
           onLeave={p.onLeave}
         />,
       )
-    case 'sheet':
+    }
+    case 'sheet': {
       return panel('Score sheet', 'Spielliste', <ScoreSheet rows={s.sheet} />)
-    case 'last':
+    }
+    case 'last': {
       return panel('The last trick', 'der letzte Stich', <LastTrickBody g={g} />)
-    case 'player':
+    }
+    case 'player': {
       return panel(
         PEOPLE[open.seat].name,
         undefined,
         <PlayerBody g={g} seat={open.seat} voids={p.aid === 'shown'} />,
       )
-    case 'you':
+    }
+    case 'you': {
       return panel('You', 'du', <YouBody g={g} skipped={!!s.deal?.skip} />)
-    case 'saying':
+    }
+    case 'saying': {
       return panel('What they say', 'die Sprüche', <SayingBody id={open.id} seat={open.seat} />)
-    case 'strip':
+    }
+    case 'strip': {
       return panel(
         'Memory aid',
         'die Merkhilfe',
         <StripHelp aid={p.aid} game={g.contract?.game ?? GRAND} />,
       )
-    default:
+    }
+    default: {
       return null
+    }
   }
 }

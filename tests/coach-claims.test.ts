@@ -198,7 +198,7 @@ interface Naming {
 /** The defenders can still beat every card I hold in this side suit. */
 const open = (x: Naming, s: Suit): boolean => {
   const mine = x.v.hand.filter((c) => !x.put.includes(c) && leadOf(c, x.game) === s)
-  if (!mine.length) return false
+  if (mine.length === 0) return false
   const top = Math.max(...mine)
   for (let c = top + 1; c < s * 8 + 7; c++) if (!x.put.includes(c)) return true
   return false
@@ -313,7 +313,7 @@ const PLAY: Claim<Pos>[] = [
       p.suits[suitNamed(m[1]!)].mine.length ===
       Math.min(
         ...sideSuits(p)
-          .filter((s) => s.mine.length && !s.rounds)
+          .filter((s) => s.mine.length > 0 && !s.rounds)
           .map((s) => s.mine.length),
       ),
   ],
@@ -365,8 +365,11 @@ const FACTS: Claim<Pos>[] = [
   fact(`${C} is (?:your|my) (?:only|last) ${S}`, (m, p) => alone(p, m[1]!)),
   fact(`I hold (\\w+) ${S}`, (m, p) => mine(p, m[2]!) === amount(m[1]!)),
   fact(`[Yy]ou hold (?:only )?(\\w+) ${S}`, (m, p) => mine(p, m[2]!) === amount(m[1]!)),
-  fact('^The defenders have no trumps left', (_, p) => !p.trumpsOut.length || foesDry(p)),
-  fact('^The declarer has no trumps left', (_, p) => !p.trumpsOut.length || isVoid(p.k, p.decl, 4)),
+  fact('^The defenders have no trumps left', (_, p) => p.trumpsOut.length === 0 || foesDry(p)),
+  fact(
+    '^The declarer has no trumps left',
+    (_, p) => p.trumpsOut.length === 0 || isVoid(p.k, p.decl, 4),
+  ),
   fact(`^${C} is gone`, (m, p) => !unseen(p, m[1]!) && !p.hand.includes(cardsIn(m[1]!)[0]!)),
   fact('^((?:[♦♥♠♣]\\w+(?:, | and )?)+) (?:is|are) still out', (m, p) => unseen(p, m[1]!)),
   fact(`^Nobody has a higher ${S} than ${C}`, (m, p) => {
@@ -377,7 +380,7 @@ const FACTS: Claim<Pos>[] = [
   fact('^The declarer plays last', (_, p) => lastSeat(p) === p.decl),
   fact(
     '^The declarer (?:has already played|has played)',
-    (_, p) => p.turn > 0 && !p.foesAfter.length,
+    (_, p) => p.turn > 0 && p.foesAfter.length === 0,
   ),
   fact('^The declarer still (?:plays|has to play)', (_, p) => p.foesAfter.includes(p.decl)),
   fact('(?:my|your|Your) partner still plays', (_, p) => p.partnerAfter),

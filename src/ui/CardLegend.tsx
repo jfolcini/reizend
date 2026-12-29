@@ -18,7 +18,7 @@ import { GermanWords } from './gloss.tsx'
 
 /** Seven, eight and nine are read like any other number. */
 const RANKS = [RJ, RA, R10, RK, RQ]
-const SUITS_DOWN = [...SUITS].reverse()
+const SUITS_DOWN = [...SUITS].toReversed()
 
 export function CardLegend() {
   const letters = useContext(GermanLetters) ? RANK_LABEL_DE : RANK_LABEL

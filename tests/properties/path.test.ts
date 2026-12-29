@@ -79,23 +79,28 @@ function follow(p: Progress, s: Suggestion): Progress {
     missed: Object.fromEntries(Object.entries(p.missed).filter(([id]) => !ids.includes(id))),
   })
   switch (s.kind) {
-    case 'lesson':
+    case 'lesson': {
       return solve([lessonKey(s.level)])
+    }
     case 'drill': {
       const right = (p.drills[s.id!]?.right ?? 0) + 1
       return { ...p, drills: { ...p.drills, [s.id!]: { right, total: right, best: 1, last: at } } }
     }
-    case 'mixed':
+    case 'mixed': {
       return solve(mixedTen(p, CONTENT, 1))
-    case 'again':
+    }
+    case 'again': {
       return solve(s.id ? [s.id] : mixedTen(p, CONTENT, 1))
-    case 'deal':
+    }
+    case 'deal': {
       return {
         ...p,
         games: [...p.games, { seed: 1, dealer: 0, at, declarer: 0, won: true, scores: [68, 0, 0] }],
       }
-    default:
+    }
+    default: {
       return solve([s.id!])
+    }
   }
 }
 /** Something else than the lesson has been tried in this level. Then nobody is sent back to read it. */

@@ -213,7 +213,9 @@ function bidAgain(start: GameState, limits: readonly number[]): GameState {
 export function toLine(g: GameState, best: Card, behind: ReadonlyMap<Card, number>): string {
   const limits = ([0, 1, 2] as Seat[]).map((s) => highestBidOf(g.bidding, s)).join('/')
   const played = letters([...g.tricks.flatMap((t) => t.cards), ...g.trick])
-  const others = [...behind].filter(([c]) => c !== best).sort((a, b) => a[1] - b[1] || a[0] - b[0])
+  const others = [...behind]
+    .filter(([c]) => c !== best)
+    .toSorted((a, b) => a[1] - b[1] || a[0] - b[0])
   const answers = [[best, 0] as const, ...others].map(([c, n]) => `${LETTERS[c]}${n}`).join('')
   return `${g.seed} ${g.dealer} ${limits} ${GAMES[g.contract!.game]}${letters(g.skat)} ${played || '-'} ${answers}`
 }
@@ -222,7 +224,7 @@ export function toLine(g: GameState, best: Card, behind: ReadonlyMap<Card, numbe
 type Swap = readonly Suit[]
 
 const orders = <T>(xs: readonly T[]): T[][] =>
-  xs.length
+  xs.length > 0
     ? xs.flatMap((x, i) => orders(xs.filter((_, j) => j !== i)).map((rest) => [x, ...rest]))
     : [[]]
 const SWAPS: readonly Swap[] = orders<Suit>([0, 1, 2, 3])

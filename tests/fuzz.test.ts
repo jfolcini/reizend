@@ -10,7 +10,7 @@ const corpus = path.join(import.meta.dirname, 'fuzz', 'corpus')
 
 describe('texts from outside', () => {
   it('have a corpus for every target', () => {
-    expect(readdirSync(corpus).sort()).toEqual(Object.keys(TARGETS).sort())
+    expect(readdirSync(corpus).toSorted()).toEqual(Object.keys(TARGETS).toSorted())
   })
 
   for (const [name, target] of Object.entries(TARGETS))

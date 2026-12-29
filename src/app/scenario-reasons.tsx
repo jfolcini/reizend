@@ -139,7 +139,7 @@ export function Reasons({
 /** What speaks against the choices the learner did not make. */
 function Others({ s, g, judged }: { s: Scenario; g: GameState; judged: Judged }) {
   const rest = s.options.filter((o) => o !== judged.option && o !== judged.best)
-  if (!rest.length) return null
+  if (rest.length === 0) return null
   return glossed(
     <details class="pz-others">
       <summary>

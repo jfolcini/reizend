@@ -133,6 +133,7 @@ export interface GameStepperProps {
   answered?: number | null
 }
 
+// oxlint-disable-next-line eslint/complexity -- one condition for each part of the game that may be in sight
 export function GameStepper({ game: w, onDone, at = 0, answered = null }: GameStepperProps) {
   const states = useMemo(() => replay(w), [w])
   const orders = useMemo(() => askOrders(w), [w])
@@ -157,11 +158,8 @@ export function GameStepper({ game: w, onDone, at = 0, answered = null }: GameSt
     winner: null,
   }
   const played = !asking && step.do !== undefined && g.tricks.length > states[i]!.tricks.length
-  const shown = g.trick.length
-    ? { leader: g.leader, cards: g.trick }
-    : played
-      ? g.tricks.at(-1)
-      : undefined
+  const shown =
+    g.trick.length > 0 ? { leader: g.leader, cards: g.trick } : played ? g.tricks.at(-1) : undefined
   if (shown) {
     shown.cards.forEach((c, k) => {
       trick.cards[(shown.leader + k) % 3] = c

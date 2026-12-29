@@ -205,7 +205,7 @@ export function Setup({ table, children }: { table: Table; children?: ComponentC
         <div class="pl-setupgo">
           <button type="button" class="pl-big yes full" onClick={start}>
             <b lang="de">Geben</b>
-            <span>{sheet.length ? 'deal the next hand' : 'deal the cards'}</span>
+            <span>{sheet.length > 0 ? 'deal the next hand' : 'deal the cards'}</span>
           </button>
         </div>
       </div>

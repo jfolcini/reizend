@@ -160,7 +160,7 @@ export function Lesson(props: LessonProps) {
   const toc = useMemo(() => withWords(id, props.toc), [id, props.toc])
   const frame = <Frame {...props} toc={toc} />
   return (
-    <ControlsOnTop.Provider value={true}>
+    <ControlsOnTop.Provider value>
       <Around.Provider value={{ id, toc }}>
         {inTrainer ? frame : <OwnChoices>{frame}</OwnChoices>}
       </Around.Provider>

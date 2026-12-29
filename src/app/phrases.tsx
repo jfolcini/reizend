@@ -109,7 +109,7 @@ export function matches(query: string, ...fields: (string | undefined)[]): boole
   const simple = (s: string): string => s.toLowerCase().replace(/ß/g, 'ss').replace(/\*/g, '')
   const written = simple(fields.filter(Boolean).join(' '))
   const spelled = written.replace(/[äöü]/g, (c) => UMLAUT[c]!)
-  const bare = written.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+  const bare = written.normalize('NFD').replace(/[\u0300-\u036F]/g, '')
   return simple(query)
     .split(/\s+/)
     .every((w) => written.includes(w) || spelled.includes(w) || bare.includes(w))
@@ -267,7 +267,7 @@ function Sayings() {
       </div>
       {SAY_GROUPS.map((x) => {
         const list = shown.filter((s) => groupOf(s) === x.id)
-        if (!list.length) return null
+        if (list.length === 0) return null
         return (
           <Scope as="section" key={x.id} data-group={x.id}>
             <Head en={x.title[0]} de={x.title[1]} />

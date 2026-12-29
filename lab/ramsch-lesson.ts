@@ -104,7 +104,7 @@ class Groups<K extends number | string> {
   }
   rows<N extends string>(name: N): (Record<N, K> & { n: number; pays: number; se: number })[] {
     return [...this.all]
-      .sort(([a], [b]) => (a < b ? -1 : 1))
+      .toSorted(([a], [b]) => (a < b ? -1 : 1))
       .map(
         ([k, s]) =>
           ({ [name]: k, n: s.n, pays: s.value, se: s.se }) as Record<N, K> & {
@@ -372,9 +372,9 @@ function testMaxims(v: View): void {
   const open = MAXIMS.flatMap((m, i) => {
     if (trick < m.from || trick > m.to || tested[i]!.sheet.n >= PER_MAXIM) return []
     const sides = m.split(v, legal)
-    return sides?.[0].length && sides[1].length ? [{ i, sides }] : []
+    return sides?.[0].length && sides[1].length > 0 ? [{ i, sides }] : []
   })
-  if (!open.length) return
+  if (open.length === 0) return
   const options = new Map(adviseRamsch(v, settings(TESTED)).options.map((o) => [o.card, o]))
   const best = (cards: readonly Card[]): PlayOption =>
     cards.map((c) => options.get(c)!).reduce((x, y) => (y.score > x.score ? y : x))
@@ -415,7 +415,7 @@ function playOne(start: GameState): void {
   course.march.add(r.march !== null)
   course.maiden.add(r.virgins.length === 1)
   course.tie.add(r.losers.length === 2)
-  if (r.losers.length) course.loser.push(Math.max(...r.points))
+  if (r.losers.length > 0) course.loser.push(Math.max(...r.points))
   g.tricks.forEach((t, i) => {
     course.trick[i]!.add(t.points)
   })
@@ -449,7 +449,7 @@ for (let n = 0, seed = SEED; n < DEALS; n++) {
     console.error(`${n + 1} deals, ${Math.round((performance.now() - began) / 1000)} s`)
 }
 
-const loser = course.loser.sort((a, b) => a - b)
+const loser = course.loser.toSorted((a, b) => a - b)
 const result = {
   about: {
     method:

@@ -70,7 +70,7 @@ export function Gloss({ children: text, within, at }: GlossProps) {
           {piece.german && (
             <span class="gl" lang="de">
               {/* a hard space: the two stay together at the end of a line, and go together where there is no room */}
-              {`\u00a0${piece.german}`}
+              {`\u00A0${piece.german}`}
             </span>
           )}
         </Fragment>

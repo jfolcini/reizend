@@ -67,7 +67,7 @@ describe('the trumps of a game', () => {
       const order = trumpOrder(game)
       expect(order).toHaveLength(game === NULL ? 0 : game < 4 ? 11 : 4)
       expect(new Set(order)).toEqual(new Set(DECK.filter((c) => isTrump(c, game))))
-      expect(fromMask(trumpMask(game))).toEqual([...order].sort((a, b) => a - b))
+      expect(fromMask(trumpMask(game))).toEqual([...order].toSorted((a, b) => a - b))
       order.slice(1).forEach((c, i) => {
         expect(beats(order[i]!, c, game)).toBe(true)
       })

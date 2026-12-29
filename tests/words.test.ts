@@ -32,7 +32,7 @@ describe('the entries', () => {
     const plain = (en: string): string => en.replace(/^(to|the) /, '')
     for (const t of TERMS) {
       const same = WORDS.filter((w) => w.de === t.de)
-      if (same.length)
+      if (same.length > 0)
         expect(
           same.some((w) => t.en.includes(plain(w.en))),
           `${t.de}: ${t.en}`,
@@ -172,7 +172,7 @@ describe('the German of a word', () => {
   /** The text with a bar wherever German may stand. */
   const places = (text: string): string => {
     let marked = text
-    for (const { word, place } of findWords(text).reverse())
+    for (const { word, place } of findWords(text).toReversed())
       if (!word.plain && place !== undefined)
         marked = `${marked.slice(0, place)}|${marked.slice(place)}`
     return marked
@@ -246,7 +246,7 @@ describe('any text of the course', () => {
 })
 
 describe('German text', () => {
-  const said = (german: string): string[] => [...wordsIn(german)].map((w) => w.en).sort()
+  const said = (german: string): string[] => [...wordsIn(german)].map((w) => w.en).toSorted()
   it('is recognized with or without its article, in any form, alone or in a sentence', () => {
     expect(said('Stich')).toContain('trick')
     expect(said('der Stich')).toContain('trick')

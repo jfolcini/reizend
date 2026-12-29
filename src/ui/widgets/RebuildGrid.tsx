@@ -299,13 +299,13 @@ const puzzleTricks = (p: Pick<RebuildPuzzle, 'tricks'>): PlayedTrick[] =>
 
 /** Everything the grid can show, counted from the cards. */
 export function countGrid(p: RebuildPuzzle) {
-  const gone = p.tricks.flatMap(([, cards]) => parseCards(cards))
+  const gone = new Set(p.tricks.flatMap(([, cards]) => parseCards(cards)))
   const now = (s: Seat): Card[] =>
     sortHand(
-      parseCards(p.hands[s]).filter((c) => !gone.includes(c)),
+      parseCards(p.hands[s]).filter((c) => !gone.has(c)),
       p.game,
     )
-  const unseen = DECK.filter((c) => !gone.includes(c) && !now(0).includes(c))
+  const unseen = DECK.filter((c) => !gone.has(c) && !now(0).includes(c))
   const theirs = now(p.declarer)
   const of = (cards: readonly Card[], row: Lead): number =>
     cards.filter((c) => leadOf(c, p.game as Game) === row).length

@@ -86,7 +86,7 @@ export function countNote(
   const bid = a.limit >= 18
   if (top.game === GRAND && total < FIVE)
     return 'The rule counts jacks, aces and the lead, nothing else. The cards behind your aces are extra.'
-  if (bid && top.win < ENOUGH && rivals(a, top).length)
+  if (bid && top.win < ENOUGH && rivals(a, top).length > 0)
     return 'The count looks at one suit at a time. It does not see that you may still choose.'
   const grand = top.game === GRAND
   const usual = (grand ? lab.grand : lab.suit).findLast((r) => r.count <= total)
@@ -133,7 +133,7 @@ const nullRows = (hand: readonly Card[]) =>
     )
     return {
       key: String(s),
-      text: cards.length ? rich(cards.map((c) => cardText(c)).join(' ')) : `no ${SUIT_NAME[s]}`,
+      text: cards.length > 0 ? rich(cards.map((c) => cardText(c)).join(' ')) : `no ${SUIT_NAME[s]}`,
       value: isWatertight(cards) ? 'no' : 'maybe',
     }
   })
@@ -149,7 +149,8 @@ export function bidOutcome(bid: boolean, a: BidAdvice): Outcome {
 
 /** The game to talk about: the one that brings most, or, if none pays, the one that wins most often. */
 export function mainGame(a: BidAdvice): Outlook {
-  const by = (f: (g: Outlook) => number): Outlook => [...a.games].sort((x, y) => f(y) - f(x))[0]!
+  const by = (f: (g: Outlook) => number): Outlook =>
+    [...a.games].toSorted((x, y) => f(y) - f(x))[0]!
   const top = by((g) => onAverage(g.value, g.win))
   return a.limit >= 18 && onAverage(top.value, top.win) > 0 ? top : by((g) => g.win)
 }
@@ -169,7 +170,7 @@ export function whyBid(a: BidAdvice): string {
     return `Played as ${name} it wins ${pct(top.win)}. Two out of three are enough.${further}`
   }
   const others = rivals(a, top)
-  return others.length
+  return others.length > 0
     ? `As ${name} alone it would win only ${pct(top.win)}. But ${list(others.map((g) => gameWord(g.game)))} may do as well, and you choose after you have seen the skat.`
     : `As ${name} it wins ${pct(top.win)} before you know the skat. That alone is too little. But the two cards may turn another game into the better one, and you choose after you have seen them.`
 }

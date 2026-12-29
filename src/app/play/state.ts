@@ -172,10 +172,12 @@ export const PACE: Record<Settings['speed'], Pace> = {
 /** Short text for an action; a list of them identifies a position within a deal. */
 export function actionCode(a: Action): string {
   switch (a.type) {
-    case 'bid':
+    case 'bid': {
       return `b${a.value}`
-    case 'play':
+    }
+    case 'play': {
       return cardCode(a.card)
+    }
     case 'declare': {
       const c = a.contract
       const flags = [
@@ -184,14 +186,17 @@ export function actionCode(a: Action): string {
         c.schwarzAnnounced && 'z',
         c.ouvert && 'o',
       ]
-      return `d${c.game}${flags.filter(Boolean).join('')}:${cardsCode([...(a.discard ?? [])].sort((x, y) => x - y))}`
+      return `d${c.game}${flags.filter(Boolean).join('')}:${cardsCode([...(a.discard ?? [])].toSorted((x, y) => x - y))}`
     }
-    case 'kontra':
+    case 'kontra': {
       return `k${a.seat}`
-    case 'push':
-      return `p:${cardsCode([...a.cards].sort((x, y) => x - y))}`
-    default:
+    }
+    case 'push': {
+      return `p:${cardsCode([...a.cards].toSorted((x, y) => x - y))}`
+    }
+    default: {
       return a.type
+    }
   }
 }
 
@@ -223,7 +228,7 @@ export const owesAnswer = ({ deal, game }: Pick<TableState, 'deal' | 'game'>): b
   !!deal &&
   !!game &&
   // Said just now, or before the position of a puzzle began.
-  (deal.log.length ? deal.log.at(-1)?.type === 'kontra' : deal.base.kontra !== null) &&
+  (deal.log.length > 0 ? deal.log.at(-1)?.type === 'kontra' : deal.base.kontra !== null) &&
   deal.silent !== deal.log.length &&
   whyNotRe(viewOf(game, 0)) === null
 

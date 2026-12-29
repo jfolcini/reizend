@@ -61,7 +61,7 @@ const C = parseCard
 const H = parseCards
 const SEATS: readonly Seat[] = [0, 1, 2]
 const SAMPLES: PlaySettings = { layouts: 90, budget: 20_000, atLeast: 90, deals: 1200, exact: 0 }
-const codes = (cs: readonly Card[]): string[] => cs.map(cardCode).sort()
+const codes = (cs: readonly Card[]): string[] => cs.map(cardCode).toSorted()
 const best = (hand: string, game: Game, fore = false): number =>
   countSuitGame(H(hand), game, fore).total
 const highest = (hand: string, fore = false): number =>
@@ -531,7 +531,7 @@ describe('the decision chart', () => {
 
   it('counts every card as right that does what the advice says, and no other', () => {
     const asked = BOOK.filter((e) => e.pick)
-    expect(asked.map((e) => e.id).sort()).toEqual(Object.keys(FOLLOWS).sort())
+    expect(asked.map((e) => e.id).toSorted()).toEqual(Object.keys(FOLLOWS).toSorted())
     for (const e of asked) {
       const may =
         e.id === 'discard' ? H(e.hand) : legalCards(H(e.hand), e.table ? H(e.table) : [], e.game)

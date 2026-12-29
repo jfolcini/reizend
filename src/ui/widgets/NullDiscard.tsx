@@ -55,7 +55,7 @@ export interface NullChoice {
 const CLOSE = 3
 
 export const bestOf = (h: NullHand): { away: Card[]; lost: number } => {
-  const [pair, lost] = Object.entries(h.lost).sort(([, a], [, b]) => a - b)[0]!
+  const [pair, lost] = Object.entries(h.lost).toSorted(([, a], [, b]) => a - b)[0]!
   return { away: parseCards(pair), lost }
 }
 

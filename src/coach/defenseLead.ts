@@ -73,14 +73,14 @@ const shortToFriend: Maxim = {
     // Later in the deal other things count: who is out of what, and what is still worth a trick.
     if (!leads(p) || !isSuitGame(p) || declarerNext(p) || p.v.tricks.length > 3) return null
     const open = held(p).filter((s) => s.rounds === 0)
-    if (held(p).length < 2 || !open.length) return null
+    if (held(p).length < 2 || open.length === 0) return null
     const min = Math.min(...open.map((s) => s.mine.length))
     const max = Math.max(...held(p).map((s) => s.mine.length))
     if (min > 2 || min === max) return null
     const pro = open
       .filter((s) => s.mine.length === min)
       .flatMap((s) => s.mine.filter((c) => !looseTen(p, c) && !underAceLead(p, c)))
-    if (!pro.length) return null
+    if (pro.length === 0) return null
     // No warning against the long suit: in the recorded deals it cost no more than any other lead.
     return {
       pro,
@@ -106,7 +106,7 @@ const shortToFriend: Maxim = {
       head: () => 'your short suit',
       think: (c) => [
         'I lead, my partner plays next, the declarer last. That asks for a short suit.',
-        `${p.v.tricks.length ? 'The shortest suit nobody has touched' : 'My shortest'} is ${suitName(suitOf(c))}: ${cards(lineOf(p, c).mine)}.`,
+        `${p.v.tricks.length > 0 ? 'The shortest suit nobody has touched' : 'My shortest'} is ${suitName(suitOf(c))}: ${cards(lineOf(p, c).mine)}.`,
       ],
     }
   },
@@ -120,13 +120,13 @@ const longToFoe: Maxim = {
   look(p) {
     if (!leads(p) || !isSuitGame(p) || !declarerNext(p)) return null
     const open = held(p).filter((s) => s.rounds === 0 && !declVoid(p, s.suit))
-    if (held(p).length < 2 || !open.length) return null
+    if (held(p).length < 2 || open.length === 0) return null
     const max = Math.max(...open.map((s) => s.mine.length))
     if (max < 3) return null
     const pro = open
       .filter((s) => s.mine.length === max)
       .flatMap((s) => s.mine.filter((c) => !looseTen(p, c) && !underAceLead(p, c)))
-    if (!pro.length) return null
+    if (pro.length === 0) return null
     return {
       pro,
       also: (c) =>
@@ -169,7 +169,7 @@ const grandAces: Maxim = {
         tops(s).length > 0 && !declVoid(p, s.suit) && (s.mine.length <= 4 || tops(s).length === 2),
     )
     const pro = lines.flatMap(tops)
-    if (!pro.length) return null
+    if (pro.length === 0) return null
     return {
       pro,
       also: (c) => rankOf(c) === RA,
@@ -200,7 +200,7 @@ const grandStrongSuit: Maxim = {
     if (!leads(p) || !isGrand(p) || p.v.tricks.length > 2) return null
     if (held(p).some((s) => rankOf(s.mine[0]!) === RA)) return null
     const open = held(p).filter((s) => !declVoid(p, s.suit) && s.rounds === 0)
-    if (held(p).length < 2 || !open.length) return null
+    if (held(p).length < 2 || open.length === 0) return null
     const power = (s: SuitView): number =>
       s.mine.length +
       s.mine.reduce((n, c) => n + (pointsOf(c) >= 10 ? 2 : pointsOf(c) >= 4 ? 1 : 0), 0)
@@ -244,7 +244,7 @@ const aceEarly: Maxim = {
     if (!leads(p) || !isSuitGame(p)) return null
     const all = tops(p)
     const pro = all.filter((c) => lineOf(p, c).mine.length <= 3)
-    if (!pro.length) return null
+    if (pro.length === 0) return null
     return {
       pro,
       also: (c) =>
@@ -275,7 +275,7 @@ const aceFromLength: Maxim = {
   look(p) {
     if (!leads(p) || !isSuitGame(p)) return null
     const con = tops(p).filter((c) => isFull(c) && lineOf(p, c).mine.length >= 5)
-    if (!con.length) return null
+    if (con.length === 0) return null
     return {
       pro: [],
       con,
@@ -298,7 +298,7 @@ const partnerRuffs: Maxim = {
     const pro = held(p)
       .filter((s) => partnerVoid(p, s.suit) && !declVoid(p, s.suit))
       .flatMap((s) => s.mine)
-    if (!pro.length) return null
+    if (pro.length === 0) return null
     // That my partner still has a trump is certain only now and then.
     const sure = mustHold(p, p.partner, TRUMP)
     return {
@@ -331,13 +331,13 @@ const returnSuit: Maxim = {
   level: 'kontra',
   look(p) {
     if (!leads(p)) return null
-    const suits = partnerLed(p).filter(
-      (s) => !declVoid(p, s) && !p.suits[s].dead && !partnerVoid(p, s),
+    const suits = new Set(
+      partnerLed(p).filter((s) => !declVoid(p, s) && !p.suits[s].dead && !partnerVoid(p, s)),
     )
     const pro = sidesOf(p).filter(
-      (c) => suits.includes(suitOf(c)) && !looseTen(p, c) && !underAceLead(p, c),
+      (c) => suits.has(suitOf(c)) && !looseTen(p, c) && !underAceLead(p, c),
     )
-    if (!pro.length || pro.length === p.legal.length) return null
+    if (pro.length === 0 || pro.length === p.legal.length) return null
     return {
       pro,
       also: (c) => !isTrumpCard(p, c) && partnerLed(p).includes(suitOf(c)),
@@ -371,7 +371,7 @@ const deadSuit: Maxim = {
       (s) => declVoid(p, s.suit) && !partnerVoid(p, s.suit) && (s.dead || isSuitGame(p)),
     )
     const con = gone.flatMap((s) => s.mine)
-    if (!con.length || con.length === p.legal.length) return null
+    if (con.length === 0 || con.length === p.legal.length) return null
     const live = held(p).filter((s) => !s.dead && !declVoid(p, s.suit))
     // Only worth saying as a reason if the suit has just been played.
     const last = p.v.tricks.at(-1)
@@ -436,7 +436,7 @@ const forceRuffs: Maxim = {
     const pro = held(p)
       .filter((s) => declVoid(p, s.suit))
       .flatMap((s) => s.mine.filter((c) => !looseTen(p, c)))
-    if (!pro.length) return null
+    if (pro.length === 0) return null
     return {
       pro,
       also: (c) => !isTrumpCard(p, c) && declVoid(p, suitOf(c)),
@@ -465,7 +465,7 @@ const forceTheJacks: Maxim = {
     const pro = held(p)
       .filter((s) => declVoid(p, s.suit) && !partnerVoid(p, s.suit))
       .flatMap((s) => s.mine)
-    if (!pro.length || pro.length === p.legal.length) return null
+    if (pro.length === 0 || pro.length === p.legal.length) return null
     return {
       pro,
       also: (c) => !isTrumpCard(p, c) && declVoid(p, suitOf(c)),
@@ -495,12 +495,12 @@ const lowFromLength: Maxim = {
     if (held(p).some((s) => isFull(s.mine[0]!) && isBoss(p, s.mine[0]!) && !declVoid(p, s.suit)))
       return null
     const open = held(p).filter((s) => !declVoid(p, s.suit) && s.rounds === 0 && s.mine.length >= 3)
-    if (!open.length || held(p).length < 2) return null
+    if (open.length === 0 || held(p).length < 2) return null
     const max = Math.max(...open.map((s) => s.mine.length))
     const pro = open
       .filter((s) => s.mine.length === max)
       .flatMap((s) => s.mine.filter((c) => isDud(c)))
-    if (!pro.length || pro.length === p.legal.length) return null
+    if (pro.length === 0 || pro.length === p.legal.length) return null
     return {
       pro,
       also: (c) => isDud(c) && !isTrumpCard(p, c) && lineOf(p, c).mine.length >= 3,
@@ -508,7 +508,7 @@ const lowFromLength: Maxim = {
       why: (c) => {
         const s = lineOf(p, c)
         const kept = s.mine.filter(isFull)
-        return kept.length
+        return kept.length > 0
           ? `A small one from your long suit: ${t(c)} gives your partner the chance to win, and ${cards(kept)} ${kept.length === 1 ? 'stays' : 'stay'} behind it.`
           : `${t(c)} from your long suit costs nothing. If your partner has a high ${suitOne(s.suit)}, you have found your suit.`
       },
@@ -530,7 +530,7 @@ const pullTrumps: Maxim = {
     const boss = p.trumps.filter((c) => isBoss(p, c))
     const winners = sidesOf(p).filter((c) => isBoss(p, c) && pointsOf(c) >= 3)
     const out = p.trumpsOut.length
-    if (!boss.length || boss.length < out || !winners.length) return null
+    if (boss.length === 0 || boss.length < out || winners.length === 0) return null
     return {
       pro: boss,
       weight: 0.75,
@@ -555,7 +555,7 @@ const bossTrump: Maxim = {
     const pro = p.trumps.filter((c) => isBoss(p, c))
     if (p.trumpsOut.length > 2 && p.trumps.length > 1 && !(pro.length >= 2 && p.left <= 5))
       return null
-    if (!pro.length || pro.length === p.legal.length) return null
+    if (pro.length === 0 || pro.length === p.legal.length) return null
     return {
       pro,
       weight: 0.45,
@@ -589,7 +589,7 @@ const makePay: Maxim = {
           !declVoid(p, suitOf(c))
         )
       })
-    if (!pro.length || pro.length === p.legal.length) return null
+    if (pro.length === 0 || pro.length === p.legal.length) return null
     const beats = (c: Card): string => list([...higherOut(p, c).map(t), 'a trump'], 'or')
     return {
       pro,
@@ -622,7 +622,7 @@ const quietLead: Maxim = {
     )
     const risky = held(p).some((s) => s.mine.some((c) => pointsOf(c) >= 3))
     const pro = quiet.flatMap((s) => s.mine)
-    if (!pro.length || !risky || pro.length === p.legal.length) return null
+    if (pro.length === 0 || !risky || pro.length === p.legal.length) return null
     return {
       pro,
       also: (c) => !isTrumpCard(p, c) && lineOf(p, c).mine.every(isDud),
@@ -642,7 +642,8 @@ const noTrump: Maxim = {
   rule: 'As a defender, do not lead trumps without a reason.',
   level: 'kontra',
   look(p) {
-    if (!leads(p) || !p.trumps.length || !sidesOf(p).length || !declMayRuff(p)) return null
+    if (!leads(p) || p.trumps.length === 0 || sidesOf(p).length === 0 || !declMayRuff(p))
+      return null
     if (pullTrumps.look(p) || bossTrump.look(p)) return null
     return {
       pro: [],
@@ -673,7 +674,7 @@ const tenSmall: Maxim = {
       con.push(ten)
       if (s.mine.length === 2 && isDud(s.mine[1]!)) con.push(s.mine[1]!)
     }
-    if (!con.length || con.length === p.legal.length) return null
+    if (con.length === 0 || con.length === p.legal.length) return null
     return {
       pro: [],
       con,
@@ -696,7 +697,7 @@ const sharpTen: Maxim = {
     const tens = sidesOf(p).filter((c) => looseTen(p, c) && !declVoid(p, suitOf(c)))
     const fulls = [...p.hand.filter(isFull), ...p.k.fullsOut]
     // Ten and ace are 21. Whoever needs more needs another plan.
-    if (!tens.length || p.need < 15 || p.need > 21 || p.left > 4) return null
+    if (tens.length === 0 || p.need < 15 || p.need > 21 || p.left > 4) return null
     // Without this ten and its ace there is not enough left.
     if (fulls.length > 3 || !p.k.fullsOut.includes(aceOf(tens[0]!))) return null
     return {
@@ -726,7 +727,7 @@ const queenMiddle: Maxim = {
         lineOf(p, c).rounds === 0 &&
         lineOf(p, c).mine.some((x) => isDud(x)),
     )
-    if (!con.length) return null
+    if (con.length === 0) return null
     return {
       pro: [],
       con,
@@ -753,7 +754,7 @@ const idleNine: Maxim = {
     const con = sidesOf(p).filter(
       (c) => rankOf(c) === R9 && lineOf(p, c).rounds === 0 && !good.has(c),
     )
-    if (!con.length) return null
+    if (con.length === 0) return null
     return {
       pro: [],
       con,

@@ -50,12 +50,12 @@ describe('stylesheets', () => {
   })
 
   it('reach the lessons and the trainer in the same order, through one file', () => {
-    const listed = [...css('ui/styles.css').matchAll(/@import "\.\/([^"]+)"/g)].map(
+    const listed = [...css('ui/styles.css').matchAll(/@import '\.\/([^']+)'/g)].map(
       (m) => `ui/${m[1]}`,
     )
     expect(listed[0]).toBe('ui/base.css')
-    expect([...listed, 'ui/styles.css'].sort()).toEqual(
-      sheets.filter((f) => f.startsWith('ui/')).sort(),
+    expect([...listed, 'ui/styles.css'].toSorted()).toEqual(
+      sheets.filter((f) => f.startsWith('ui/')).toSorted(),
     )
     const users = readdirSync(src, { recursive: true, encoding: 'utf8' })
       .filter((f) => /\.tsx?$/.test(f))

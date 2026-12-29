@@ -50,8 +50,8 @@ describe('advice for a card', () => {
       const g = playedDown(ramschDeal(seed), 1 + (seed % 10), random)
       const v = viewOf(g, toAct(g)!)
       const { options, samples } = adviseRamsch(v, { ...PATIENT, layouts: 20 })
-      expect(options.map((o) => o.card).sort((a, b) => a - b)).toEqual(
-        [...legalCards(v.hand, v.trick, RAMSCH)].sort((a, b) => a - b),
+      expect(options.map((o) => o.card).toSorted((a, b) => a - b)).toEqual(
+        [...legalCards(v.hand, v.trick, RAMSCH)].toSorted((a, b) => a - b),
       )
       expect(samples).toBeGreaterThan(0)
       options.forEach((o, i) => {
@@ -73,10 +73,10 @@ describe('advice for a card', () => {
       const g = playedDown(ramschDeal(200 + seed), 3 + (seed % 8), random)
       const v = viewOf(g, toAct(g)!)
       const { options } = adviseRamsch(v, { ...PATIENT, layouts: 12 })
-      const alive = [...v.hand, ...v.trick, ...knowledge(v).unseen].sort((a, b) => a - b)
+      const alive = [...v.hand, ...v.trick, ...knowledge(v).unseen].toSorted((a, b) => a - b)
       const lane = (c: Card): number => (isJack(c) ? 4 : suitOf(c))
       for (const o of options) {
-        const lower = alive.filter((c) => lane(c) === lane(o.card) && c < o.card).at(-1)
+        const lower = alive.findLast((c) => lane(c) === lane(o.card) && c < o.card)
         const twin = options.find((x) => x.card === lower)
         if (!twin || pointsOf(twin.card) !== pointsOf(o.card)) continue
         expect(

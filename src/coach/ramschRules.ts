@@ -49,13 +49,14 @@ const throws = (p: RamschPos): boolean =>
   p.lead !== null && p.legal.length > 1 && p.legal.some((c) => kindOf(c) !== p.lead)
 /** Legal cards that leave the trick to somebody else, and those that go on top, both from low to high. */
 const unders = (p: RamschPos): Card[] =>
-  p.legal.filter((c) => takes(p, c) === 0).sort((a, b) => a - b)
-const overs = (p: RamschPos): Card[] => p.legal.filter((c) => takes(p, c) > 0).sort((a, b) => a - b)
+  p.legal.filter((c) => takes(p, c) === 0).toSorted((a, b) => a - b)
+const overs = (p: RamschPos): Card[] =>
+  p.legal.filter((c) => takes(p, c) > 0).toSorted((a, b) => a - b)
 const hasWayOut = (p: RamschPos): boolean => p.v.hand.some((c) => isWayOut(p, c))
 
 /** Jacks that somebody could trump in with. Each of my own from the top pulls at most two of them. */
 const looseJacks = (p: RamschPos): number =>
-  Math.max(0, p.jacksOut.length - 2 * p.jacks.filter((c) => !higherOut(p, c).length).length)
+  Math.max(0, p.jacksOut.length - 2 * p.jacks.filter((c) => higherOut(p, c).length === 0).length)
 
 /**
  * All ten tricks look possible: every one so far was mine, and at most two things can still go wrong, a card that may lose or
@@ -82,7 +83,7 @@ const keepTheJack: Rule = {
   rule: JACKS_IN_A_RAMSCH,
   level: 'ramsch',
   look(p) {
-    if (!leads(p) || marchInSight(p) || !p.jacks.length || p.jacks.length === p.legal.length)
+    if (!leads(p) || marchInSight(p) || p.jacks.length === 0 || p.jacks.length === p.legal.length)
       return null
     // In the middle of the deal, with several jacks still out, a jack is as good a lead as any other card.
     if (p.left < 8 && p.jacksOut.length > (p.left >= YOUNG ? 1 : 0)) return null
@@ -92,9 +93,9 @@ const keepTheJack: Rule = {
       weight: 0.5,
       why: () => '',
       but(c) {
-        if (!p.jacksOut.length)
+        if (p.jacksOut.length === 0)
           return `Nobody else has a jack any more. ${t(c)} takes the trick for certain, and both others throw their worst cards on it.`
-        if (!higherOut(p, c).length)
+        if (higherOut(p, c).length === 0)
           return `${t(c)} takes every trick it is led to, and whoever has no jack throws an ace or a ten on it. Keep it out of the lead.`
         // How often nobody has to go over it, counted over the ways the hidden cards can lie.
         const mine = keepsLead(p, c)
@@ -125,7 +126,7 @@ const fromTheMiddle: Rule = {
     const middle = p.legal.filter(
       (c) => !isJack(c) && lowerOut(p, c).length > 0 && higherOut(p, c).length > 0,
     )
-    if (!middle.length) return null
+    if (middle.length === 0) return null
     const pro = cheapest(middle, (c) => middleCost(p, c), 1)
     if (middleCost(p, pro[0]!) > 7) return null
     return {
@@ -156,12 +157,15 @@ const bareTop: Rule = {
     if (!leads(p) || p.left < YOUNG) return null
     const pro = p.legal.filter(
       (c) =>
-        isFull(c) && lengthOf(p, c) === 1 && !higherOut(p, c).length && lowerOut(p, c).length >= 3,
+        isFull(c) &&
+        lengthOf(p, c) === 1 &&
+        higherOut(p, c).length === 0 &&
+        lowerOut(p, c).length >= 3,
     )
-    if (!pro.length) return null
+    if (pro.length === 0) return null
     return {
       pro,
-      also: (c) => isFull(c) && lengthOf(p, c) === 1 && !higherOut(p, c).length,
+      also: (c) => isFull(c) && lengthOf(p, c) === 1 && higherOut(p, c).length === 0,
       weight: 0.4,
       why: (c) =>
         `${t(c)} is your only ${one(kindOf(c))} and nothing out there is higher. Now both others probably still have small ${many(kindOf(c))} to give, so the trick stays cheap, and then the suit is gone.`,
@@ -182,7 +186,7 @@ const wayOut: Rule = {
   look(p) {
     if (!leads(p) || p.left > YOUNG) return null
     const pro = p.legal.filter((c) => higherOut(p, c).length > 0 && keepsLead(p, c) <= 0.35)
-    if (!pro.length) return null
+    if (pro.length === 0) return null
     return {
       pro,
       weight: p.left === YOUNG ? 0.45 : 0.85,
@@ -209,7 +213,7 @@ const tooEarly: Rule = {
   look(p) {
     if (!leads(p) || p.left <= YOUNG) return null
     const con = p.legal.filter((c) => isDud(c) && isWayOut(p, c) && higherOut(p, c).length >= 2)
-    if (!con.length || con.length === p.legal.length) return null
+    if (con.length === 0 || con.length === p.legal.length) return null
     return {
       pro: [],
       con,
@@ -248,7 +252,7 @@ const cashWhileCheap: Rule = {
   level: 'ramsch',
   look(p) {
     const pro = cashable(p)
-    if (!pro.length || marching(p)) return null
+    if (pro.length === 0 || marching(p)) return null
     const exit = p.v.hand.find((c) => isWayOut(p, c))!
     const sure = sureWinners(p)
     return {
@@ -272,8 +276,8 @@ const deadSuit: Rule = {
   level: 'ramsch',
   look(p) {
     if (!leads(p) || marchInSight(p)) return null
-    const con = p.legal.filter((c) => !isJack(c) && !kin(p, c).length)
-    if (!con.length || con.length === p.legal.length) return null
+    const con = p.legal.filter((c) => !isJack(c) && kin(p, c).length === 0)
+    if (con.length === 0 || con.length === p.legal.length) return null
     return {
       pro: [],
       con,
@@ -295,11 +299,11 @@ const highLead: Rule = {
       (c) =>
         !isJack(c) &&
         kin(p, c).length > 0 &&
-        !higherOut(p, c).length &&
+        higherOut(p, c).length === 0 &&
         (lengthOf(p, c) > 1 || p.left < YOUNG) &&
-        !(cashable(p).length && isStopper(p, c)),
+        !(cashable(p).length > 0 && isStopper(p, c)),
     )
-    if (!con.length || con.length === p.legal.length) return null
+    if (con.length === 0 || con.length === p.legal.length) return null
     return {
       pro: [],
       con,
@@ -323,8 +327,8 @@ const highestUnder: Rule = {
     const under = unders(p)
     const best = under.at(-1)
     if (best === undefined) return null
-    const rest = under.filter((c) => !sameCard(p, c, best)).reverse()
-    if (!rest.length) return null
+    const rest = under.filter((c) => !sameCard(p, c, best)).toReversed()
+    if (rest.length === 0) return null
     return {
       pro: [best],
       con: rest.filter((c) => isDud(c) || pointsOf(best) - pointsOf(c) >= 6),
@@ -334,7 +338,7 @@ const highestUnder: Rule = {
         `${t(best)} stays under ${t(p.top!)} as well, and it is the one you want to be rid of. You will miss ${t(c)}.`,
       head: () => `just under ${t(p.top!)}`,
       think: (c) => [
-        `${t(p.top!)} is on top. What fits under it? ${cap(cards([...under].reverse()))}.`,
+        `${t(p.top!)} is on top. What fits under it? ${cap(cards([...under].toReversed()))}.`,
         `As high as it goes, so ${t(c)}. The small ones save me later.`,
       ],
     }
@@ -361,7 +365,7 @@ const stayUnder: Rule = {
   look(p) {
     if (!follows(p)) return null
     const [under, over] = [unders(p), overs(p)]
-    if (!under.length || !over.length) return null
+    if (under.length === 0 || over.length === 0) return null
     if (cheapChance(p)) return null
     const fat = p.pot >= 5
     return {
@@ -373,7 +377,7 @@ const stayUnder: Rule = {
           ? `${p.pot} points are on the table. ${t(c)} leaves them to ${taker(p)}.`
           : `${t(c)} stays under ${t(p.top!)}, and the trick is not yours.`,
       but: (c) =>
-        p.after.length
+        p.after.length > 0
           ? `${t(c)} goes on top, and the trick is probably yours: ${pts(p.pot + pointsOf(c))} already. ${t(under.at(-1)!)} would have stayed under.`
           : `${t(c)} takes the trick, ${pts(p.pot + pointsOf(c))}. ${t(under.at(-1)!)} would have stayed under.`,
       head: () => 'stay under',
@@ -415,12 +419,12 @@ const takeHigh: Rule = {
   rule: 'If you play last and have to take the trick, use the card that could never lose one later.',
   level: 'ramsch',
   look(p) {
-    if (!follows(p) || p.after.length || unders(p).length) return null
+    if (!follows(p) || p.after.length > 0 || unders(p).length > 0) return null
     const [low, best] = [overs(p)[0]!, overs(p).at(-1)!]
-    if (!higherOut(p, low).length || higherOut(p, best).length) return null
+    if (higherOut(p, low).length === 0 || higherOut(p, best).length > 0) return null
     return {
       pro: [best],
-      also: (c) => !higherOut(p, c).length,
+      also: (c) => higherOut(p, c).length === 0,
       weight: 0.6,
       why: (c) =>
         `You cannot get under ${t(p.top!)}, so the trick is yours. Take it with ${t(c)}, which would win any other trick too. ${t(low)} can still go under something later.`,
@@ -438,12 +442,12 @@ const takeCheap: Rule = {
   rule: 'If the trick is yours anyway and your cards are equally good or bad later, pay with the cheapest.',
   level: 'ramsch',
   look(p) {
-    if (!follows(p) || unders(p).length) return null
+    if (!follows(p) || unders(p).length > 0) return null
     const [low, ...rest] = overs(p)
     const most = rest.at(-1)
     if (low === undefined || most === undefined || pointsOf(low) === pointsOf(most)) return null
-    const [allWin, allMayLose] = [!higherOut(p, low).length, higherOut(p, most).length > 0]
-    if (!allWin && (!allMayLose || p.after.length)) return null
+    const [allWin, allMayLose] = [higherOut(p, low).length === 0, higherOut(p, most).length > 0]
+    if (!allWin && (!allMayLose || p.after.length > 0)) return null
     const suit = many(kindOf(low))
     return {
       pro: [low],
@@ -470,7 +474,7 @@ const lowInTheMiddle: Rule = {
   rule: 'If you have to go over in the middle, go over as little as you can. The last player may have to go higher.',
   level: 'ramsch',
   look(p) {
-    if (!follows(p) || !p.after.length || unders(p).length) return null
+    if (!follows(p) || p.after.length === 0 || unders(p).length > 0) return null
     const low = overs(p)[0]!
     const over = higherOut(p, low)
     if (over.length !== 1) return null
@@ -503,17 +507,17 @@ const throwFull: Rule = {
     if (!throws(p) || marching(p)) return null
     const free = freeCards(p)
     const fulls = free.filter(isFull)
-    if (!fulls.length) return null
+    if (fulls.length === 0) return null
     const pro = cheapest(fulls, (c) => throwCost(p, c), 1)
     const bare = free.filter((c) => !isFull(c) && !isDud(c) && lengthOf(p, c) === 1)
     // Whether the trick is certain to go to the player who has the most points already.
-    const toTheLeader = !p.after.length && p.topSeat !== null && p.ahead.includes(p.topSeat)
+    const toTheLeader = p.after.length === 0 && p.topSeat !== null && p.ahead.includes(p.topSeat)
     return {
       pro,
       con: free.filter(isDud),
       also: (c) => isFull(c) && lengthOf(p, c) <= lengthOf(p, pro[0]!),
       // From a long suit it is less urgent, and a bare king or queen may go first.
-      weight: lengthOf(p, pro[0]!) <= 2 ? 0.85 : bare.length ? 0.4 : 0.6,
+      weight: lengthOf(p, pro[0]!) <= 2 ? 0.85 : bare.length > 0 ? 0.4 : 0.6,
       saying: toTheLeader ? 'wer-hat-dem' : undefined,
       why(c) {
         const s = many(kindOf(c))
@@ -552,7 +556,7 @@ const throwLast: Rule = {
     const free = freeCards(p)
     if (free.some((c) => isFull(c) && lengthOf(p, c) <= 2)) return null
     const pro = free.filter((c) => !isFull(c) && !isDud(c) && lengthOf(p, c) === 1)
-    if (!pro.length) return null
+    if (pro.length === 0) return null
     return {
       pro,
       weight: 0.55,
@@ -576,7 +580,7 @@ const throwPicture: Rule = {
     const free = freeCards(p)
     if (free.some(isFull)) return null
     const pictures = free.filter((c) => !isDud(c))
-    if (!pictures.length || pictures.length === free.length) return null
+    if (pictures.length === 0 || pictures.length === free.length) return null
     const pro = cheapest(pictures, (c) => throwCost(p, c), 1)
     return {
       pro,
@@ -608,14 +612,14 @@ const noJackIn: Rule = {
     if (!throws(p) || p.lead === TRUMP || marchInSight(p)) return null
     // With a way out afterwards, a jack on a cheap trick is often right. That is the rule below.
     const con = overs(p).filter((c) => !hasWayOut(p) || p.pot >= 10 || higherOut(p, c).length > 0)
-    if (!con.length || con.length === p.legal.length) return null
+    if (con.length === 0 || con.length === p.legal.length) return null
     return {
       pro: [],
       con,
       weight: 0.55,
       why: () => '',
       but: (c) =>
-        `${t(c)} trumps in, and the trick is ${p.after.length && higherOut(p, c).length ? 'probably yours' : 'yours'}, ${pts(p.pot + pointsOf(c))}${p.after.length ? ' and whatever comes on top' : ''}.${hasWayOut(p) ? '' : ' And you have no small card to get off lead with.'}`,
+        `${t(c)} trumps in, and the trick is ${p.after.length > 0 && higherOut(p, c).length > 0 ? 'probably yours' : 'yours'}, ${pts(p.pot + pointsOf(c))}${p.after.length > 0 ? ' and whatever comes on top' : ''}.${hasWayOut(p) ? '' : ' And you have no small card to get off lead with.'}`,
     }
   },
 }
@@ -631,8 +635,8 @@ const jackOnCheap: Rule = {
   level: 'ramsch',
   look(p) {
     if (!throws(p) || p.lead === TRUMP || p.pot > 4 || !hasWayOut(p)) return null
-    const pro = overs(p).filter((c) => !higherOut(p, c).length)
-    if (!pro.length) return null
+    const pro = overs(p).filter((c) => higherOut(p, c).length === 0)
+    if (pro.length === 0) return null
     const exit = p.v.hand.find((c) => isWayOut(p, c))!
     return {
       pro,
@@ -660,13 +664,15 @@ const goForTheMarch: Rule = {
     if (!marchInSight(p) || p.legal.length < 2) return null
     const gaps = losers(p)
     const pro =
-      p.turn === 0 ? p.legal.filter((c) => !higherOut(p, c).length && !gaps.includes(c)) : overs(p)
-    if (!pro.length || pro.length === p.legal.length) return null
+      p.turn === 0
+        ? p.legal.filter((c) => higherOut(p, c).length === 0 && !gaps.includes(c))
+        : overs(p)
+    if (pro.length === 0 || pro.length === p.legal.length) return null
     const had = p.v.tricks.length
     const loose = looseJacks(p) > 0
     const risks = (whose: string): string =>
-      gaps.length || loose
-        ? `Only ${list([...(gaps.length ? [`${count(gaps.length, 'card')} in ${whose} hand may still lose one`] : []), ...(loose ? [`${someAre(p.jacksOut.length, TRUMP)} still out against ${whose === 'my' ? 'me' : 'you'}`] : [])])}.`
+      gaps.length > 0 || loose
+        ? `Only ${list([...(gaps.length > 0 ? [`${count(gaps.length, 'card')} in ${whose} hand may still lose one`] : []), ...(loose ? [`${someAre(p.jacksOut.length, TRUMP)} still out against ${whose === 'my' ? 'me' : 'you'}`] : [])])}.`
         : `Nothing in ${whose} hand looks like losing one.`
     return {
       pro,
@@ -694,7 +700,7 @@ const stopTheMarch: Rule = {
     if (p.sweeper === null || p.sweeper === p.me || p.left > 3 || !p.lead || p.legal.length < 2)
       return null
     const [free, over] = [unders(p), overs(p)]
-    if (!free.length || !over.length) return null
+    if (free.length === 0 || over.length === 0) return null
     return {
       pro: over,
       weight: 0.6,
@@ -718,7 +724,7 @@ const keepStopper: Rule = {
     const free = unders(p)
     const stoppers = free.filter((c) => isStopper(p, c))
     const rest = free.filter((c) => !isStopper(p, c))
-    if (!stoppers.length || !rest.length) return null
+    if (stoppers.length === 0 || rest.length === 0) return null
     return {
       pro: rest,
       con: stoppers.length === 1 ? stoppers : [],

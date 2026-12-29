@@ -148,7 +148,11 @@ export function firstThought(
   const rule = firstRule(rules)
   if (!rule) return null
   const { named, maxim } = rule
-  return { rule: maxim.id, cards: named, clean: named.filter((c) => !warnings(rules, c).length) }
+  return {
+    rule: maxim.id,
+    cards: named,
+    clean: named.filter((c) => warnings(rules, c).length === 0),
+  }
 }
 
 /** Of equal strength, and a point apart at most, like ace and ten in one hand. Which of the two it is does not decide a game. */

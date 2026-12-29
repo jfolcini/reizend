@@ -262,7 +262,7 @@ function RowName({ r }: { r: SheetRow }) {
 /** The sheet as it is kept at the table: only the declarer's column moves, always with the running total. */
 export function ScoreSheet({ rows, onClear }: { rows: readonly SheetRow[]; onClear?: () => void }) {
   const [sure, setSure] = useState(false)
-  if (!rows.length)
+  if (rows.length === 0)
     return (
       <div class="pl-sheet">
         <p class="pl-empty-text">
@@ -408,7 +408,7 @@ export function PlayerBody({ g, seat, voids }: { g: GameState; seat: Regular; vo
         {g.ramsch?.shoved.includes(seat) && <li>Has handed the skat on without looking at it.</li>}
         {k && voids && (
           <li>
-            {out.length
+            {out.length > 0
               ? `Has shown to be out of ${list(out.map((l) => (l === TRUMP ? 'trumps' : SUIT_NAME[l]!)))}.`
               : 'Has followed every suit so far.'}
           </li>

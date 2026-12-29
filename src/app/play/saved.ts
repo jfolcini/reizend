@@ -57,18 +57,22 @@ function readAction(x: unknown): Action {
   const a = isObject(x) ? x : {}
   const { type, value, card, cards, seat, discard } = a
   switch (type) {
-    case 'bid':
+    case 'bid': {
       if (isCount(value)) return { type, value }
       break
-    case 'play':
+    }
+    case 'play': {
       if (isCard(card)) return { type, card }
       break
-    case 'push':
+    }
+    case 'push': {
       if (isPair(cards)) return { type, cards }
       break
-    case 'kontra':
+    }
+    case 'kontra': {
       if (isSeat(seat)) return { type, seat }
       break
+    }
     case 'declare': {
       const named = readContract(a['contract'])
       if (named) return { type, contract: named, ...(isPair(discard) ? { discard } : {}) }
@@ -79,8 +83,9 @@ function readAction(x: unknown): Action {
     case 'pickup':
     case 'shove':
     case 're':
-    case 'concede':
+    case 'concede': {
       return { type }
+    }
     default:
   }
   throw new Error('Nobody can have done this.')

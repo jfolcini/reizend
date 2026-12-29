@@ -155,7 +155,7 @@ const forced = (p: RamschPos, text: string): number => {
 /** Sentences of the rules and comparisons. What they say about a card has to hold for that card. */
 const PLAY: Claim<RamschPos>[] = [
   // The lead.
-  fact('^Nobody else has a jack any more', (_, p) => !p.jacksOut.length),
+  fact('^Nobody else has a jack any more', (_, p) => p.jacksOut.length === 0),
   fact(
     `^Somebody nearly always has to go over ${C}`,
     (m, p) => over(p, m[1]!) > 0 && forced(p, m[1]!) >= 0.9,
@@ -194,7 +194,7 @@ const PLAY: Claim<RamschPos>[] = [
     (m, p) =>
       kind(m[2]!) === leadOf(first(m[1]!), RAMSCH) && over(p, m[1]!) > 0 && !below(p, m[1]!),
   ),
-  fact(`^Nobody else has a ${S} left`, (m, p) => !out(p, m[1]!).length),
+  fact(`^Nobody else has a ${S} left`, (m, p) => out(p, m[1]!).length === 0),
   fact(
     `^No ${S} that is out beats ${C}`,
     (m, p) => kind(m[1]!) === leadOf(first(m[2]!), RAMSCH) && !over(p, m[2]!),
@@ -229,7 +229,7 @@ const PLAY: Claim<RamschPos>[] = [
   fact(
     `^${C} takes the trick, (\\d+) points`,
     (m, p) =>
-      !p.after.length &&
+      p.after.length === 0 &&
       !goesUnder(p, first(m[1]!)) &&
       p.pot + pointsOf(first(m[1]!)) === Number(m[2]),
   ),
@@ -239,7 +239,7 @@ const PLAY: Claim<RamschPos>[] = [
   ),
   fact(
     `(?:leaves (?:them|it) to|points for) ${WHO}`,
-    (m, p) => !p.after.length && p.topSeat === seatOf(p, m[1]!),
+    (m, p) => p.after.length === 0 && p.topSeat === seatOf(p, m[1]!),
   ),
   fact('^Only (\\d+) points? on the table so far', (m, p) => p.pot === Number(m[1]) && p.pot <= 4),
   fact(
@@ -251,11 +251,11 @@ const PLAY: Claim<RamschPos>[] = [
     (m, p) => !over(p, m[1]!) && over(p, m[2]!) > 0,
   ),
   fact(`^Nothing out there beats any of your ${S}`, (m, p) =>
-    mine(p, m[1]!).every((c) => !higherOut(p, c).length),
+    mine(p, m[1]!).every((c) => higherOut(p, c).length === 0),
   ),
   fact(
     `^The trick is yours, whatever you play\\. ${C} can still lose one`,
-    (m, p) => !p.after.length && p.legal.every((c) => !goesUnder(p, c)) && over(p, m[1]!) > 0,
+    (m, p) => p.after.length === 0 && p.legal.every((c) => !goesUnder(p, c)) && over(p, m[1]!) > 0,
   ),
   fact(
     `^You had to take this trick, but not with ${C}: ${C} would have cost (\\d+) points? less`,
@@ -277,7 +277,7 @@ const PLAY: Claim<RamschPos>[] = [
   fact('^No ace and no ten in your hand', (_, p) => !p.v.hand.some(isFull)),
   fact(`^${C} trumps in, and the trick is (probably )?yours, (\\d+) points`, (m, p) => {
     const c = first(m[1]!)
-    const certain = !p.after.length || !higherOut(p, c).length
+    const certain = p.after.length === 0 || higherOut(p, c).length === 0
     return (
       isJack(c) &&
       p.lead !== TRUMP &&
@@ -360,7 +360,7 @@ const PLAY: Claim<RamschPos>[] = [
       held(p, `${m[1]} ${m[2]}`) && first(m[1]!) >> 3 === first(m[2]!) >> 3 && isFull(first(m[2]!)),
   ),
   // The thoughts.
-  fact(`^No ${S} in my hand`, (m, p) => !mine(p, m[1]!).length),
+  fact(`^No ${S} in my hand`, (m, p) => mine(p, m[1]!).length === 0),
   fact(`^${C} is on top\\. What`, (m, p) => first(m[1]!) === p.top),
   fact(
     '^I have (\\d+) points, more than the others',
@@ -403,8 +403,9 @@ const ofTheRules = (p: RamschPos): string[] =>
 /** Everything the comparisons say about the best card and any other one, in both directions. */
 const ofTheComparisons = (p: RamschPos, best: Card): string[] =>
   p.legal
-    .filter((c) => !sameCard(p, c, best))
-    .flatMap((c) => [...contrasts(p, best, c), ...contrasts(p, c, best)])
+    .flatMap((c) =>
+      sameCard(p, c, best) ? [] : [...contrasts(p, best, c), ...contrasts(p, c, best)],
+    )
     .flatMap((x) => [x.text, x.think])
 
 describe('a Ramsch', () => {
@@ -430,10 +431,10 @@ describe('a Ramsch', () => {
       const note = explainPlay(p.v, a, names)
       expect(explainPlay(p.v, a, names)).toEqual(note)
       const texts = [...said.filter(Boolean), ...note.reasons.map((r) => r.text), ...note.thinking]
-      if (note.reasons.length) {
+      if (note.reasons.length > 0) {
         notes.all++
         if (['numbers', 'exception'].includes(note.reasons[0]!.id)) notes.bare++
-        if (!p.v.tricks.length) openings.add(note.reasons[0]!.text)
+        if (p.v.tricks.length === 0) openings.add(note.reasons[0]!.text)
       }
       for (const o of a.options) {
         const r = reviewPlay(p.v, o.card, a, names)

@@ -18,4 +18,4 @@ export const allAre = (n: number, l: Lead): string =>
     : `${n === 2 ? 'both' : `all ${num(n)}`} ${many(l)} that are out are`
 /** Who gets a trick that I stay out of. With a player still to come nobody knows. */
 export const taker = (p: RamschPos): string =>
-  p.topSeat === null || p.after.length ? 'one of the others' : seated(p.names, p.me, p.topSeat)
+  p.topSeat === null || p.after.length > 0 ? 'one of the others' : seated(p.names, p.me, p.topSeat)

@@ -29,13 +29,13 @@ export function whyWins(cards: readonly Card[], game: Game): string {
   const t = cardText
   if (game === NULL) {
     const off = cards.filter((c) => suitOf(c) !== suitOf(cards[0]!))
-    return `No trumps in Null, so the highest card of the suit led wins: ${t(win)}.${off.length ? ` ${off.map((c) => t(c)).join(' and ')} did not follow and cannot win.` : ''}`
+    return `No trumps in Null, so the highest card of the suit led wins: ${t(win)}.${off.length > 0 ? ` ${off.map((c) => t(c)).join(' and ')} did not follow and cannot win.` : ''}`
   }
   const trumps = cards.filter((c) => isTrump(c, game))
   if (trumps.length === 0) {
     const off = cards.filter((c) => leadOf(c, game) !== leadOf(cards[0]!, game))
     const base = `No trump was played, so the highest ${SUIT_NAME[suitOf(cards[0]!)]!.slice(0, -1)} wins: ${t(win)}.`
-    if (off.length)
+    if (off.length > 0)
       return `${base}${ten} ${off.map((c) => t(c)).join(' and ')} did not follow suit and cannot win, however high.`
     return `${base}${ten}`
   }

@@ -77,7 +77,7 @@ export function splits(
         })
     }
   }
-  return [...found.values()].sort((p, q) => q.chance - p.chance)
+  return [...found.values()].toSorted((p, q) => q.chance - p.chance)
 }
 
 /** Chance of one particular split, e.g. splitChance(4, 3) = 3-1 of four missing trumps, skat known. */

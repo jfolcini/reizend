@@ -56,12 +56,14 @@ export function optionOrder(s: Scenario): ScenarioOption[] {
   if (s.kind === 'bid') {
     const rank = (o: ScenarioOption): number =>
       o.pick === 'hold' ? 0 : o.pick === 'pass' ? 1e6 : n(o)
-    return [...s.options].sort((a, b) => rank(a) - rank(b))
+    return [...s.options].toSorted((a, b) => rank(a) - rank(b))
   }
   if (s.kind === 'kontra')
-    return [...s.options].sort((a, b) => Number(a.pick === 'silent') - Number(b.pick === 'silent'))
+    return [...s.options].toSorted(
+      (a, b) => Number(a.pick === 'silent') - Number(b.pick === 'silent'),
+    )
   if (s.options.every((o) => Number.isFinite(n(o))))
-    return [...s.options].sort((a, b) => n(a) - n(b))
+    return [...s.options].toSorted((a, b) => n(a) - n(b))
   const seed = [...s.id].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619), 2166136261)
   return shuffled(
     s.options.map((_, i) => i),
@@ -216,7 +218,7 @@ function ramschText({ points, losers, march, factor, scores }: RamschResult): st
   const count = `Final count, with the skat: ${points.map((p, s) => `${WHO[s]} ${p}`).join(', ')}.`
   if (march !== null)
     return `${count} ${cap(WHO[march])} ${march === 0 ? 'have' : 'has'} all ten tricks: plus ${scores[march]}.`
-  if (!losers.length) return `${count} All level, nobody pays.`
+  if (losers.length === 0) return `${count} All level, nobody pays.`
   const pays = losers.length > 1 || losers[0] === 0 ? 'pay' : 'pays'
   const twice = factor > 1 ? `, times ${factor}` : ''
   return `${count} ${cap(losers.map((s) => WHO[s]).join(' and '))} ${pays} ${points[losers[0]!]}${twice}.`
@@ -228,30 +230,38 @@ function actionText(a: Action, before: GameState): string {
   const who = cap(WHO[seat])
   const does = (you: string, they: string): string => `${who} ${seat === 0 ? you : they}`
   switch (a.type) {
-    case 'bid':
+    case 'bid': {
       return `${does('say', 'says')} ${a.value}.`
-    case 'hold':
+    }
+    case 'hold': {
       return `${does('say', 'says')} yes.`
-    case 'pass':
+    }
+    case 'pass': {
       return `${does('pass', 'passes')}.`
-    case 'pickup':
+    }
+    case 'pickup': {
       return `${does('pick', 'picks')} up the skat.`
-    case 'kontra':
+    }
+    case 'kontra': {
       return `${does('say', 'says')} *Kontra*.`
+    }
     case 're': {
       const declarer = before.declarer ?? 0
       return `${cap(WHO[declarer])} ${declarer === 0 ? 'say' : 'says'} *Re*.`
     }
-    case 'shove':
+    case 'shove': {
       return `${does('hand', 'hands')} the skat on unseen.`
-    case 'push':
+    }
+    case 'push': {
       return `${does('hand', 'hands')} on ${seat === 0 ? cardsText(a.cards) : 'two cards'}.`
+    }
     case 'declare': {
       const away = a.discard && seat === 0 ? `put ${cardsText(a.discard)} away and ` : ''
       return `${who} ${away}${seat === 0 ? 'announce' : 'announces'} *${gameDe(a.contract)}*.`
     }
-    default:
+    default: {
       return ''
+    }
   }
 }
 
@@ -288,7 +298,7 @@ export function framesAfter(s: Scenario, from: GameState): Frame[] {
   }
   flush()
   // A deal that stops in the middle of a trick still shows its last cards.
-  if (g.trick.length) frames.push({ state: g, text: '', trick: null })
+  if (g.trick.length > 0) frames.push({ state: g, text: '', trick: null })
   const last = frames.at(-1)
   if (last) last.text = `${last.text} ${ending(g)}`.trim()
   return frames

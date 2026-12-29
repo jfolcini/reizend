@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { complaints } from './helpers/german-visible.ts'
 
 const de = (text: string): string => `<span lang="de">${text}</span>`
-const gloss = (text: string): string => `<span class="gl" lang="de">\u00a0${text}</span>`
+const gloss = (text: string): string => `<span class="gl" lang="de">\u00A0${text}</span>`
 
 describe('the check for German that is missing', () => {
   it('names the word, its sentence and the place', () => {

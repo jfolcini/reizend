@@ -52,21 +52,27 @@ export function may(g: GameState, a: Action): boolean {
   switch (a.type) {
     case 'bid':
     case 'hold':
-    case 'pass':
+    case 'pass': {
       return g.phase === 'bidding' && maySay(g.bidding, a, g.dealer)
-    case 'pickup':
+    }
+    case 'pickup': {
       return g.phase === 'skat' || (g.phase === 'push' && g.skat.length === 2)
-    case 'shove':
+    }
+    case 'shove': {
       return g.phase === 'push' && g.skat.length === 2
-    case 'push':
+    }
+    case 'push': {
       return (
         g.phase === 'push' && g.skat.length === 0 && twoOf(hand, a.cards) && !a.cards.some(isJack)
       )
-    case 'declare':
+    }
+    case 'declare': {
       return mayDeclare(g, a.contract, a.discard)
-    case 'kontra':
+    }
+    case 'kontra': {
       return mayDouble(g, a.seat)
-    case 're':
+    }
+    case 're': {
       return (
         g.phase === 'play' &&
         g.declarer !== null &&
@@ -74,6 +80,7 @@ export function may(g: GameState, a: Action): boolean {
         !g.kontra.re &&
         g.hands[g.declarer].length === g.kontra.left
       )
+    }
     case 'play': {
       if (g.phase !== 'play' || !hand.includes(a.card)) return false
       const class_ = (c: Card): number => leadOf(c, g.contract!.game)
@@ -84,8 +91,9 @@ export function may(g: GameState, a: Action): boolean {
         !hand.some((c) => class_(c) === class_(led))
       )
     }
-    case 'concede':
+    case 'concede': {
       return g.phase === 'play' && g.declarer !== null && g.hands[g.declarer].length >= 9
+    }
   }
 }
 

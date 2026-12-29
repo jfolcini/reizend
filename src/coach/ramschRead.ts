@@ -85,11 +85,11 @@ export function readRamsch(v: View, names: Names | null = null): RamschPos {
   const { points, tricks } = seatTally(v.tricks)
   const rounds = [0, 0, 0, 0, 0]
   for (const t of v.tricks) rounds[leadOf(t.cards[0]!, RAMSCH)]!++
-  if (v.trick.length) rounds[leadOf(v.trick[0]!, RAMSCH)]!++
+  if (v.trick.length > 0) rounds[leadOf(v.trick[0]!, RAMSCH)]!++
   const plain = (suit: Suit): PlainSuit => ({
     suit,
-    mine: v.hand.filter((c) => leadOf(c, RAMSCH) === suit).sort(down),
-    out: [...k.suitOut[suit]].sort(down),
+    mine: v.hand.filter((c) => leadOf(c, RAMSCH) === suit).toSorted(down),
+    out: [...k.suitOut[suit]].toSorted(down),
     rounds: rounds[suit]!,
   })
   let salt = (v.dealer * 31 + v.seat * 7 + v.tricks.length * 13 + v.trick.length) >>> 0
@@ -103,8 +103,8 @@ export function readRamsch(v: View, names: Names | null = null): RamschPos {
     others: [left, nextSeat(left)],
     legal: v.phase === 'play' ? legalCards(v.hand, v.trick, RAMSCH) : [],
     turn: Math.min(2, v.trick.length) as 0 | 1 | 2,
-    lead: v.trick.length ? leadOf(v.trick[0]!, RAMSCH) : null,
-    top: v.trick.length ? v.trick[winningIndex(v.trick, RAMSCH)]! : null,
+    lead: v.trick.length > 0 ? leadOf(v.trick[0]!, RAMSCH) : null,
+    top: v.trick.length > 0 ? v.trick[winningIndex(v.trick, RAMSCH)]! : null,
     topSeat: k.winning,
     pot: sumPoints(v.trick),
     after: k.playersAfter,
@@ -112,9 +112,10 @@ export function readRamsch(v: View, names: Names | null = null): RamschPos {
     points,
     tricks,
     ahead: most > 0 ? SEATS.filter((s) => points[s] === most) : [],
-    sweeper: v.tricks.length ? (SEATS.find((s) => tricks[s] === v.tricks.length) ?? null) : null,
-    jacks: v.hand.filter(isJack).sort(down),
-    jacksOut: [...k.trumpsOut].sort(down),
+    sweeper:
+      v.tricks.length > 0 ? (SEATS.find((s) => tricks[s] === v.tricks.length) ?? null) : null,
+    jacks: v.hand.filter(isJack).toSorted(down),
+    jacksOut: [...k.trumpsOut].toSorted(down),
     suits: [plain(0), plain(1), plain(2), plain(3)],
     salt,
     names,
@@ -172,10 +173,10 @@ function mustGoOver(hand: readonly Card[], lead: Lead, top: Card): boolean {
  */
 export function takes(p: RamschPos, c: Card): number {
   if (p.top !== null && !beats(c, p.top, RAMSCH)) return 0
-  if (!p.after.length) return 1
+  if (p.after.length === 0) return 1
   const lead = p.lead ?? leadOf(c, RAMSCH)
   const all = worlds(p)
-  if (!all.length) return 1
+  if (all.length === 0) return 1
   return all.filter((w) => !p.after.some((s) => mustGoOver(w[s], lead, c))).length / all.length
 }
 
@@ -183,7 +184,7 @@ export function takes(p: RamschPos, c: Card): number {
 export function keepsLead(p: RamschPos, c: Card): number {
   const all = worlds(p)
   const lead = leadOf(c, RAMSCH)
-  if (!all.length) return 1
+  if (all.length === 0) return 1
   return all.filter((w) => !p.others.some((s) => mustGoOver(w[s], lead, c))).length / all.length
 }
 
@@ -213,7 +214,7 @@ export const isStopper = (p: RamschPos, c: Card): boolean =>
 export const losers = (p: RamschPos): Card[] =>
   p.v.hand.filter((c) => {
     const winnersAbove = mineOf(p, leadOf(c, RAMSCH)).filter(
-      (x) => down(x, c) < 0 && !higherOut(p, x).length,
+      (x) => down(x, c) < 0 && higherOut(p, x).length === 0,
     )
     return higherOut(p, c).length > winnersAbove.length
   })

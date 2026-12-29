@@ -265,7 +265,7 @@ export function merge(a: Progress, b: Progress): Progress {
       (d) => fresh(d.last),
       (x, y) => better(x, y, (d) => [d.total, d.last]),
     ),
-    games: Object.values(games).sort((x, y) => x.at - y.at || x.seed - y.seed),
+    games: Object.values(games).toSorted((x, y) => x.at - y.at || x.seed - y.seed),
     reading: join(
       a.reading,
       b.reading,
@@ -304,7 +304,7 @@ function sorted(x: unknown): unknown {
   if (!x || typeof x !== 'object') return x
   return Object.fromEntries(
     Object.entries(x)
-      .sort(([a], [b]) => (a < b ? -1 : 1))
+      .toSorted(([a], [b]) => (a < b ? -1 : 1))
       .map(([k, v]) => [k, sorted(v)]),
   )
 }

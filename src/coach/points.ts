@@ -28,7 +28,7 @@ const decides: Maxim = {
       const a = after(p, c)
       return a.sure && a.pot >= p.need
     })
-    if (!pro.length || pro.length === p.legal.length) return null
+    if (pro.length === 0 || pro.length === p.legal.length) return null
     return {
       pro,
       con: p.legal.filter((c) => !pro.includes(c)),
@@ -62,7 +62,7 @@ function fatal(p: Pos): { con: Card[]; pro: Card[]; must: boolean } | null {
   }
   const con = p.legal.filter(lose)
   const pro = p.legal.filter((c) => !lose(c))
-  if (!con.length || !pro.length) return null
+  if (con.length === 0 || pro.length === 0) return null
   // Is there no way to let it go cheaply? Then it has to be won, whatever the card.
   return { con, pro, must: pro.every((c) => !after(p, c).lost) }
 }
@@ -139,7 +139,7 @@ const thirtyOne: Maxim = {
       const a = after(p, c)
       return a.sure && p.have + a.pot >= 31
     })
-    if (!pro.length || pro.length === p.legal.length) return null
+    if (pro.length === 0 || pro.length === p.legal.length) return null
     return {
       pro,
       weight: 0.9,
@@ -167,7 +167,7 @@ const keepSchneider: Maxim = {
     }
     const con = p.legal.filter(out)
     const pro = p.legal.filter((c) => !out(c))
-    if (!con.length || !pro.length) return null
+    if (con.length === 0 || pro.length === 0) return null
     const { them: others } = them(p)
     return {
       pro,

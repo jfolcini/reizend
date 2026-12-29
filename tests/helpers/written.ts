@@ -22,19 +22,25 @@ export function written(pieces: readonly Piece[]): string {
       const { children = '', c, suit } = x.props as Props
       const inside = typeof children === 'string' ? children : written(children)
       switch (x.type) {
-        case 'strong':
+        case 'strong': {
           return `**${inside}**`
-        case 'i':
+        }
+        case 'i': {
           return `*${inside}*`
-        case SuitIcon:
+        }
+        case SuitIcon: {
           return SUIT_SYMBOL[suit!]
-        case CardRef:
+        }
+        case CardRef: {
           return cardText(c!)
+        }
         case Ranks:
-        case Gloss:
+        case Gloss: {
           return inside
-        default:
+        }
+        default: {
           throw new Error(`What is a ${String(x.type)}?`)
+        }
       }
     })
     .join('')

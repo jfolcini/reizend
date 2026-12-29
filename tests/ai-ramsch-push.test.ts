@@ -28,7 +28,7 @@ import { ramschDeal, ramschWith } from './helpers/ramsch.ts'
 const PATIENT = { layouts: 100, budget: Number.POSITIVE_INFINITY, atLeast: 100 }
 const names = (cards: readonly Card[]): string =>
   [...cards]
-    .sort((a, b) => b - a)
+    .toSorted((a, b) => b - a)
     .map((c) => cardText(c))
     .join(' ')
 const looked = (g: GameState): GameState => apply(g, { type: 'pickup' })

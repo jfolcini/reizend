@@ -122,7 +122,7 @@ describe('an auction', () => {
     [auctions()],
     ({ end }) => {
       const bids = end.history.filter((e) => e.kind === 'bid').map((e) => e.value)
-      expect(bids).toEqual([...new Set(bids)].sort((a, b) => a - b))
+      expect(bids).toEqual([...new Set(bids)].toSorted((a, b) => a - b))
       end.history.forEach((e, i) => {
         const last = end.history.slice(0, i).findLast((x) => x.kind === 'bid')
         if (e.kind === 'hold') expect(e.value).toBe(last?.value)

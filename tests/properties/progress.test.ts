@@ -145,7 +145,7 @@ describe('the progress of two devices, joined,', () => {
       const { games, since } = merge(a, b)
       const names = games.map((g) => `${g.at}-${g.seed}`)
       expect(new Set(names).size).toBe(names.length)
-      expect(games.map((g) => g.at)).toEqual(games.map((g) => g.at).sort((x, y) => x - y))
+      expect(games.map((g) => g.at)).toEqual(games.map((g) => g.at).toSorted((x, y) => x - y))
       for (const g of [...a.games, ...b.games])
         if (g.at >= since) expect(names).toContain(`${g.at}-${g.seed}`)
     },
@@ -180,7 +180,7 @@ describe('what comes out of the store', () => {
   const count = (x: unknown): boolean => typeof x === 'number' && Number.isFinite(x) && x >= 0
   /** Everything that the type of a history promises, checked by hand. */
   function sound(p: Progress): void {
-    expect(Object.keys(p).sort()).toEqual(Object.keys(DEFAULTS).sort())
+    expect(Object.keys(p).toSorted()).toEqual(Object.keys(DEFAULTS).toSorted())
     expect([p.v, count(p.at), count(p.since), count(p.chosen)]).toEqual([1, true, true, true])
     for (const t of [...Object.values(p.done), ...Object.values(p.missed)])
       expect(count(t)).toBe(true)

@@ -204,6 +204,7 @@ export class Room {
   /** Every question is answered and all the time passes that anybody needs. Afterwards it is up to the learner. */
   async settle(): Promise<void> {
     for (let i = 0; i < 3000; i++) {
+      // oxlint-disable-next-line unicorn/no-useless-spread -- a copy, because an answered question leaves the list
       for (const q of [...this.questions]) q.answer(0)
       await this.breathe()
       if (this.questions.length > 0) continue
@@ -316,7 +317,7 @@ export class Room {
         )
       }
       const places = deal.moves.map((m) => m.at)
-      expect(places).toEqual([...new Set(places)].sort((a, b) => a - b))
+      expect(places).toEqual([...new Set(places)].toSorted((a, b) => a - b))
       expect(new Set(deal.moves.map((m) => m.id)).size).toBe(deal.moves.length)
     }
     if (this.store !== null)
@@ -434,22 +435,26 @@ const ANSWERS: Record<Method, (v: View, mood: number) => unknown> = {
   }),
   act(v, mood): Action {
     switch (v.phase) {
-      case 'bidding':
+      case 'bidding': {
         return bidAction(v, simpleBid(v).limit)
-      case 'push':
+      }
+      case 'push': {
         return v.hand.length < 12 && mood % 3 === 2 ? { type: 'shove' } : pushAction(simplePush(v))
-      case 'skat':
+      }
+      case 'skat': {
         return { type: 'pickup' }
+      }
       case 'declare': {
         const [best] = turnedBy(simpleDeclare(v), mood)
         return { type: 'declare', contract: best!.contract, discard: best!.discard! }
       }
-      default:
+      default: {
         // One in ten is a card that this player does not even hold. The table has to cope with that.
         return {
           type: 'play',
           card: mood % 10 === 9 ? 99 : turnedBy(simplePlay(v).options, mood)[0]!.card,
         }
+      }
     }
   },
 }

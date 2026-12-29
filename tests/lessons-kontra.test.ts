@@ -139,7 +139,7 @@ const stateOf = (id: Known): GameState => {
   for (const a of parseActions(h.before)) g = apply(g, a)
   return g
 }
-const codes = (cards: readonly Card[]): string[] => cards.map(cardCode).sort()
+const codes = (cards: readonly Card[]): string[] => cards.map(cardCode).toSorted()
 
 describe('the annotated game', () => {
   const states = replay(SIXTY_GAME)
@@ -248,7 +248,7 @@ describe('positions', () => {
       }
       expect(rest, id).toBe(said[id as keyof typeof said])
       const legal = legalCards(H(s.hands[0]), H(s.trick), spotGame(s))
-      expect([...openSpot(s).keys()].sort(), id).toEqual(codes(legal))
+      expect([...openSpot(s).keys()].toSorted(), id).toEqual(codes(legal))
     }
   })
 
@@ -302,7 +302,7 @@ describe('positions', () => {
     expect([v.get('DK'), v.get('D9')]).toEqual([63, 59])
     expect(49 + sumPoints(H('D8 DK C10'))).toBe(63)
     expect(49 + sumPoints(H('D8 D9 C10'))).toBe(59)
-    expect([...v.keys()].sort()).toEqual(['D9', 'DK'])
+    expect([...v.keys()].toSorted()).toEqual(['D9', 'DK'])
   })
 
   it('the strong player agrees when it sees only its own cards', () => {
@@ -637,7 +637,7 @@ describe('the void drill', () => {
         (p) => `${p.seat === g.declarer ? 'declarer' : 'partner'} ${'♦♥♠♣T'[p.lead]}`,
       )
       for (const p of proofs(g)) expect(isVoid(k, p.seat, p.lead)).toBe(true)
-      return { list: list.sort(), out: codes(k.trumpsOut), k, g }
+      return { list: list.toSorted(), out: codes(k.trumpsOut), k, g }
     })
     expect(found.map((f) => f.list)).toEqual([
       ['declarer ♠', 'partner ♦'],

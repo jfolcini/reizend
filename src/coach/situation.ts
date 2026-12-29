@@ -87,8 +87,8 @@ function pointsFact(p: Pos): string {
 
 function fullsFact(p: Pos): string {
   // Aces before tens, and in the order of the suits.
-  const fulls = [...p.k.fullsOut].sort((a, b) => (b % 8) - (a % 8) || b - a)
-  return `Fulls still out: ${fulls.length ? cards(fulls) : 'none'}.`
+  const fulls = [...p.k.fullsOut].toSorted((a, b) => (b % 8) - (a % 8) || b - a)
+  return `Fulls still out: ${fulls.length > 0 ? cards(fulls) : 'none'}.`
 }
 
 /** Who is out of which suit, as long as it can still be led. */
@@ -97,7 +97,7 @@ const voidFacts = (p: Pos): string[] =>
     const suits = sideSuits(p)
       .filter((x) => isVoid(p.k, s, x.suit) && x.out.length > 0)
       .map((x) => suitName(x.suit))
-    return suits.length ? [`${cap(whoAt(p, s))} has no ${list(suits, 'and no')}.`] : []
+    return suits.length > 0 ? [`${cap(whoAt(p, s))} has no ${list(suits, 'and no')}.`] : []
   })
 
 /** Who leads, who is winning, who still plays. Before a *Re* it may be somebody else's turn, so the seats count and not the cards. */
@@ -105,7 +105,7 @@ function trickFact(p: Pos): string {
   const { leader, trick } = p.v
   const mine = (p.me - leader + 3) % 3
   const behind = Array.from({ length: 2 - mine }, (_, i) => ((p.me + 1 + i) % 3) as Seat)
-  if (!trick.length) {
+  if (trick.length === 0) {
     if (mine > 0)
       return `${cap(whoAt(p, leader))} leads, you play ${mine === 1 ? 'second' : 'last'}.`
     const [a, b] = behind as [Seat, Seat]
@@ -136,24 +136,25 @@ function nullFacts(p: Pos): string[] {
   if (word) out.push(word)
   if (p.solo) {
     for (const s of sideSuits(p)) {
-      if (!s.mine.length || out.length >= 5) continue
+      if (s.mine.length === 0 || out.length >= 5) continue
       const low = s.mine.at(-1)!
       const under = s.out.filter((c) => nullRank(c) < nullRank(low))
-      if (under.length)
+      if (under.length > 0)
         out.push(`${cap(suitName(s.suit))}: ${cards(under)} below your ${t(low)} still out.`)
     }
     if (out.length < 3) out.push('No low card is out that could catch your lowest in any suit.')
   } else {
     if (p.v.open?.length) out.push(`The declarer holds ${cards(p.v.open)}.`)
     out.push(...voidFacts(p))
-    const led = p.v.tricks.length
-      ? [
-          ...new Set(
-            p.v.tricks.filter((x) => x.leader !== p.decl).map((x) => leadOf(x.cards[0]!, NULL)),
-          ),
-        ]
-      : []
-    if (led.length) out.push(`Attacked so far: ${list(led.map((l) => leadName(l)))}.`)
+    const led =
+      p.v.tricks.length > 0
+        ? [
+            ...new Set(
+              p.v.tricks.filter((x) => x.leader !== p.decl).map((x) => leadOf(x.cards[0]!, NULL)),
+            ),
+          ]
+        : []
+    if (led.length > 0) out.push(`Attacked so far: ${list(led.map((l) => leadName(l)))}.`)
   }
   return out
 }
@@ -186,14 +187,14 @@ function auction(v: View, names?: Names): string[] {
 
 /** Twelve cards and a Null in mind: no points, no long suit, only what can be caught. */
 function beforeNull(v: View): string[] {
-  const holes = nullHoles(v.hand).sort((a, b) => a - b)
+  const holes = nullHoles(v.hand).toSorted((a, b) => a - b)
   const puts = v.hand.length > 10
   return [
     `You play alone at ${bold(v.bid)}. A Null is worth ${v.bid > 23 ? '23, too little for that. Only with open cards it covers your bid: 46' : '23, with open cards 46'}.`,
-    holes.length
+    holes.length > 0
       ? `Can be caught: ${cards(holes)}.`
       : 'Nothing can be caught: this hand is watertight.',
-    ...(puts && holes.length
+    ...(puts && holes.length > 0
       ? [
           holes.length > 2
             ? 'Two of them can go away. The others stay, and the defenders may find them.'
@@ -230,7 +231,7 @@ function beforeNaming(v: View): string[] {
       }).value,
     }))
     .filter((x) => x.v < v.bid)
-  if (best.length)
+  if (best.length > 0)
     out.push(
       `Too cheap for ${v.bid} on these cards: ${list(best.map((x) => `${gameName(x.g)} (${x.v})`))}.`,
     )
@@ -246,7 +247,7 @@ function beforeNaming(v: View): string[] {
     )} with ${longest}, plus ${count(v.hand.filter((c) => c % 8 === 7).length, 'jack')}.`,
   )
   const fulls = v.hand.filter((c: Card) => c % 8 === 5)
-  if (v.phase === 'declare' && fulls.length)
+  if (v.phase === 'declare' && fulls.length > 0)
     out.push(`Tens to think about: ${cards(fulls)} (${sumPoints(fulls)} points).`)
   return out
 }

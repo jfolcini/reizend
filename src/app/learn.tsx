@@ -103,7 +103,7 @@ export function progressText(steps: readonly Step[]): string {
   const begun = steps.some((s) => s.state !== 'new' && s.kind !== 'lesson')
   return COUNTED.flatMap((kind) => {
     const all = steps.filter((s) => s.kind === kind)
-    if (!all.length) return []
+    if (all.length === 0) return []
     const done = all.filter((s) => s.state === 'done').length
     return `${begun ? `${done} of ` : ''}${all.length} ${kind}${all.length === 1 ? '' : 's'}`
   }).join(', ')

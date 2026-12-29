@@ -115,11 +115,11 @@ interface Chances {
 
 export function rowsFor(g: GameState, advice: Advice): Chances {
   switch (advice.kind) {
-    case 'bid':
+    case 'bid': {
       return {
         rows: [
           ...[...advice.data.games]
-            .sort((a, b) => b.win - a.win)
+            .toSorted((a, b) => b.win - a.win)
             .slice(0, 6)
             .map((o) => ({
               key: String(o.game),
@@ -133,7 +133,8 @@ export function rowsFor(g: GameState, advice: Advice): Chances {
         de: 'Gewinnchancen',
         small: 'Averaged over the two cards that could lie in the skat.',
       }
-    case 'skat':
+    }
+    case 'skat': {
       return {
         rows: advice.data.hand
           ? [
@@ -149,14 +150,16 @@ export function rowsFor(g: GameState, advice: Advice): Chances {
         de: 'Gewinnchance aus der Hand',
         small: '',
       }
-    case 'declare':
+    }
+    case 'declare': {
       return {
         rows: declareRows(advice.data),
         title: 'Chance to win with each choice',
         de: 'Gewinnchancen',
         small: '',
       }
-    case 'push':
+    }
+    case 'push': {
       return {
         rows: advice.data.options.slice(0, 5).map((o, i) => ({
           key: `${i}`,
@@ -168,7 +171,8 @@ export function rowsFor(g: GameState, advice: Advice): Chances {
         de: 'Wie oft ein anderer zahlt',
         small: '',
       }
-    case 'kontra':
+    }
+    case 'kontra': {
       return {
         rows: [
           { key: 'win', label: 'The declarer wins', win: advice.data.declarerWins },
@@ -183,6 +187,7 @@ export function rowsFor(g: GameState, advice: Advice): Chances {
         de: 'Lohnt es sich?',
         small: advice.data.samples ? counted(advice.data.samples) : measuredOn(g),
       }
+    }
     case 'play': {
       const rows = playRows(advice)
       const tie = rows.some((r) => r.win > rows[0]!.win)
@@ -249,9 +254,10 @@ export function suggestion(
         de: a.type === 'pass' ? 'weg' : a.type === 'hold' ? 'ja' : callDe(n),
       }
     }
-    case 'pickup':
+    case 'pickup': {
       return { action: a, label: 'Pick up the skat', de: 'aufnehmen' }
-    case 'declare':
+    }
+    case 'declare': {
       return {
         action: a,
         label: a.discard
@@ -259,22 +265,29 @@ export function suggestion(
           : `Play ${gameEn(a.contract)}`,
         de: gameDe(a.contract),
       }
-    case 'push':
+    }
+    case 'push': {
       return {
         action: a,
         label: `Hand on ${cards(a.cards, RAMSCH)}`,
         de: g.dealer === 0 ? 'drücken' : 'weitergeben',
       }
-    case 'shove':
+    }
+    case 'shove': {
       return { action: a, label: 'Hand the skat on unseen', de: 'schieben' }
-    case 'kontra':
+    }
+    case 'kontra': {
       return { action: a, label: 'Say Kontra', de: 'Kontra sagen' }
-    case 're':
+    }
+    case 're': {
       return { action: a, label: 'Answer Re', de: 'Re sagen' }
-    case 'play':
+    }
+    case 'play': {
       return { action: a, label: `Play ${cardText(a.card)}`, de: cardNameDe(a.card) }
-    default:
+    }
+    default: {
       return null
+    }
   }
 }
 
@@ -400,7 +413,7 @@ export function factsFor(g: GameState, advice: Advice | null): string {
   if (advice?.kind === 'kontra')
     return `${text}\nYou decide whether to say ${g.declarer === 0 ? 'Re' : 'Kontra'}. Estimated chance that the declarer wins: ${pct(advice.data.declarerWins)}, even point ${pct(advice.data.even)}.`
   if (advice?.kind === 'push')
-    return `${text}\nBefore a Schieberamsch you ${g.skat.length ? 'may look at the skat or hand it on unseen' : 'have picked up the skat and hand on two cards, no jacks'}.`
+    return `${text}\nBefore a Schieberamsch you ${g.skat.length > 0 ? 'may look at the skat or hand it on unseen' : 'have picked up the skat and hand on two cards, no jacks'}.`
   return text
 }
 

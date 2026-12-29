@@ -178,7 +178,7 @@ describe('helpers', () => {
 describe('phrasebook', () => {
   it('has a drawer for every saying and no empty drawer', () => {
     const used = new Set(SAYINGS.map(groupOf))
-    expect([...used].sort()).toEqual(SAY_GROUPS.map((g) => g.id).sort())
+    expect([...used].toSorted()).toEqual(SAY_GROUPS.map((g) => g.id).toSorted())
     const byId = (id: string) => groupOf(SAYINGS.find((s) => s.id === id)!)
     expect(byId('grand-aesse')).toBe('defense')
     expect(byId('spaltarsch')).toBe('result')

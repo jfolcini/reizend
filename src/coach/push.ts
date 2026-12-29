@@ -60,7 +60,7 @@ export function dangerOf(hand: readonly Card[]): Danger {
 /** "♠J, and ♥A without a small heart" */
 function named(d: Danger): string {
   const [one] = d.exposed
-  const jacks = d.jacks.length ? cards(d.jacks) : ''
+  const jacks = d.jacks.length > 0 ? cards(d.jacks) : ''
   const open =
     one === undefined
       ? ''
@@ -77,7 +77,7 @@ export function pushFacts(v: View, names?: Names): string[] {
   const out = [
     '*Schieberamsch*: each of you in turn looks at the skat and hands on two cards, or hands it on unseen. Jacks stay in the hand.',
   ]
-  if (v.shoved.length)
+  if (v.shoved.length > 0)
     out.push(
       `${cap(list(v.shoved.map((s) => seated(names, v.seat, s))))} handed the skat on unseen: the deal counts ${v.shoved.length === 1 ? 'double' : 'four times'}.`,
     )
@@ -168,13 +168,13 @@ function pairReasons(v: View, pair: Pair): Reason[] {
   const emptied = SUITS.filter(
     (s) => plain(pair, s).length > 0 && plain(v.hand, s).length === plain(pair, s).length,
   )
-  if (emptied.length && !pair.every(isDud))
+  if (emptied.length > 0 && !pair.every(isDud))
     out.push({
       id: 'push-empty-a-suit',
       text: `Without ${cards(away.filter((c) => emptied.includes(suitOf(c))))} you have no ${list(emptied.map(suitName), 'and no')} left. Whenever somebody leads ${emptied.length === 1 ? 'one' : 'those'}, you can throw a dangerous card away.`,
       weight: 0.85,
     })
-  if (open.length)
+  if (open.length > 0)
     out.push({
       id: 'push-exposed',
       text:
@@ -183,19 +183,19 @@ function pairReasons(v: View, pair: Pair): Reason[] {
           : `${cards(open)} have no small card beside them. When their suits are led, you cannot get under.`,
       weight: 0.8,
     })
-  if (fulls.length)
+  if (fulls.length > 0)
     out.push({
       id: 'push-fulls',
       text: `${cards(fulls)} ${fulls.length === 1 ? 'is' : 'are'} ${sumPoints(fulls)} points that you do not want in your own tricks.`,
       weight: 0.7,
     })
-  if (pictures.length)
+  if (pictures.length > 0)
     out.push({
       id: 'push-pictures',
       text: `${cards(pictures)} ${pictures.length === 1 ? 'is' : 'are'} too high to get under much, and you will not miss ${pictures.length === 1 ? 'it' : 'them'}.`,
       weight: 0.5,
     })
-  if (!fulls.length && !pictures.length)
+  if (fulls.length === 0 && pictures.length === 0)
     out.push({
       id: 'push-small',
       text: `You have small cards enough. ${cap(cards(away))} can go, and the suit gets shorter.`,
@@ -207,7 +207,7 @@ function pairReasons(v: View, pair: Pair): Reason[] {
       text: `They become the skat, with ${sumPoints(pair) || 'no'} points in it for whoever takes the last trick. Do not let that be you.`,
       weight: 0.3,
     })
-  return out.sort((a, b) => b.weight - a.weight).slice(0, 3)
+  return out.toSorted((a, b) => b.weight - a.weight).slice(0, 3)
 }
 
 /** One card handed on instead of another. The order is that of how often the first one was the better choice. */
@@ -221,7 +221,7 @@ const SWAPS: readonly ((hand: readonly Card[], better: Card, other: Card) => str
     if (!isFull(b) || !isFull(x) || mine.length >= theirs.length) return null
     const [less, more] = [mine.filter((c) => c < b), theirs.filter((c) => c < x)]
     return more.length > less.length
-      ? `${t(x)} has ${cards(more)} below it, so you can duck a while. ${t(b)} has ${less.length ? `only ${cards(less)}` : 'nothing'}.`
+      ? `${t(x)} has ${cards(more)} below it, so you can duck a while. ${t(b)} has ${less.length > 0 ? `only ${cards(less)}` : 'nothing'}.`
       : `${t(b)} comes from the shorter suit, which is gone sooner.`
   },
   (hand, b, x) =>
@@ -278,7 +278,7 @@ export function explainPush(v: View, advice: PushAdvice, _names?: Names): CoachN
       headline: `Hand on ${cards(away)}`,
       reasons: pairReasons(v, best.cards),
       thinking: [
-        `What in my hand takes tricks? ${d.count ? `${cap(named(d))}.` : 'Nothing has to.'}${d.jacks.length ? ' The jacks have to stay.' : ''}`,
+        `What in my hand takes tricks? ${d.count ? `${cap(named(d))}.` : 'Nothing has to.'}${d.jacks.length > 0 ? ' The jacks have to stay.' : ''}`,
         'Of the rest: which cards hurt most when they take one, and which suit can I be rid of altogether?',
         `${cards(away)}, then.`,
       ],

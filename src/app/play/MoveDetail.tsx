@@ -43,7 +43,7 @@ function OpenCards({ g, ai, played }: { g: GameState; ai: Ai; played: Card | nul
     let live = true
     setValues(null)
     ai.openValues(g).then(
-      (v) => live && setValues(v.length ? v : 'none'),
+      (v) => live && setValues(v.length > 0 ? v : 'none'),
       () => live && setValues('none'),
     )
     return () => {
@@ -58,7 +58,7 @@ function OpenCards({ g, ai, played }: { g: GameState; ai: Ai; played: Card | nul
   if (values)
     for (const v of values)
       groups.set(v.declarerPoints, [...(groups.get(v.declarerPoints) ?? []), v.card])
-  const sorted = [...groups].sort((a, b) => (me ? b[0] - a[0] : a[0] - b[0]))
+  const sorted = [...groups].toSorted((a, b) => (me ? b[0] - a[0] : a[0] - b[0]))
   return (
     <section class="pl-open">
       <h3>
@@ -295,15 +295,20 @@ export function MoveDetail({
 function whatHappened(a: Action): string {
   const cards = (all: readonly Card[]): string => all.map((c) => cardText(c)).join(' ')
   switch (a.type) {
-    case 'play':
+    case 'play': {
       return `The learner played ${cardText(a.card)}.`
-    case 'declare':
+    }
+    case 'declare': {
       return `The learner announced ${gameEn(a.contract)}${a.discard ? ` and put away ${cards(a.discard)}` : ''}.`
-    case 'push':
+    }
+    case 'push': {
       return `The learner handed on ${cards(a.cards)}.`
-    case 'bid':
+    }
+    case 'bid': {
       return `The learner said ${a.value}.`
-    default:
+    }
+    default: {
       return `The learner's word: ${a.type}.`
+    }
   }
 }

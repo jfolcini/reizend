@@ -47,7 +47,7 @@ import {
 import { forAll } from './property.ts'
 
 const LEADS: readonly Lead[] = [0, 1, 2, 3, 4]
-const ascending = (cs: readonly Card[]): Card[] => [...cs].sort((a, b) => a - b)
+const ascending = (cs: readonly Card[]): Card[] => [...cs].toSorted((a, b) => a - b)
 /** While cards are played, or afterwards. Before that nobody has shown anything. */
 const inPlay = (g: GameState): boolean => g.phase === 'play' || g.phase === 'done'
 

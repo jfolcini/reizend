@@ -62,14 +62,14 @@ export function quickDiscards(v: View, game: Game): GameEstimate[] {
       out.push({ contract: c, discard, value, win, expected: value * (3 * win - 2) })
     }
   })
-  return out.sort((x, y) => y.win - x.win)
+  return out.toSorted((x, y) => y.win - x.win)
 }
 
 /** Best discards for a given game, best first: what the computer player has examined, or the quick estimate. */
 export async function discardAdvice(v: View, game: Game): Promise<DeclareAdvice> {
   const { options } = await ask((ai) => ai.declare(v, 'master'))
   const mine = options.filter((o) => o.contract.game === game && !o.contract.ouvert && o.discard)
-  return { options: mine.length ? mine : quickDiscards(v, game).slice(0, 12) }
+  return { options: mine.length > 0 ? mine : quickDiscards(v, game).slice(0, 12) }
 }
 
 export function opinionOnDiscard(

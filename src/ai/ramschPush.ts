@@ -161,7 +161,7 @@ export function* pushSteps(
   const factor = 2 ** v.shoved.length
   const quick = pairs.map(([a, b]) => pairValue(mine, a, b, v.seat === v.dealer))
   const rating = pairs.map((_, i) => sum.value[i]! + QUICK_LOOK * quick[i]!)
-  const order = pairs.map((_, i) => i).sort((x, y) => rating[y]! - rating[x]!)
+  const order = pairs.map((_, i) => i).toSorted((x, y) => rating[y]! - rating[x]!)
   return {
     look: true,
     options: order.map((i) => ({

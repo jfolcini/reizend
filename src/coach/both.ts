@@ -50,7 +50,7 @@ const follows = (p: Pos): boolean => plays(p) && p.turn > 0
 /** Why nobody can answer my card any more. */
 function noAnswer(p: Pos, first = false): string {
   if (p.last) return first ? 'I play last' : 'You play last'
-  if (!p.solo && !p.foesAfter.length) return 'The declarer has already played'
+  if (!p.solo && p.foesAfter.length === 0) return 'The declarer has already played'
   return first ? 'Nobody behind me can beat it' : 'Nobody behind you can beat it'
 }
 
@@ -61,7 +61,7 @@ export const cashWinners: Maxim = {
   look(p) {
     if (!leads(p)) return null
     const pro = sidesOf(p).filter((c) => pointsOf(c) >= 3 && after(p, c).sure)
-    if (!pro.length) return null
+    if (pro.length === 0) return null
     const dry = !foesMayTrump(p)
     return {
       pro,
@@ -117,7 +117,7 @@ export const forceOutAce: Maxim = {
             : !isVoid(p.k, p.decl, s.suit)),
       )
       .map((s) => s.mine.find((c) => rankOf(c) === RK)!)
-    if (!pro.length) return null
+    if (pro.length === 0) return null
     return {
       pro,
       weight: 0.45,
@@ -143,13 +143,13 @@ export const underTheAce: Maxim = {
   look(p) {
     if (!leads(p)) return null
     const con = p.legal.filter((c) => {
-      if (!underBoss(p, c) || !lineOf(p, c).out.length) return false
+      if (!underBoss(p, c) || lineOf(p, c).out.length === 0) return false
       if (!p.solo) return underAceLead(p, c) && !isVoid(p.k, p.decl, suitOf(c))
       // Ace, king and a small one with long trumps is the known exception: one round away, then the ace catches the ten.
       const king = lineOf(p, c).mine.some((x) => rankOf(x) === RK)
       return !(king && (p.trumps.length >= 5 || !foesMayTrump(p)))
     })
-    if (!con.length || con.length === p.legal.length) return null
+    if (con.length === 0 || con.length === p.legal.length) return null
     return {
       pro: [],
       con,
@@ -238,7 +238,7 @@ function stillUseful(p: Pos, c: Card): string | null {
   if (isJack(c)) return `${t(c)} could have taken another trick`
   if (isTrumpCard(p, c)) return `${t(c)} is a trump, and a trump can still take a trick`
   if (isGuard(p, c)) return `${t(c)} was the guard of your ${t(tenOf(c))}`
-  return isBoss(p, c) && lineOf(p, c).out.length ? `${t(c)} could still have won a trick` : null
+  return isBoss(p, c) && lineOf(p, c).out.length > 0 ? `${t(c)} could still have won a trick` : null
 }
 
 /** The fewest points are not always the lowest price. */
@@ -253,7 +253,7 @@ export const keepUseful: Maxim = {
       (c) => pointsOf(c) <= 2 && cost(p, c) >= least + 2.5 && stillUseful(p, c) !== null,
     )
     const instead = p.legal.find((c) => cost(p, c) <= least + 0.1)
-    if (!con.length || instead === undefined || con.length === p.legal.length) return null
+    if (con.length === 0 || instead === undefined || con.length === p.legal.length) return null
     return {
       pro: [],
       con,
@@ -290,8 +290,8 @@ export const enoughToWin: Maxim = {
     // Ace and ten together are equals: spending one of them keeps the other, there is nothing to choose.
     const keep = sure
       .filter((c) => !pro.includes(c) && later(c) >= 6 && pro.some((x) => later(x) < later(c)))
-      .sort((x, y) => later(y) - later(x) || Number(isJack(y)) - Number(isJack(x)) || y - x)
-    if (!pro.length || !keep.length) return null
+      .toSorted((x, y) => later(y) - later(x) || Number(isJack(y)) - Number(isJack(x)) || y - x)
+    if (pro.length === 0 || keep.length === 0) return null
     const high = keep[0]!
     const role = isBoss(p, high)
       ? `, the highest ${leadOne(isTrumpCard(p, high) ? TRUMP : suitOf(high))} left,`
@@ -336,7 +336,7 @@ export const lowestEqual: Maxim = {
       pro.push(eq.at(-1)!)
       con.push(...eq.slice(0, -1).filter((c) => pointsOf(c) - pointsOf(eq.at(-1)!) >= 3))
     }
-    if (!pro.length || !con.length) return null
+    if (pro.length === 0 || con.length === 0) return null
     return {
       pro,
       con,
@@ -389,7 +389,7 @@ export const bringItHome: Maxim = {
   look(p) {
     if (!follows(p) || p.ours) return null
     const pro = catchable(p).filter(isFull)
-    if (!pro.length || pro.length === p.legal.length) return null
+    if (pro.length === 0 || pro.length === p.legal.length) return null
     return {
       pro,
       weight: 0.8,
@@ -411,7 +411,7 @@ export const bringPoints: Maxim = {
     if (sure.some(isFull)) return null
     const most = Math.max(0, ...sure.filter((c) => !isJack(c)).map(pointsOf))
     const pro = most >= 3 ? sure.filter((c) => pointsOf(c) === most) : []
-    if (!pro.length || pro.length === p.legal.length) return null
+    if (pro.length === 0 || pro.length === p.legal.length) return null
     return {
       pro,
       also: (c) => sure.includes(c) && [3, 4].includes(pointsOf(c)),
@@ -430,7 +430,7 @@ export const guardTen: Maxim = {
   look(p) {
     if (!follows(p) || p.mustFollow) return null
     const con = p.legal.filter((c) => isGuard(p, c))
-    if (!con.length || con.length === p.legal.length) return null
+    if (con.length === 0 || con.length === p.legal.length) return null
     return {
       pro: [],
       con,
@@ -453,7 +453,7 @@ export const clearSuit: Maxim = {
       .filter((s) => s.mine.length === 1 && s.out.length > 0)
       .map((s) => s.mine[0]!)
       .filter((c) => p.legal.includes(c) && pointsOf(c) <= 4 && !isBoss(p, c))
-    if (!pro.length) return null
+    if (pro.length === 0) return null
     const trump = p.trumps.length > 0
     // A void needs a few tricks to pay off.
     if ((!trump && p.solo) || p.left < (trump ? 3 : 4)) return null
@@ -478,4 +478,5 @@ export const clearSuit: Maxim = {
 
 /** For the texts of `take` maxims. */
 export const ledName = (p: Pos): string => (p.lead === TRUMP ? 'trumps' : suitName(p.lead as Suit))
-export const behind = (p: Pos): string => (p.foesAfter.length ? cap(who(p, p.foesAfter[0]!)) : '')
+export const behind = (p: Pos): string =>
+  p.foesAfter.length > 0 ? cap(who(p, p.foesAfter[0]!)) : ''

@@ -61,12 +61,12 @@ export interface Declaring extends Declaration {
 }
 
 /** Phases in which the learner has something to choose before the first card. */
-const CHOOSING: readonly GameState['phase'][] = ['skat', 'declare', 'push']
+const CHOOSING: ReadonlySet<GameState['phase']> = new Set(['skat', 'declare', 'push'])
 
 /** The learner's unfinished declaration. Starts over with every new position before the first card. */
 export function useDeclaration(g: GameState | null): Declaring {
   const [d, setD] = useState<Declaration>(EMPTY)
-  const key = g && CHOOSING.includes(g.phase) ? `${g.phase}${g.hands[0].join()}` : ''
+  const key = g && CHOOSING.has(g.phase) ? `${g.phase}${g.hands[0].join()}` : ''
   useEffect(() => {
     // A new question starts with nothing chosen.
     setD(EMPTY)
@@ -83,9 +83,10 @@ export function useDeclaration(g: GameState | null): Declaring {
         })
   let missing: Declaring['missing'] = null
   if (!d.hand && d.put.length < 2)
-    missing = d.put.length
-      ? { en: 'Put one more card away', de: 'noch eine Karte drücken' }
-      : { en: 'Put two cards away', de: 'zwei Karten drücken' }
+    missing =
+      d.put.length > 0
+        ? { en: 'Put one more card away', de: 'noch eine Karte drücken' }
+        : { en: 'Put two cards away', de: 'zwei Karten drücken' }
   else if (!c) missing = { en: 'Choose a game', de: 'Spiel ansagen' }
   else if (g) {
     const why = whyNotDeclare(g, c, d.hand ? undefined : d.put)
@@ -263,7 +264,7 @@ function PutText({ g, d }: { g: GameState; d: Declaring }) {
         <Glossed>
           {put.length === 0 ? 'Put away what can be caught.' : ''}
           <small>
-            {caught.length ? (
+            {caught.length > 0 ? (
               <>
                 Can be caught:{' '}
                 {rich(

@@ -127,7 +127,7 @@ describe('positions', () => {
       if (g.trick.length === 1) expect(g.declarer).toBe(1)
       const lead = leadOf(g.trick[0]!, game)
       const follow = g.hands[0].filter((c) => leadOf(c, game) === lead)
-      const legal = follow.length ? follow : g.hands[0]
+      const legal = follow.length > 0 ? follow : g.hands[0]
       expect(legal.some(isFull) && legal.some((c) => pointsOf(c) < 5)).toBe(true)
     }
   })
@@ -194,7 +194,7 @@ describe('the stacks', () => {
     }
   })
 
-  const sorted = (xs: readonly number[]): number[] => [...xs].sort((a, b) => a - b)
+  const sorted = (xs: readonly number[]): number[] => [...xs].toSorted((a, b) => a - b)
   it('are the same problem in other suits: same trumps, same tricks, and every card worth the same', () => {
     for (const { line, q, at } of cases) {
       const { game } = q.state.contract!
@@ -274,7 +274,7 @@ describe('no question without a reason', () => {
         const pro = rules.find((f) => f.hit.pro.includes(c))
         const against = rules.filter((f) => f.weight >= 0.25 && f.hit.con.includes(c) && f.hit.but)
         const twin = suitOf(c) === suitOf(q.best) && Math.abs(pointsOf(c) - pointsOf(q.best)) === 1
-        if (twin && against.length) twins++
+        if (twin && against.length > 0) twins++
         for (const f of against)
           expect(
             twin || (pro && pro.weight > f.weight),
@@ -456,7 +456,7 @@ describe('the screen shows what a player at the table would know', () => {
         const labels = [...html.matchAll(/none left: ([^"]*)"/g)].map((m) => m[1]!.split(', '))
         for (const s of [1, 2]) {
           const names = [...voids[s]!].map((l) => (l === TRUMP ? 'trumps' : SUIT_NAME[l]!))
-          if (!names.length) continue
+          if (names.length === 0) continue
           shown++
           expect(
             labels.some((x) => names.every((name) => x.includes(name))),

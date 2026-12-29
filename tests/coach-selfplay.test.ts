@@ -125,7 +125,7 @@ function checkCertainties(g: GameState, p: Pos): void {
     if (!a.sure && !a.lost) continue
     // Every way the trick can end.
     const go = (cards: Card[], left: Seat[]): void => {
-      if (!left.length) {
+      if (left.length === 0) {
         const w = ((p.v.leader + winningIndex(cards, game)) % 3) as Seat
         expect((w === p.decl) === p.solo).toBe(a.sure)
         return
@@ -231,9 +231,9 @@ it(`talks sense in ${DEALS} deals`, { timeout: 3_600_000 }, async () => {
         }
         if (p.legal.length > 1) {
           decisions++
-          const found = consult(p).flatMap((f) => f.hit.pro)
-          if (found.includes(best.card)) covered++
-          if (a.options.some((o) => best.win - o.win < 0.02 && found.includes(o.card))) near++
+          const found = new Set(consult(p).flatMap((f) => f.hit.pro))
+          if (found.has(best.card)) covered++
+          if (a.options.some((o) => best.win - o.win < 0.02 && found.has(o.card))) near++
         }
         g = apply(g, { type: 'play', card: best.card })
         continue

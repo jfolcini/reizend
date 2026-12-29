@@ -132,7 +132,7 @@ export function knowledge(v: View): Knowledge {
     points,
     skatPoints: v.skat ? sumPoints(v.skat) : null,
     tricksPlayed: v.tricks.length,
-    winning: v.trick.length ? (((v.leader + winningIndex(v.trick, game)) % 3) as Seat) : null,
+    winning: v.trick.length > 0 ? (((v.leader + winningIndex(v.trick, game)) % 3) as Seat) : null,
     playersAfter: behind(v),
   }
 }

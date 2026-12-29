@@ -69,7 +69,7 @@ function nullSafety(hand: readonly Card[]): number {
     const mine = hand
       .filter((c) => suitOf(c) === s)
       .map(nullRank)
-      .sort((a, b) => a - b)
+      .toSorted((a, b) => a - b)
     mine.forEach((r, i) => {
       // The i-th lowest card is safe if at most i cards below it are missing from this hand… 0, 2, 4 …
       const lowerOut = r - i
@@ -93,7 +93,7 @@ function bestDiscard(cards12: readonly Card[], game: Game): [Card, Card] {
     // Short suits without the ace go first; among equals the card with more points goes into the skat.
     return (hasAce ? 22 : 10) + suit.length * 3 - pointsOf(c)
   }
-  const sorted = [...cards12].sort((a, b) => keepValue(a) - keepValue(b))
+  const sorted = [...cards12].toSorted((a, b) => keepValue(a) - keepValue(b))
   return [sorted[0]!, sorted[1]!]
 }
 
@@ -139,7 +139,7 @@ export function simpleDeclare(v: View): GameEstimate[] {
       expected: -2 * value,
     })
   }
-  return out.sort((a, b) => b.expected - a.expected)
+  return out.toSorted((a, b) => b.expected - a.expected)
 }
 
 /** Scores every legal card by rule of thumb. Higher is better; only the order means anything. */
@@ -266,7 +266,7 @@ export function simpleKontra(v: View): KontraAdvice {
 
 export function simplePlay(v: View): PlayAdvice {
   if (isRamsch(v)) return simpleRamsch(v)
-  const scored = thumbScores(v).sort((a, b) => b.score - a.score)
+  const scored = thumbScores(v).toSorted((a, b) => b.score - a.score)
   const best = scored[0]?.score ?? 0
   const options: PlayOption[] = scored.map(({ card, score }) => ({
     card,

@@ -29,7 +29,7 @@ describe('the bare table', () => {
         const seat = toAct(g)!
         const cards = legalCards(g.hands[seat], g.trick, RAMSCH)
         expect(T.toMove()).toBe(seat)
-        expect(fromMask(T.legal())).toEqual([...cards].sort((a, b) => a - b))
+        expect(fromMask(T.legal())).toEqual([...cards].toSorted((a, b) => a - b))
         const card = cards[Math.floor(random() * cards.length)]!
         T.put(card)
         g = playCard(g, card)
@@ -137,15 +137,17 @@ function reference(g: GameState, me: Seat, friends: boolean): boolean {
     const seat = ((leader + trick.length) % 3) as Seat
     const hand = hands[seat]!
     if (hand.length === 0) return settleRamsch(tricks, g.skat, 0).scores[me] >= 0
-    const results = legalCards(hand, trick, RAMSCH).map((c) =>
-      go(
-        hands.map((h, s) => (s === seat ? h.filter((x) => x !== c) : h)),
-        leader,
-        [...trick, c],
-        tricks,
+    const results = new Set(
+      legalCards(hand, trick, RAMSCH).map((c) =>
+        go(
+          hands.map((h, s) => (s === seat ? h.filter((x) => x !== c) : h)),
+          leader,
+          [...trick, c],
+          tricks,
+        ),
       ),
     )
-    return friends || seat === me ? results.includes(true) : !results.includes(false)
+    return friends || seat === me ? results.has(true) : !results.has(false)
   }
   return go(g.hands, g.leader, g.trick, g.tricks)
 }

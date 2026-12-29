@@ -19,18 +19,24 @@ export function taskOf(s: TableState, myTurn: boolean, hand: boolean): Task | nu
   if (owesAnswer(s)) return 're'
   if (!myTurn) return null
   switch (g.phase) {
-    case 'bidding':
+    case 'bidding': {
       return 'bid'
-    case 'skat':
+    }
+    case 'skat': {
       return hand ? 'declare' : 'skat'
-    case 'declare':
+    }
+    case 'declare': {
       return 'declare'
-    case 'push':
+    }
+    case 'push': {
       return g.skat.length > 0 ? 'look' : 'push'
-    case 'play':
+    }
+    case 'play': {
       return 'play'
-    default:
+    }
+    default: {
       return null
+    }
   }
 }
 
@@ -90,7 +96,7 @@ export function newWords(
   let isCall = false
   const words = now
     .filter((b): b is Bubble => b !== null && b.seat !== 0 && b.n > (before[b.seat]?.n ?? 0))
-    .sort((a, b) => a.n - b.n)
+    .toSorted((a, b) => a.n - b.n)
     .flatMap((b) => {
       const old = before[b.seat]
       const call = b.call && b.call !== old?.call ? b.call.de : ''
@@ -105,17 +111,22 @@ export function promptOf(g: GameState, task: Task | null): string {
   if (task === 're' && g.kontra) return kontraText(g.kontra.by)
   const who = g.declarer === null ? '' : nameOf(g.declarer)
   switch (g.phase) {
-    case 'bidding':
+    case 'bidding': {
       return auctionText(g)
-    case 'push':
+    }
+    case 'push': {
       return task === 'push' ? '' : pushText(g)
-    case 'skat':
+    }
+    case 'skat': {
       return g.declarer === 0
         ? `The game is yours at ${g.bid}. Take the two cards, or play from the hand?`
         : `${who} gets the game at ${g.bid}.`
-    case 'declare':
+    }
+    case 'declare': {
       return g.declarer === 0 ? '' : `${who} is putting two cards away.`
-    default:
+    }
+    default: {
       return g.tricks.length === 0 ? openingText(g) : ''
+    }
   }
 }

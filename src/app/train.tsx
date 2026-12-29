@@ -67,7 +67,7 @@ export function TrainScreen() {
             <p>
               {going
                 ? `You are at number ${going.results.length + 1} of ${going.ids.length}.`
-                : missed.length
+                : missed.length > 0
                   ? `Puzzles from the levels you have reached. ${
                       missed.length === 1
                         ? 'The one you missed comes first.'

@@ -110,7 +110,7 @@ describe('the open-card solver', () => {
     (p) => {
       const values = worthOfEach(p)
       const legal = legalIn(p)
-      expect(DECK.filter((c) => values[c]! >= 0)).toEqual([...legal].sort((a, b) => a - b))
+      expect(DECK.filter((c) => values[c]! >= 0)).toEqual([...legal].toSorted((a, b) => a - b))
       const all = legal.map((c) => values[c]!)
       const declarers = (p.leader + p.trick.length) % 3 === p.declarer
       expect(worthOf(p)).toBe(declarers !== (p.game === NULL) ? Math.max(...all) : Math.min(...all))
@@ -125,7 +125,7 @@ describe('the open-card solver', () => {
       load(p)
       const enough = DECK.filter((c) => values[c]! >= (p.game === NULL ? 1 : target))
       expect(fromMask(movesReaching(target))).toEqual(
-        p.game === NULL || target > p.points ? enough : legalIn(p).sort((a, b) => a - b),
+        p.game === NULL || target > p.points ? enough : legalIn(p).toSorted((a, b) => a - b),
       )
     },
   )
@@ -204,7 +204,7 @@ describe('a real position, up to full hands,', () => {
     ({ game: g }) => {
       const values = openValues(g)
       expect(values.map((v) => v.card)).toEqual(
-        [...legalCards(g.hands[toAct(g)!], g.trick, g.contract!.game)].sort((a, b) => a - b),
+        [...legalCards(g.hands[toAct(g)!], g.trick, g.contract!.game)].toSorted((a, b) => a - b),
       )
       for (const v of values)
         expect(outcome(apply(g, { type: 'play', card: v.card }))).toBe(v.declarerPoints)

@@ -126,7 +126,7 @@ describe('layouts for the check', () => {
       const v = viewOf(gameAtQuestion(s), 0)
       const k = knowledge(v)
       for (const l of sampleLayouts(v, 10, 5)) {
-        const all = [...l.hands.flat(), ...l.skat].sort((a, b) => a - b)
+        const all = [...l.hands.flat(), ...l.skat].toSorted((a, b) => a - b)
         const hidden = v.seat === v.declarer ? 0 : 2
         expect(new Set(all).size).toBe(all.length)
         expect(l.skat).toHaveLength(2)

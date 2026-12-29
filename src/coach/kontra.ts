@@ -41,10 +41,10 @@ import { cards, count, nameOf, num, seated, suitName } from './words.ts'
  * the game (kontraOdds.ts), so no note argues with it. Level 8 explains it, and `scripts/lab-kontra.ts` measures it.
  */
 export function sureTrumpTricks(mine: readonly Card[], game: Game): number {
-  const hand = [...mine].sort((a, b) => strength(b, game) - strength(a, game))
+  const hand = [...mine].toSorted((a, b) => strength(b, game) - strength(a, game))
   const others = trumpOrder(game).filter((c) => !mine.includes(c))
   let sure = 0
-  while (hand.length) {
+  while (hand.length > 0) {
     const top = others[0]
     if (top === undefined || strength(hand[0]!, game) > strength(top, game)) {
       hand.shift()
@@ -93,7 +93,7 @@ function bidTells(v: View): { needed: number; mine: Card[]; partner: Card[] } | 
   if (needed < 2) return null
   const top = trumpOrder(v.contract.game).slice(0, needed)
   const mine = top.filter((c) => v.hand.includes(c))
-  if (!mine.length) return null
+  if (mine.length === 0) return null
   return { needed, mine, partner: top.filter((c) => !v.hand.includes(c)) }
 }
 
@@ -165,7 +165,7 @@ function againstSuit(h: Holding): News {
       text: `You hold ${num(n)} trumps, and that is a *Kontra*. No declarer can see before the first card that so many are in one hand.`,
       won: DECLARER_WON.fiveOrMore,
     }
-  return empty.length
+  return empty.length > 0
     ? { text: withEmptySuit(h), won: DECLARER_WON.four.emptySuit }
     : {
         text: 'Four trumps are close to the line. With an empty suit beside them they would be a *Kontra*, but you have none.',
@@ -181,9 +181,9 @@ function withEmptySuit({ trumps, aces, empty, a }: Holding): string {
   const tops = trumps.filter((c) => isJack(c) || rankOf(c) >= R10).length
   const weak = [
     ...(tops < 2 ? ['your trumps are low'] : []),
-    ...(aces.length ? [] : ['you have no ace outside']),
+    ...(aces.length > 0 ? [] : ['you have no ace outside']),
   ]
-  return `Four trumps and no ${suits}: as a rule that is a *Kontra*.${weak.length ? ` But ${list(weak)}.` : ''}`
+  return `Four trumps and no ${suits}: as a rule that is a *Kontra*.${weak.length > 0 ? ` But ${list(weak)}.` : ''}`
 }
 
 /** Against a Grand only the jacks are trumps, and with two of them the aces decide. */
@@ -195,7 +195,7 @@ function againstGrand({ trumps, aces }: Holding): News {
     }
   if (n === 2)
     return {
-      text: `Two jacks are the line in a Grand, and the aces beside them count. You have ${aces.length ? count(aces.length, 'ace') : 'none'}.`,
+      text: `Two jacks are the line in a Grand, and the aces beside them count. You have ${aces.length > 0 ? count(aces.length, 'ace') : 'none'}.`,
       won: DECLARER_WON.twoJacks[aces.length === 0 ? 0 : aces.length === 1 ? 1 : 2],
     }
   return {
@@ -213,9 +213,10 @@ function againstNull({ v }: Holding): News {
     NULL,
   )
   return {
-    text: low.length
-      ? `A Null is lost with one trick, and low cards catch it. You hold ${cards(low)}.`
-      : 'A Null is lost with one trick, but you hold no seven and no eight to get under the declarer.',
+    text:
+      low.length > 0
+        ? `A Null is lost with one trick, and low cards catch it. You hold ${cards(low)}.`
+        : 'A Null is lost with one trick, but you hold no seven and no eight to get under the declarer.',
   }
 }
 
@@ -235,7 +236,7 @@ const newsReason = (h: Holding, { text, won }: News): Reason => ({
 function pricedInReason({ game, trumps, aces, a }: Holding): Reason | null {
   if (game >= GRAND || trumps.length > 3 || a.say) return null
   const strong = [...trumps.filter((c) => isJack(c) && c >> 3 >= 2), ...aces]
-  if (!strong.length) return null
+  if (strong.length === 0) return null
   const [are, they] = strong.length === 1 ? ['is', 'it was'] : ['are', 'they were']
   return {
     id: 'kontra-priced-in',
@@ -353,9 +354,10 @@ const defenderThinks = (h: Holding): string[] => [
 function ownReasons(v: View, game: Game): Reason[] {
   if (game === NULL) {
     const holes = sortHand(nullHoles(v.hand, v.skat ?? []), NULL)
-    const text = holes.length
-      ? `Your weak ${holes.length === 1 ? 'spot is' : 'spots are'} ${cards(holes)}. Whoever says *Kontra* to a Null is hoping for that.`
-      : 'You can go under in every suit. Nobody can catch this hand.'
+    const text =
+      holes.length > 0
+        ? `Your weak ${holes.length === 1 ? 'spot is' : 'spots are'} ${cards(holes)}. Whoever says *Kontra* to a Null is hoping for that.`
+        : 'You can go under in every suit. Nobody can catch this hand.'
     return [{ id: 're-null', text, weight: 0.8 }]
   }
   const what = game === GRAND ? 'jack' : 'trump'
@@ -374,9 +376,10 @@ function ownReasons(v: View, game: Game): Reason[] {
     { id: 're-trumps', text: `You hold ${count(mine, what)}.${other}`, weight: 0.8 },
     {
       id: 're-aces',
-      text: tops.length
-        ? `Outside you have ${cards(sortHand(tops, game))} to win tricks with.`
-        : 'You have no ace outside, so every other suit costs you tricks.',
+      text:
+        tops.length > 0
+          ? `Outside you have ${cards(sortHand(tops, game))} to win tricks with.`
+          : 'You have no ace outside, so every other suit costs you tricks.',
       weight: 0.6,
     },
   ]

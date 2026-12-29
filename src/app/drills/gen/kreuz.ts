@@ -86,7 +86,7 @@ export function countdownQuestion(seed: number, step: number): CountdownQuestion
     if (counts.at(-3) === answer) continue
     if (answer === 0 && chance(r, 0.6)) continue
     const { game } = g.contract!
-    const left = [...outs.at(-1)!].sort((a, b) => strength(b, game) - strength(a, game))
+    const left = [...outs.at(-1)!].toSorted((a, b) => strength(b, game) - strength(a, game))
     return { ...watched(states), counts, answer, left }
   }
 }
@@ -203,7 +203,7 @@ function sideLosers(hand: readonly Card[], game: Game, gone: readonly Card[] = [
   const out: Card[] = []
   for (const s of SUITS) {
     if (s === game) continue
-    const lane = DECK.filter((c) => leadOf(c, game) === s && !gone.includes(c)).sort(
+    const lane = DECK.filter((c) => leadOf(c, game) === s && !gone.includes(c)).toSorted(
       (a, b) => strength(b, game) - strength(a, game),
     )
     let running = true
@@ -220,10 +220,10 @@ function sideLosers(hand: readonly Card[], game: Game, gone: readonly Card[] = [
  * ones. Used to keep out suits like 10-K-7, where counting cards and counting tricks differ.
  */
 function mostTricksLost(mine: readonly Card[], theirs: readonly Card[], game: Game): number {
-  const rest = [...theirs].sort((a, b) => strength(b, game) - strength(a, game))
+  const rest = [...theirs].toSorted((a, b) => strength(b, game) - strength(a, game))
   let lost = 0
-  for (const c of [...mine].sort((a, b) => strength(b, game) - strength(a, game))) {
-    if (rest.length && strength(rest[0]!, game) > strength(c, game)) {
+  for (const c of [...mine].toSorted((a, b) => strength(b, game) - strength(a, game))) {
+    if (rest.length > 0 && strength(rest[0]!, game) > strength(c, game)) {
       rest.shift()
       lost++
     }
@@ -237,12 +237,12 @@ function mostTricksLost(mine: readonly Card[], theirs: readonly Card[], game: Ga
  */
 export function trumpTricksLost(mine: readonly Card[], out: readonly Card[], game: Game): number {
   const strongest = (cs: readonly Card[]): number[] =>
-    cs.map((c) => strength(c, game)).sort((a, b) => b - a)
+    cs.map((c) => strength(c, game)).toSorted((a, b) => b - a)
   const long = strongest(out).slice(0, Math.ceil(out.length / 2))
   const own = strongest(mine)
   let lost = 0
   for (const s of long) {
-    if (own.length && own[0]! > s) own.shift()
+    if (own.length > 0 && own[0]! > s) own.shift()
     else lost++
   }
   return lost
@@ -256,11 +256,11 @@ export function planQuestion(seed: number, step: number): PlanQuestion {
     if (!isSuitGame(game)) continue
     const hand = sortHand(g.hands[0], game)
     const skat = sortHand(g.skat, game)
-    const known = [...hand, ...skat]
-    const theirs = DECK.filter((c) => !known.includes(c))
+    const known = new Set([...hand, ...skat])
+    const theirs = DECK.filter((c) => !known.has(c))
     const out = theirs
       .filter((c) => isTrump(c, game))
-      .sort((a, b) => strength(b, game) - strength(a, game))
+      .toSorted((a, b) => strength(b, game) - strength(a, game))
     const losers = sortHand(sideLosers(hand, game, skat), game)
     const crisp = SUITS.filter((s) => s !== game).every((s) => {
       const mine = hand.filter((c) => leadOf(c, game) === s)
@@ -269,7 +269,7 @@ export function planQuestion(seed: number, step: number): PlanQuestion {
         mostTricksLost(mine, cards, game) === losers.filter((c) => leadOf(c, game) === s).length
       )
     })
-    if (!crisp || losers.length < 1 || losers.length > (step >= 3 ? 5 : 4)) continue
+    if (!crisp || losers.length === 0 || losers.length > (step >= 3 ? 5 : 4)) continue
     const trumpTricks = trumpTricksLost(
       hand.filter((c) => isTrump(c, game)),
       out,
@@ -281,7 +281,7 @@ export function planQuestion(seed: number, step: number): PlanQuestion {
     if (trumpTricks > 2) continue
     const side = theirs
       .filter((c) => !isTrump(c, game))
-      .sort((a, b) => pointsOf(b) - pointsOf(a) || b - a)
+      .toSorted((a, b) => pointsOf(b) - pointsOf(a) || b - a)
     const worst = side.slice(0, 2 * losers.length)
     const cost = sumPoints(losers) + sumPoints(worst)
     const safe = sumPoints(skat)

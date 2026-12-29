@@ -565,7 +565,7 @@ function nullAfter(rem: number, lead: number, row: number, c: number): boolean {
 const LANES: readonly (readonly (readonly Card[])[])[] = ([0, 1, 2, 3, 4, 5] as Game[]).map(
   (game) =>
     [0, 1, 2, 3, TRUMP].map((lead) =>
-      DECK.filter((c) => leadOf(c, game) === lead).sort(
+      DECK.filter((c) => leadOf(c, game) === lead).toSorted(
         (a, b) => strength(a, game) - strength(b, game),
       ),
     ),

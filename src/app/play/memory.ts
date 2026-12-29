@@ -88,7 +88,7 @@ function points(v: View, random: Random): MemoryQuestion | null {
     const other = mine + (random() < 0.5 ? -1 : 1) * (2 + Math.floor(random() * 11))
     if (other >= 0 && other <= 120) options.add(other)
   }
-  const sorted = [...options].sort((a, b) => a - b)
+  const sorted = [...options].toSorted((a, b) => a - b)
   return {
     id: 'memory-points',
     text: !alone
@@ -129,13 +129,14 @@ function fulls(v: View, random: Random): MemoryQuestion | null {
   const right = pick(askGone ? gone : out, random)
   const pool = [...(askGone ? out : gone)]
   const wrong: Card[] = []
-  while (wrong.length < 3 && pool.length)
+  while (wrong.length < 3 && pool.length > 0)
     wrong.push(...pool.splice(Math.floor(random() * pool.length), 1))
-  const options = [right, ...wrong].sort((a, b) => b - a)
+  const options = [right, ...wrong].toSorted((a, b) => b - a)
   const when = v.tricks.findIndex((t) => t.cards.includes(right))
-  const still = out.length
-    ? `Still out: ${cards([...out].sort((a, b) => b - a))}.`
-    : 'No full is out any more.'
+  const still =
+    out.length > 0
+      ? `Still out: ${cards([...out].toSorted((a, b) => b - a))}.`
+      : 'No full is out any more.'
   return {
     id: 'memory-fulls',
     text: askGone ? 'Which of these fulls is gone?' : 'Which of these fulls is still out?',
@@ -168,7 +169,7 @@ function voids(v: View, random: Random): MemoryQuestion | null {
   const shown = ([0, 1, 2, 3, 4] as Lead[]).filter(
     (l) => outOf(l).length > 0 && others.some((s) => proof(v, s, l)),
   )
-  if (!shown.length) return null
+  if (shown.length === 0) return null
   const lead = pick(shown, random)
   const [a, b] = others as [Seat, Seat]
   const has = [a, b].map((s) => ((k.voids[s] >> lead) & 1) === 1)
@@ -204,7 +205,7 @@ function suits(v: View, random: Random): MemoryQuestion | null {
     options: numbers(8 - mine - put),
     answer: out.length,
     truth: `Eight ${SUIT_NAME[s]}, ${gone} played, ${mine} in your hand${put ? `, ${put} in the skat` : ''}. That leaves ${
-      out.length ? `**${out.length}** out: ${cards(sortHand(out, NULL))}` : 'none out'
+      out.length > 0 ? `**${out.length}** out: ${cards(sortHand(out, NULL))}` : 'none out'
     }.`,
   }
 }
@@ -223,7 +224,7 @@ export function memoryQuestion(v: View, random: Random, avoid?: string): MemoryQ
   if (!v.contract || v.tricks.length === 0) return null
   const kinds = (Object.keys(MAKERS) as MemoryKind[])
     .map((kind) => ({ kind, r: random() + (kind === avoid ? 2 : 0) }))
-    .sort((x, y) => x.r - y.r)
+    .toSorted((x, y) => x.r - y.r)
   for (const { kind } of kinds) {
     const q = MAKERS[kind](v, random)
     if (q && q.options.length > 1) return q

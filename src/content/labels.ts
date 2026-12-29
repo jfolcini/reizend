@@ -1,6 +1,6 @@
 // Long words for narrow places: they may be cut where the soft hyphen stands.
-const ALLEINSPIELER = 'Allein\u00adspieler'
-const GEGENSPIELER = 'Gegen\u00adspieler'
+const ALLEINSPIELER = 'Allein\u00ADspieler'
+const GEGENSPIELER = 'Gegen\u00ADspieler'
 
 /**
  * What stands on buttons and tabs and above lists, in both languages. Labels that occur once are written where they stand

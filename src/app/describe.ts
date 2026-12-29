@@ -36,7 +36,7 @@ function auction(v: View, who: Who): string[] {
     const words = { pass: 'pass', hold: `yes to ${value}`, bid: value }
     return `${who(seat)}: ${words[kind]}`
   })
-  return said.length ? [`Auction: ${said.join('; ')}.`] : []
+  return said.length > 0 ? [`Auction: ${said.join('; ')}.`] : []
 }
 
 function contractLines(v: View, who: Who): string[] {
@@ -67,7 +67,7 @@ function ownCards(v: View, game: Game, who: Who): string[] {
   const lines = [`Your hand: ${list(sortHand(v.hand, game))}.`]
   if (v.skat) lines.push(`You put away: ${list(v.skat)}.`)
   else if (v.passed) lines.push(`You handed on: ${list(v.passed)}.`)
-  if (v.shoved.length)
+  if (v.shoved.length > 0)
     lines.push(
       `Handed on unseen by ${v.shoved.map(who).join(' and ')}: counts ×${2 ** v.shoved.length}.`,
     )
@@ -79,7 +79,8 @@ function tricksSoFar(v: View, who: Who): string[] {
     (t, i) =>
       `Trick ${i + 1}: ${played(t.leader, t.cards, who)}. Won by ${who(t.winner)}, ${t.points} points.`,
   )
-  if (v.trick.length) lines.push(`Current trick: ${played(v.leader, v.trick, who)}. You are next.`)
+  if (v.trick.length > 0)
+    lines.push(`Current trick: ${played(v.leader, v.trick, who)}. You are next.`)
   else if (v.phase === 'play') lines.push('You are on lead.')
   return lines
 }
@@ -101,7 +102,7 @@ function count(k: Knowledge, who: Who): string[] {
 const voids = (v: View, k: Knowledge, who: Who): string[] =>
   SEATS.filter((s) => s !== v.seat).flatMap((s) => {
     const out = shownVoids(k, s).map((l) => LEADS[l]!)
-    return out.length ? [`${who(s)} has none left of: ${out.join(', ')}.`] : []
+    return out.length > 0 ? [`${who(s)} has none left of: ${out.join(', ')}.`] : []
   })
 
 function simulation(advice: PlayAdvice, game: Game): string {

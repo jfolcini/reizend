@@ -104,7 +104,7 @@ function factsFor(e: Ending, r: Random): Fact[] | null {
 type Place = 'top' | 'middle' | 'bottom'
 
 const bySize = (cards: readonly Card[], game: Game): Card[] =>
-  [...cards].sort(
+  [...cards].toSorted(
     (a, b) =>
       Number(isTrump(b, game)) - Number(isTrump(a, game)) || strength(b, game) - strength(a, game),
   )
@@ -208,7 +208,7 @@ function valuesOf(
 
 /** What the player to move does, seeing everything. Of several equally good cards people play the cheap one. */
 function wisest(e: Ending): Card {
-  const legal = legalCards(e.hands[toPlay(e)], e.trick, e.game).sort(modest(e.game))
+  const legal = legalCards(e.hands[toPlay(e)], e.trick, e.game).toSorted(modest(e.game))
   const worth = valuesOf(e, legal)
   return legal[worth.indexOf((toPlay(e) === e.declarer ? Math.max : Math.min)(...worth))]!
 }
@@ -228,7 +228,7 @@ function askEnding(e: Ending, step: number, place: Place, r: Random): LastQuesti
     declarer === 0 ? declarerPoints : left - declarerPoints
   // The big solver is quick to tell which endings are worth a closer look.
   const worth = valuesOf(e, legal).map(mine)
-  const [top, second] = [...worth].sort((a, b) => b - a) as [number, number]
+  const [top, second] = [...worth].toSorted((a, b) => b - a) as [number, number]
   if (top === second) return null
   const answer = legal[worth.indexOf(top)]!
   if (bySize(legal, game).indexOf(answer) !== { top: 0, middle: 1, bottom: 2 }[place]) return null
@@ -286,7 +286,7 @@ export function storyOf(q: LastQuestion, card: Card): string {
   const [first, ...rest] = tricksAfter(q, card)
   const start = firstTrick(q, first!, rest[0])
   const mine = rest.filter((t) => isOurs(q, t.winner))
-  if (!mine.length) {
+  if (mine.length === 0) {
     const alone = q.declarer === 0
     return isOurs(q, first!.winner)
       ? `${start}, and the rest goes to ${alone ? 'them' : SEAT_NAME[q.declarer]}.`
@@ -323,6 +323,6 @@ export function factText(q: LastQuestion): string[] {
     const leads = q
       .closed!.facts.filter((f) => f.seat === seat)
       .map((f) => leadName(f.lead, q.game))
-    return leads.length ? [`${SEAT_NAME[seat]} has no ${list(leads, 'or')} left.`] : []
+    return leads.length > 0 ? [`${SEAT_NAME[seat]} has no ${list(leads, 'or')} left.`] : []
   })
 }

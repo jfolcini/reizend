@@ -130,7 +130,7 @@ describe('the ladder of bids', () => {
     for (const hand of [false, true])
       for (const ouvert of [false, true])
         values.add(gameValue([], contract(NULL, { hand, ouvert })).value)
-    expect([...values].sort((a, b) => a - b)).toEqual(BIDS)
+    expect([...values].toSorted((a, b) => a - b)).toEqual(BIDS)
   })
 
   forAll(

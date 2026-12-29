@@ -31,7 +31,7 @@ export const TELLS: readonly TellRow[] = TELL_BIDS.map((bid) => {
   const suits = SUIT_KEYS.map((k, i) => ({
     label: SUIT_SYMBOL[i as Suit]!,
     pct: per100(s.bestSuit[k]),
-  })).sort((a, b) => b.pct - a.pct)
+  })).toSorted((a, b) => b.pct - a.pct)
   return { bid, means, parts: suits.slice(0, bid === 36 ? 2 : 1) }
 })
 

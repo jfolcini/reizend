@@ -157,6 +157,7 @@ export class Table {
    */
   takeOver({ sheet, dealer, recent, streaks }: Saved): void {
     this.state = { ...this.state, sheet, dealer, recent, streaks }
+    // oxlint-disable-next-line unicorn/no-useless-spread -- a copy, because a listener may leave while it is called
     for (const f of [...this.listeners]) f()
   }
 
@@ -500,20 +501,24 @@ export class Table {
     const { deal, prefs } = this.state
     if (!deal || deal.given) return false
     switch (prefs.wish) {
-      case 'grand':
+      case 'grand': {
         return seat !== 0 || game !== GRAND
-      case 'null':
+      }
+      case 'null': {
         return seat !== 0 || game !== NULL
-      case 'defend':
+      }
+      case 'defend': {
         return this.deps.settings().suitsOnly && game >= GRAND
+      }
       case 'kontra': {
         // Against open cards nobody may double.
         if (seat === 0 || ouvert) return true
         const g = this.state.game!
         return !kontraQuestion(g.hands[0], game, heardBy(g, 0, seat))
       }
-      default:
+      default: {
         return false
+      }
     }
   }
 
@@ -528,7 +533,7 @@ export class Table {
       if (says) return seat
     }
     const deal = this.state.deal!
-    if (asked.length) this.set({ thinking: null, deal: { ...deal, settled: deal.log.length } })
+    if (asked.length > 0) this.set({ thinking: null, deal: { ...deal, settled: deal.log.length } })
     return null
   }
 
@@ -651,20 +656,27 @@ export class Table {
     switch (a.type) {
       case 'bid':
       case 'hold':
-      case 'pass':
+      case 'pass': {
         return say(wordOf(seat, a.type, a.type === 'bid' ? a.value : game.bidding.value))
-      case 'pickup':
+      }
+      case 'pickup': {
         return SILENT
-      case 'declare':
+      }
+      case 'declare': {
         return say({ de: gameDe(a.contract), en: gameEn(a.contract) }, SILENT)
-      case 'kontra':
+      }
+      case 'kontra': {
         return say({ de: 'Kontra', en: 'counts double' })
-      case 're':
+      }
+      case 're': {
         return say({ de: 'Re', en: 'counts four times' })
-      case 'shove':
+      }
+      case 'shove': {
         return say({ de: 'Geschoben', en: 'unseen, counts double' }, SILENT)
-      default:
+      }
+      default: {
         return this.state.bubbles
+      }
     }
   }
 
@@ -757,6 +769,7 @@ export class Table {
       s.streaks !== old.streaks
     )
       this.deps.save(this.snapshot())
+    // oxlint-disable-next-line unicorn/no-useless-spread -- a copy, because a listener may leave while it is called
     for (const f of [...this.listeners]) f()
   }
 }

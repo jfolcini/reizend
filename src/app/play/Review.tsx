@@ -80,15 +80,19 @@ function passText(g: GameState): string {
 function moveText(m: Move, g: GameState): ComponentChildren {
   const a = m.action
   switch (a.type) {
-    case 'bid':
+    case 'bid': {
       return `You said ${a.value}`
-    case 'hold':
+    }
+    case 'hold': {
       return `You said yes to ${g.bidding.value}`
-    case 'pass':
+    }
+    case 'pass': {
       return passText(g)
-    case 'pickup':
+    }
+    case 'pickup': {
       return 'You picked up the skat'
-    case 'declare':
+    }
+    case 'declare': {
       return a.discard ? (
         <>
           You played {gameEn(a.contract)} and put away <CardRef c={a.discard[0]} />{' '}
@@ -97,22 +101,29 @@ function moveText(m: Move, g: GameState): ComponentChildren {
       ) : (
         `You played ${gameEn(a.contract)}`
       )
-    case 'push':
+    }
+    case 'push': {
       return (
         <>
           You handed on <CardRef c={a.cards[0]} /> <CardRef c={a.cards[1]} />
         </>
       )
-    case 'shove':
+    }
+    case 'shove': {
       return 'You handed the skat on unseen'
-    case 'kontra':
+    }
+    case 'kontra': {
       return 'You said Kontra'
-    case 're':
+    }
+    case 're': {
       return 'You answered Re'
-    case 'concede':
+    }
+    case 'concede': {
       return 'You gave up'
-    default:
+    }
+    default: {
       return ''
+    }
   }
 }
 

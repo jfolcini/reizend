@@ -122,7 +122,7 @@ function useReader(
       if (!root.isConnected) return
       const { top, bottom } = scroller.getBoundingClientRect()
       const here =
-        sections.filter((s) => s.getBoundingClientRect().top < top + HEAD_ROOM).at(-1)?.id ?? ''
+        sections.findLast((s) => s.getBoundingClientRect().top < top + HEAD_ROOM)?.id ?? ''
       setNow(here)
       if (foot && foot.getBoundingClientRect().top < bottom) {
         if (!progress().done[lessonKey(id)]) markDone(lessonKey(id))

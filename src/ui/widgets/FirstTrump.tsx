@@ -115,13 +115,13 @@ export function FirstTrump() {
             key={x.trumps}
             aria-pressed={k === i}
             aria-label={
-              x.jacks.length
+              x.jacks.length > 0
                 ? x.jacks.map((s) => ['diamonds', 'hearts', 'spades', 'clubs'][s]).join(' and ')
                 : 'none'
             }
             onClick={() => setK(i)}
           >
-            {x.jacks.length ? (
+            {x.jacks.length > 0 ? (
               x.jacks.map((s) => <SuitIcon key={s} suit={s} plain />)
             ) : (
               <Both en="none" de="keinen" />

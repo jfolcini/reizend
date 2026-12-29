@@ -72,7 +72,7 @@ const TWO_THINGS: Readonly<Record<string, string>> = {
 const plain = (label: string): string =>
   label
     .toLowerCase()
-    .replaceAll('\u00ad', '')
+    .replaceAll('\u00AD', '')
     .replace(/^(der|die|das|ein|eine|einen|du hast) /, '')
     .replace(/[.:!?]+$/, '')
 

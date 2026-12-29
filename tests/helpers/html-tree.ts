@@ -14,7 +14,7 @@ const ENTITIES: Readonly<Record<string, string>> = {
   lt: '<',
   gt: '>',
   quot: '"',
-  nbsp: '\u00a0',
+  nbsp: '\u00A0',
 }
 const decode = (s: string): string =>
   s.replace(/&(amp|lt|gt|quot|nbsp);/g, (_, name: string) => ENTITIES[name]!)

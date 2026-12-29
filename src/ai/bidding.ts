@@ -319,7 +319,7 @@ export function* declareSteps(
   all.sort((a, b) => b.score - a.score)
   // The best few overall, but never more than three discards for the same game, so that games are compared too.
   const finalists: Option[] = []
-  const perGame = new Array<number>(KINDS).fill(0)
+  const perGame = Array.from({ length: KINDS }, () => 0)
   for (const o of all) {
     if (perGame[o.kind]! >= 3) continue
     perGame[o.kind]!++
@@ -353,7 +353,7 @@ function hiddenFirst(twelve: number, options: GameEstimate[]): GameEstimate[] {
   if (top?.contract.game !== NULL || !top.contract.ouvert) return options
   const put = top.discard ?? []
   const hidden = options.find((o) => o.contract.game === NULL && !o.contract.ouvert)
-  const watertight = !nullHoles(fromMask(twelve & ~toMask(put)), put).length
+  const watertight = nullHoles(fromMask(twelve & ~toMask(put)), put).length === 0
   if (!hidden || watertight || top.expected >= hidden.expected + OPEN_MARGIN) return options
   return [hidden, ...options.filter((o) => o !== hidden)]
 }

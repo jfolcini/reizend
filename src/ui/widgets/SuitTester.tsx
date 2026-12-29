@@ -25,10 +25,10 @@ const byNullRank = (a: Card, b: Card): number => nullRank(a) - nullRank(b)
  * up, the other one has none and cannot overtake. Whoever survives that survives everything, so one line is enough.
  */
 export function checkNullSuit(held: readonly Card[], suit: Suit): SuitCheck {
-  const mine = [...held].sort(byNullRank)
+  const mine = [...held].toSorted(byNullRank)
   const missing = Array.from({ length: 8 }, (_, r) => suit * 8 + r)
     .filter((c) => !held.includes(c))
-    .sort(byNullRank)
+    .toSorted(byNullRank)
   const rounds: SuitRound[] = []
   for (const lead of missing) {
     if (mine.length === 0) break

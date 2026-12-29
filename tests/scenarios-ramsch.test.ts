@@ -28,8 +28,8 @@ const position = (id: string) => gameAtQuestion(find(id))
 const outIn = (id: string, card: Card): Card[] =>
   knowledge(viewOf(position(id), 0))
     .unseen.filter((c) => !isJack(c) && suitOf(c) === suitOf(card))
-    .sort((a, b) => strength(a, RAMSCH) - strength(b, RAMSCH))
-const codes = (cards: readonly Card[]): string => cards.map(cardCode).sort().join(' ')
+    .toSorted((a, b) => strength(a, RAMSCH) - strength(b, RAMSCH))
+const codes = (cards: readonly Card[]): string => cards.map(cardCode).toSorted().join(' ')
 const named = (cards: string): string => codes(parseCards(cards))
 
 describe('puzzles of level ramsch', () => {

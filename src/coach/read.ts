@@ -123,8 +123,8 @@ export function read(v: View, names: Names | null = null): Pos {
   const solo = me === decl
   const partner = solo ? null : (([0, 1, 2] as Seat[]).find((s) => s !== me && s !== decl) ?? null)
   const legal = v.phase === 'play' ? legalCards(v.hand, v.trick, game) : []
-  const lead = v.trick.length ? leadOf(v.trick[0]!, game) : null
-  const w = v.trick.length ? winningIndex(v.trick, game) : -1
+  const lead = v.trick.length > 0 ? leadOf(v.trick[0]!, game) : null
+  const w = v.trick.length > 0 ? winningIndex(v.trick, game) : -1
   const topSeat = k.winning
   const have = solo ? k.declarerPoints + (k.skatPoints ?? 0) : k.defenderPoints
   // An announced Schneider, or a bid that only Schneider can cover, moves the line from 61 to 90.
@@ -136,7 +136,7 @@ export function read(v: View, names: Names | null = null): Pos {
   const rounds = [0, 0, 0, 0, 0]
   const opener: (Seat | null)[] = [null, null, null, null, null]
   const scan = (leader: Seat, cards: readonly Card[], trick: number): void => {
-    if (!cards.length) return
+    if (cards.length === 0) return
     const on = leadOf(cards[0]!, game)
     rounds[on]!++
     opener[on] ??= leader
@@ -156,8 +156,8 @@ export function read(v: View, names: Names | null = null): Pos {
     const isSide = game >= 4 || suit !== game
     return {
       suit,
-      mine: isSide ? v.hand.filter((c) => leadOf(c, game) === suit).sort(down(game)) : [],
-      out: [...k.suitOut[suit]].sort(down(game)),
+      mine: isSide ? v.hand.filter((c) => leadOf(c, game) === suit).toSorted(down(game)) : [],
+      out: [...k.suitOut[suit]].toSorted(down(game)),
       rounds: rounds[suit]!,
       opener: opener[suit]!,
       dead: isSide && game !== NULL && played.has(suit * 8 + RA) && played.has(suit * 8 + R10),
@@ -193,8 +193,8 @@ export function read(v: View, names: Names | null = null): Pos {
     theirTarget: 121 - target,
     need: Math.max(0, target - have),
     theirs: solo ? k.defenderPoints : k.declarerPoints,
-    trumps: v.hand.filter((c) => isTrump(c, game)).sort(down(game)),
-    trumpsOut: [...k.trumpsOut].sort(down(game)),
+    trumps: v.hand.filter((c) => isTrump(c, game)).toSorted(down(game)),
+    trumpsOut: [...k.trumpsOut].toSorted(down(game)),
     suits,
     discards,
     salt,
@@ -379,7 +379,7 @@ export function worlds(p: Pos, n = 160): World[] {
 /** Share of plausible layouts in which `test` holds, 0..1. */
 export function chance(p: Pos, test: (w: World) => boolean): number {
   const all = worlds(p)
-  if (!all.length) return 0
+  if (all.length === 0) return 0
   let n = 0
   for (const w of all) if (test(w)) n++
   return n / all.length

@@ -12,7 +12,7 @@ export function TrumpLadder({ start = 0, grand = false }: { start?: Game; grand?
   return glossed(
     <div class="table">
       <fieldset class="seg" aria-label="Trump suit">
-        {[...SUITS].reverse().map((s) => (
+        {[...SUITS].toReversed().map((s) => (
           <button type="button" key={s} aria-pressed={game === s} onClick={() => setGame(s)}>
             <SuitName suit={s} plain />
           </button>
@@ -40,7 +40,7 @@ export function TrumpLadder({ start = 0, grand = false }: { start?: Game; grand?
       </p>
       <div class="sides">
         {[...SUITS]
-          .reverse()
+          .toReversed()
           .filter((s) => s !== game)
           .map((s) => (
             <Hand

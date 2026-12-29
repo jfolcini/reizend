@@ -40,9 +40,10 @@ const staysOut: Test = (p, b, x) => {
   const points = pts(p.pot + pointsOf(x))
   return {
     id: 'stays-out',
-    text: p.after.length
-      ? `${t(x)} goes on top, and the trick is probably yours: ${points} already. ${t(b)} leaves it to ${taker(p)}.`
-      : `${t(x)} takes the trick, ${points}. ${t(b)} leaves it to ${taker(p)}.`,
+    text:
+      p.after.length > 0
+        ? `${t(x)} goes on top, and the trick is probably yours: ${points} already. ${t(b)} leaves it to ${taker(p)}.`
+        : `${t(x)} takes the trick, ${points}. ${t(b)} leaves it to ${taker(p)}.`,
     think: `Do I want this trick? No. So ${t(b)}, not ${t(x)}.`,
   }
 }
@@ -51,7 +52,7 @@ const staysOut: Test = (p, b, x) => {
 const mayLose: Test = (p, b, x) => {
   if (p.turn === 0 || takes(p, b) === 0 || takes(p, x) - takes(p, b) < CLEAR) return null
   const over = higherOut(p, b).slice(-2)
-  if (!over.length) return null
+  if (over.length === 0) return null
   return {
     id: 'may-lose',
     text: `Over ${t(b)} somebody may still have to go, with ${cards(over, 'or')}. With ${t(x)} the trick is ${takes(p, x) >= 0.98 ? 'yours for certain' : 'much more likely yours'}.`,
@@ -84,11 +85,11 @@ const carriesMore: Test = (p, b, x) => {
 
 /** Leading: nobody else has the suit any more, or nobody can go over. */
 const staysOnTop: Test = (p, b, x) => {
-  if (p.turn !== 0 || higherOut(p, x).length || !higherOut(p, b).length) return null
+  if (p.turn !== 0 || higherOut(p, x).length > 0 || higherOut(p, b).length === 0) return null
   const kind = one(kindOf(x))
   return {
     id: 'stays-on-top',
-    text: `${kin(p, x).length ? `No ${kind} that is out beats ${t(x)}, so it probably keeps you on lead` : `Nobody else has a ${kind} left, so both others throw their worst cards on ${t(x)}`}. ${t(b)} can still lose the trick, to ${cards(higherOut(p, b).slice(-2), 'or')}.`,
+    text: `${kin(p, x).length > 0 ? `No ${kind} that is out beats ${t(x)}, so it probably keeps you on lead` : `Nobody else has a ${kind} left, so both others throw their worst cards on ${t(x)}`}. ${t(b)} can still lose the trick, to ${cards(higherOut(p, b).slice(-2), 'or')}.`,
     think: `${t(x)} would keep me on lead. ${t(b)} may not.`,
   }
 }
@@ -145,7 +146,7 @@ const troubleBy =
     const [low, other] = [lowerOut(p, b).length, lowerOut(p, x).length]
     if (p.left <= 2 || low < 2 || low - other < (other ? least : 1)) return null
     // On lead, or on top of a trick, the card has to have a chance to go away without the trick.
-    if (p.turn === 0 ? !higherOut(p, b).length || isJack(b) || isJack(x) : takes(p, b) > 0.5)
+    if (p.turn === 0 ? higherOut(p, b).length === 0 || isJack(b) || isJack(x) : takes(p, b) > 0.5)
       return null
     return {
       id,
@@ -172,9 +173,10 @@ const looserFull: Test = (p, b, x) => {
   const cover = mineOf(p, kindOf(x)).filter((c) => c < x)
   return {
     id: 'the-looser-full',
-    text: cover.length
-      ? `${n === 1 ? `${t(b)} stands alone` : `You have only ${num(n)} ${many(kindOf(b))}`}. ${t(x)} still has ${cards(cover)} beside it, and ${cover.length === 1 ? 'that card' : 'one of them'} can go under when ${many(kindOf(x))} are led.`
-      : `You hold ${num(n)} ${n === 1 ? one(kindOf(b)) : many(kindOf(b))} and ${num(m)} ${many(kindOf(x))}. The shorter suit is gone sooner, and then you can throw again.`,
+    text:
+      cover.length > 0
+        ? `${n === 1 ? `${t(b)} stands alone` : `You have only ${num(n)} ${many(kindOf(b))}`}. ${t(x)} still has ${cards(cover)} beside it, and ${cover.length === 1 ? 'that card' : 'one of them'} can go under when ${many(kindOf(x))} are led.`
+        : `You hold ${num(n)} ${n === 1 ? one(kindOf(b)) : many(kindOf(b))} and ${num(m)} ${many(kindOf(x))}. The shorter suit is gone sooner, and then you can throw again.`,
     think: `Two fulls I would like to lose. ${t(b)} has less company, so it goes first.`,
   }
 }
@@ -185,7 +187,7 @@ const onPurpose: Test = (p, b, x) => {
   const cost = p.pot + pointsOf(b)
   return {
     id: 'on-purpose',
-    text: `You take this one on purpose: ${pts(p.pot)} on the table${p.after.length ? ' so far' : ''}, and ${t(b)} is out of your hand. Later it could catch a much fatter trick.`,
+    text: `You take this one on purpose: ${pts(p.pot)} on the table${p.after.length > 0 ? ' so far' : ''}, and ${t(b)} is out of your hand. Later it could catch a much fatter trick.`,
     think: `${t(b)} takes a trick some day. ${cap(pts(cost))} in all is cheap, so why not now?`,
   }
 }
@@ -211,7 +213,7 @@ const sparesSmall: Test = (p, b, x) => {
     isDud(b) ||
     isFull(b) ||
     isJack(b) ||
-    !higherOut(p, b).length
+    higherOut(p, b).length === 0
   )
     return null
   return {
@@ -223,7 +225,13 @@ const sparesSmall: Test = (p, b, x) => {
 
 /** Jacks are cheapest while the others still have some. The lowest one is another matter, see `lowJack`. */
 const jackNow: Test = (p, b, x) => {
-  if (p.turn !== 0 || !isJack(b) || isJack(x) || p.jacksOut.length < 2 || !lowerOut(p, b).length)
+  if (
+    p.turn !== 0 ||
+    !isJack(b) ||
+    isJack(x) ||
+    p.jacksOut.length < 2 ||
+    lowerOut(p, b).length === 0
+  )
     return null
   return {
     id: 'jack-while-it-is-cheap',
@@ -269,8 +277,8 @@ const stuck: Test = (p, b, x) => {
   if (
     p.turn === 0 ||
     takes(p, b) > 0 ||
-    higherOut(p, b).length ||
-    !higherOut(p, x).length ||
+    higherOut(p, b).length > 0 ||
+    higherOut(p, x).length === 0 ||
     isJack(b) ||
     isJack(x)
   )
@@ -286,7 +294,8 @@ const stuck: Test = (p, b, x) => {
 /** A small card protects the ace or ten of its suit: as long as I have it, I can go under. */
 const guard: Test = (p, b, x) => {
   const big = mineOf(p, kindOf(x)).find((c) => isFull(c) && c > x)
-  if (big === undefined || isFull(x) || kindOf(b) === kindOf(x) || !kin(p, x).length) return null
+  if (big === undefined || isFull(x) || kindOf(b) === kindOf(x) || kin(p, x).length === 0)
+    return null
   return {
     id: 'guards-the-ace',
     text: `${t(x)} protects ${t(big)}: as long as you hold it, you can go under when ${many(kindOf(x))} are led.`,
@@ -321,7 +330,7 @@ const highCardLeft: Test = (p, b, x) => {
 /** A jack that wins whenever it is played, and a small card to get off lead with afterwards. */
 const jackThenOut: Test = (p, b, x) => {
   const exit = p.v.hand.find((c) => c !== x && isWayOut(p, c))
-  if (p.turn !== 0 || !isJack(b) || isJack(x) || higherOut(p, b).length || exit === undefined)
+  if (p.turn !== 0 || !isJack(b) || isJack(x) || higherOut(p, b).length > 0 || exit === undefined)
     return null
   return {
     id: 'jack-and-out',
@@ -345,7 +354,7 @@ const topWhileCheap: Test = (p, b, x) => {
   if (
     p.turn !== 0 ||
     isJack(b) ||
-    higherOut(p, b).length ||
+    higherOut(p, b).length > 0 ||
     lowerOut(p, b).length < 4 ||
     kindOf(b) === kindOf(x)
   )

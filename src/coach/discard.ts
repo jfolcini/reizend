@@ -27,8 +27,8 @@ export interface Put {
 
 /** The cards of a Null hand on which the declarer can still be caught, in a sentence. */
 export function whatLeaks(hand: readonly Card[], put: readonly Card[] = []): string {
-  const holes = nullHoles(hand, put).sort((a, b) => b - a)
-  if (!holes.length) return 'What stays can go under in every suit.'
+  const holes = nullHoles(hand, put).toSorted((a, b) => b - a)
+  if (holes.length === 0) return 'What stays can go under in every suit.'
   return `The weak ${holes.length === 1 ? 'spot that stays is' : 'spots that stay are'} ${list(holes.map(t))}.`
 }
 
@@ -47,7 +47,7 @@ export function discardPoints(twelve: readonly Card[], game: Game, put: readonly
   const out: Put[] = []
   const ten = twelve.filter((c) => !put.includes(c))
   if (game === NULL) {
-    const high = [...put].sort((a, b) => nullRank(b) - nullRank(a))
+    const high = [...put].toSorted((a, b) => nullRank(b) - nullRank(a))
     out.push({
       id: 'null-discard-high',
       text: `${cards(high)} ${high.length === 1 ? 'was' : 'were'} hard to duck with. ${whatLeaks(ten, put)}`,
@@ -62,7 +62,7 @@ export function discardPoints(twelve: readonly Card[], game: Game, put: readonly
   const tens = put.filter(
     (c) => rankOf(c) === R10 && !isTrump(c, game) && !twelve.includes((c >> 3) * 8 + RA),
   )
-  if (tens.length)
+  if (tens.length > 0)
     out.push({
       id: 'save-the-ten',
       text: `${cards(tens)} ${tens.length === 1 ? 'is' : 'are'} safe in the skat. In your hand ${cards(tens.map((c) => (c >> 3) * 8 + RA))} would catch ${tens.length === 1 ? 'it' : 'them'}.`,
@@ -70,7 +70,7 @@ export function discardPoints(twelve: readonly Card[], game: Game, put: readonly
     })
   // The ace goes and the ten stays: eleven points safe, and the ten does the ace's job.
   const traded = put.filter((c) => rankOf(c) === RA && !isTrump(c, game) && ten.includes(c - 1))
-  if (traded.length) {
+  if (traded.length > 0) {
     const one = traded.length === 1
     out.push({
       id: 'ace-away',
@@ -78,7 +78,7 @@ export function discardPoints(twelve: readonly Card[], game: Game, put: readonly
       weight: 0.72,
     })
   }
-  if (voids.length) {
+  if (voids.length > 0) {
     const gone = voids.flatMap((s) => suitIn(twelve, game, s))
     out.push({
       id: 'empty-a-suit',
@@ -88,9 +88,9 @@ export function discardPoints(twelve: readonly Card[], game: Game, put: readonly
   }
   const aces = suits
     .map((s) => suitIn(ten, game, s))
-    .filter((x) => x.length && rankOf(x[0]!) === RA)
+    .filter((x) => x.length > 0 && rankOf(x[0]!) === RA)
     .map((x) => x.filter((c, i) => rankOf(c) === RA || (i === 1 && rankOf(c) === R10)))
-  if (aces.length)
+  if (aces.length > 0)
     out.push({
       id: 'keep-aces',
       text: `${cards(aces.flat())} ${aces.flat().length === 1 ? 'stays' : 'stay'}: ${aces.flat().length === 1 ? 'it wins a trick by itself' : 'they win tricks by themselves'}.`,
@@ -110,7 +110,7 @@ export function discardPoints(twelve: readonly Card[], game: Game, put: readonly
       text: `Only in ${suitName(open[0]!)} do the defenders still hold the highest card. A suit like that usually costs a trick, often a fat one.`,
       weight: 0.45,
     })
-  return out.sort((a, b) => b.weight - a.weight)
+  return out.toSorted((a, b) => b.weight - a.weight)
 }
 
 /** What is wrong with a discard. */
@@ -147,7 +147,7 @@ export function discardFaults(
     const x = suitIn(ten, game, s)
     const ace = s * 8 + RA
     if (
-      x.length &&
+      x.length > 0 &&
       rankOf(x[0]!) === R10 &&
       x.length <= 2 &&
       better.includes(x[0]!) &&
@@ -166,7 +166,7 @@ export function discardFaults(
         twelve.every((c) => leadOf(c, game) !== s || p.includes(c)),
     )
   const emptied = voidsOf(better)
-  if (!voidsOf(put).length && emptied.length) {
+  if (voidsOf(put).length === 0 && emptied.length > 0) {
     const gone = better.filter((c) => !isTrump(c, game) && emptied.includes((c >> 3) as Suit))
     out.push({
       id: 'empty-a-suit',
@@ -174,5 +174,5 @@ export function discardFaults(
       weight: 0.7,
     })
   }
-  return out.sort((a, b) => b.weight - a.weight)
+  return out.toSorted((a, b) => b.weight - a.weight)
 }

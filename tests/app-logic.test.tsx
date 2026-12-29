@@ -301,7 +301,7 @@ describe('mixed set', () => {
     const ten = mixedTen(p, content, 7)
     expect(ten).toHaveLength(MIXED_SIZE)
     expect(new Set(ten).size).toBe(MIXED_SIZE)
-    expect(ten.slice(0, 2).sort()).toEqual(['karo-2', 'pik-4'])
+    expect(ten.slice(0, 2).toSorted()).toEqual(['karo-2', 'pik-4'])
   })
   it('stays within the levels reached, plus what was already met', () => {
     const p = finished(['karo', 'herz'])

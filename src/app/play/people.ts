@@ -56,7 +56,7 @@ export const partnerAgainst = (declarer: Seat): Regular => (declarer === 1 ? 2 :
 export const namesOf = (seats: readonly Seat[]): string => {
   const others = seats.filter((s) => s !== 0).map(nameOf)
   if (!seats.includes(0)) return list(others)
-  return others.length ? list([...others, 'you']) : 'You'
+  return others.length > 0 ? list([...others, 'you']) : 'You'
 }
 /** "You pass", "Renate passes" */
 export const verb = (s: Seat, you: string, they: string): string =>

@@ -112,7 +112,7 @@ export function whyMatadors(trumps: readonly Card[], game: Game): string {
         : `, ${cardText(stop)} is your first`
   const lost = trumps.filter((c) => isJack(c) && !order.slice(0, m.count).includes(c))
   const extra =
-    m.with && lost.length
+    m.with && lost.length > 0
       ? ` ${lost.map((c) => cardText(c)).join(' and ')} below the gap ${lost.length > 1 ? 'do' : 'does'} not count.`
       : ''
   return `${list} ${be} ${m.with ? 'there' : 'missing'}${end}: **${m.with ? 'with' : 'without'} ${m.count}**.${extra}`

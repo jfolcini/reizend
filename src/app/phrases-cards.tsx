@@ -34,7 +34,7 @@ function wordFor(en: string): Word {
 }
 
 /** From ♣ down to ♦, and from the ace down to the seven: the order in which they are worth something. */
-const SUITS_DOWN = [...SUITS].reverse()
+const SUITS_DOWN = [...SUITS].toReversed()
 const RANKS_DOWN = ['HA', 'H10', 'HK', 'HQ', 'HJ', 'H9', 'H8', 'H7'].map(parseCard)
 
 /** "Printed J, on a German deck B. Worth 2 points." */

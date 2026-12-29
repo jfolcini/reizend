@@ -143,7 +143,7 @@ function Counts({ g, covered }: { g: GameState; covered: boolean }) {
 function Auction({ g }: { g: GameState }) {
   const said = (s: Seat): ComponentChildren => {
     const words = g.bidding.history.filter((e) => e.seat === s)
-    if (!words.length) return null
+    if (words.length === 0) return null
     return (
       <p class="pz-said">
         {words.map((e, i) => (
@@ -303,7 +303,7 @@ function Past({ g }: { g: GameState }) {
 const Fan = ({ g, s, title }: { g: GameState; s: Seat; title?: ComponentChildren }) => (
   <div>
     <p class="cap">{title ?? <Player seat={s} tags={[role(g, s)]} />}</p>
-    {g.hands[s].length ? (
+    {g.hands[s].length > 0 ? (
       <Hand
         cards={sortHand(g.hands[s], sortGame(g))}
         size={46}

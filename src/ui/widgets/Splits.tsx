@@ -15,7 +15,7 @@ const COMMENT: Record<number, string> = {
 export function Splits() {
   const [mine, setMine] = useState(6)
   const out = 11 - mine
-  const rows = splits(out).sort((a, b) => a.more - b.more)
+  const rows = splits(out).toSorted((a, b) => a.more - b.more)
   return glossed(
     <figure class="splits">
       <fieldset class="seg num" aria-label="Trumps in your hand">

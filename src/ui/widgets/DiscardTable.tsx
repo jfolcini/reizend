@@ -47,7 +47,7 @@ export interface DiscardHand {
 /** The same key whichever card was tapped first. */
 export const pairKey = (a: Card, b: Card): string =>
   [a, b]
-    .sort((x, y) => y - x)
+    .toSorted((x, y) => y - x)
     .map(cardCode)
     .join(' ')
 
@@ -67,16 +67,16 @@ export function ratePairs(h: DiscardHand): RatedPair[] {
         return { game, key: pairKey(parseCards(a!)[0]!, parseCards(b!)[0]!), win: Number(win) }
       }),
     )
-    .sort((a, b) => b.win - a.win)
+    .toSorted((a, b) => b.win - a.win)
 }
 
 /** Why a pair was not even played out. */
 export function whyNot(pair: readonly Card[], game: Suit): string {
   const trumps = pair.filter((c) => isTrump(c, game))
-  if (trumps.length)
+  if (trumps.length > 0)
     return `${list(trumps)} ${trumps.length > 1 ? 'are trumps' : 'is a trump'}. Each trump pulls two of theirs, and you never have one to spare.`
   const aces = pair.filter((c) => rankOf(c) === RA)
-  if (aces.length)
+  if (aces.length > 0)
     return `${list(aces)} would win ${aces.length > 1 ? 'tricks' : 'a trick'} and bring the cards of the others along. In the skat an ace is worth its eleven points and nothing more.`
   return 'We did not play this one out.'
 }
@@ -120,19 +120,20 @@ export function discardFacts(
   const points = sumPoints(pair)
   facts.push(points ? `${points} points in the skat` : 'no points in the skat')
   const trumps = pair.filter((c) => isTrump(c, game))
-  if (trumps.length) facts.push(`${trumps.length === 1 ? 'one trump' : 'two trumps'} given away`)
+  if (trumps.length > 0)
+    facts.push(`${trumps.length === 1 ? 'one trump' : 'two trumps'} given away`)
   const gone: string[] = []
   const open: string[] = []
   for (let s = 3; s >= 0; s--) {
     if (s === game) continue
     const of = (cards: readonly Card[]): Card[] =>
       cards.filter((c) => suitOf(c) === s && !isTrump(c, game))
-    if (of(cards12).length && !of(rest).length) gone.push(SUIT_NAME[s]!)
+    if (of(cards12).length > 0 && of(rest).length === 0) gone.push(SUIT_NAME[s]!)
     const losers = losersIn(rest, pair, s as Suit)
-    if (losers.length) open.push(list(losers))
+    if (losers.length > 0) open.push(list(losers))
   }
-  if (gone.length) facts.push(`no ${gone.join(' and no ')} left, so you can trump`)
-  facts.push(open.length ? `outside losers: ${open.join(', ')}` : 'no losers outside')
+  if (gone.length > 0) facts.push(`no ${gone.join(' and no ')} left, so you can trump`)
+  facts.push(open.length > 0 ? `outside losers: ${open.join(', ')}` : 'no losers outside')
   return facts
 }
 

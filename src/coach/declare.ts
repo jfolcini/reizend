@@ -94,7 +94,7 @@ function openOrHidden(
     v.hand.filter((x) => !put.includes(x)),
     put,
   )
-  if (!holes.length)
+  if (holes.length === 0)
     return c.ouvert
       ? reason(
           'Nobody can catch this hand, so it may lie open: 46 instead of 23 for the same tricks.',
@@ -119,15 +119,15 @@ function whereItLoses(hand: readonly Card[], game: Game): string {
   const suits = ([3, 2, 1, 0] as Suit[]).filter(
     (s) => s !== game && suitIn(hand, game, s).length > 0,
   )
-  if (!suits.length) return 'I hold nothing but trumps.'
+  if (suits.length === 0) return 'I hold nothing but trumps.'
   const weak = suits.filter((s) => rankOf(suitIn(hand, game, s)[0]!) !== RA)
-  if (weak.length)
+  if (weak.length > 0)
     return `Which suits have no ace? ${cap(list(weak.map(suitName)))}: ${cards(weak.flatMap((s) => suitIn(hand, game, s)))}. That is where I lose first.`
   // Behind an ace only the ten is as good as the ace itself.
   const behind = suits
     .flatMap((s) => suitIn(hand, game, s).slice(1))
     .filter((c) => rankOf(c) !== R10)
-  return behind.length
+  return behind.length > 0
     ? `Every side suit I hold has its ace. What can lose is what stands behind the aces: ${cards(behind)}.`
     : 'Every side suit I hold has its ace, and nothing small stands behind one.'
 }
@@ -152,7 +152,7 @@ export function explainDeclare(v: View, advice: DeclareAdvice, _names?: Names): 
   const dearer = covers === 'yes' ? whyNotDearer(best, advice.options) : null
   const open = openOrHidden(v, best, advice.options)
   const reasons: Reason[] = [
-    ...(put.length ? discardPoints(v.hand, game, put) : []),
+    ...(put.length > 0 ? discardPoints(v.hand, game, put) : []),
     valueReason(v.hand, best.contract, enough(v, covers)),
     ...(dearer ? [dearer] : []),
     ...(open ? [open] : []),
@@ -163,16 +163,16 @@ export function explainDeclare(v: View, advice: DeclareAdvice, _names?: Names): 
     },
   ]
   return {
-    headline: `${cap(contractName(best.contract))}${put.length ? `, put ${cards(put)} away` : ''}`,
-    reasons: reasons.sort((x, y) => y.weight - x.weight).slice(0, 4),
+    headline: `${cap(contractName(best.contract))}${put.length > 0 ? `, put ${cards(put)} away` : ''}`,
+    reasons: reasons.toSorted((x, y) => y.weight - x.weight).slice(0, 4),
     thinking: [
       `What do I play? ${game === NULL ? 'Null. High cards count nothing there, low ones everything.' : shape(v.hand, game)}`,
-      ...(put.length && game !== NULL
+      ...(put.length > 0 && game !== NULL
         ? [whereItLoses(v.hand, game), `What goes? ${cards(put)}. ${inTheSkat(put)}.`]
         : []),
       whatIsNeeded(game, put, covers),
     ],
-    ...(put.length ? { saying: 'soldat' } : {}),
+    ...(put.length > 0 ? { saying: 'soldat' } : {}),
   }
 }
 
@@ -315,9 +315,10 @@ function reviewAnnouncement(v: View, x: Choice, best: GameEstimate, mine: Outloo
     // Nothing is lost by playing hidden, only an extra not taken.
     const ten = v.hand.filter((c) => !x.discard?.includes(c))
     const more = `${best.value} instead of ${mine.value}`
-    const why = nullHoles(ten, x.discard ?? []).length
-      ? `You could play it open for ${more}: it wins ${rates}, so on average that brings more.`
-      : `This hand cannot be caught, so play it open: ${more}.`
+    const why =
+      nullHoles(ten, x.discard ?? []).length > 0
+        ? `You could play it open for ${more}: it wins ${rates}, so on average that brings more.`
+        : `This hand cannot be caught, so play it open: ${more}.`
     return { verdict: 'good', lost: 0, ...compose(rightCards(x), why), reasons }
   }
   const lost = given(best, mine)

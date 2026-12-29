@@ -43,7 +43,7 @@ const wins = (p: Pos, c: Card): boolean => after(p, c).mine
 const suitLength = (p: Pos, c: Card): number => lineOf(p, c).mine.length
 const untouched = (p: Pos): number[] =>
   sideSuits(p)
-    .filter((s) => s.mine.length && !s.rounds)
+    .filter((s) => s.mine.length > 0 && !s.rounds)
     .map((s) => s.mine.length)
 const without = (p: Pos, seat: Seat | null, c: Card): boolean =>
   seat !== null && isVoid(p.k, seat, suitOf(c))
@@ -170,14 +170,14 @@ export const DOES: Does<Pos> = {
   'take-the-trick': wins,
   // Null.
   'null-lone-eight': (p, c) => suitLength(p, c) === 1 && nullRank(c) === 1,
-  'null-lead-low': (p, c) => !lowerInNull(p, c).length && upperOut(p, c).length > 0,
+  'null-lead-low': (p, c) => lowerInNull(p, c).length === 0 && upperOut(p, c).length > 0,
   'null-clear-the-hole': (p, c) => suitLength(p, c) <= 2 && holes(p, lineOf(p, c)).length > 0,
   'null-duck-high': (p, c) =>
     nullRank(c) < nullRank(p.top!) &&
     !p.legal.some((x) => nullRank(x) < nullRank(p.top!) && nullRank(x) > nullRank(c)),
   'null-throw-danger': (p, c) => {
     const weak = sideSuits(p).filter((s) => holes(p, s).length > 0)
-    return weak.length
+    return weak.length > 0
       ? weak.some((s) => s.mine[0] === c)
       : nullRank(c) === Math.max(...p.legal.map((x) => nullRank(x)))
   },
@@ -213,7 +213,7 @@ export const DOES_IN_RAMSCH: Does<RamschPos> = {
   'ramsch-bare-ace': (p, c) => rankOf(c) === RA && length(p, c) === 1,
   'ramsch-way-out': (p, c) => higherOut(p, c).length > 0 && keepsLead(p, c) <= 0.35,
   'ramsch-cash-while-cheap': (p, c) =>
-    !isJack(c) && !higherOut(p, c).length && kin(p, c).length >= 2,
+    !isJack(c) && higherOut(p, c).length === 0 && kin(p, c).length >= 2,
   'ramsch-small-card-too-early': (p, c) => !(isDud(c) && isWayOut(p, c)),
   'ramsch-dead-suit': (p, c) => isJack(c) || kin(p, c).length > 0,
   'ramsch-high-lead': (p, c) => isJack(c) || higherOut(p, c).length > 0,
@@ -221,7 +221,7 @@ export const DOES_IN_RAMSCH: Does<RamschPos> = {
     below(p, c) && !p.legal.some((x) => x > c && below(p, x) && !sameCard(p, x, c)),
   'ramsch-stay-under': below,
   'ramsch-cheap-trick': (p, c) => !below(p, c),
-  'ramsch-take-it-high': (p, c) => !higherOut(p, c).length,
+  'ramsch-take-it-high': (p, c) => higherOut(p, c).length === 0,
   'ramsch-take-it-cheap': (p, c) => pointsOf(c) === Math.min(...p.legal.map(pointsOf)),
   'ramsch-low-in-the-middle': (p, c) => c === Math.min(...p.legal),
   'ramsch-throw-full': (p, c) =>
@@ -230,7 +230,7 @@ export const DOES_IN_RAMSCH: Does<RamschPos> = {
   'ramsch-throw-picture': (_, c) => [3, 4].includes(pointsOf(c)),
   'ramsch-no-jack-in': (_, c) => !isJack(c),
   'ramsch-jack-on-a-cheap-trick': (_, c) => isJack(c),
-  'ramsch-go-for-the-march': (p, c) => (p.turn === 0 ? !higherOut(p, c).length : !below(p, c)),
+  'ramsch-go-for-the-march': (p, c) => (p.turn === 0 ? higherOut(p, c).length === 0 : !below(p, c)),
   'ramsch-stop-the-march': (p, c) => !below(p, c),
   'ramsch-keep-a-stopper': (p, c) => !isStopper(p, c),
 }

@@ -233,7 +233,7 @@ describe('Ramsch', () => {
     const measured = lab.course.byOwnPoints
     expect(measured[0]).toMatchObject({ from: 0, pays: 0 })
     expect(measured.at(-1)).toMatchObject({ from: 60, pays: 1 })
-    expect(FORTY.map((r) => r.pays)).toEqual([...FORTY.map((r) => r.pays)].sort((x, y) => x - y))
+    expect(FORTY.map((r) => r.pays)).toEqual(FORTY.map((r) => r.pays).toSorted((x, y) => x - y))
   })
 
   it('is easier with sevens and with many duds, and hardest with jacks', () => {
@@ -259,7 +259,7 @@ describe('Ramsch', () => {
     const duds = [1, 2, 3, 4, 5, 6].map(
       (count) => lab.hands.duds.find((r) => r.count === count)!.pays,
     )
-    expect(duds).toEqual([...duds].sort((a, b) => b - a))
+    expect(duds).toEqual([...duds].toSorted((a, b) => b - a))
   })
 
   it('costs more and more to be on lead: hardly anything at first, very much at the end', () => {
@@ -293,7 +293,7 @@ describe('Ramsch', () => {
       const seen = new Set<boolean>()
       const follow = (hand: readonly Card[]): readonly Card[] => {
         const same = hand.filter((c) => leadOf(c, RAMSCH) === leadOf(lead, RAMSCH))
-        return same.length ? same : hand
+        return same.length > 0 ? same : hand
       }
       for (let left = 0; left < 256; left++)
         for (let right = 0; right < 256; right++) {

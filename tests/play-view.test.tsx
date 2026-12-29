@@ -127,7 +127,7 @@ describe('drawing the table', () => {
             }
             for (const seat of [1, 2] as const)
               sane(renderToString(<PlayerBody g={g} seat={seat} voids />), where)
-            if (g.tricks.length) sane(renderToString(<LastTrickBody g={g} />), where)
+            if (g.tricks.length > 0) sane(renderToString(<LastTrickBody g={g} />), where)
           }
           if (t.myTurn && t.state.advice) t.act(await simple.act(viewOf(g, 0)))
           await tick()

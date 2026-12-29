@@ -21,9 +21,9 @@ import { rich } from '../src/ui/rich.tsx'
 /** Text with the German in square brackets: "trick [Stich]". */
 const read = (node: ComponentChild): string =>
   renderToString(<div>{node}</div>)
-    .replace(/<span class="gl" lang="de">\u00a0([^<]*)<\/span>/g, ' [$1]')
+    .replace(/<span class="gl" lang="de">\u00A0([^<]*)<\/span>/g, ' [$1]')
     .replace(/<[^>]+>/g, '')
-    .replaceAll('\u00a0', ' ')
+    .replaceAll('\u00A0', ' ')
 
 /** Two components with a text: one that asks for its German, and one that does not. */
 const Note = () => (

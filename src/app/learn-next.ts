@@ -150,7 +150,7 @@ function suggest(s: Step, p: Progress, c: Content): Suggestion {
   const l = LEVELS.find((x) => x.id === s.level)!
   const base = { level: s.level, id: s.id }
   switch (s.kind) {
-    case 'lesson':
+    case 'lesson': {
       if (s.state === 'begun')
         return {
           ...base,
@@ -175,7 +175,8 @@ function suggest(s: Step, p: Progress, c: Content): Suggestion {
         action: `Read level ${l.n}`,
         actionDe: `Stufe ${l.n} lesen`,
       }
-    case 'game':
+    }
+    case 'game': {
       return {
         ...base,
         kind: 'game',
@@ -186,6 +187,7 @@ function suggest(s: Step, p: Progress, c: Content): Suggestion {
         action: 'Open the game',
         actionDe: 'Spiel ansehen',
       }
+    }
     case 'drill': {
       const d = c.drills.find((x) => x.id === s.id)!
       const right = p.drills[s.id]?.right ?? 0
@@ -204,7 +206,7 @@ function suggest(s: Step, p: Progress, c: Content): Suggestion {
         actionDe: right > 0 ? 'Weiter' : 'Übung starten',
       }
     }
-    default:
+    default: {
       return {
         ...base,
         kind: 'puzzle',
@@ -215,6 +217,7 @@ function suggest(s: Step, p: Progress, c: Content): Suggestion {
         action: 'Solve it',
         actionDe: 'Lösen',
       }
+    }
   }
 }
 

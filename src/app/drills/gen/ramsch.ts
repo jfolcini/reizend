@@ -99,7 +99,7 @@ export function* throwsFrom(seed: number, step: number): Generator<ThrowQuestion
 export function stillOut(v: View): { suit: Suit; cards: Card[] }[] {
   const { suitOut } = knowledge(v)
   return [...SUITS]
-    .reverse()
+    .toReversed()
     .filter((s) => v.hand.some((c) => suitOf(c) === s && !isJack(c)))
     .map((suit) => ({ suit, cards: sortHand(suitOut[suit], RAMSCH) }))
 }

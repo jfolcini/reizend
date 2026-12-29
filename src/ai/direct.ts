@@ -120,7 +120,7 @@ export class DirectAi implements Ai {
   async bid(v: View, strength: Strength = 'master'): Promise<BidAdvice> {
     if (strength === 'beginner') return simpleBid(v)
     // During an auction the same hand is judged again and again.
-    const key = `${toMask(v.hand)} ${v.seat} ${v.dealer} ${v.bidding.history.length ? JSON.stringify(v.bidding.history) : ''}`
+    const key = `${toMask(v.hand)} ${v.seat} ${v.dealer} ${v.bidding.history.length > 0 ? JSON.stringify(v.bidding.history) : ''}`
     if (this.lastBid?.key !== key) this.lastBid = { key, advice: adviseBid(v) }
     return this.lastBid.advice
   }
@@ -170,8 +170,9 @@ export class DirectAi implements Ai {
         const best = (await this.declare(v, strength)).options[0]!
         return { type: 'declare', contract: best.contract, discard: best.discard! }
       }
-      case 'push':
+      case 'push': {
         return pushAction(await this.push(v, strength))
+      }
       default: {
         const advice = await this.play(v, strength)
         const err = random() < level.slips
@@ -204,7 +205,7 @@ export function slip(v: View, advice: PlayAdvice): Card {
   const habit = convention(v, k, best!.card)
   for (const o of others.slice(0, 2)) {
     if (o.win < best!.win - 0.15 || convention(v, k, o.card) < habit - 3) continue
-    const winner = v.trick.length ? (v.leader + winningIndex(v.trick, k.game)) % 3 : v.seat
+    const winner = v.trick.length > 0 ? (v.leader + winningIndex(v.trick, k.game)) % 3 : v.seat
     const theirs = (winner === v.declarer) !== (v.seat === v.declarer)
     const takes =
       v.trick.length > 0 && winningIndex([...v.trick, o.card], k.game) === v.trick.length
