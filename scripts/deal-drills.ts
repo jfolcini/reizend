@@ -174,7 +174,7 @@ export function examine(g: GameState, level: LevelId, seed: number): Finding {
     const more = count(view, manyFor(g, layouts), rng(1000 * seed + i))
     n.share.push(...more.share)
     n.won.push(...more.won)
-    if (!n.share.length) return { no: 'no layouts' }
+    if (n.share.length === 0) return { no: 'no layouts' }
     const rate = (c: Card): number => winRate(n, c)
     const highest = (some: readonly Card[]): Card =>
       some.reduce((a, b) => (rate(b) > rate(a) ? b : a))
@@ -182,7 +182,8 @@ export function examine(g: GameState, level: LevelId, seed: number): Finding {
     // Of two good cards take the one no other rule speaks against.
     const { cards, clean } = thought
     const lucky = highest(cards)
-    const best = clean.length && lead(n, lucky, highest(clean)).by <= LUCK ? highest(clean) : lucky
+    const best =
+      clean.length > 0 && lead(n, lucky, highest(clean)).by <= LUCK ? highest(clean) : lucky
     const gap = lead(n, top, best)
     if (gap.by - (i < ROUNDS.length - 1 ? 2 * gap.error : 0) > LUCK)
       return { no: 'the first rule is not among the best' }
@@ -336,7 +337,7 @@ function halves(all: readonly Found[]): [Found[], Found[]] {
   for (const declarer of [1, 2]) {
     const some = all
       .filter((x) => x.q.state.declarer === declarer)
-      .sort((a, b) => b.clear - a.clear)
+      .toSorted((a, b) => b.clear - a.clear)
     const n = Math.ceil(some.length / 2)
     out[0].push(...some.slice(0, n))
     out[1].push(...some.slice(n))

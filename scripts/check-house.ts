@@ -152,7 +152,7 @@ function shape(cards: readonly Card[], game: Game): string {
         game,
       ),
     ),
-    ...side.sort(),
+    ...side.toSorted(),
   ].join(' | ')
 }
 

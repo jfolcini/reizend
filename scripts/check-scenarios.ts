@@ -180,7 +180,7 @@ const nullHoles = (hand: readonly Card[]): number =>
     const ranks = hand
       .filter((c) => suitOf(c) === s)
       .map(nullRank)
-      .sort((a, b) => a - b)
+      .toSorted((a, b) => a - b)
     return n + ranks.filter((r, i) => r > 2 * i).length
   }, 0)
 
@@ -274,7 +274,7 @@ function playFits(v: View, l: Layout): number {
   const game = v.contract!.game
   const later: [Card[], Card[], Card[]] = [[...l.hands[0]], [...l.hands[1]], [...l.hands[2]]]
   let w = 1
-  for (const t of [...v.tricks, { leader: v.leader, cards: v.trick }].reverse()) {
+  for (const t of [...v.tricks, { leader: v.leader, cards: v.trick }].toReversed()) {
     for (let i = t.cards.length - 1; i >= 0; i--) {
       const seat = ((t.leader + i) % 3) as Seat
       const c = t.cards[i]!
@@ -651,23 +651,29 @@ export function checkScenario(s: Scenario, o: CheckOptions = {}): Report {
     const g = gameAtQuestion(s)
     // A switch, because the linter then asks for a judge as soon as there is a new kind of puzzle.
     switch (s.kind) {
-      case 'play':
+      case 'play': {
         ;(g.ramsch ? checkRamschCard : checkPlay)(s, g, samples, r)
         break
-      case 'discard':
+      }
+      case 'discard': {
         checkDiscard(s, g, samples, !o.quick, r)
         break
-      case 'bid':
+      }
+      case 'bid': {
         checkBid(s, g, r)
         break
-      case 'kontra':
+      }
+      case 'kontra': {
         checkWord(s, g, r)
         break
-      case 'push':
+      }
+      case 'push': {
         checkPush(s, g, sampleLayouts(viewOf(g, 0), o.quick ? Math.min(6, samples) : samples), r)
         break
-      case 'choice':
+      }
+      case 'choice': {
         break
+      }
     }
     checkAfter(s, g, r)
     if (o.deep) checkEveryCard(s, samples, r)
@@ -722,7 +728,7 @@ function checkDiscard(
     for (const game of games) {
       const ranked = discards(g.hands[0], game)
         .map((d) => ({ d, score: judgeDiscard(g, few, d, game).score! }))
-        .sort((a, b) => b.score - a.score)
+        .toSorted((a, b) => b.score - a.score)
         .slice(0, 6)
       for (const { d } of ranked) {
         const row = judgeDiscard(g, layouts, d, game)
@@ -863,11 +869,11 @@ function checkEveryCard(s: Scenario, samples: number, r: Report): void {
 }
 
 export function printReport(r: Report): void {
-  const mark = r.problems.length ? '✗' : '✓'
+  const mark = r.problems.length > 0 ? '✗' : '✓'
   console.log(
     `\n${mark} ${r.level}  ${r.id}  (${r.kind}${r.samples ? `, ${r.samples} layouts` : ''})`,
   )
-  for (const x of [...r.rows].sort(
+  for (const x of [...r.rows].toSorted(
     (a, b) => (b.score ?? 0) - (a.score ?? 0) || b.win - a.win || b.points - a.points,
   )) {
     const score = x.score === undefined ? '' : `  score ${x.score.toFixed(1).padStart(6)}`
@@ -929,9 +935,9 @@ async function main(args: string[]): Promise<void> {
   })
   const ids = list.map((s) => s.id)
   const twice = ids.filter((id, i) => ids.indexOf(id) !== i)
-  if (twice.length) console.log(`\n✗ ids used twice: ${twice.join(', ')}`)
+  if (twice.length > 0) console.log(`\n✗ ids used twice: ${twice.join(', ')}`)
   console.log(`\n${summary(reports)}`)
-  if (twice.length || reports.some((r) => r.problems.length > 0)) process.exitCode = 1
+  if (twice.length > 0 || reports.some((r) => r.problems.length > 0)) process.exitCode = 1
 }
 
 if (isMain(import.meta.url)) await main(process.argv.slice(2))

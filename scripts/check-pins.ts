@@ -28,7 +28,7 @@ export function newest(lines: string, prefix: string): string | null {
     .filter((tag) => tag.startsWith(prefix))
     .map((tag) => parse(tag.slice(prefix.length)))
     .filter((v) => v !== null)
-    .sort(compare)
+    .toSorted(compare)
   return found.at(-1)?.join('.') ?? null
 }
 

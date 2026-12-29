@@ -29,7 +29,7 @@ const decode = (attribute: string): string =>
 
 /** Different values of the style attributes in some markup, as the browser reads them. */
 export const styleAttributes = (markup: string): string[] =>
-  [...new Set([...markup.matchAll(/\sstyle="([^"]*)"/g)].map((m) => decode(m[1] ?? '')))].sort()
+  [...new Set([...markup.matchAll(/\sstyle="([^"]*)"/g)].map((m) => decode(m[1] ?? '')))].toSorted()
 
 export function contentSecurityPolicy({ script, style, markup }: PageParts): string {
   // Styles set by the script later (element.style) need no permission; the ones in the markup need a hash each.

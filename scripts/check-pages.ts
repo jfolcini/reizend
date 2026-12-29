@@ -55,6 +55,7 @@ export function takeApart(html: string): Page | null {
 }
 
 /** Everything that is wrong with a page. `pages` are the names of all pages of the build. */
+// oxlint-disable-next-line eslint/complexity -- a list of independent checks
 export function problems(name: string, html: string, pages: ReadonlySet<string>): string[] {
   const page = takeApart(html)
   if (!page) return ['does not look like a page of scripts/build.ts']

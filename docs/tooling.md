@@ -1,45 +1,47 @@
 # Tools and checks
 
-Everything a push has to pass is one list, [`scripts/check.ts`](../scripts/check.ts). `npm run check` works through it at home, and the workflows on GitHub
+Everything a push has to pass is one list, [`scripts/check.ts`](../scripts/check.ts). Which tools it uses follows [agaric](https://github.com/jfolcini/agaric), and for
+Python [minutas](https://github.com/jfolcini/minutas), so that all three projects work the same way. `npm run check` works through it at home, and the workflows on GitHub
 run the same groups of the same list. A test sees to it that no group is forgotten there.
 
 ## Commands
 
 ```text
 npm ci                   packages; none of them may run code while it is installed
-npm run setup            the tools that are no npm packages: Python tools into .venv, actionlint into .cache/tools
+npm run setup            the tools that are no npm packages: Python tools into .venv, programs into .cache/tools
 npm run check            everything a push has to pass, fast parts first
-npm run check code repo  only these groups
-npm run fix              what the tools can repair by themselves
+npm run check code test  only these groups
+npm run fix              what oxlint and oxfmt can repair by themselves
 npm run check -- --list  what there is
-npx lefthook install     git hooks, if you want them
+just setup               all of this and the git hooks; `just` lists more short names
 ```
 
-`npm run check` needs Python 3.12 or later, gcc, clang and Chrome. Without them the groups `code` and `test` still work.
+`npm run check` needs gcc, clang and Chrome. Without them the groups `code` and `test` still work.
 
 ## What guards what
 
 ### Group `code`
 
+These are the hooks in [`prek.toml`](../prek.toml), run on all files. After `.venv/bin/prek install` git runs the same ones on what is staged. A hook that
+can repair something does it and then fails, so that somebody looks at it: stage the change and go on.
+
 | Check | Tool | What it finds | When it is red |
 |---|---|---|---|
-| format, lint, layers | Biome, `biome.jsonc` | Everything the stable rules know, minus a list with a reason for each entry. Also a wrong import: the engine imports nothing, players know only the engine, and so on up to the app | `npm run fix`, then read what is left. A rule is switched off for everybody in `biome.jsonc` with a reason, not with a comment in the code |
+| format | oxfmt, `.oxfmtrc.json` | TypeScript, CSS and JSON, with the settings of agaric: no semicolons, 100 columns, sorted imports | It has repaired the file already |
+| lint, layers | oxlint with tsgolint, `.oxlintrc.json` | The rules of agaric, minus a list with a reason for each entry. Rules that ask the compiler: promises nobody waits for, `any` that spreads, switches with a case missing. Also a wrong import: the engine imports nothing, players know only the engine, and so on up to the app | `npm run fix`, then read what is left. An exception in the code says why: `// oxlint-disable-next-line <rule> -- <reason>` |
 | types | TypeScript, `tsconfig.*.json` | Three projects: `pure` (rules, players, coach, content) without the DOM and without Node.js, `app` with the DOM, `node` for tests and scripts | An index that may be missing (`noUncheckedIndexedAccess`) is the usual cause |
-| lint with types | oxlint with tsgolint, `.oxlintrc.json` | What only the compiler can know: promises nobody waits for, `any` that spreads, switches with a case missing, casts that change nothing | `void` in front of a promise says that nobody has to wait |
 | unused code | knip, `knip.jsonc` | Files, exports and packages that nobody needs | `npx knip --fix` takes the word `export` away; what the compiler calls unused afterwards can go |
 | copied code | jscpd, `.jscpd.json` | The same 100 tokens twice, in any language | Give the two places one function |
-
-### Group `repo`
-
-| Check | Tool | What it finds | When it is red |
-|---|---|---|---|
+| lockfile | `scripts/check-lockfile.ts` | Packages that do not come from the npm registry, or come without a checksum | `npm install` |
 | spelling | typos, `typos.toml` | Mistyped English, British spelling. German is skipped where it is marked as German (`de: "…"`, `lang="de"`) | `typos --write-changes`, or put the German word on the list |
-| Markdown | rumdl, `.rumdl.toml` | Structure, tables, links between files and headings | `npm run fix` |
+| Markdown | rumdl, `.rumdl.toml` | Structure, tables, links between files and headings | `rumdl fmt .` |
 | shell scripts | shellcheck, shfmt | Mistakes and format | |
-| workflows | actionlint | Mistakes that GitHub would only report after a push | |
-| security of the workflows | zizmor, strictest persona | Actions without a fixed commit, rights nobody needs, text from outside in a command, caches that can be poisoned | Repair it. There is no list of exceptions |
-| lockfile | `scripts/check-lockfile.ts` | A package from another server than registry.npmjs.org, in the folder of another name, inside another package, or without a SHA-512; a version in `package.json` that is not exact | Somebody has edited the lockfile by hand, or worse. An alias or a bundled package that has to be goes on the list in the script, with a reason |
-| secrets, whole history | betterleaks | Keys and tokens in any commit | Revoke the key first. Removing the commit does not make it secret again |
+| workflows | actionlint, zizmor | Mistakes, and ways to misuse a workflow | |
+| Python | ruff and ty, `pyproject.toml` | Mistakes, format and types, every rule on | |
+| C format | clang-format, `lab/.clang-format` | | |
+| secrets | gitleaks, `.gitleaks.toml` | Keys and tokens, in what is staged and in every commit there is | Revoke the key first. Removing the commit does not make it secret again |
+
+oxlint does not read CSS. What can go wrong between the stylesheets is in `tests/styles.test.ts`.
 
 ### Group `network`
 
@@ -48,9 +50,9 @@ packages.
 
 ### Group `lab`
 
-ruff and mypy (`--strict`) for Python, clang-format for C. All C programs have to compile without a warning (`-Wall -Wextra -Wconversion` and more, see
-`lab/run.sh`), and the self-tests of solver and players run under the address, undefined behavior and memory sanitizers. clang-tidy and
-cppcheck read the code. What is switched off, and why, is in `lab/pyproject.toml` and `lab/.clang-tidy`.
+The slow part of the C programs, in the stage `manual` of `prek.toml`. All of them have to compile without a warning (`-Wall -Wextra -Wconversion` and more,
+see `lab/run.sh`), and the self-tests of solver and players run under the address, undefined behavior and memory sanitizers. clang-tidy and
+cppcheck read the code. What is switched off, and why, is in `lab/.clang-tidy`.
 
 ### Group `test`
 
@@ -72,7 +74,7 @@ in front of the command runs one of them alone, and so does the choice "engine" 
 
 | Workflow | When | What | Billed minutes |
 |---|---|---|---|
-| CI | every push to main, every pull request | `code repo network test` in one job, `browser` in another | 13 |
+| CI | every push to main, every pull request | `code network test` in one job, `browser` in another | 13 |
 | Lab | the same, if something in `lab/`, `tools/` or the scripts has changed | `lab` | 2 |
 | Weekly | Mondays, or by hand | `browsers`, long property tests with new seeds, coverage, fuzzing, mutation tests for a fifth of the files, links to other sites, new security holes, old pins | about 100, 34 of them for the browsers; about 3 after a week without a commit |
 | Public | pushes, pull requests, Tuesdays | CodeQL, dependency review, OpenSSF Scorecard. Skipped as long as the repository is private | 0 |
@@ -97,7 +99,7 @@ They are switches on GitHub and not files in here, so somebody has to set them o
 - **Actions, General**: allow only actions by GitHub and `ossf/scorecard-action`, require a full commit SHA, read-only workflow permissions, approval for
   all outside contributors.
 - **Rules**: protect `main` against deletion and force pushes. If checks are to be required, take "Analysis, tests, build" and "Browser tests on a phone".
-  Do not require "C and Python": it does not run for every push, and a check that never reports blocks the merge.
+  Do not require "C programs": it does not run for every push, and a check that never reports blocks the merge.
 - **Security**: private vulnerability reporting, Dependabot alerts and security updates, and once the repository is public secret scanning with push protection.
 - **Pages**: source "GitHub Actions", and the environment `github-pages` only for `main`.
 
@@ -107,9 +109,9 @@ Whoever takes over a package or an action can run code on our machines. So:
 
 - **Exact versions** in `package.json`, checksums in the lockfile, `ignore-scripts` in `.npmrc`. Nothing here needs an install script.
 - **A week of patience.** Hijacked releases are usually found within days. Dependabot waits seven days, and so does npm from version 11.10 on (`min-release-age`).
-- **Python tools** come as wheels only, each file with its checksum, from [`tools/requirements.txt`](../tools/requirements.txt). The
-  file is made from `requirements.in`; the command stands at the top of it.
-- **Programs that are neither** (actionlint, osv-scanner, lychee) are release files with a SHA-256 in [`tools/binaries.json`](../tools/binaries.json).
+- **Python tools** come as wheels only, each file with its checksum, from [`uv.lock`](../uv.lock). What we ask
+  for is in `pyproject.toml`; `uv lock --upgrade` raises all of it.
+- **Programs that are neither** (uv, actionlint, gitleaks, osv-scanner, lychee) are release files with a SHA-256 in [`tools/binaries.json`](../tools/binaries.json).
 - **What the pages contain** is Preact and two fonts. Everything else is a tool.
 
 `overrides` in `package.json` raise three packages deep inside Stryker and Jazzer.js (minimatch, qs, tar), because npm audit reports holes in the
@@ -136,5 +138,4 @@ The copies for claude.ai (`npm run build:artifacts`) have no policy of their own
 
 - **Types for the phases of a deal.** `GameState` has fields that are empty until the auction is over, so the code says `g.contract!` and
   `g.declarer!` at about fifty places where it knows better. A type for each phase would remove them, at the price of a change through all layers.
-- **Node.js 22** gets security updates until April 2027. Moving to 24 is a small step; the types and the three settings above have to go with it.
 - **Coverage** is measured once a week, because it doubles the time of the tests.

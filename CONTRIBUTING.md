@@ -5,7 +5,7 @@ open an issue and say where. If you want to change something yourself, this page
 
 ## Set up
 
-You need Node.js 22 (the exact version is in `.node-version`).
+You need Node.js 24 (the exact version is in `.node-version`).
 
 ```bash
 npm ci              # packages; none of them runs code while it is installed
@@ -13,18 +13,19 @@ npm run dev         # http://localhost:5173, builds the page anew on every reque
 npm test            # the tests, a few minutes
 ```
 
-For the complete check you also need Python 3.12 or later, Chrome, gcc and clang:
+For the complete check you also need Chrome, gcc and clang:
 
 ```bash
 npm run setup       # tools that are no npm packages, all inside this folder
 npm run check       # everything GitHub will check
-npm run fix         # repairs format and whatever else can be repaired by itself
+npm run fix         # repairs format and lint of TypeScript and CSS; the hooks repair the rest
 ```
 
 `npm run check code` is the quick part, `npm run check test` runs the tests and looks at the finished pages. What each tool wants, and what to do when it complains, is in
 [docs/tooling.md](docs/tooling.md); what kinds of tests there are, and how to repeat a failure, in [docs/testing.md](docs/testing.md).
 
-With `npx lefthook install` git runs the quick parts by itself before a commit and a push. `npx lefthook uninstall` takes that back.
+With `.venv/bin/prek install` git runs the quick parts by itself before a commit and a push, and looks at the first line of the message.
+`.venv/bin/prek uninstall` takes that back. `just setup` does all of the above in one go, and `just` alone lists the other short names.
 
 ## Before you write code
 
@@ -59,5 +60,6 @@ again, see [docs/lab.md](docs/lab.md).
 
 ## Commits and pull requests
 
-A commit does one thing and says in its first line what is different afterwards, in at most 72 characters. The reason goes into the text below it.
+A commit does one thing. Its first line is a [Conventional Commit](https://www.conventionalcommits.org), such as `fix(coach): …` or `docs: …`, and says what is
+different afterwards, in at most 72 characters. The reason goes into the text below it.
 GitHub runs the same checks as `npm run check`. A pull request from outside waits until a maintainer has let the workflows run.

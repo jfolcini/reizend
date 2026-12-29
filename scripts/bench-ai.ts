@@ -142,12 +142,11 @@ async function self(deals: number, strength: Strength, layouts: number): Promise
     )} %`,
   )
   const by = (label: string, key: (r: Row) => string): void => {
-    for (const k of [...new Set(rows.map(key))].sort()) {
+    for (const k of [...new Set(rows.map(key))].toSorted()) {
       const r = rows.filter((x) => key(x) === k)
       const said = r.filter((x) => !Number.isNaN(x.said))
-      const estimate = said.length
-        ? `   expected ${(100 * mean(said.map((x) => x.said)).m).toFixed(0)} %`
-        : ''
+      const estimate =
+        said.length > 0 ? `   expected ${(100 * mean(said.map((x) => x.said)).m).toFixed(0)} %` : ''
       console.log(
         `  ${label} ${k.padEnd(12)} ${String(r.length).padStart(4)} games   won ${show(
           r.map((x) => x.won),
@@ -282,7 +281,7 @@ async function kontra(times: number, strength: Strength): Promise<void> {
   type Row = (typeof rows)[number]
   const share = (of: readonly Row[], test: (r: Row) => boolean): string => {
     const hits = of.map((r) => (test(r) ? 1 : 0))
-    return hits.length ? `${show(hits, 100)} %` : 'no game'
+    return hits.length > 0 ? `${show(hits, 100)} %` : 'no game'
   }
   const answered = rows.filter((r) => r.re)
   console.log(
@@ -340,10 +339,11 @@ const strengthOf = (text: string | undefined, usual: Strength): Strength => {
   throw new Error(`"${text}" is not a strength: beginner, club or master.`)
 }
 switch (mode) {
-  case 'time':
+  case 'time': {
     await time(Number(first ?? 20), Number(second ?? 1))
     break
-  case 'duel':
+  }
+  case 'duel': {
     await duel(
       strengthOf(first, 'master'),
       strengthOf(second, 'club'),
@@ -351,7 +351,8 @@ switch (mode) {
       Number(fourth ?? 20),
     )
     break
-  case 'ramsch':
+  }
+  case 'ramsch': {
     await ramsch(
       strengthOf(first, 'master'),
       strengthOf(second, 'club'),
@@ -359,12 +360,16 @@ switch (mode) {
       fourth === 'push' ? 'push' : 'plain',
     )
     break
-  case 'kontra':
+  }
+  case 'kontra': {
     await kontra(Number(first ?? 100), strengthOf(second, 'club'))
     break
-  case 'self':
+  }
+  case 'self': {
     await self(Number(first ?? 200), strengthOf(second, 'master'), Number(third ?? 20))
     break
-  default:
+  }
+  default: {
     throw new Error(`"${mode}" is not a mode. The top of this file lists them.`)
+  }
 }

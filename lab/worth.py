@@ -73,7 +73,7 @@ def ranking(score: Floats, won: Floats, w: Floats) -> float:
         wins, losses = (w[k] * won[k]).sum(), (w[k] * (1 - won[k])).sum()
         hit += wins * (below + losses / 2)
         below += losses
-    return hit / ((w * won).sum() * (w * (1 - won)).sum())
+    return float(hit / ((w * won).sum() * (w * (1 - won)).sum()))
 
 
 def win_rate(k: Bools, won: Floats, w: Floats) -> Row:

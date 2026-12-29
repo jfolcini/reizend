@@ -1,4 +1,4 @@
-# The C and Python programs in lab/, whose results are in data/lab: no warning, no finding, no access to memory that is not theirs. Runs
+# The C programs in lab/, whose results are in data/lab: no warning, no finding, no access to memory that is not theirs. Runs
 # only when something changes that could make a difference.
 name: Lab
 
@@ -8,6 +8,9 @@ on:
     paths:
       - lab/**
       - tools/**
+      - prek.toml
+      - pyproject.toml
+      - uv.lock
       - scripts/check.ts
       - scripts/setup.ts
       - .node-version
@@ -16,6 +19,9 @@ on:
     paths:
       - lab/**
       - tools/**
+      - prek.toml
+      - pyproject.toml
+      - uv.lock
       - scripts/check.ts
       - scripts/setup.ts
       - .node-version
@@ -29,7 +35,7 @@ concurrency:
 
 jobs:
   lab:
-    name: C and Python
+    name: C programs
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:

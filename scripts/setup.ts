@@ -1,7 +1,7 @@
 /**
- * Installs the tools that do not come from npm: the Python packages of tools/requirements.txt into .venv, and release
- * binaries of tools/binaries.json into .cache/tools. Nothing outside this folder is touched, nothing is installed that
- * does not match its checksum, and nothing may run code while it is being installed. CI uses the same script.
+ * Installs the tools that do not come from npm: release binaries of tools/binaries.json into .cache/tools, and with one of them,
+ * uv, the Python packages of uv.lock into .venv. Nothing is installed that does not match its checksum, and nothing may run code
+ * while it is being installed. CI uses the same script.
  *
  *   node scripts/setup.ts                    what `npm run check` needs
  *   node scripts/setup.ts lychee …           only these: python, or a name from tools/binaries.json
@@ -26,7 +26,6 @@ import binaries from '../tools/binaries.json' with { type: 'json' }
 import { isMain } from './is-main.ts'
 
 const root = path.resolve(import.meta.dirname, '..')
-const venv = path.join(root, '.venv')
 const cache = path.join(root, '.cache/tools')
 
 const run = (command: string, args: readonly string[]): void => {
@@ -57,18 +56,9 @@ export function once({ what, program, note, state }: Installation, work: () => v
 }
 
 function python(): void {
-  const requirements = path.join(root, 'tools/requirements.txt')
-  const program = path.join(venv, 'bin/python')
-  const note = path.join(venv, 'installed.sha256')
-  once({ what: 'Python tools', program, note, state: sha256(requirements) }, () => {
-    rmSync(venv, { recursive: true, force: true })
-    run('python3', ['-m', 'venv', venv])
-    run(program, [
-      ...['-m', 'pip', 'install', '--quiet', '--disable-pip-version-check'],
-      // Wheels only: a source package would run its own setup code, and its build tools would come without a checksum.
-      ...['--require-hashes', '--only-binary', ':all:', '--requirement', requirements],
-    ])
-  })
+  binary('uv')
+  run(path.join(cache, 'uv'), ['sync', '--locked', '--quiet'])
+  console.log('Python tools: up to date')
 }
 
 /** The file called `name` somewhere below `folder`. */
@@ -127,7 +117,7 @@ function binary(name: string): void {
 
 if (isMain(import.meta.url)) {
   const wanted = process.argv.slice(2)
-  for (const name of wanted.length > 0 ? wanted : ['python', 'actionlint'])
+  for (const name of wanted.length > 0 ? wanted : ['python', 'actionlint', 'gitleaks'])
     if (name === 'python') python()
     else binary(name)
 }

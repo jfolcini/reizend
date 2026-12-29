@@ -16,13 +16,10 @@
     // Loaded by src/ui/base.css.
     "@fontsource/fira-sans",
     "@fontsource-variable/grenze-gotisch",
-    // Started by scripts/check.ts, which knip does not read as a list of commands.
+    // Started by scripts/check.ts and prek.toml, which knip does not read as lists of commands.
     "html-validate",
     "jscpd",
-    "oxlint",
     "oxlint-tsgolint",
-    // Put in place by hand: `npx lefthook install`.
-    "lefthook",
     // Started by scripts/fuzz.ts in a process of its own.
     "@jazzer.js/core",
   ],

@@ -52,7 +52,7 @@ def after(number: int) -> int:
 def spoken(limits: list[int]) -> list[int]:
     """The highest number each seat has said or held, from how far everybody was ready to go: the auction of sim.c."""
     fore, middle, rear = limits
-    said = [0, 0, 0]
+    said: list[int] = [0, 0, 0]
     who, bid = 0, 0
     if middle and fore >= middle:
         bid = said[0] = said[1] = middle
@@ -217,7 +217,7 @@ export const DEFENSE = {{
   }},
   /** Closed Null, by the number of sevens and eights: 0 to 4 or more. Without any of them nobody gets under him. */
   null: [{", ".join(str(x) for x in null)}],
-}} as const;
+}} as const
 """
 
 
