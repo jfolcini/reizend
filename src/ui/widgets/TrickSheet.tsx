@@ -1,23 +1,31 @@
 /** Finished tricks at a glance: one row per player, one column per trick. Used to reason about what is gone. */
-import { useContext } from 'preact/hooks';
-import { SEAT_NAME } from '../../content/labels.ts';
-import { type Card, RANK_LABEL, RANK_LABEL_DE, rankOf, type Seat, suitOf } from '../../engine/index.ts';
-import { Both, Label } from '../both.tsx';
-import { GermanLetters, useCardName } from '../cards.tsx';
-import { glossed } from '../gloss.tsx';
-import { SUIT_PATH } from '../suit-shapes.ts';
-import { Role } from '../TrickTable.tsx';
+import { useContext } from 'preact/hooks'
+
+import { SEAT_NAME } from '../../content/labels.ts'
+import {
+  type Card,
+  RANK_LABEL,
+  RANK_LABEL_DE,
+  rankOf,
+  type Seat,
+  suitOf,
+} from '../../engine/index.ts'
+import { Both, Label } from '../both.tsx'
+import { GermanLetters, useCardName } from '../cards.tsx'
+import { glossed } from '../gloss.tsx'
+import { SUIT_PATH } from '../suit-shapes.ts'
+import { Role } from '../TrickTable.tsx'
 
 export interface PlayedTrick {
-  leader: Seat;
+  leader: Seat
   /** In the order played. */
-  cards: readonly Card[];
+  cards: readonly Card[]
 }
 
 /** A card as a small white tag: rank and suit, nothing else. */
 export function Tag({ c, on, off }: { c: Card; on?: boolean; off?: boolean }) {
-  const nameOf = useCardName();
-  const letters = useContext(GermanLetters) ? RANK_LABEL_DE : RANK_LABEL;
+  const nameOf = useCardName()
+  const letters = useContext(GermanLetters) ? RANK_LABEL_DE : RANK_LABEL
   return (
     <span
       class={`ov-tag on-card s${suitOf(c)}${on ? ' on' : ''}${off ? ' off' : ''}`}
@@ -29,7 +37,7 @@ export function Tag({ c, on, off }: { c: Card; on?: boolean; off?: boolean }) {
         <path d={SUIT_PATH[suitOf(c)]} />
       </svg>
     </span>
-  );
+  )
 }
 
 export const Tags = ({
@@ -37,9 +45,9 @@ export const Tags = ({
   mark = [],
   label,
 }: {
-  cards: readonly Card[];
-  mark?: readonly Card[];
-  label: string;
+  cards: readonly Card[]
+  mark?: readonly Card[]
+  label: string
 }) =>
   glossed(
     <span class="ov-tags" role="group" aria-label={label}>
@@ -47,7 +55,7 @@ export const Tags = ({
         <Tag key={c} c={c} on={mark.includes(c)} off={mark.length > 0 && !mark.includes(c)} />
       ))}
     </span>,
-  );
+  )
 
 /** Cards in `mark` stay bright, the others step back. */
 export function TrickSheet({
@@ -55,9 +63,9 @@ export function TrickSheet({
   declarer,
   mark = [],
 }: {
-  tricks: readonly PlayedTrick[];
-  declarer: Seat;
-  mark?: readonly Card[];
+  tricks: readonly PlayedTrick[]
+  declarer: Seat
+  mark?: readonly Card[]
 }) {
   return glossed(
     <div class="ov-sheet">
@@ -84,13 +92,13 @@ export function TrickSheet({
                 <Role seat={s} declarer={declarer} />
               </th>
               {tricks.map((t) => {
-                const c = t.cards[(s - t.leader + 3) % 3]!;
+                const c = t.cards[(s - t.leader + 3) % 3]!
                 return (
                   <td key={c} class={t.leader === s ? 'led' : undefined}>
                     <Tag c={c} on={mark.includes(c)} off={mark.length > 0 && !mark.includes(c)} />
                     {t.leader === s && <span class="vh">, led</span>}
                   </td>
-                );
+                )
               })}
             </tr>
           ))}
@@ -100,5 +108,5 @@ export function TrickSheet({
         <i aria-hidden="true" /> <Both en="led to the trick" de="hat ausgespielt" side />
       </p>
     </div>,
-  );
+  )
 }

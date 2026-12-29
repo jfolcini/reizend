@@ -1,10 +1,11 @@
 /** The table while a deal is running. */
-import { useRef } from 'preact/hooks';
-import { type Action, type Card, type GameState, isJack, viewOf } from '../../engine/index.ts';
-import { Both } from '../../ui/both.tsx';
-import { rich } from '../../ui/rich.tsx';
-import type { Settings } from '../progress.ts';
-import { Answers } from './Answers.tsx';
+import { useRef } from 'preact/hooks'
+
+import { type Action, type Card, type GameState, isJack, viewOf } from '../../engine/index.ts'
+import { Both } from '../../ui/both.tsx'
+import { rich } from '../../ui/rich.tsx'
+import type { Settings } from '../progress.ts'
+import { Answers } from './Answers.tsx'
 import {
   Contract,
   Corners,
@@ -19,41 +20,51 @@ import {
   SpeechBubble,
   Strip,
   useRefusal,
-} from './Board.tsx';
-import { useReveal } from './Coach.tsx';
-import { DeclareMiddle, type Declaring, SkatBacks, useDeclaration } from './Declare.tsx';
-import { Icon } from './icons.tsx';
-import { adviceOn, bubblesOf, isChoosing, promptOf, spokenOf, type Task, taskOf } from './moment.ts';
-import { type Open, OpenPanel } from './OpenPanel.tsx';
-import { justLifted, PushMiddle } from './Push.tsx';
-import { Quiz } from './Quiz.tsx';
-import { isBad } from './review.ts';
-import { aidOf } from './Setup.tsx';
-import { type Deal, goalOf, mayKontra, type TableState } from './state.ts';
-import type { Table } from './table.ts';
+} from './Board.tsx'
+import { useReveal } from './Coach.tsx'
+import { DeclareMiddle, type Declaring, SkatBacks, useDeclaration } from './Declare.tsx'
+import { Icon } from './icons.tsx'
+import { adviceOn, bubblesOf, isChoosing, promptOf, spokenOf, type Task, taskOf } from './moment.ts'
+import { type Open, OpenPanel } from './OpenPanel.tsx'
+import { justLifted, PushMiddle } from './Push.tsx'
+import { Quiz } from './Quiz.tsx'
+import { isBad } from './review.ts'
+import { aidOf } from './Setup.tsx'
+import { type Deal, goalOf, mayKontra, type TableState } from './state.ts'
+import type { Table } from './table.ts'
 
 /** The second tap of a double tap must not play another card. */
-const DOUBLE_TAP = 280;
+const DOUBLE_TAP = 280
 
-const isPlaying = (g: GameState): boolean => g.phase === 'play' || g.phase === 'done';
+const isPlaying = (g: GameState): boolean => g.phase === 'play' || g.phase === 'done'
 
 /** What lies between the two regulars and the learner: the trick, the two cards to choose, or the skat. */
-function Center({ s, g, task, d }: { s: TableState; g: GameState; task: Task | null; d: Declaring }) {
-  if (task === 'push') return <PushMiddle g={g} put={d.put} onTake={d.toggle} />;
-  if (task === 'declare') return <DeclareMiddle g={g} d={d} T={rich} />;
+function Center({
+  s,
+  g,
+  task,
+  d,
+}: {
+  s: TableState
+  g: GameState
+  task: Task | null
+  d: Declaring
+}) {
+  if (task === 'push') return <PushMiddle g={g} put={d.put} onTake={d.toggle} />
+  if (task === 'declare') return <DeclareMiddle g={g} d={d} T={rich} />
   if (isPlaying(g))
     return (
       <>
         <OpenHand g={g} />
         <Middle s={s} myTurn={task === 'play'} />
       </>
-    );
+    )
   return (
     <div class="pl-wait0">
       <SkatBacks />
       {g.phase === 'bidding' && <Ladder value={g.bidding.value} />}
     </div>
-  );
+  )
 }
 
 /** Menu, take back, Kontra or the last trick, and the coach. */
@@ -65,17 +76,22 @@ function ActionBar({
   onOpen,
   onAct,
 }: {
-  table: Table;
-  g: GameState;
-  task: Task | null;
+  table: Table
+  g: GameState
+  task: Task | null
   /** The coach has just complained about a card, so taking it back is what comes to mind. */
-  criticized: boolean;
-  onOpen: (open: Open) => void;
-  onAct: (a: Action) => void;
+  criticized: boolean
+  onOpen: (open: Open) => void
+  onAct: (a: Action) => void
 }) {
   return (
     <div class="pl-bar">
-      <button type="button" class="pl-act icon" aria-label="Menu" onClick={() => onOpen({ what: 'menu' })}>
+      <button
+        type="button"
+        class="pl-act icon"
+        aria-label="Menu"
+        onClick={() => onOpen({ what: 'menu' })}
+      >
         <Icon name="menu" />
       </button>
       <button
@@ -88,7 +104,11 @@ function ActionBar({
         <Both en="Take back" de="zurück" />
       </button>
       {mayKontra(g) && !table.state.quiz ? (
-        <button type="button" class="pl-act kontra" onClick={() => onAct({ type: 'kontra', seat: 0 })}>
+        <button
+          type="button"
+          class="pl-act kontra"
+          onClick={() => onAct({ type: 'kontra', seat: 0 })}
+        >
           <span>
             <b lang="de">Kontra</b> <small>double</small>
           </span>
@@ -116,7 +136,7 @@ function ActionBar({
         <Both en="Coach" de="Trainer" />
       </button>
     </div>
-  );
+  )
 }
 
 export function Running({
@@ -129,49 +149,49 @@ export function Running({
   onOpen,
   onLeave,
 }: {
-  table: Table;
-  g: GameState;
-  deal: Deal;
-  settings: Settings;
+  table: Table
+  g: GameState
+  deal: Deal
+  settings: Settings
   /** Names the position. */
-  position: string;
-  open: Open;
-  onOpen: (open: Open) => void;
-  onLeave: (() => void) | undefined;
+  position: string
+  open: Open
+  onOpen: (open: Open) => void
+  onLeave: (() => void) | undefined
 }) {
-  const s = table.state;
-  const d = useDeclaration(g);
-  const [revealed, reveal] = useReveal(position);
-  const [refused, refuse] = useRefusal(g);
-  const lastTap = useRef(0);
+  const s = table.state
+  const d = useDeclaration(g)
+  const [revealed, reveal] = useReveal(position)
+  const [refused, refuse] = useRefusal(g)
+  const lastTap = useRef(0)
 
-  const task = taskOf(s, table.myTurn, d.hand);
-  const choosing = isChoosing(task);
-  const legal = task === 'play' ? legalNow(g) : null;
-  const aid = aidOf(settings.tracker, s.prefs.test);
+  const task = taskOf(s, table.myTurn, d.hand)
+  const choosing = isChoosing(task)
+  const legal = task === 'play' ? legalNow(g) : null
+  const aid = aidOf(settings.tracker, s.prefs.test)
   // The answer to a question of the memory test may be read off.
-  const covered = aid === 'test' && (s.quiz?.picked ?? null) === null;
-  const knows = aid === 'shown' || (aid === 'test' && !covered);
-  const spoken = refused || task === 're' ? null : spokenOf(s, settings.coach);
+  const covered = aid === 'test' && (s.quiz?.picked ?? null) === null
+  const knows = aid === 'shown' || (aid === 'test' && !covered)
+  const spoken = refused || task === 're' ? null : spokenOf(s, settings.coach)
 
   const act = (a: Action): void => {
-    onOpen(null);
-    table.act(a);
-  };
+    onOpen(null)
+    table.act(a)
+  }
   const pick = (c: Card): void => {
-    const now = Date.now();
-    if (now - lastTap.current < DOUBLE_TAP) return;
-    lastTap.current = now;
-    if (task === 'push' && isJack(c)) refuse(c);
+    const now = Date.now()
+    if (now - lastTap.current < DOUBLE_TAP) return
+    lastTap.current = now
+    if (task === 'push' && isJack(c)) refuse(c)
     else if (choosing) {
       // In a hand game nothing is put away, so a tap on a card means nothing.
-      if (!d.hand) d.toggle(c);
+      if (!d.hand) d.toggle(c)
     } else if (g.phase === 'play') {
-      if (!legal) table.hurry();
-      else if (legal.includes(c)) act({ type: 'play', card: c });
-      else refuse(c);
+      if (!legal) table.hurry()
+      else if (legal.includes(c)) act({ type: 'play', card: c })
+      else refuse(c)
     }
-  };
+  }
   const plate = (seat: 1 | 2) => (
     <Plate
       s={s}
@@ -180,7 +200,7 @@ export function Running({
       aid={knows}
       onOpen={() => onOpen({ what: 'player', seat })}
     />
-  );
+  )
 
   return (
     <>
@@ -205,7 +225,9 @@ export function Running({
               />
             ))}
           <Center s={s} g={g} task={task} d={d} />
-          {isPlaying(g) && <Corners s={s} points={aid === 'shown'} onOpen={() => onOpen({ what: 'you' })} />}
+          {isPlaying(g) && (
+            <Corners s={s} points={aid === 'shown'} onOpen={() => onOpen({ what: 'you' })} />
+          )}
           {s.quiz && <Quiz table={table} />}
         </div>
         {isPlaying(g) && aid !== 'hidden' && (
@@ -258,5 +280,5 @@ export function Running({
         onLeave={onLeave}
       />
     </>
-  );
+  )
 }

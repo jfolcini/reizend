@@ -1,6 +1,6 @@
 // Long words for narrow places: they may be cut where the soft hyphen stands.
-const ALLEINSPIELER = 'Allein\u00adspieler';
-const GEGENSPIELER = 'Gegen\u00adspieler';
+const ALLEINSPIELER = 'Allein\u00adspieler'
+const GEGENSPIELER = 'Gegen\u00adspieler'
 
 /**
  * What stands on buttons and tabs and above lists, in both languages. Labels that occur once are written where they stand
@@ -132,12 +132,12 @@ export const LABELS = {
   led: 'ausgespielt',
   trumps: 'sticht',
   'throws away': 'wirft ab',
-} as const;
+} as const
 
-export type LabelText = keyof typeof LABELS;
+export type LabelText = keyof typeof LABELS
 
 /** The three at the table, clockwise from your own chair. */
-export const SEAT_NAME = ['You', 'Left', 'Right'] as const satisfies readonly LabelText[];
+export const SEAT_NAME = ['You', 'Left', 'Right'] as const satisfies readonly LabelText[]
 
 /** Things that are counted: "Hand 2 of 5", "Blatt". */
 export const COUNTED = {
@@ -148,6 +148,6 @@ export const COUNTED = {
   Round: 'Runde',
   Step: 'Schritt',
   Trick: 'Stich',
-} as const;
+} as const
 
-export type CountedThing = keyof typeof COUNTED;
+export type CountedThing = keyof typeof COUNTED

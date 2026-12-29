@@ -1,4 +1,4 @@
-import type { Walkthrough } from '../walkthrough.ts';
+import type { Walkthrough } from '../walkthrough.ts'
 
 /** You are declarer. One card in the second trick decides between 67 points and 14. */
 export const LAST_JACK: Walkthrough = {
@@ -59,7 +59,8 @@ export const LAST_JACK: Walkthrough = {
     {
       do: 'CJ HJ H9',
       text: '♣J first. Left has to give ♥J. Right has no jack and throws ♥9.',
-      think: 'Two jacks are mine, one is gone, Right has none. So ♠J sits on my left, and it beats ♦J.',
+      think:
+        'Two jacks are mine, one is gone, Right has none. So ♠J sits on my left, and it beats ♦J.',
     },
     {
       ask: {
@@ -166,7 +167,7 @@ export const LAST_JACK: Walkthrough = {
     'Thin trick: throw a loser. Fat trick: use the jack.',
     'Before you give a trick away, add up the worst case. Sixty is enough for them.',
   ],
-};
+}
 
 /** You defend a Null with the one card that gets under the declarer's six spades. */
 export const SEVEN_OF_SPADES: Walkthrough = {
@@ -297,6 +298,6 @@ export const SEVEN_OF_SPADES: Walkthrough = {
     'Name the suits in which the declarer has nothing left. What remains is the hand.',
     'The low card works only when your partner has nothing left to put on top. Give your partner a chance to throw it away first.',
   ],
-};
+}
 
-export const GRAND_GAMES: Walkthrough[] = [LAST_JACK, SEVEN_OF_SPADES];
+export const GRAND_GAMES: Walkthrough[] = [LAST_JACK, SEVEN_OF_SPADES]

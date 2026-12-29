@@ -1,12 +1,13 @@
 /** Settings in plain words, a clean slate, and where all this comes from. */
-import type { ComponentChildren } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
-import { LABELS } from '../content/labels.ts';
-import { parseCards } from '../engine/cards.ts';
-import { Both } from '../ui/both.tsx';
-import { GermanLetters, Hand } from '../ui/cards.tsx';
-import { useFocusOn } from '../ui/focus.ts';
-import { glossed, Scope } from '../ui/gloss.tsx';
+import type { ComponentChildren } from 'preact'
+import { useEffect, useRef, useState } from 'preact/hooks'
+
+import { LABELS } from '../content/labels.ts'
+import { parseCards } from '../engine/cards.ts'
+import { Both } from '../ui/both.tsx'
+import { GermanLetters, Hand } from '../ui/cards.tsx'
+import { useFocusOn } from '../ui/focus.ts'
+import { glossed, Scope } from '../ui/gloss.tsx'
 import {
   AUCTIONS,
   Choose,
@@ -17,16 +18,16 @@ import {
   setTalk,
   TALK,
   talkOf,
-} from './choose.tsx';
-import { skipsAuction, strengthOf } from './learn-next.ts';
-import { PEOPLE } from './play/people.ts';
-import { cleanSlate, setSettings, useProgress } from './progress.ts';
-import { InnerHead, lastPlace } from './shell.tsx';
-import { startOver } from './train-select.ts';
+} from './choose.tsx'
+import { skipsAuction, strengthOf } from './learn-next.ts'
+import { PEOPLE } from './play/people.ts'
+import { cleanSlate, setSettings, useProgress } from './progress.ts'
+import { InnerHead, lastPlace } from './shell.tsx'
+import { startOver } from './train-select.ts'
 
-const FOUR = parseCards('CJ HQ SK DA');
+const FOUR = parseCards('CJ HQ SK DA')
 
-type Named = readonly [en: string, de: string];
+type Named = readonly [en: string, de: string]
 
 function Switch({
   name,
@@ -34,10 +35,10 @@ function Switch({
   value,
   children,
 }: {
-  name: 'germanWords' | 'tracker';
-  label: Named;
-  value: boolean;
-  children: ComponentChildren;
+  name: 'germanWords' | 'tracker'
+  label: Named
+  value: boolean
+  children: ComponentChildren
 }) {
   return glossed(
     <div class="opt-row is-switch">
@@ -55,31 +56,33 @@ function Switch({
       />
       <p id={`about-${name}`}>{children}</p>
     </div>,
-  );
+  )
 }
 
 const Head = ({ en, de }: { en: string; de: string }) => (
   <h2>
     <Both en={en} de={de} side />
   </h2>
-);
+)
 
 export function OptionsScreen() {
-  const p = useProgress();
-  const { settings: s, games, done } = p;
-  const [ask, setAsk] = useState(false);
-  const question = useFocusOn<HTMLDivElement>(ask);
-  const [gone, setGone] = useState(false);
-  const wiped = useRef<HTMLParagraphElement>(null);
+  const p = useProgress()
+  const { settings: s, games, done } = p
+  const [ask, setAsk] = useState(false)
+  const question = useFocusOn<HTMLDivElement>(ask)
+  const [gone, setGone] = useState(false)
+  const wiped = useRef<HTMLParagraphElement>(null)
   useEffect(() => {
-    if (gone) wiped.current?.focus();
-  }, [gone]);
-  const n = Object.keys(done).length;
+    if (gone) wiped.current?.focus()
+  }, [gone])
+  const n = Object.keys(done).length
   const all = [
     `${n} finished ${n === 1 ? 'item' : 'items'}`,
     'every drill record',
-    ...(games.length ? [`the record of ${games.length} ${games.length === 1 ? 'deal' : 'deals'}`] : []),
-  ];
+    ...(games.length
+      ? [`the record of ${games.length} ${games.length === 1 ? 'deal' : 'deals'}`]
+      : []),
+  ]
   return (
     <div class="ipage options">
       <InnerHead back={lastPlace()} backLabel="Back" title="Options" titleDe={LABELS.Options} />
@@ -96,7 +99,9 @@ export function OptionsScreen() {
                   key={String(german)}
                   type="button"
                   aria-pressed={s.germanLetters === german}
-                  aria-label={german ? 'B D K A, as on a German deck' : 'J Q K A, as on an English deck'}
+                  aria-label={
+                    german ? 'B D K A, as on a German deck' : 'J Q K A, as on an English deck'
+                  }
                   onClick={() => setSettings({ germanLetters: german })}
                 >
                   <GermanLetters.Provider value={german}>
@@ -176,8 +181,8 @@ export function OptionsScreen() {
             onChange={(coach) => setSettings({ coach })}
           />
           <Switch name="tracker" label={['Memory aid', 'Merkhilfe']} value={s.tracker}>
-            Trumps out, points and aces and tens still to come, above your hand. Switch it off when you can
-            keep the numbers yourself.
+            Trumps out, points and aces and tens still to come, above your hand. Switch it off when
+            you can keep the numbers yourself.
           </Switch>
         </Scope>
 
@@ -191,17 +196,17 @@ export function OptionsScreen() {
             ) : ask ? (
               <>
                 <p>
-                  <b>Wipe off every stroke?</b> This deletes {new Intl.ListFormat('en').format(all)}. There is
-                  no way back.
+                  <b>Wipe off every stroke?</b> This deletes {new Intl.ListFormat('en').format(all)}
+                  . There is no way back.
                 </p>
                 <p class="a-row">
                   <button
                     type="button"
                     class="btn is-danger"
                     onClick={() => {
-                      cleanSlate();
-                      startOver();
-                      setGone(true);
+                      cleanSlate()
+                      startOver()
+                      setGone(true)
                     }}
                   >
                     <Both en="Delete my progress" de="Fortschritt löschen" />
@@ -214,8 +219,9 @@ export function OptionsScreen() {
             ) : (
               <>
                 <p>
-                  Start again from the first stroke. Progress is kept in this browser, and inside claude.ai
-                  also in your private storage for this page, so that phone and laptop agree.
+                  Start again from the first stroke. Progress is kept in this browser, and inside
+                  claude.ai also in your private storage for this page, so that phone and laptop
+                  agree.
                 </p>
                 <button type="button" class="btn" onClick={() => setAsk(true)}>
                   <Both en="Reset progress" de="Fortschritt zurücksetzen" />
@@ -228,31 +234,32 @@ export function OptionsScreen() {
         <Scope as="section" class="a-about">
           <Head en="About Reizend" de="Über Reizend" />
           <p>
-            <i lang="de">Reizend</i> means charming, and <i lang="de">reizen</i> also means to bid, which is
-            how every deal of Skat begins.
+            <i lang="de">Reizend</i> means charming, and <i lang="de">reizen</i> also means to bid,
+            which is how every deal of Skat begins.
           </p>
           <p>
-            <b>Rules.</b> The International Skat Order (<i lang="de">Internationale Skatordnung</i>, edition
-            of 2018 with the change of 2022), with tournament scoring. Kontra, Re and Ramsch are no part of
-            it. They are the rules of the pub: level 8 teaches them, and you play them if you switch over
-            above.
+            <b>Rules.</b> The International Skat Order (<i lang="de">Internationale Skatordnung</i>,
+            edition of 2018 with the change of 2022), with tournament scoring. Kontra, Re and Ramsch
+            are no part of it. They are the rules of the pub: level 8 teaches them, and you play
+            them if you switch over above.
           </p>
           <p>
-            <b>Sources.</b> The Skat and competition rules of the German Skat federation and ISPA, its
-            teaching slides for young players, the Skat pages of pagat.com, the compendium of the Skatclub
-            Alter Peter, the tactics glossary of skat-spiel.de, and the schools skat1x1.de and
-            skatschule-kiepenkerle.de. Sayings were collected from clubs and forums. Odds are computed, not
-            quoted.
+            <b>Sources.</b> The Skat and competition rules of the German Skat federation and ISPA,
+            its teaching slides for young players, the Skat pages of pagat.com, the compendium of
+            the Skatclub Alter Peter, the tactics glossary of skat-spiel.de, and the schools
+            skat1x1.de and skatschule-kiepenkerle.de. Sayings were collected from clubs and forums.
+            Odds are computed, not quoted.
           </p>
           <p>
-            <b>The two computer players</b> see only what a player in their seat would see. So does the coach.
+            <b>The two computer players</b> see only what a player in their seat would see. So does
+            the coach.
           </p>
           <p>
-            <b>Cards and drawings</b> were made for this course. The colors are those of the German tournament
-            deck.
+            <b>Cards and drawings</b> were made for this course. The colors are those of the German
+            tournament deck.
           </p>
         </Scope>
       </div>
     </div>
-  );
+  )
 }

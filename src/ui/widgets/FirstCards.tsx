@@ -1,31 +1,31 @@
 /** What to lead from what: every kind of first card with its reason, and what it was worth in either seat. */
-import { Both, Label } from '../both.tsx';
-import { glossed } from '../gloss.tsx';
-import { rich } from '../rich.tsx';
-import { DEALS, type FirstCard, firstCard, type LeaderSeat, signed } from './defense-lab.ts';
+import { Both, Label } from '../both.tsx'
+import { glossed } from '../gloss.tsx'
+import { rich } from '../rich.tsx'
+import { DEALS, type FirstCard, firstCard, type LeaderSeat, signed } from './defense-lab.ts'
 
 export interface Holding {
   /** Name of the kind of card in the data of the lab. */
-  lead: string;
-  what: string;
-  why: string;
+  lead: string
+  what: string
+  why: string
 }
 
 const SEATS = [
   ['he plays next', 'He plays next'],
   ['he plays last', 'He plays last'],
-] as const satisfies readonly (readonly [LeaderSeat, string])[];
+] as const satisfies readonly (readonly [LeaderSeat, string])[]
 
 /** Better or worse than the small card from a long suit, if that is more than chance. */
 const tone = ({ diff, se }: FirstCard): string | undefined =>
-  Math.abs(diff) < 2 * (se ?? 0) || diff === 0 ? undefined : diff > 0 ? 'up' : 'down';
+  Math.abs(diff) < 2 * (se ?? 0) || diff === 0 ? undefined : diff > 0 ? 'up' : 'down'
 
 export function FirstCards({ holdings }: { holdings: readonly Holding[] }) {
   const rows = holdings.map((h) => ({
     ...h,
     seats: SEATS.map(([seat]) => ({ seat, ...firstCard(seat, h.lead) })),
-  }));
-  const error = Math.max(...rows.flatMap((r) => r.seats.map((x) => x.se ?? 0)));
+  }))
+  const error = Math.max(...rows.flatMap((r) => r.seats.map((x) => x.se ?? 0)))
   return glossed(
     <figure class="firsts num">
       <table>
@@ -58,10 +58,10 @@ export function FirstCards({ holdings }: { holdings: readonly Holding[] }) {
         ))}
       </table>
       <figcaption>
-        How many more or fewer of a hundred suit games the defenders win than with a small card from a long
-        suit. {DEALS.toLocaleString('en-US')} simulated deals, open cards after the lead; give or take{' '}
-        {Math.ceil(100 * error)}. Colored: more than chance.
+        How many more or fewer of a hundred suit games the defenders win than with a small card from
+        a long suit. {DEALS.toLocaleString('en-US')} simulated deals, open cards after the lead;
+        give or take {Math.ceil(100 * error)}. Colored: more than chance.
       </figcaption>
     </figure>,
-  );
+  )
 }

@@ -9,7 +9,7 @@
     "src/app/page.tsx",
     "src/lessons/*.tsx",
     "src/ui/sheet.tsx",
-    "src/ai/worker.ts"
+    "src/ai/worker.ts",
   ],
   "project": ["src/**/*.{ts,tsx}", "tests/**/*.{ts,tsx}", "scripts/**/*.ts", "lab/**/*.ts"],
   "ignoreDependencies": [
@@ -24,6 +24,6 @@
     // Put in place by hand: `npx lefthook install`.
     "lefthook",
     // Started by scripts/fuzz.ts in a process of its own.
-    "@jazzer.js/core"
-  ]
+    "@jazzer.js/core",
+  ],
 }

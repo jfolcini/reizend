@@ -2,8 +2,8 @@
  * Every rule of the coach a second time, as a question that a card can answer: does this card do what the sentence says? For a
  * rule that forbids something: does it keep away from it? Written from the sentences, not from the code behind them.
  */
-import { danger, isGuard, lineOf, looseTen, underBoss } from '../../src/coach/judge.ts';
-import { holes, lowerOut as lowerInNull, upperOut } from '../../src/coach/null.ts';
+import { danger, isGuard, lineOf, looseTen, underBoss } from '../../src/coach/judge.ts'
+import { holes, lowerOut as lowerInNull, upperOut } from '../../src/coach/null.ts'
 import {
   higherOut,
   isStopper,
@@ -14,8 +14,8 @@ import {
   mineOf,
   type RamschPos,
   sameCard,
-} from '../../src/coach/ramschRead.ts';
-import { after, foeTakes, isBoss, isTrumpCard, type Pos, sideSuits } from '../../src/coach/read.ts';
+} from '../../src/coach/ramschRead.ts'
+import { after, foeTakes, isBoss, isTrumpCard, type Pos, sideSuits } from '../../src/coach/read.ts'
 import {
   type Card,
   isDud,
@@ -34,25 +34,26 @@ import {
   type Suit,
   suitOf,
   TRUMP,
-} from '../../src/engine/index.ts';
+} from '../../src/engine/index.ts'
 
-type Does<P> = Readonly<Record<string, (p: P, c: Card) => boolean>>;
+type Does<P> = Readonly<Record<string, (p: P, c: Card) => boolean>>
 
-const side = (p: Pos, c: Card): boolean => !isTrumpCard(p, c);
-const wins = (p: Pos, c: Card): boolean => after(p, c).mine;
-const suitLength = (p: Pos, c: Card): number => lineOf(p, c).mine.length;
+const side = (p: Pos, c: Card): boolean => !isTrumpCard(p, c)
+const wins = (p: Pos, c: Card): boolean => after(p, c).mine
+const suitLength = (p: Pos, c: Card): number => lineOf(p, c).mine.length
 const untouched = (p: Pos): number[] =>
   sideSuits(p)
     .filter((s) => s.mine.length && !s.rounds)
-    .map((s) => s.mine.length);
+    .map((s) => s.mine.length)
 const without = (p: Pos, seat: Seat | null, c: Card): boolean =>
-  seat !== null && isVoid(p.k, seat, suitOf(c));
-const fewest = (p: Pos): number => Math.min(...p.legal.map(pointsOf));
+  seat !== null && isVoid(p.k, seat, suitOf(c))
+const fewest = (p: Pos): number => Math.min(...p.legal.map(pointsOf))
 const ledBy = (p: Pos, seat: Seat | null, c: Card): boolean =>
-  p.v.tricks.some((t) => t.leader === seat && leadOf(t.cards[0]!, p.game) === leadOf(c, p.game));
-const lowestOf = (p: Pos, c: Card): boolean => lineOf(p, c).mine.at(-1) === c;
-const sameSide = (p: Pos, c: Card): Card[] => p.legal.filter((x) => side(p, x) && suitOf(x) === suitOf(c));
-const others = (p: Pos): Seat[] => ([0, 1, 2] as Seat[]).filter((s) => s !== p.me);
+  p.v.tricks.some((t) => t.leader === seat && leadOf(t.cards[0]!, p.game) === leadOf(c, p.game))
+const lowestOf = (p: Pos, c: Card): boolean => lineOf(p, c).mine.at(-1) === c
+const sameSide = (p: Pos, c: Card): Card[] =>
+  p.legal.filter((x) => side(p, x) && suitOf(x) === suitOf(c))
+const others = (p: Pos): Seat[] => ([0, 1, 2] as Seat[]).filter((s) => s !== p.me)
 
 export const DOES: Does<Pos> = {
   // Counting.
@@ -83,8 +84,10 @@ export const DOES: Does<Pos> = {
   'grand-aces': (_, c) => rankOf(c) === RA,
   'grand-strong-suit': (p, c) => {
     const power = (cs: readonly Card[]): number =>
-      cs.length + cs.reduce((n, x) => n + (pointsOf(x) >= 10 ? 2 : pointsOf(x) >= 4 ? 1 : 0), 0);
-    return side(p, c) && power(lineOf(p, c).mine) >= Math.max(...sideSuits(p).map((s) => power(s.mine)));
+      cs.length + cs.reduce((n, x) => n + (pointsOf(x) >= 10 ? 2 : pointsOf(x) >= 4 ? 1 : 0), 0)
+    return (
+      side(p, c) && power(lineOf(p, c).mine) >= Math.max(...sideSuits(p).map((s) => power(s.mine)))
+    )
   },
   'short-to-friend': (p, c) =>
     side(p, c) && !lineOf(p, c).rounds && suitLength(p, c) === Math.min(...untouched(p)),
@@ -104,8 +107,8 @@ export const DOES: Does<Pos> = {
   'quiet-lead': (p, c) => side(p, c) && lineOf(p, c).mine.every(isDud),
   'dead-suit': (p, c) => !side(p, c) || !without(p, p.decl, c),
   abc: (p, c) => {
-    const d = p.discards.find((x) => x.seat === p.decl && x.on !== TRUMP);
-    return !side(p, c) || !d || suitOf(c) === d.on || suitOf(c) === suitOf(d.card);
+    const d = p.discards.find((x) => x.seat === p.decl && x.on !== TRUMP)
+    return !side(p, c) || !d || suitOf(c) === d.on || suitOf(c) === suitOf(d.card)
   },
   'no-trump-lead': (p, c) => side(p, c),
   'ten-small': (p, c) => !looseTen(p, c) && !isGuard(p, c),
@@ -118,7 +121,8 @@ export const DOES: Does<Pos> = {
     danger(p, c) >=
       Math.max(...p.legal.filter((x) => isFull(x) && after(p, x).sure).map((x) => danger(p, x))),
   'keep-a-sure-full': (p, c) => !(isFull(c) && isBoss(p, c)),
-  'smear-small': (p, c) => after(p, c).sure && !isFull(c) && pointsOf(c) >= 3 && (p.mustFollow || side(p, c)),
+  'smear-small': (p, c) =>
+    after(p, c).sure && !isFull(c) && pointsOf(c) >= 3 && (p.mustFollow || side(p, c)),
   'likely-smear': (p, c) => !wins(p, c) && pointsOf(c) >= 3,
   'not-yet-safe': (_, c) => !isFull(c),
   'partner-will-take-it': (p, c) => !wins(p, c) && pointsOf(c) >= 3,
@@ -130,8 +134,8 @@ export const DOES: Does<Pos> = {
   'leave-partners-trick': (p, c) => side(p, c) || !wins(p, c),
   'spare-your-jacks': (_, c) => !isJack(c),
   'counter-suit': (p, c) => {
-    const want = [1, 0, 3, 2][suitOf(c)] as Suit;
-    return side(p, c) && p.suits[want].mine.some((x) => rankOf(x) === RA);
+    const want = [1, 0, 3, 2][suitOf(c)] as Suit
+    return side(p, c) && p.suits[want].mine.some((x) => rankOf(x) === RA)
   },
   'keep-jack': (_, c) => !isJack(c),
   // The declarer leads.
@@ -143,8 +147,11 @@ export const DOES: Does<Pos> = {
   villages: (p, c) => side(p, c) && isFull(c) && isBoss(p, c),
   'side-ace-in-time': (p, c) => side(p, c) && isFull(c) && isBoss(p, c),
   'run-the-long-suit': (p, c) =>
-    side(p, c) && isBoss(p, c) && suitLength(p, c) === Math.max(...sideSuits(p).map((s) => s.mine.length)),
-  'develop-a-suit': (p, c) => side(p, c) && isDud(c) && [RK, R10].includes(rankOf(lineOf(p, c).mine[0]!)),
+    side(p, c) &&
+    isBoss(p, c) &&
+    suitLength(p, c) === Math.max(...sideSuits(p).map((s) => s.mine.length)),
+  'develop-a-suit': (p, c) =>
+    side(p, c) && isDud(c) && [RK, R10].includes(rankOf(lineOf(p, c).mine[0]!)),
   'drive-out-the-last': (p, c) =>
     side(p, c) &&
     suitLength(p, c) >= 3 &&
@@ -169,10 +176,10 @@ export const DOES: Does<Pos> = {
     nullRank(c) < nullRank(p.top!) &&
     !p.legal.some((x) => nullRank(x) < nullRank(p.top!) && nullRank(x) > nullRank(c)),
   'null-throw-danger': (p, c) => {
-    const weak = sideSuits(p).filter((s) => holes(p, s).length > 0);
+    const weak = sideSuits(p).filter((s) => holes(p, s).length > 0)
     return weak.length
       ? weak.some((s) => s.mine[0] === c)
-      : nullRank(c) === Math.max(...p.legal.map((x) => nullRank(x)));
+      : nullRank(c) === Math.max(...p.legal.map((x) => nullRank(x)))
   },
   'null-smallest-over': (p, c) => !p.legal.some((x) => nullRank(x) < nullRank(c)),
   'null-caught': (p, c) => !wins(p, c),
@@ -180,29 +187,33 @@ export const DOES: Does<Pos> = {
     nullRank(c) < nullRank(p.top!) || !p.legal.some((x) => nullRank(x) < nullRank(c)),
   'null-dump-high': (_, c) => nullRank(c) > 3,
   'null-open-hole': (p, c) => {
-    const shown = (p.v.open ?? []).filter((x) => suitOf(x) === suitOf(c)).map(nullRank);
-    return shown.length > 0 && Math.min(...shown) > nullRank(c);
+    const shown = (p.v.open ?? []).filter((x) => suitOf(x) === suitOf(c)).map(nullRank)
+    return shown.length > 0 && Math.min(...shown) > nullRank(c)
   },
   'null-partner-is-out': (p, c) => without(p, p.partner, c) && !without(p, p.decl, c),
   'null-singleton': (p, c) => suitLength(p, c) === 1 && nullRank(c) > 0,
-  'null-attack-low': (p, c) => lowestOf(p, c) && suitLength(p, c) <= 2 && nullRank(c) > 0 && nullRank(c) <= 3,
+  'null-attack-low': (p, c) =>
+    lowestOf(p, c) && suitLength(p, c) <= 2 && nullRank(c) > 0 && nullRank(c) <= 3,
   'null-return': (p, c) => ledBy(p, p.partner, c) && lowestOf(p, c),
   'null-discard': (p, c) =>
-    lineOf(p, c).mine[0] === c && others(p).some((s) => s !== p.decl && ledBy(p, s, c)) && nullRank(c) >= 2,
+    lineOf(p, c).mine[0] === c &&
+    others(p).some((s) => s !== p.decl && ledBy(p, s, c)) &&
+    nullRank(c) >= 2,
   'null-discard-idle': (p, c) => without(p, p.decl, c),
   'null-discard-high': (_, c) => nullRank(c) >= 5,
-};
+}
 
 const below = (p: RamschPos, c: Card): boolean =>
-  p.top !== null && !(leadOf(c, RAMSCH) === leadOf(p.top, RAMSCH) ? c > p.top : isJack(c));
-const length = (p: RamschPos, c: Card): number => mineOf(p, leadOf(c, RAMSCH)).length;
+  p.top !== null && !(leadOf(c, RAMSCH) === leadOf(p.top, RAMSCH) ? c > p.top : isJack(c))
+const length = (p: RamschPos, c: Card): number => mineOf(p, leadOf(c, RAMSCH)).length
 export const DOES_IN_RAMSCH: Does<RamschPos> = {
   'ramsch-keep-the-jack': (_, c) => !isJack(c),
   'ramsch-middle-card': (p, c) =>
     !isJack(c) && length(p, c) <= 2 && higherOut(p, c).length > 0 && lowerOut(p, c).length > 0,
   'ramsch-bare-ace': (p, c) => rankOf(c) === RA && length(p, c) === 1,
   'ramsch-way-out': (p, c) => higherOut(p, c).length > 0 && keepsLead(p, c) <= 0.35,
-  'ramsch-cash-while-cheap': (p, c) => !isJack(c) && !higherOut(p, c).length && kin(p, c).length >= 2,
+  'ramsch-cash-while-cheap': (p, c) =>
+    !isJack(c) && !higherOut(p, c).length && kin(p, c).length >= 2,
   'ramsch-small-card-too-early': (p, c) => !(isDud(c) && isWayOut(p, c)),
   'ramsch-dead-suit': (p, c) => isJack(c) || kin(p, c).length > 0,
   'ramsch-high-lead': (p, c) => isJack(c) || higherOut(p, c).length > 0,
@@ -213,7 +224,8 @@ export const DOES_IN_RAMSCH: Does<RamschPos> = {
   'ramsch-take-it-high': (p, c) => !higherOut(p, c).length,
   'ramsch-take-it-cheap': (p, c) => pointsOf(c) === Math.min(...p.legal.map(pointsOf)),
   'ramsch-low-in-the-middle': (p, c) => c === Math.min(...p.legal),
-  'ramsch-throw-full': (p, c) => isFull(c) && !p.legal.some((x) => isFull(x) && length(p, x) < length(p, c)),
+  'ramsch-throw-full': (p, c) =>
+    isFull(c) && !p.legal.some((x) => isFull(x) && length(p, x) < length(p, c)),
   'ramsch-throw-the-last': (p, c) => [3, 4].includes(pointsOf(c)) && length(p, c) === 1,
   'ramsch-throw-picture': (_, c) => [3, 4].includes(pointsOf(c)),
   'ramsch-no-jack-in': (_, c) => !isJack(c),
@@ -221,4 +233,4 @@ export const DOES_IN_RAMSCH: Does<RamschPos> = {
   'ramsch-go-for-the-march': (p, c) => (p.turn === 0 ? !higherOut(p, c).length : !below(p, c)),
   'ramsch-stop-the-march': (p, c) => !below(p, c),
   'ramsch-keep-a-stopper': (p, c) => !isStopper(p, c),
-};
+}

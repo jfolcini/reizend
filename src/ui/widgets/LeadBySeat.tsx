@@ -1,39 +1,55 @@
 /** Opening lead: the same thirty cards, once with the declarer right after you and once with him last. */
-import { useState } from 'preact/hooks';
-import { LEAD_CHOICES, LEAD_DEAL, type LeadLine } from '../../content/games/kontra.ts';
-import type { LabelText } from '../../content/labels.ts';
-import { type Card, cardText, HEARTS, parseCards, trickPoints, winningIndex } from '../../engine/index.ts';
-import { Both, Label } from '../both.tsx';
-import { Hand, PlayingCard } from '../cards.tsx';
-import { glossed } from '../gloss.tsx';
-import { rich } from '../rich.tsx';
-import { TrumpChip } from './Spot.tsx';
+import { useState } from 'preact/hooks'
 
-export type LeadSeat = 'next' | 'last';
+import { LEAD_CHOICES, LEAD_DEAL, type LeadLine } from '../../content/games/kontra.ts'
+import type { LabelText } from '../../content/labels.ts'
+import {
+  type Card,
+  cardText,
+  HEARTS,
+  parseCards,
+  trickPoints,
+  winningIndex,
+} from '../../engine/index.ts'
+import { Both, Label } from '../both.tsx'
+import { Hand, PlayingCard } from '../cards.tsx'
+import { glossed } from '../gloss.tsx'
+import { rich } from '../rich.tsx'
+import { TrumpChip } from './Spot.tsx'
+
+export type LeadSeat = 'next' | 'last'
 /** Who plays when: you lead, then either the declarer or your partner. */
 export const ORDER: Record<LeadSeat, readonly [LabelText, LabelText, LabelText]> = {
   next: ['You', 'Declarer', 'Partner'],
   last: ['You', 'Partner', 'Declarer'],
-};
+}
 
 export interface LeadOutcome {
-  cards: Card[];
-  winner: number;
-  points: number;
+  cards: Card[]
+  winner: number
+  points: number
   /** True if the first trick goes to the defenders. */
-  ours: boolean;
+  ours: boolean
 }
 
 export function leadOutcome(led: Card, l: LeadLine, seat: LeadSeat): LeadOutcome {
-  const cards = [led, ...parseCards(l.answers)];
-  const winner = winningIndex(cards, HEARTS);
-  return { cards, winner, points: trickPoints(cards), ours: ORDER[seat][winner] !== 'Declarer' };
+  const cards = [led, ...parseCards(l.answers)]
+  const winner = winningIndex(cards, HEARTS)
+  return { cards, winner, points: trickPoints(cards), ours: ORDER[seat][winner] !== 'Declarer' }
 }
 
-const YOURS = parseCards(LEAD_DEAL.you);
+const YOURS = parseCards(LEAD_DEAL.you)
 
-function Panel({ seat, led, line }: { seat: LeadSeat; led: Card | null; line: LeadLine | undefined }) {
-  const o = led !== null && line ? leadOutcome(led, line, seat) : null;
+function Panel({
+  seat,
+  led,
+  line,
+}: {
+  seat: LeadSeat
+  led: Card | null
+  line: LeadLine | undefined
+}) {
+  const o = led !== null && line ? leadOutcome(led, line, seat) : null
   return glossed(
     <div class="lbs-panel">
       <h2>
@@ -61,22 +77,25 @@ function Panel({ seat, led, line }: { seat: LeadSeat; led: Card | null; line: Le
         <>
           <p>
             <strong>
-              {o.points === 0 ? 'An empty trick.' : `${o.points} for ${o.ours ? 'you two' : 'him'}.`}
+              {o.points === 0
+                ? 'An empty trick.'
+                : `${o.points} for ${o.ours ? 'you two' : 'him'}.`}
             </strong>{' '}
             {rich(line.text)}
           </p>
           <p class={`lbs-end num${line.ours >= 60 ? ' won' : ''}`}>
-            In the end <b>{line.ours}</b> for you two: {line.ours >= 60 ? 'he is beaten.' : 'he makes it.'}
+            In the end <b>{line.ours}</b> for you two:{' '}
+            {line.ours >= 60 ? 'he is beaten.' : 'he makes it.'}
           </p>
         </>
       )}
     </div>,
-  );
+  )
 }
 
 export function LeadBySeat() {
-  const [led, setLed] = useState<Card | null>(null);
-  const choice = LEAD_CHOICES.find((x) => led !== null && parseCards(x.cards).includes(led));
+  const [led, setLed] = useState<Card | null>(null)
+  const choice = LEAD_CHOICES.find((x) => led !== null && parseCards(x.cards).includes(led))
   return glossed(
     <div class="table lbs">
       <p class="lbs-head">
@@ -102,5 +121,5 @@ export function LeadBySeat() {
         <Panel seat="last" led={led} line={choice?.last} />
       </div>
     </div>,
-  );
+  )
 }

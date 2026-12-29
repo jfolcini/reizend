@@ -1,5 +1,5 @@
-import { PUB_RULES } from '../../engine/index.ts';
-import type { Walkthrough } from '../walkthrough.ts';
+import { PUB_RULES } from '../../engine/index.ts'
+import type { Walkthrough } from '../walkthrough.ts'
 
 /**
  * A whole Ramsch between players who see only their own cards. No card costs its player more than nine points on the sheet against
@@ -140,6 +140,6 @@ export const OUT_IN_TIME: Walkthrough = {
     'As soon as Left was on lead, ♣A and ♠Q were harmless. Nobody had their suits left to lead.',
     'Count the others as well. That Left had 49 was half of the plan.',
   ],
-};
+}
 
-export const RAMSCH_GAMES: Walkthrough[] = [OUT_IN_TIME];
+export const RAMSCH_GAMES: Walkthrough[] = [OUT_IN_TIME]

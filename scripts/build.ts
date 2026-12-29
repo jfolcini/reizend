@@ -9,17 +9,19 @@
  *   node scripts/build.ts --serve                  development server; every request builds afresh
  *   node scripts/build.ts --serve --host=0.0.0.0   the same for a phone in the same network
  */
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
-import { createServer } from 'node:http';
-import path from 'node:path';
-import { pathToFileURL } from 'node:url';
-import { parseArgs } from 'node:util';
-import { type BuildOptions, build, type Plugin } from 'esbuild';
-import { SUIT_PATH } from '../src/ui/suit-shapes.ts';
-import { contentSecurityPolicy } from './csp.ts';
-import { isMain } from './is-main.ts';
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { createServer } from 'node:http'
+import path from 'node:path'
+import { pathToFileURL } from 'node:url'
+import { parseArgs } from 'node:util'
 
-const root = path.resolve(import.meta.dirname, '..');
+import { type BuildOptions, build, type Plugin } from 'esbuild'
+
+import { SUIT_PATH } from '../src/ui/suit-shapes.ts'
+import { contentSecurityPolicy } from './csp.ts'
+import { isMain } from './is-main.ts'
+
+const root = path.resolve(import.meta.dirname, '..')
 
 /** Page id → module that default-exports a component and exports `page: { title, description }`. */
 export const PAGES: Readonly<Record<string, string>> = {
@@ -32,41 +34,44 @@ export const PAGES: Readonly<Record<string, string>> = {
   grand: 'src/lessons/grand.tsx',
   ouvert: 'src/lessons/ouvert.tsx',
   ramsch: 'src/lessons/ramsch.tsx',
-};
+}
 /** For looking at, never part of a build unless asked for. */
-const EXTRA: Readonly<Record<string, string>> = { sheet: 'src/ui/sheet.tsx' };
+const EXTRA: Readonly<Record<string, string>> = { sheet: 'src/ui/sheet.tsx' }
 
 export interface PageOptions {
   /** Where the other pages live, by page id. */
-  links: Readonly<Record<string, string>>;
+  links: Readonly<Record<string, string>>
   /** The host of the artifacts puts scripts of its own into the page, so there the policy has to be left out. */
-  policy: boolean;
-  minify: boolean;
+  policy: boolean
+  minify: boolean
 }
 
 /** What a page module exports besides the component. */
 interface PageModule {
-  page: { title: string; description: string; bodyClass?: string };
-  html: () => string;
+  page: { title: string; description: string; bodyClass?: string }
+  html: () => string
 }
 
 const localLinks = (): Record<string, string> =>
-  Object.fromEntries(Object.keys(PAGES).map((id) => [id, `./${id}.html`]));
+  Object.fromEntries(Object.keys(PAGES).map((id) => [id, `./${id}.html`]))
 
 /** Pages without a published address get an empty link and are shown as not available yet. */
 async function artifactLinks(): Promise<Record<string, string>> {
   const known = JSON.parse(await readFile(path.join(root, 'artifacts.json'), 'utf8')) as Record<
     string,
     { url: string } | undefined
-  >;
-  return Object.fromEntries(Object.keys(PAGES).map((id) => [id, known[id]?.url ?? '']));
+  >
+  return Object.fromEntries(Object.keys(PAGES).map((id) => [id, known[id]?.url ?? '']))
 }
 
 /** The AI worker as a string, so that it can be started from a blob URL. */
 const workerPlugin: Plugin = {
   name: 'ai-worker',
   setup(b) {
-    b.onResolve({ filter: /^virtual:ai-worker$/ }, () => ({ path: 'ai-worker', namespace: 'worker' }));
+    b.onResolve({ filter: /^virtual:ai-worker$/ }, () => ({
+      path: 'ai-worker',
+      namespace: 'worker',
+    }))
     b.onLoad({ filter: /.*/, namespace: 'worker' }, async () => {
       const r = await build({
         entryPoints: [path.join(root, 'src/ai/worker.ts')],
@@ -76,11 +81,11 @@ const workerPlugin: Plugin = {
         target: 'es2022',
         minify: true,
         legalComments: 'none',
-      });
-      return { contents: `export default ${JSON.stringify(r.outputFiles[0]?.text)}`, loader: 'js' };
-    });
+      })
+      return { contents: `export default ${JSON.stringify(r.outputFiles[0]?.text)}`, loader: 'js' }
+    })
   },
-};
+}
 
 const common = (links: PageOptions['links']) =>
   ({
@@ -95,7 +100,7 @@ const common = (links: PageOptions['links']) =>
     plugins: [workerPlugin],
     legalComments: 'none',
     logLevel: 'warning',
-  }) satisfies BuildOptions;
+  }) satisfies BuildOptions
 
 /**
  * A white club on the wood of the table, for the tab of the browser. A page without an icon makes every browser ask for
@@ -103,14 +108,18 @@ const common = (links: PageOptions['links']) =>
  */
 const icon = `data:image/svg+xml,${encodeURIComponent(
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="#7a4a24"/><path transform="translate(4 4)" fill="#fff" d="${SUIT_PATH[3]}"/></svg>`,
-)}`;
+)}`
 
 const esc = (s: string): string =>
-  s.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;');
+  s.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;')
 
 /** Renders a page once in Node, for the text and the page's own title and description. */
-async function prerender(id: string, file: string, links: PageOptions['links']): Promise<PageModule> {
-  const options = common(links);
+async function prerender(
+  id: string,
+  file: string,
+  links: PageOptions['links'],
+): Promise<PageModule> {
+  const options = common(links)
   const ssr = await build({
     ...options,
     stdin: {
@@ -125,16 +134,19 @@ async function prerender(id: string, file: string, links: PageOptions['links']):
     platform: 'node',
     format: 'esm',
     loader: { ...options.loader, '.css': 'empty', '.woff2': 'empty' },
-  });
-  const tmp = path.join(root, 'node_modules/.cache/reizend');
-  await mkdir(tmp, { recursive: true });
-  const ssrFile = path.join(tmp, `${id}.mjs`);
-  await writeFile(ssrFile, ssr.outputFiles[0]?.text ?? '');
-  return (await import(`${pathToFileURL(ssrFile).href}?t=${Date.now()}`)) as PageModule;
+  })
+  const tmp = path.join(root, 'node_modules/.cache/reizend')
+  await mkdir(tmp, { recursive: true })
+  const ssrFile = path.join(tmp, `${id}.mjs`)
+  await writeFile(ssrFile, ssr.outputFiles[0]?.text ?? '')
+  return (await import(`${pathToFileURL(ssrFile).href}?t=${Date.now()}`)) as PageModule
 }
 
 /** Script and styles for the browser. */
-async function bundle(file: string, { links, minify }: PageOptions): Promise<{ js: string; css: string }> {
+async function bundle(
+  file: string,
+  { links, minify }: PageOptions,
+): Promise<{ js: string; css: string }> {
   const web = await build({
     ...common(links),
     stdin: {
@@ -149,22 +161,23 @@ async function bundle(file: string, { links, minify }: PageOptions): Promise<{ j
     format: 'esm',
     outdir: '/out',
     minify,
-  });
-  const text = (ending: string): string => web.outputFiles.find((f) => f.path.endsWith(ending))?.text ?? '';
-  return { js: text('.js'), css: text('.css') };
+  })
+  const text = (ending: string): string =>
+    web.outputFiles.find((f) => f.path.endsWith(ending))?.text ?? ''
+  return { js: text('.js'), css: text('.css') }
 }
 
 export async function buildPage(id: string, options: PageOptions): Promise<string> {
-  const file = PAGES[id] ?? EXTRA[id];
-  if (file === undefined) throw new Error(`There is no page "${id}".`);
-  const { page, html } = await prerender(id, file, options.links);
-  const { js, css } = await bundle(file, options);
-  const markup = html();
-  const style = `\n${css}\n`;
-  const script = `\n${js.replaceAll('</script', '<\\/script')}\n`;
+  const file = PAGES[id] ?? EXTRA[id]
+  if (file === undefined) throw new Error(`There is no page "${id}".`)
+  const { page, html } = await prerender(id, file, options.links)
+  const { js, css } = await bundle(file, options)
+  const markup = html()
+  const style = `\n${css}\n`
+  const script = `\n${js.replaceAll('</script', '<\\/script')}\n`
   const policy = options.policy
     ? `<meta http-equiv="Content-Security-Policy" content="${contentSecurityPolicy({ script, style, markup })}">\n`
-    : '';
+    : ''
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -181,30 +194,33 @@ ${policy}<title>${esc(page.title)}</title>
 <script type="module">${script}</script>
 </body>
 </html>
-`;
+`
 }
 
 /** Builds the requested page on every load, so there is nothing to watch and nothing gets stale. */
 function serve(host: string, port: number, options: PageOptions): void {
   createServer((req, res) => {
-    const { pathname } = new URL(req.url ?? '/', 'http://localhost');
-    const id = pathname === '/' ? 'index' : path.basename(pathname, '.html');
+    const { pathname } = new URL(req.url ?? '/', 'http://localhost')
+    const id = pathname === '/' ? 'index' : path.basename(pathname, '.html')
     if (!Object.hasOwn(PAGES, id) && !Object.hasOwn(EXTRA, id)) {
-      res.writeHead(404).end('Not found');
-      return;
+      res.writeHead(404).end('Not found')
+      return
     }
     buildPage(id, options).then(
       (html) =>
         res
-          .writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' })
+          .writeHead(200, {
+            'content-type': 'text/html; charset=utf-8',
+            'cache-control': 'no-store',
+          })
           .end(html),
       (e: unknown) => {
-        console.error(e);
-        const text = e instanceof Error ? (e.stack ?? e.message) : String(e);
-        res.writeHead(500, { 'content-type': 'text/plain; charset=utf-8' }).end(text);
+        console.error(e)
+        const text = e instanceof Error ? (e.stack ?? e.message) : String(e)
+        res.writeHead(500, { 'content-type': 'text/plain; charset=utf-8' }).end(text)
       },
-    );
-  }).listen(port, host, () => console.log(`http://${host}:${port}/`));
+    )
+  }).listen(port, host, () => console.log(`http://${host}:${port}/`))
 }
 
 async function main(): Promise<void> {
@@ -219,24 +235,24 @@ async function main(): Promise<void> {
       host: { type: 'string', default: 'localhost' },
       port: { type: 'string', default: '5173' },
     },
-  });
-  const artifacts = args.links === 'artifacts';
+  })
+  const artifacts = args.links === 'artifacts'
   const options: PageOptions = {
     links: artifacts ? await artifactLinks() : localLinks(),
     policy: !artifacts,
     minify: !args.serve && !args.readable,
-  };
-  if (args.serve) {
-    serve(args.host, Number(args.port), options);
-    return;
   }
-  const outDir = path.resolve(root, args.out);
-  await mkdir(outDir, { recursive: true });
+  if (args.serve) {
+    serve(args.host, Number(args.port), options)
+    return
+  }
+  const outDir = path.resolve(root, args.out)
+  await mkdir(outDir, { recursive: true })
   for (const id of args.only?.split(',') ?? Object.keys(PAGES)) {
-    const html = await buildPage(id, options);
-    await writeFile(path.join(outDir, `${id}.html`), html);
-    console.log(`${id.padEnd(8)} ${(Buffer.byteLength(html) / 1024).toFixed(0)} KB`);
+    const html = await buildPage(id, options)
+    await writeFile(path.join(outDir, `${id}.html`), html)
+    console.log(`${id.padEnd(8)} ${(Buffer.byteLength(html) / 1024).toFixed(0)} KB`)
   }
 }
 
-if (isMain(import.meta.url)) await main();
+if (isMain(import.meta.url)) await main()

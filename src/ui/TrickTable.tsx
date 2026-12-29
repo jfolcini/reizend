@@ -1,19 +1,20 @@
 /** The middle of the table seen from your chair: left player, right player, you at the bottom. */
-import type { ComponentChildren, JSX } from 'preact';
-import { type LabelText, SEAT_NAME } from '../content/labels.ts';
-import type { Card, Seat } from '../engine/index.ts';
-import { Label } from './both.tsx';
-import { PlayingCard } from './cards.tsx';
+import type { ComponentChildren, JSX } from 'preact'
+
+import { type LabelText, SEAT_NAME } from '../content/labels.ts'
+import type { Card, Seat } from '../engine/index.ts'
+import { Label } from './both.tsx'
+import { PlayingCard } from './cards.tsx'
 
 export interface TrickTableProps {
   /** Card played by each seat (0 = you, 1 = left, 2 = right); null = not played yet. */
-  cards: readonly [Card | null, Card | null, Card | null];
-  names?: readonly [ComponentChildren, ComponentChildren, ComponentChildren];
+  cards: readonly [Card | null, Card | null, Card | null]
+  names?: readonly [ComponentChildren, ComponentChildren, ComponentChildren]
   /** Small line under a name: "leads", "declarer", a spoken bid … */
-  notes?: readonly [ComponentChildren, ComponentChildren, ComponentChildren];
-  leader?: Seat | null;
-  winner?: Seat | null;
-  size?: number | string;
+  notes?: readonly [ComponentChildren, ComponentChildren, ComponentChildren]
+  leader?: Seat | null
+  winner?: Seat | null
+  size?: number | string
 }
 
 /** A player, and under the name what they are in this game or about to do: "Left", "declarer". */
@@ -21,9 +22,9 @@ export const Player = ({
   seat,
   tags = [],
 }: {
-  seat: Seat;
+  seat: Seat
   /** Words from the common list, or a <Both> of their own. */
-  tags?: readonly (LabelText | JSX.Element | false)[];
+  tags?: readonly (LabelText | JSX.Element | false)[]
 }) => (
   <>
     <Label en={SEAT_NAME[seat]} side />
@@ -36,24 +37,24 @@ export const Player = ({
         ),
     )}
   </>
-);
+)
 
 /** What a player is for you: the declarer, or your partner against one. */
 export const roleOf = (seat: Seat, declarer: Seat | null): 'declarer' | 'partner' | false =>
-  seat === declarer ? 'declarer' : seat !== 0 && declarer !== null && declarer !== 0 && 'partner';
+  seat === declarer ? 'declarer' : seat !== 0 && declarer !== null && declarer !== 0 && 'partner'
 
 /** The role in small print, for the heads of tables. */
 export const Role = ({ seat, declarer }: { seat: Seat; declarer: Seat | null }) => {
-  const role = roleOf(seat, declarer);
+  const role = roleOf(seat, declarer)
   return role ? (
     <small>
       <Label en={role} />
     </small>
-  ) : null;
-};
+  ) : null
+}
 
 /** Something for each of the three seats. */
-export const perSeat = <T,>(make: (seat: Seat) => T): [T, T, T] => [make(0), make(1), make(2)];
+export const perSeat = <T,>(make: (seat: Seat) => T): [T, T, T] => [make(0), make(1), make(2)]
 
 export function TrickTable({
   cards,
@@ -75,7 +76,7 @@ export function TrickTable({
       </p>
       {notes?.[s] ? <p class="tt-note">{notes[s]}</p> : null}
     </div>
-  );
+  )
   const placed = (s: Seat, area: string) => (
     <div class={`tt-c${area}`}>
       {cards[s] === null ? (
@@ -88,7 +89,7 @@ export function TrickTable({
         />
       )}
     </div>
-  );
+  )
   return (
     <div class="tt" style={{ '--cw': typeof size === 'number' ? `${size}px` : size }}>
       {slot(1, 'left')}
@@ -100,5 +101,5 @@ export function TrickTable({
       </div>
       {slot(0, 'you')}
     </div>
-  );
+  )
 }

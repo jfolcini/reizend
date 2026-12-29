@@ -1,8 +1,9 @@
 /** All deals of the learner in four lines, under the score sheet of the evening. */
-import type { ComponentChildren } from 'preact';
-import { Both } from '../../ui/both.tsx';
-import { useProgress } from '../progress.ts';
-import { balance, LATELY, type Share } from './balance.ts';
+import type { ComponentChildren } from 'preact'
+
+import { Both } from '../../ui/both.tsx'
+import { useProgress } from '../progress.ts'
+import { balance, LATELY, type Share } from './balance.ts'
 
 const Line = ({ en, de, children }: { en: string; de: string; children: ComponentChildren }) => (
   <tr>
@@ -11,13 +12,13 @@ const Line = ({ en, de, children }: { en: string; de: string; children: Componen
     </th>
     <td>{children}</td>
   </tr>
-);
-const share = (s: Share, word: string): string => `${word} ${s.well} of ${s.of}`;
+)
+const share = (s: Share, word: string): string => `${word} ${s.well} of ${s.of}`
 
 export function BalanceTable() {
-  const { games } = useProgress();
-  const { alone, defending, ramsch, mistakes } = balance(games);
-  if (alone.of + defending.of + ramsch.of === 0) return null;
+  const { games } = useProgress()
+  const { alone, defending, ramsch, mistakes } = balance(games)
+  if (alone.of + defending.of + ramsch.of === 0) return null
   return (
     <section class="pl-balance">
       <h3>
@@ -54,5 +55,5 @@ export function BalanceTable() {
         </tbody>
       </table>
     </section>
-  );
+  )
 }

@@ -1,25 +1,33 @@
 /** The counter-suit signal in a Grand: read your partner's discard, then send one yourself. */
-import { useState } from 'preact/hooks';
-import { cardText, parseCard, parseCards, SUIT_NAME, SUIT_SYMBOL, type Suit } from '../../engine/index.ts';
-import { Both, Label, SuitName } from '../both.tsx';
-import { Hand, TrickRow } from '../cards.tsx';
-import { useFocusOn } from '../focus.ts';
-import { glossed } from '../gloss.tsx';
-import { rich } from '../rich.tsx';
+import { useState } from 'preact/hooks'
+
+import {
+  cardText,
+  parseCard,
+  parseCards,
+  SUIT_NAME,
+  SUIT_SYMBOL,
+  type Suit,
+} from '../../engine/index.ts'
+import { Both, Label, SuitName } from '../both.tsx'
+import { Hand, TrickRow } from '../cards.tsx'
+import { useFocusOn } from '../focus.ts'
+import { glossed } from '../gloss.tsx'
+import { rich } from '../rich.tsx'
 
 /** The other suit of the same color: ♦ and ♥, ♠ and ♣. */
-export const counterSuit = (s: Suit): Suit => (s ^ 1) as Suit;
+export const counterSuit = (s: Suit): Suit => (s ^ 1) as Suit
 
 export interface SignalRound {
-  kind: 'read' | 'send';
+  kind: 'read' | 'send'
   /** Declarer's card and your card; for "read" also the partner's discard. */
-  declarer: string;
-  mine?: string;
-  thrown?: string;
+  declarer: string
+  mine?: string
+  thrown?: string
   /** For "send": what you hold. */
-  hand?: string;
+  hand?: string
   /** For "send": the suit you would like to see. */
-  want?: Suit;
+  want?: Suit
 }
 
 export const SIGNAL_ROUNDS: readonly SignalRound[] = [
@@ -27,38 +35,38 @@ export const SIGNAL_ROUNDS: readonly SignalRound[] = [
   { kind: 'read', declarer: 'HA', mine: 'H9', thrown: 'S7' },
   { kind: 'send', declarer: 'SK', hand: 'HA H10 H8 D9 D7 C8', want: 1 },
   { kind: 'send', declarer: 'HK', hand: 'CA CK C7 S9 S8 DQ', want: 3 },
-];
+]
 
 export const signalAnswer = (r: SignalRound): Suit =>
-  r.kind === 'read' ? counterSuit((parseCard(r.thrown!) >> 3) as Suit) : counterSuit(r.want!);
+  r.kind === 'read' ? counterSuit((parseCard(r.thrown!) >> 3) as Suit) : counterSuit(r.want!)
 
-const SUITS: readonly Suit[] = [3, 2, 1, 0];
+const SUITS: readonly Suit[] = [3, 2, 1, 0]
 
 function reply(r: SignalRound, s: Suit): string {
-  const right = signalAnswer(r);
-  const running = (parseCard(r.declarer) >> 3) as Suit;
+  const right = signalAnswer(r)
+  const running = (parseCard(r.declarer) >> 3) as Suit
   if (r.kind === 'read') {
-    const t = parseCard(r.thrown!);
+    const t = parseCard(r.thrown!)
     if (s === right)
-      return `**Yes.** ${cardText(t)} asks for the other ${right < 2 ? 'red' : 'black'} suit. Lead ${SUIT_SYMBOL[right]} and hope for the ace.`;
-    if (s === running) return `**No.** ${SUIT_SYMBOL[s]} is the suit the declarer is running.`;
+      return `**Yes.** ${cardText(t)} asks for the other ${right < 2 ? 'red' : 'black'} suit. Lead ${SUIT_SYMBOL[right]} and hope for the ace.`
+    if (s === running) return `**No.** ${SUIT_SYMBOL[s]} is the suit the declarer is running.`
     if (s === t >> 3)
-      return '**No.** That is what the card says in everyday life. In the counter-suit code the suit that is thrown is the one not wanted.';
-    return `**No.** Same color, other suit: ${cardText(t)} points to ${SUIT_SYMBOL[right]}.`;
+      return '**No.** That is what the card says in everyday life. In the counter-suit code the suit that is thrown is the one not wanted.'
+    return `**No.** Same color, other suit: ${cardText(t)} points to ${SUIT_SYMBOL[right]}.`
   }
   if (s === right)
-    return `**Yes.** A small ${SUIT_SYMBOL[s]} says: please lead ${SUIT_SYMBOL[r.want!]}. And you did not need it anyway.`;
-  if (s === r.want) return '**No.** You would throw away the very cards you want to win with.';
-  if (s === running) return '**No.** You have none. If you had, you would have to follow.';
-  return `**No.** ${SUIT_SYMBOL[s]} asks for ${SUIT_SYMBOL[counterSuit(s)]}. You want ${SUIT_SYMBOL[r.want!]}.`;
+    return `**Yes.** A small ${SUIT_SYMBOL[s]} says: please lead ${SUIT_SYMBOL[r.want!]}. And you did not need it anyway.`
+  if (s === r.want) return '**No.** You would throw away the very cards you want to win with.'
+  if (s === running) return '**No.** You have none. If you had, you would have to follow.'
+  return `**No.** ${SUIT_SYMBOL[s]} asks for ${SUIT_SYMBOL[counterSuit(s)]}. You want ${SUIT_SYMBOL[r.want!]}.`
 }
 
 export function CounterSuit() {
-  const [i, setI] = useState(0);
-  const [picked, setPicked] = useState<Suit | null>(null);
-  const r = SIGNAL_ROUNDS[i]!;
-  const right = signalAnswer(r);
-  const head = useFocusOn<HTMLParagraphElement>(i, true, true);
+  const [i, setI] = useState(0)
+  const [picked, setPicked] = useState<Suit | null>(null)
+  const r = SIGNAL_ROUNDS[i]!
+  const right = signalAnswer(r)
+  const head = useFocusOn<HTMLParagraphElement>(i, true, true)
   return glossed(
     <div class="table cs">
       <p class="cap num" ref={head} tabIndex={-1}>
@@ -83,7 +91,12 @@ export function CounterSuit() {
             slots={[{ c: parseCard(r.declarer), who: <Label en="declarer" /> }]}
             size="clamp(58px, 17vw, 76px)"
           />
-          <Hand cards={parseCards(r.hand!)} size="clamp(58px, 17vw, 76px)" align="left" label="Your hand" />
+          <Hand
+            cards={parseCards(r.hand!)}
+            size="clamp(58px, 17vw, 76px)"
+            align="left"
+            label="Your hand"
+          />
         </div>
       )}
       <p class="cs-q">
@@ -105,8 +118,8 @@ export function CounterSuit() {
             type="button"
             class="btn primary"
             onClick={() => {
-              setI((i + 1) % SIGNAL_ROUNDS.length);
-              setPicked(null);
+              setI((i + 1) % SIGNAL_ROUNDS.length)
+              setPicked(null)
             }}
           >
             <Label en={i + 1 < SIGNAL_ROUNDS.length ? 'Next' : 'From the start'} />
@@ -114,5 +127,5 @@ export function CounterSuit() {
         )}
       </div>
     </div>,
-  );
+  )
 }

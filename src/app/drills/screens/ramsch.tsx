@@ -1,28 +1,36 @@
 /** Level 8: which card to throw away in a Ramsch, and Kontra or not. */
-import { useState } from 'preact/hooks';
-import { explainKontra } from '../../../coach/index.ts';
-import { SEAT_NAME } from '../../../content/labels.ts';
-import { forehand, nextSeat, RAMSCH, SUIT_NAME, seatTally, sumPoints } from '../../../engine/index.ts';
-import { Both, Count, Label } from '../../../ui/both.tsx';
-import { SuitIcon } from '../../../ui/cards.tsx';
-import { rich } from '../../../ui/rich.tsx';
-import { Choices, Frame } from '../frame.tsx';
-import { gameWord, gameWordDe } from '../gen/common.ts';
+import { useState } from 'preact/hooks'
+
+import { explainKontra } from '../../../coach/index.ts'
+import { SEAT_NAME } from '../../../content/labels.ts'
+import {
+  forehand,
+  nextSeat,
+  RAMSCH,
+  SUIT_NAME,
+  seatTally,
+  sumPoints,
+} from '../../../engine/index.ts'
+import { Both, Count, Label } from '../../../ui/both.tsx'
+import { SuitIcon } from '../../../ui/cards.tsx'
+import { rich } from '../../../ui/rich.tsx'
+import { Choices, Frame } from '../frame.tsx'
+import { gameWord, gameWordDe } from '../gen/common.ts'
 import {
   doubling,
   type KontraQuestion,
   kontraQuestion,
   stillOut,
   type ThrowQuestion,
-} from '../gen/ramsch.ts';
-import { ChoiceHand, cardFeedback, type Scale, useCardChoice } from '../one-card.tsx';
-import { CardRows, CardTag, GameChip, OnTable } from '../parts.tsx';
-import { opinionInRamsch, throwQuestion } from '../ramsch.ts';
-import { type DrillProps, type Run, type Spec, useRun } from '../run.ts';
+} from '../gen/ramsch.ts'
+import { ChoiceHand, cardFeedback, type Scale, useCardChoice } from '../one-card.tsx'
+import { CardRows, CardTag, GameChip, OnTable } from '../parts.tsx'
+import { opinionInRamsch, throwQuestion } from '../ramsch.ts'
+import { type DrillProps, type Run, type Spec, useRun } from '../run.ts'
 
 interface Props<Q> {
-  run: Run<Q>;
-  q: Q;
+  run: Run<Q>
+  q: Q
 }
 
 // ------------------------------------------------------------------------------------ which card is the danger
@@ -31,7 +39,7 @@ const THROW: Spec<ThrowQuestion, null> = {
   id: 'which-card-is-the-danger',
   steps: ['one full to find', 'several to choose from', 'the trick is not decided'],
   make: throwQuestion,
-};
+}
 
 /** In a Ramsch nobody wins, so the numbers count how often you are the one who pays. */
 const PAYS: Scale = {
@@ -40,19 +48,19 @@ const PAYS: Scale = {
     en: 'So much more often you pay than with the best card, in 100 deals',
     de: 'So viel öfter zahlst du als mit der besten Karte, auf 100 Spiele',
   },
-};
+}
 
 export function WhichCardIsTheDanger(p: DrillProps) {
-  const run = useRun(THROW, p);
-  return <Throw key={run.n} run={run} q={run.q} />;
+  const run = useRun(THROW, p)
+  return <Throw key={run.n} run={run} q={run.q} />
 }
 
 function Throw({ run, q }: Props<ThrowQuestion>) {
-  const { view } = q;
-  const choice = useCardChoice(run, view, q.legal, (c) => opinionInRamsch(q, c));
-  const last = view.trick.length === 2;
-  const { points } = seatTally(view.tricks);
-  const pot = sumPoints(view.trick);
+  const { view } = q
+  const choice = useCardChoice(run, view, q.legal, (c) => opinionInRamsch(q, c))
+  const last = view.trick.length === 2
+  const { points } = seatTally(view.tricks)
+  const pot = sumPoints(view.trick)
   return (
     <Frame
       run={run}
@@ -100,7 +108,7 @@ function Throw({ run, q }: Props<ThrowQuestion>) {
       </table>
       <ChoiceHand choice={choice} hand={q.hand} legal={q.legal} scale={PAYS} />
     </Frame>
-  );
+  )
 }
 
 // -------------------------------------------------------------------------------------------- Kontra or not
@@ -109,18 +117,18 @@ const KONTRA: Spec<KontraQuestion, null> = {
   id: 'kontra-or-not',
   steps: ['clear cases', 'nearer to the line'],
   make: kontraQuestion,
-};
+}
 
 export function KontraOrNot(p: DrillProps) {
-  const run = useRun(KONTRA, p);
-  return <Double key={run.n} run={run} q={run.q} />;
+  const run = useRun(KONTRA, p)
+  return <Double key={run.n} run={run} q={run.q} />
 }
 
 /** The three players in the order in which they play to the first trick. */
 function Order({ q }: { q: KontraQuestion }) {
-  const { state } = q;
-  const first = forehand(state.dealer);
-  const { game } = state.contract!;
+  const { state } = q
+  const first = forehand(state.dealer)
+  const { game } = state.contract!
   return (
     <ol class="d-order">
       {[first, nextSeat(first), state.dealer].map((s, i) => (
@@ -145,33 +153,35 @@ function Order({ q }: { q: KontraQuestion }) {
         </li>
       ))}
     </ol>
-  );
+  )
 }
 
 const ANSWERS = [
   { key: 'kontra', label: <Both en="Double" de="Kontra" /> },
   { key: 'silent', label: <Both en="Play on" de="Weiterspielen" /> },
-];
+]
 
 function Double({ run, q }: Props<KontraQuestion>) {
-  const [judged, setJudged] = useState<ReturnType<typeof doubling> | null>(null);
-  const { advice } = q;
+  const [judged, setJudged] = useState<ReturnType<typeof doubling> | null>(null)
+  const { advice } = q
   const say = (kontra: boolean): void => {
-    const now = doubling(kontra, advice);
-    setJudged(now);
-    run.answer(now.outcome);
-  };
-  const { reasons } = explainKontra(q.view, advice);
+    const now = doubling(kontra, advice)
+    setJudged(now)
+    run.answer(now.outcome)
+  }
+  const { reasons } = explainKontra(q.view, advice)
   // Whoever was tempted by high cards hears why they are no reason.
-  const tempted = judged?.outcome === 'wrong' && reasons.find((r) => r.id === 'kontra-priced-in');
-  const { contract: c, bid } = q.state;
-  const won = Math.round(100 * advice.declarerWins);
-  const even = Math.round(100 * advice.even);
+  const tempted = judged?.outcome === 'wrong' && reasons.find((r) => r.id === 'kontra-priced-in')
+  const { contract: c, bid } = q.state
+  const won = Math.round(100 * advice.declarerWins)
+  const even = Math.round(100 * advice.even)
   return (
     <Frame
       run={run}
       task="You defend. Do you double before the first card?"
-      panel={<Choices cols={2} items={ANSWERS} onPick={(i) => say(i === 0)} label="Double or play on" />}
+      panel={
+        <Choices cols={2} items={ANSWERS} onPick={(i) => say(i === 0)} label="Double or play on" />
+      }
       feedback={
         judged
           ? {
@@ -189,8 +199,8 @@ function Double({ run, q }: Props<KontraQuestion>) {
                     <span style={{ left: `${even}%` }} />
                   </div>
                   <p>
-                    With all ten of your cards counted, the declarer wins about <b class="num">{won}</b> of
-                    100. The line is at <b class="num">{even}</b>.
+                    With all ten of your cards counted, the declarer wins about{' '}
+                    <b class="num">{won}</b> of 100. The line is at <b class="num">{even}</b>.
                   </p>
                 </>
               ),
@@ -207,5 +217,5 @@ function Double({ run, q }: Props<KontraQuestion>) {
       </p>
       <CardRows cards={q.hand} />
     </Frame>
-  );
+  )
 }

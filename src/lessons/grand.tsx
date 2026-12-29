@@ -1,11 +1,11 @@
-import { LAST_JACK, SEVEN_OF_SPADES } from '../content/games/grand.ts';
-import { parseCards } from '../engine/cards.ts';
-import { Both } from '../ui/both.tsx';
-import { Hand } from '../ui/cards.tsx';
-import { GameStepper } from '../ui/GameStepper.tsx';
-import { PickCard } from '../ui/PickCard.tsx';
-import { rich, T } from '../ui/rich.tsx';
-import { CounterSuit } from '../ui/widgets/CounterSuit.tsx';
+import { LAST_JACK, SEVEN_OF_SPADES } from '../content/games/grand.ts'
+import { parseCards } from '../engine/cards.ts'
+import { Both } from '../ui/both.tsx'
+import { Hand } from '../ui/cards.tsx'
+import { GameStepper } from '../ui/GameStepper.tsx'
+import { PickCard } from '../ui/PickCard.tsx'
+import { rich, T } from '../ui/rich.tsx'
+import { CounterSuit } from '../ui/widgets/CounterSuit.tsx'
 import {
   ACE_LEAD,
   CountBars,
@@ -14,13 +14,13 @@ import {
   JackAceTable,
   LEAD_IN_GRAND,
   per100,
-} from '../ui/widgets/GrandOdds.tsx';
-import { HOLE_ROWS, HoleCost } from '../ui/widgets/HoleCost.tsx';
-import { NullDiscard } from '../ui/widgets/NullDiscard.tsx';
-import { RuleOfFive } from '../ui/widgets/RuleOfFive.tsx';
-import { SeatRace } from '../ui/widgets/SeatRace.tsx';
-import { SuitTester } from '../ui/widgets/SuitTester.tsx';
-import { ThreeReadings } from '../ui/widgets/ThreeReadings.tsx';
+} from '../ui/widgets/GrandOdds.tsx'
+import { HOLE_ROWS, HoleCost } from '../ui/widgets/HoleCost.tsx'
+import { NullDiscard } from '../ui/widgets/NullDiscard.tsx'
+import { RuleOfFive } from '../ui/widgets/RuleOfFive.tsx'
+import { SeatRace } from '../ui/widgets/SeatRace.tsx'
+import { SuitTester } from '../ui/widgets/SuitTester.tsx'
+import { ThreeReadings } from '../ui/widgets/ThreeReadings.tsx'
 import {
   Keep,
   Lesson,
@@ -33,18 +33,23 @@ import {
   Table,
   Think,
   TrainerLink,
-} from './kit.tsx';
+} from './kit.tsx'
 
 export const page = {
   title: 'Skat level 6: Grand and Null',
   description:
     'Sixth of eight Skat lessons in English. When only the jacks are trumps and when nothing is: how to spot a Grand or a Null in a hand, how to play them and how to break them, with playable examples, two annotated games and a quiz.',
-};
+}
 
 export const QUESTIONS: Question[] = [
   {
     q: 'You are in forehand and hold a good Grand with one. The other player has just said 44. May you still say *ja*?',
-    options: ['No, a Grand is worth 24', 'Yes, up to 48', 'Only if the skat helps', 'Yes, up to 72'],
+    options: [
+      'No, a Grand is worth 24',
+      'Yes, up to 48',
+      'Only if the skat helps',
+      'Yes, up to 72',
+    ],
     answer: 1,
     why: 'With one, game two, times 24 is 48. Saying *ja* to anything up to 48 is covered.',
   },
@@ -108,24 +113,24 @@ export const QUESTIONS: Question[] = [
     answer: 1,
     why: 'Win with a high card and keep ♣9. It is the one that gets under what the declarer still has.',
   },
-];
+]
 
 const NULL_VALUES: [string, string, number][] = [
   ['Null', 'after the skat, cards hidden', 23],
   ['Null Hand', 'without the skat', 35],
   ['Null ouvert', 'after the skat, cards on the table', 46],
   ['Null ouvert Hand', 'without the skat, cards on the table', 59],
-];
+]
 
 /** Shares of won games when ♣J has caught only one jack; see the test for the method. */
-export const KEEP_JACK = { deals: 500, split: 233, keep: 187, force: 13 } as const;
-const pct = (n: number): number => Math.round((100 * n) / KEEP_JACK.split);
+export const KEEP_JACK = { deals: 500, split: 233, keep: 187, force: 13 } as const
+const pct = (n: number): number => Math.round((100 * n) / KEEP_JACK.split)
 
 /** The most frequent weak spot of a Null, measured with hidden and with open cards. */
-export const EIGHT = HOLE_ROWS.find((r) => r.label === 'lone 8')!;
+export const EIGHT = HOLE_ROWS.find((r) => r.label === 'lone 8')!
 /** Points per deal in the long run: the value for a win, twice the value for a loss. */
 export const onAverage = (value: number, lost: number): number =>
-  Math.round((value * (100 - lost) - 2 * value * lost) / 100);
+  Math.round((value * (100 - lost) - 2 * value * lost) / 100)
 
 export default function Grand() {
   return (
@@ -136,9 +141,9 @@ export default function Grand() {
         <>
           <ThreeReadings />
           <p class="tr-cap">
-            Ten cards, the skat unseen, and you lead. Per deal: what the game pays if it is won, minus twice
-            that if it is lost, on average over 1,000 simulated deals. Schneider counts one step more, so the
-            average can be higher than the value.
+            Ten cards, the skat unseen, and you lead. Per deal: what the game pays if it is won,
+            minus twice that if it is lost, on average over 1,000 simulated deals. Schneider counts
+            one step more, so the average can be higher than the value.
           </p>
         </>
       }
@@ -158,36 +163,40 @@ export default function Grand() {
     >
       <Section id="jacks" title="Four trumps, and then the long suits run">
         <p>
-          In a suit game eleven trumps keep everybody busy. In a Grand there are four, and they are gone after
-          two or three tricks. From then on the highest card of a suit wins, then the next one, then the next.
+          In a suit game eleven trumps keep everybody busy. In a Grand there are four, and they are
+          gone after two or three tricks. From then on the highest card of a suit wins, then the
+          next one, then the next.
         </p>
         <p>
-          A long suit from the top is called a <i lang="de">Flöte</i>, a flute. You play it note by note, and
-          the others can only listen and throw their cards away. It needs one thing: you have to be on lead
-          when the jacks are gone.
+          A long suit from the top is called a <i lang="de">Flöte</i>, a flute. You play it note by
+          note, and the others can only listen and throw their cards away. It needs one thing: you
+          have to be on lead when the jacks are gone.
         </p>
         <figure class="wide">
           <SeatRace />
           <figcaption style={{ marginTop: '10px' }}>
-            One deal, two leads. After the first card everybody plays as well as possible, with open cards.
+            One deal, two leads. After the first card everybody plays as well as possible, with open
+            cards.
           </figcaption>
         </figure>
         <p>
-          Players call this tempo. In a suit game you have trumps to spare and can win back later what you
-          lose now. Here the side that gets to play its suit first plays it to the end. If everybody could see
-          all the cards, the lead alone would add about {LEAD_IN_GRAND} wins in 100 to an even Grand. So count
-          the cards that bring you back on lead, jacks and aces, as carefully as you count points.
+          Players call this tempo. In a suit game you have trumps to spare and can win back later
+          what you lose now. Here the side that gets to play its suit first plays it to the end. If
+          everybody could see all the cards, the lead alone would add about {LEAD_IN_GRAND} wins in
+          100 to an even Grand. So count the cards that bring you back on lead, jacks and aces, as
+          carefully as you count points.
         </p>
         <p>
-          The base value is 24, and the cheapest Grand, with or without one, is worth 48. For the same money
-          you would have to play clubs with three.
+          The base value is 24, and the cheapest Grand, with or without one, is worth 48. For the
+          same money you would have to play clubs with three.
         </p>
       </Section>
 
       <Section id="five" title="The rule of five finds the candidates">
         <p>
-          Count what wins tricks by itself: every jack one, every ace one, {rich('♣J')} one more, and one for
-          the lead if you are in forehand. <b>Five</b>: think about it. <b>Six or more</b>: play it.
+          Count what wins tricks by itself: every jack one, every ace one, {rich('♣J')} one more,
+          and one for the lead if you are in forehand. <b>Five</b>: think about it.{' '}
+          <b>Six or more</b>: play it.
         </p>
         <Say id="oma-blatt">
           {rich(
@@ -198,33 +207,34 @@ export default function Grand() {
         <p>How good is the rule? We dealt a few thousand hands and let the computer play them:</p>
         <CountBars />
         <p>
-          Good, and best at the ends. Six is a game, seven a very good one. Five needs a second look: with
-          four or more jacks and aces it won {FIVE_PARTS[0]} of 100. Where {rich('♣J')} and the lead have to
-          make up the number, we estimate about {FIVE_PARTS[1]}, hardly better than a coin toss. So split the
-          count into what you hold:
+          Good, and best at the ends. Six is a game, seven a very good one. Five needs a second
+          look: with four or more jacks and aces it won {FIVE_PARTS[0]} of 100. Where {rich('♣J')}{' '}
+          and the lead have to make up the number, we estimate about {FIVE_PARTS[1]}, hardly better
+          than a coin toss. So split the count into what you hold:
         </p>
         <JackAceTable />
         <p>
-          Aces beat jacks. Two jacks and three aces win {per100(grandWin(2, 3, true))} of 100, four jacks
-          without an ace only {per100(grandWin(4, 0, true))}, because after the jacks there is nothing left to
-          play.
+          Aces beat jacks. Two jacks and three aces win {per100(grandWin(2, 3, true))} of 100, four
+          jacks without an ace only {per100(grandWin(4, 0, true))}, because after the jacks there is
+          nothing left to play.
         </p>
         <p>
-          The lead helps the hands with few jacks: with one jack and four aces it is the difference between{' '}
-          {per100(grandWin(1, 4, true))} and {per100(grandWin(1, 4, false))}. With three jacks or four you get
-          in whenever you like, and the lead gains you nothing. The computer picks its first card from a
-          handful of imagined deals and probably makes too little of the lead, so trust it a bit more than
-          these numbers do.
+          The lead helps the hands with few jacks: with one jack and four aces it is the difference
+          between {per100(grandWin(1, 4, true))} and {per100(grandWin(1, 4, false))}. With three
+          jacks or four you get in whenever you like, and the lead gains you nothing. The computer
+          picks its first card from a handful of imagined deals and probably makes too little of the
+          lead, so trust it a bit more than these numbers do.
         </p>
         <p>
-          The rule does not see length. Five cards from the top fill half a Grand, and the count does not
-          mention them. Let it find the hand, and then ask what you are going to lead in tricks four to eight.
+          The rule does not see length. Five cards from the top fill half a Grand, and the count
+          does not mention them. Let it find the hand, and then ask what you are going to lead in
+          tricks four to eight.
         </p>
         <p>
           All these numbers are for Grands with the skat picked up. From the hand the game pays{' '}
-          <b class="num">72</b> instead of <b class="num">48</b>, but you play with what you have. So leave
-          the skat only if nothing in the hand needs repair: no bare ten, no suit in which you lose two
-          tricks.
+          <b class="num">72</b> instead of <b class="num">48</b>, but you play with what you have.
+          So leave the skat only if nothing in the hand needs repair: no bare ten, no suit in which
+          you lose two tricks.
         </p>
       </Section>
 
@@ -232,27 +242,27 @@ export default function Grand() {
         <p>Four situations cover most of what you do with jacks:</p>
         <ul>
           <li>
-            <b>You hold {rich('♣J')} and one lower jack.</b> Lead {rich('♣J')} once. In 52.6% of all deals
-            each defender has one of the two missing jacks, and both fall. If only one falls, stop, and keep
-            your last jack.
+            <b>You hold {rich('♣J')} and one lower jack.</b> Lead {rich('♣J')} once. In 52.6% of all
+            deals each defender has one of the two missing jacks, and both fall. If only one falls,
+            stop, and keep your last jack.
           </li>
           <li>
-            <b>You hold {rich('♣J and ♠J')}.</b> Pull. If one round does not take both missing jacks, the
-            second one does.
+            <b>You hold {rich('♣J and ♠J')}.</b> Pull. If one round does not take both missing
+            jacks, the second one does.
           </li>
           <li>
-            <b>A jack that beats your last one is out.</b> Leave it alone. It takes one trick whatever you do.
-            What matters is how many fulls you have home by then.
+            <b>A jack that beats your last one is out.</b> Leave it alone. It takes one trick
+            whatever you do. What matters is how many fulls you have home by then.
           </li>
           <li>
             <b>You have a single jack.</b> Play your suits and keep it.
           </li>
         </ul>
         <p>
-          The third case is where Grands are given away, because it feels like drawing trumps. We took the
-          hand from the game below and dealt the other cards {KEEP_JACK.deals} times. In {KEEP_JACK.split}{' '}
-          deals one defender had both missing jacks, so {rich('♣J')} caught only one of them. This is how
-          those deals ended:
+          The third case is where Grands are given away, because it feels like drawing trumps. We
+          took the hand from the game below and dealt the other cards {KEEP_JACK.deals} times. In{' '}
+          {KEEP_JACK.split} deals one defender had both missing jacks, so {rich('♣J')} caught only
+          one of them. This is how those deals ended:
         </p>
         <figure>
           <ul class="bars" style={{ '--label': '9.5rem' }} aria-label="Share of Grands won">
@@ -272,21 +282,21 @@ export default function Grand() {
             </li>
           </ul>
           <figcaption style={{ marginTop: '12px' }}>
-            Open cards, best play by everybody after that decision. Exact splits would give 47.4% of all
-            deals.
+            Open cards, best play by everybody after that decision. Exact splits would give 47.4% of
+            all deals.
           </figcaption>
         </figure>
         <p>
-          Then count what you are going to lose. In a Grand you count losing <b>tricks</b>, because they all
-          cost about the same: somebody always has a full to add. Regulars reckon fourteen points each. Four
-          of them make 56 and fit under 60. Five make 70 and do not.
+          Then count what you are going to lose. In a Grand you count losing <b>tricks</b>, because
+          they all cost about the same: somebody always has a full to add. Regulars reckon fourteen
+          points each. Four of them make 56 and fit under 60. Five make 70 and do not.
         </p>
         <Think title="Thinking before the first card">
           <p>
             <T>
-              Which cards bring me back in? ♣J, ♥A, and ♦J once the higher ones are gone. What do they lead
-              when they get in? Clubs or diamonds, and I have one club and no diamond. So they can hurt me
-              once in clubs, and in diamonds only my jack helps.
+              Which cards bring me back in? ♣J, ♥A, and ♦J once the higher ones are gone. What do
+              they lead when they get in? Clubs or diamonds, and I have one club and no diamond. So
+              they can hurt me once in clubs, and in diamonds only my jack helps.
             </T>
           </p>
           <p>
@@ -304,9 +314,9 @@ export default function Grand() {
 
       <Section id="aces" title="Against a Grand, the table expects an ace">
         <p>
-          Now you defend. The declarer has a long suit and wants the lead. In a suit game a side ace can wait
-          for its moment. Here the moment may never come: once the flute plays, you do not get in again, and
-          the ace ends up under a card you do not like.
+          Now you defend. The declarer has a long suit and wants the lead. In a suit game a side ace
+          can wait for its moment. Here the moment may never come: once the flute plays, you do not
+          get in again, and the ace ends up under a card you do not like.
         </p>
         <Say id="grand-aesse" />
         <PickCard
@@ -336,19 +346,20 @@ export default function Grand() {
           otherwise="That gives the lead away before you have cashed anything. You hold ♥A and ♥10: 21 points that may never come again."
         />
         <p>
-          Does the saying hold? We let a defender with an ace lead it, went back, let the same defender lead
-          the best other card, and did that {ACE_LEAD.n} times. The Grand went down {per100(ACE_LEAD.first)}{' '}
-          times out of 100 with the ace and {per100(ACE_LEAD.second)} times without it. That is no measurable
-          difference. An ace with nothing behind it is a matter of taste, an ace with its ten is a good lead,
-          and nobody at the table will blame you for either.
+          Does the saying hold? We let a defender with an ace lead it, went back, let the same
+          defender lead the best other card, and did that {ACE_LEAD.n} times. The Grand went down{' '}
+          {per100(ACE_LEAD.first)} times out of 100 with the ace and {per100(ACE_LEAD.second)} times
+          without it. That is no measurable difference. An ace with nothing behind it is a matter of
+          taste, an ace with its ten is a good lead, and nobody at the table will blame you for
+          either.
         </p>
         <p>No ace? Lead your strongest suit and hope that the ace sits with your partner.</p>
 
         <h3>Leave a small card beside every ten</h3>
         <p>
-          While the declarer plays the long suit, you keep throwing cards away, and every one of them is a
-          decision. Throw duds from suits in which you have nothing. The small card beside a ten is no dud: it
-          goes under the declarer’s ace, so that the ten can win the next round.
+          While the declarer plays the long suit, you keep throwing cards away, and every one of
+          them is a decision. Throw duds from suits in which you have nothing. The small card beside
+          a ten is no dud: it goes under the declarer’s ace, so that the ten can win the next round.
         </p>
         <PickCard
           prompt={rich(
@@ -379,23 +390,25 @@ export default function Grand() {
 
         <h3>The first card you throw is a letter to your partner</h3>
         <p>
-          In a Grand many tables play <i lang="de">Gegenfarbe</i>, the counter-suit. The first suit you throw
-          asks for the other suit of the same color: {rich('♦ asks for ♥, ♥ for ♦, ♠ for ♣ and ♣ for ♠')}. You
-          part with what you do not need and ask for what you have. It is a convention and nobody is obliged
-          to play it, so ask before the first Grand of the evening: <i lang="de">Spielt ihr Gegenfarbe?</i>
+          In a Grand many tables play <i lang="de">Gegenfarbe</i>, the counter-suit. The first suit
+          you throw asks for the other suit of the same color:{' '}
+          {rich('♦ asks for ♥, ♥ for ♦, ♠ for ♣ and ♣ for ♠')}. You part with what you do not need
+          and ask for what you have. It is a convention and nobody is obliged to play it, so ask
+          before the first Grand of the evening: <i lang="de">Spielt ihr Gegenfarbe?</i>
         </p>
         <CounterSuit />
         <Pause id="grand" title="That was the Grand">
           A good place to stop for today. The drill{' '}
-          <TrainerLink to="drill-grand-or-suit">Which game is it?</TrainerLink> is about what you have read so
-          far. The second half of this page is another game altogether: Null.
+          <TrainerLink to="drill-grand-or-suit">Which game is it?</TrainerLink> is about what you
+          have read so far. The second half of this page is another game altogether: Null.
         </Pause>
       </Section>
 
       <Section id="null" title="In Null you win by losing every trick">
         <p>
-          <i lang="de">Null</i> has no trumps and no points. The declarer must not take a single trick. The
-          jacks go home to their suits, and the ten drops to its natural place between nine and jack.
+          <i lang="de">Null</i> has no trumps and no points. The declarer must not take a single
+          trick. The jacks go home to their suits, and the ten drops to its natural place between
+          nine and jack.
         </p>
         <Say id="null-ist-gut" />
         <Table>
@@ -407,7 +420,11 @@ export default function Grand() {
               align="left"
             />
             <p>Spades in every other game, without the jack</p>
-            <Hand cards={parseCards('SA S10 SK SQ S9 S8 S7')} size="clamp(54px, 16vw, 76px)" align="left" />
+            <Hand
+              cards={parseCards('SA S10 SK SQ S9 S8 S7')}
+              size="clamp(54px, 16vw, 76px)"
+              align="left"
+            />
           </div>
         </Table>
         <table class="facts">
@@ -424,55 +441,57 @@ export default function Grand() {
           </tbody>
         </table>
         <p>
-          The values are fixed, and nothing multiplies them. A plain Null covers a bid of 23 and no more, a
-          Null from the hand 35, an open one 46, an open one from the hand 59.
+          The values are fixed, and nothing multiplies them. A plain Null covers a bid of 23 and no
+          more, a Null from the hand 35, an open one 46, an open one from the hand 59.
         </p>
         <p>
-          When do you leave the skat? If all four suits are watertight you do not need it, and you will see in
-          a moment how to check that. Then it is 35 from the hand, or 59 with open cards. With one hole pick
-          it up: you may put the hole away.
+          When do you leave the skat? If all four suits are watertight you do not need it, and you
+          will see in a moment how to check that. Then it is 35 from the hand, or 59 with open
+          cards. With one hole pick it up: you may put the hole away.
         </p>
         <p>
-          That makes Null a way out. You have bid 20 on something small, the skat brings two more sevens
-          instead of a jack, and the game you had in mind is dead. Before you play it anyway, read the hand
-          once more from below. The second hand at the top of this page is the classic case.
+          That makes Null a way out. You have bid 20 on something small, the skat brings two more
+          sevens instead of a jack, and the game you had in mind is dead. Before you play it anyway,
+          read the hand once more from below. The second hand at the top of this page is the classic
+          case.
         </p>
       </Section>
 
       <Section id="wall" title="Seven, nine and jack cannot be broken">
         <p>
-          You are safe in a suit if you can always go under what is led, however often they lead it. Try a few
-          holdings and watch what the defenders do:
+          You are safe in a suit if you can always go under what is led, however often they lead it.
+          Try a few holdings and watch what the defenders do:
         </p>
         <figure class="wide">
           <SuitTester />
         </figure>
         <Say id="mauer" />
         <p>
-          The rule behind it: the lowest card is the seven, the second at most a nine, the third at most a
-          jack, the fourth at most a king, and a fifth may be anything. Every round costs the defenders one
-          low card and you one card. As long as yours is the lower one each time, nothing happens.
+          The rule behind it: the lowest card is the seven, the second at most a nine, the third at
+          most a jack, the fourth at most a king, and a fifth may be anything. Every round costs the
+          defenders one low card and you one card. As long as yours is the lower one each time,
+          nothing happens.
         </p>
         <p>
-          So length protects you. An ace on top of four small spades is harmless. A nine on its own is a real
-          problem, although it looks so much friendlier.
+          So length protects you. An ace on top of four small spades is harmless. A nine on its own
+          is a real problem, although it looks so much friendlier.
         </p>
       </Section>
 
       <Section id="holes" title="Know the price of a hole">
         <p>
-          Perfect Nulls are rare. Most have one weak spot, and the question is how weak. These are the holes
-          you meet most often, everything else being tight:
+          Perfect Nulls are rare. Most have one weak spot, and the question is how weak. These are
+          the holes you meet most often, everything else being tight:
         </p>
         <HoleCost />
         <p>
-          The lone eight falls only to the seven, and only while the other defender has no card of the suit to
-          put on top. That is why it is worth so little to them. The lone nine is lower than most cards and
-          still a coin toss.
+          The lone eight falls only to the seven, and only while the other defender has no card of
+          the suit to put on top. That is why it is worth so little to them. The lone nine is lower
+          than most cards and still a coin toss.
         </p>
         <Say id="acht-alleine">
-          In forehand you lead the lone eight to the first trick and it is gone. That goes wrong 3 times in
-          1,000: only if one defender holds the other seven cards of the suit.
+          In forehand you lead the lone eight to the first trick and it is gone. That goes wrong 3
+          times in 1,000: only if one defender holds the other seven cards of the suit.
         </Say>
         <h3>What goes into the skat</h3>
         <p>High cards of short suits. The sevens stay, and long suits look after themselves.</p>
@@ -481,20 +500,22 @@ export default function Grand() {
 
       <Section id="attack" title="Breaking a Null takes two">
         <p>
-          Forget the points. Somewhere the declarer has a hole. One of you holds the low card that fits into
-          it, and the other one has to get out of the way.
+          Forget the points. Somewhere the declarer has a hole. One of you holds the low card that
+          fits into it, and the other one has to get out of the way.
         </p>
         <ul>
           <li>
-            <b>Lead a single card</b> at once: you have none of the suit left when your partner attacks it. If
-            you have no single card, lead the smallest of your shortest suit. The exception in both cases is
-            the seven. It gets under everything, so it waits until your partner has run out of the suit.
+            <b>Lead a single card</b> at once: you have none of the suit left when your partner
+            attacks it. If you have no single card, lead the smallest of your shortest suit. The
+            exception in both cases is the seven. It gets under everything, so it waits until your
+            partner has run out of the suit.
           </li>
           <li>
             <b>Win with high cards</b> and keep the low ones. They are the weapon.
           </li>
           <li>
-            <b>When you cannot follow</b>, throw cards of the declarer’s weak suit, the highest first.
+            <b>When you cannot follow</b>, throw cards of the declarer’s weak suit, the highest
+            first.
           </li>
           <li>
             <b>Return what your partner started</b>, if you have no better idea.
@@ -554,14 +575,15 @@ export default function Grand() {
         <Think title="After one trick of a Null">
           <p>
             <T>
-              Partner led ♣Q, the declarer went under with ♣9. A declarer always gives the highest card that
-              still loses. With ♣J or ♣10 over there, I would have seen it.
+              Partner led ♣Q, the declarer went under with ♣9. A declarer always gives the highest
+              card that still loses. With ♣J or ♣10 over there, I would have seen it.
             </T>
           </p>
           <p>
             <T>
-              ♣A and ♣K are mine. ♣J and ♣10 are not, so those two are with my partner, or in the skat.
-              Whatever clubs the declarer has left are lower than ♣9. Clubs are not the hole. Next suit.
+              ♣A and ♣K are mine. ♣J and ♣10 are not, so those two are with my partner, or in the
+              skat. Whatever clubs the declarer has left are lower than ♣9. Clubs are not the hole.
+              Next suit.
             </T>
           </p>
         </Think>
@@ -574,25 +596,27 @@ export default function Grand() {
         </div>
         <Keep title="Grand and Null: two other things to count">
           <p>
-            <b>In a Grand</b> forget the eleven. Count the four jacks down, then follow one suit: the longest
-            one in the declarer’s hand. It has seven cards. How many are still out, and who can follow?
+            <b>In a Grand</b> forget the eleven. Count the four jacks down, then follow one suit:
+            the longest one in the declarer’s hand. It has seven cards. How many are still out, and
+            who can follow?
           </p>
           <p>
-            <b>In a Null</b> stop adding. Points mean nothing. Pick the suit in which the declarer looks weak
-            and watch that one alone: which low cards are gone, who has the next one, and can your partner
-            still get in its way?
+            <b>In a Null</b> stop adding. Points mean nothing. Pick the suit in which the declarer
+            looks weak and watch that one alone: which low cards are gone, who has the next one, and
+            can your partner still get in its way?
           </p>
         </Keep>
       </Section>
 
       <Section id="open" title="With open cards everybody can count">
         <p>
-          <i lang="de">Null ouvert</i> means that the declarer’s cards lie on the table for all to see. The
-          defenders may look as long as they like and still may not talk. It pays 46, or 59 without the skat.
+          <i lang="de">Null ouvert</i> means that the declarer’s cards lie on the table for all to
+          see. The defenders may look as long as they like and still may not talk. It pays 46, or 59
+          without the skat.
         </p>
         <p>
-          Open them only if all four suits are watertight. With a hole, hidden cards bring more: the lone
-          eight loses <b class="num">{EIGHT.played}</b> games in 100 when nobody sees it, and{' '}
+          Open them only if all four suits are watertight. With a hole, hidden cards bring more: the
+          lone eight loses <b class="num">{EIGHT.played}</b> games in 100 when nobody sees it, and{' '}
           <b class="num">{EIGHT.open}</b> when everybody does. That is{' '}
           <b class="num">{onAverage(23, EIGHT.played)}</b> points per deal at 23 against{' '}
           <b class="num">{onAverage(46, EIGHT.open)}</b> at 46.
@@ -605,11 +629,21 @@ export default function Grand() {
               <div class="openhands">
                 <div>
                   <p>The declarer’s cards on the table</p>
-                  <Hand cards={parseCards('C9 C8 S7 DJ')} size={52} align="left" label="The declarer holds" />
+                  <Hand
+                    cards={parseCards('C9 C8 S7 DJ')}
+                    size={52}
+                    align="left"
+                    label="The declarer holds"
+                  />
                 </div>
                 <div>
                   <p>Your partner has what is left</p>
-                  <Hand cards={parseCards('CK CQ HA DK')} size={52} align="left" label="Your partner holds" />
+                  <Hand
+                    cards={parseCards('CK CQ HA DK')}
+                    size={52}
+                    align="left"
+                    label="Your partner holds"
+                  />
                 </div>
                 <p>You</p>
               </div>
@@ -655,5 +689,5 @@ export default function Grand() {
         <Quiz questions={QUESTIONS} />
       </Section>
     </Lesson>
-  );
+  )
 }

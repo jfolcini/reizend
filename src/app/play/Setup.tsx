@@ -1,21 +1,32 @@
 /** Before the cards are dealt: who sits there, what kind of cards you want, how much help. */
-import type { ComponentChildren } from 'preact';
-import { useState } from 'preact/hooks';
-import { Both } from '../../ui/both.tsx';
-import { isWide } from '../../ui/wide.ts';
-import { AUCTIONS, type Choice, Choose, COACHES, RulesChoice, STRENGTHS } from '../choose.tsx';
-import { skipsAuction, strengthOf } from '../learn-next.ts';
-import { setSettings, useProgress } from '../progress.ts';
-import { readDealNumber } from './deal-number.ts';
-import { Portrait } from './Face.tsx';
-import { Icon } from './icons.tsx';
-import { PEOPLE, type Regular } from './people.ts';
-import type { Wish } from './state.ts';
-import type { Table } from './table.ts';
+import type { ComponentChildren } from 'preact'
+import { useState } from 'preact/hooks'
+
+import { Both } from '../../ui/both.tsx'
+import { isWide } from '../../ui/wide.ts'
+import { AUCTIONS, type Choice, Choose, COACHES, RulesChoice, STRENGTHS } from '../choose.tsx'
+import { skipsAuction, strengthOf } from '../learn-next.ts'
+import { setSettings, useProgress } from '../progress.ts'
+import { readDealNumber } from './deal-number.ts'
+import { Portrait } from './Face.tsx'
+import { Icon } from './icons.tsx'
+import { PEOPLE, type Regular } from './people.ts'
+import type { Wish } from './state.ts'
+import type { Table } from './table.ts'
 
 const CARDS: Choice<Wish>[] = [
-  { value: 'any', label: 'Any', de: 'egal', about: 'As they come. One deal in three is usually yours.' },
-  { value: 'alone', label: 'Alone', de: 'allein', about: 'Dealt until you hold the best hand at the table.' },
+  {
+    value: 'any',
+    label: 'Any',
+    de: 'egal',
+    about: 'As they come. One deal in three is usually yours.',
+  },
+  {
+    value: 'alone',
+    label: 'Alone',
+    de: 'allein',
+    about: 'Dealt until you hold the best hand at the table.',
+  },
   {
     value: 'defend',
     label: 'Defend',
@@ -29,9 +40,13 @@ const CARDS: Choice<Wish>[] = [
     label: 'Kontra',
     about: 'Dealt until somebody else plays and you have to think about a Kontra.',
   },
-  { value: 'ramsch', label: 'Ramsch', about: 'Dealt until nobody wants to play: everybody for himself.' },
-];
-export type Aid = 'shown' | 'hidden' | 'test';
+  {
+    value: 'ramsch',
+    label: 'Ramsch',
+    about: 'Dealt until nobody wants to play: everybody for himself.',
+  },
+]
+export type Aid = 'shown' | 'hidden' | 'test'
 export const AIDS: Choice<Aid>[] = [
   {
     value: 'shown',
@@ -39,43 +54,56 @@ export const AIDS: Choice<Aid>[] = [
     de: 'offen',
     about: 'Trumps, points, aces and tens, and who is out of a suit: counted for you.',
   },
-  { value: 'hidden', label: 'Hidden', de: 'verdeckt', about: 'As at a real table: it is all in your head.' },
+  {
+    value: 'hidden',
+    label: 'Hidden',
+    de: 'verdeckt',
+    about: 'As at a real table: it is all in your head.',
+  },
   {
     value: 'test',
     label: 'Test me',
     de: 'abfragen',
     about: 'Covered. Twice a deal the table asks what you remember.',
   },
-];
+]
 
 export const aidOf = (tracker: boolean, test: boolean): Aid =>
-  !tracker ? 'hidden' : test ? 'test' : 'shown';
+  !tracker ? 'hidden' : test ? 'test' : 'shown'
 export function setAid(table: Table, a: Aid): void {
-  setSettings({ tracker: a !== 'hidden' });
-  table.setPrefs({ test: a === 'test' });
+  setSettings({ tracker: a !== 'hidden' })
+  table.setPrefs({ test: a === 'test' })
 }
 
 const SHORT = {
-  strength: { beginner: 'Against beginners', club: 'Against club players', master: 'Against masters' },
-  coach: { always: 'coach after every card', mistakes: 'coach after mistakes', asked: 'coach when asked' },
+  strength: {
+    beginner: 'Against beginners',
+    club: 'Against club players',
+    master: 'Against masters',
+  },
+  coach: {
+    always: 'coach after every card',
+    mistakes: 'coach after mistakes',
+    asked: 'coach when asked',
+  },
   aid: { shown: 'memory aid shown', hidden: 'no memory aid', test: 'memory test' },
-} as const;
+} as const
 
 /** Left open or closed as the learner wants it. On a wide screen there is room for everything. */
-let unfolded: boolean | null = null;
+let unfolded: boolean | null = null
 
 export function Setup({ table, children }: { table: Table; children?: ComponentChildren }) {
-  const p = useProgress();
-  const { settings } = p;
-  const strength = strengthOf(p);
-  const { prefs, sheet } = table.state;
-  const aid = aidOf(settings.tracker, prefs.test);
-  const [more, setMore] = useState(() => unfolded ?? isWide());
-  const [text, setText] = useState('');
-  const typed = readDealNumber(text);
+  const p = useProgress()
+  const { settings } = p
+  const strength = strengthOf(p)
+  const { prefs, sheet } = table.state
+  const aid = aidOf(settings.tracker, prefs.test)
+  const [more, setMore] = useState(() => unfolded ?? isWide())
+  const [text, setText] = useState('')
+  const typed = readDealNumber(text)
   const start = (): void => {
-    void table.next(typed ?? {});
-  };
+    void table.next(typed ?? {})
+  }
   return (
     <div class="pl-setup">
       <div class="pl-setuptop">
@@ -113,8 +141,8 @@ export function Setup({ table, children }: { table: Table; children?: ComponentC
             class="pl-fold"
             open={more}
             onToggle={(e) => {
-              unfolded = e.currentTarget.open;
-              setMore(unfolded);
+              unfolded = e.currentTarget.open
+              setMore(unfolded)
             }}
           >
             <summary>
@@ -182,5 +210,5 @@ export function Setup({ table, children }: { table: Table; children?: ComponentC
         </div>
       </div>
     </div>
-  );
+  )
 }

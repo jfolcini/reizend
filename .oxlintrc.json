@@ -27,7 +27,10 @@
     "typescript/no-duplicate-type-constituents": "error",
     "typescript/no-redundant-type-constituents": "error",
     "typescript/no-unnecessary-boolean-literal-compare": "error",
-    "typescript/switch-exhaustiveness-check": ["error", { "considerDefaultExhaustiveForUnions": true }],
+    "typescript/switch-exhaustiveness-check": [
+      "error",
+      { "considerDefaultExhaustiveForUnions": true }
+    ],
 
     // Code that does something else than it seems to.
     "typescript/no-array-delete": "error",
@@ -39,7 +42,10 @@
     "typescript/no-unsafe-unary-minus": "error",
     "typescript/require-array-sort-compare": ["error", { "ignoreStringArrays": true }],
     "typescript/restrict-plus-operands": "error",
-    "typescript/restrict-template-expressions": ["error", { "allowNumber": true, "allowBoolean": true }],
+    "typescript/restrict-template-expressions": [
+      "error",
+      { "allowNumber": true, "allowBoolean": true }
+    ],
     "typescript/unbound-method": "error",
 
     // Casts, "!" and conversions that change nothing hide the ones that do.

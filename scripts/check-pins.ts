@@ -5,19 +5,20 @@
  *
  *   node scripts/check-pins.ts
  */
-import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
-import path from 'node:path';
-import binaries from '../tools/binaries.json' with { type: 'json' };
-import { isMain } from './is-main.ts';
+import { execFileSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
 
-type Version = readonly [number, number, number];
+import binaries from '../tools/binaries.json' with { type: 'json' }
+import { isMain } from './is-main.ts'
+
+type Version = readonly [number, number, number]
 
 const parse = (text: string): Version | null => {
-  const m = /^(\d+)\.(\d+)\.(\d+)$/.exec(text);
-  return m && [Number(m[1]), Number(m[2]), Number(m[3])];
-};
-const compare = (a: Version, b: Version): number => a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
+  const m = /^(\d+)\.(\d+)\.(\d+)$/.exec(text)
+  return m && [Number(m[1]), Number(m[2]), Number(m[3])]
+}
+const compare = (a: Version, b: Version): number => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]
 
 /** The highest finished version among the lines of `git ls-remote --tags`. */
 export function newest(lines: string, prefix: string): string | null {
@@ -27,12 +28,12 @@ export function newest(lines: string, prefix: string): string | null {
     .filter((tag) => tag.startsWith(prefix))
     .map((tag) => parse(tag.slice(prefix.length)))
     .filter((v) => v !== null)
-    .sort(compare);
-  return found.at(-1)?.join('.') ?? null;
+    .sort(compare)
+  return found.at(-1)?.join('.') ?? null
 }
 
 function main(): void {
-  const node = readFileSync(path.resolve(import.meta.dirname, '../.node-version'), 'utf8').trim();
+  const node = readFileSync(path.resolve(import.meta.dirname, '../.node-version'), 'utf8').trim()
   const pins = [
     // Within the major version: moving to the next one is a decision, not an update.
     {
@@ -40,19 +41,23 @@ function main(): void {
       version: node,
       tags: `https://github.com/nodejs/node v${parse(node)?.[0]}.`,
     },
-    ...Object.entries(binaries).map(([name, b]) => ({ name: `${name} (tools/binaries.json)`, ...b })),
-  ];
+    ...Object.entries(binaries).map(([name, b]) => ({
+      name: `${name} (tools/binaries.json)`,
+      ...b,
+    })),
+  ]
   for (const { name, version, tags } of pins) {
-    const [repository = '', filter = ''] = tags.split(' ');
-    const prefix = filter.replace(/\d+\.$/, '');
+    const [repository = '', filter = ''] = tags.split(' ')
+    const prefix = filter.replace(/\d+\.$/, '')
     const lines = execFileSync('git', ['ls-remote', '--tags', '--refs', repository, `${filter}*`], {
       encoding: 'utf8',
-    });
-    const latest = newest(lines, prefix);
-    if (latest === version) console.log(`${name} ${version} is up to date`);
+    })
+    const latest = newest(lines, prefix)
+    if (latest === version) console.log(`${name} ${version} is up to date`)
     // GitHub shows a line that starts like this on the page of the run.
-    else console.log(`::warning title=Old pin::${name} is ${version}, the newest release is ${latest}`);
+    else
+      console.log(`::warning title=Old pin::${name} is ${version}, the newest release is ${latest}`)
   }
 }
 
-if (isMain(import.meta.url)) main();
+if (isMain(import.meta.url)) main()

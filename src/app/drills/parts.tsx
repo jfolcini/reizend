@@ -1,6 +1,7 @@
 /** Things that lie on the table in more than one exercise. */
-import type { ComponentChildren } from 'preact';
-import { type LabelText, SEAT_NAME } from '../../content/labels.ts';
+import type { ComponentChildren } from 'preact'
+
+import { type LabelText, SEAT_NAME } from '../../content/labels.ts'
 import {
   type Card,
   type Game,
@@ -10,17 +11,23 @@ import {
   type Suit,
   type Trick,
   type View,
-} from '../../engine/index.ts';
-import { Both, Label, SuitName, TrumpIs } from '../../ui/both.tsx';
-import { CardFace, CardRef, SuitIcon, useCardName } from '../../ui/cards.tsx';
-import { glossed } from '../../ui/gloss.tsx';
-import { Player } from '../../ui/TrickTable.tsx';
-import { NoneLeft } from '../seen.tsx';
-import { Choices } from './frame.tsx';
-import { gameWord } from './gen/common.ts';
+} from '../../engine/index.ts'
+import { Both, Label, SuitName, TrumpIs } from '../../ui/both.tsx'
+import { CardFace, CardRef, SuitIcon, useCardName } from '../../ui/cards.tsx'
+import { glossed } from '../../ui/gloss.tsx'
+import { Player } from '../../ui/TrickTable.tsx'
+import { NoneLeft } from '../seen.tsx'
+import { Choices } from './frame.tsx'
+import { gameWord } from './gen/common.ts'
 
 /** What is played, on a white tag: "hearts are trumps", or in the words that are said when a game is announced. */
-export const GameChip = ({ game, said }: { game: Game; said?: { en: string; de: string } | undefined }) => (
+export const GameChip = ({
+  game,
+  said,
+}: {
+  game: Game
+  said?: { en: string; de: string } | undefined
+}) => (
   <span class="d-chip on-card">
     {game >= 4 && <b>{gameWord(game)}</b>}
     {said ? (
@@ -32,9 +39,9 @@ export const GameChip = ({ game, said }: { game: Game; said?: { en: string; de: 
       <TrumpIs game={game} />
     )}
   </span>
-);
+)
 
-const GAMES: readonly Game[] = [3, 2, 1, 0, GRAND, NULL];
+const GAMES: readonly Game[] = [3, 2, 1, 0, GRAND, NULL]
 
 /** The six games as buttons. */
 export const GameChoices = ({ onPick }: { onPick: (g: Game) => void }) => (
@@ -47,23 +54,23 @@ export const GameChoices = ({ onPick }: { onPick: (g: Game) => void }) => (
     }))}
     onPick={(i) => onPick(GAMES[i]!)}
   />
-);
+)
 
-export type CardMark = 'yes' | 'no' | 'also';
+export type CardMark = 'yes' | 'no' | 'also'
 
 export interface CardRowsProps {
-  cards: readonly Card[];
+  cards: readonly Card[]
   /** Cards per row; found from the number of cards if left out. */
-  cols?: number;
-  onTap?: ((c: Card) => void) | undefined;
-  picked?: readonly Card[];
-  marks?: ReadonlyMap<Card, CardMark>;
+  cols?: number
+  onTap?: ((c: Card) => void) | undefined
+  picked?: readonly Card[]
+  marks?: ReadonlyMap<Card, CardMark>
   /** Small tags on the corner of a card, e.g. what it costs. */
-  tags?: ReadonlyMap<Card, string>;
-  dim?: ((c: Card) => boolean) | undefined;
-  glow?: ((c: Card) => boolean) | undefined;
-  disabled?: boolean;
-  label?: string;
+  tags?: ReadonlyMap<Card, string>
+  dim?: ((c: Card) => boolean) | undefined
+  glow?: ((c: Card) => boolean) | undefined
+  disabled?: boolean
+  label?: string
 }
 
 const COLS: Record<number, number> = {
@@ -79,8 +86,8 @@ const COLS: Record<number, number> = {
   10: 5,
   11: 6,
   12: 6,
-};
-const MARK: Record<CardMark, string> = { yes: 'right', no: 'wrong', also: 'missed' };
+}
+const MARK: Record<CardMark, string> = { yes: 'right', no: 'wrong', also: 'missed' }
 
 /** Cards in rows instead of a fan: every one is wide enough for a thumb. The second row covers the first a little. */
 export function CardRows({
@@ -95,12 +102,12 @@ export function CardRows({
   disabled,
   label = 'your hand',
 }: CardRowsProps) {
-  const nameOf = useCardName();
-  const rows: Card[][] = [];
-  for (let i = 0; i < cards.length; i += cols) rows.push(cards.slice(i, i + cols));
+  const nameOf = useCardName()
+  const rows: Card[][] = []
+  for (let i = 0; i < cards.length; i += cols) rows.push(cards.slice(i, i + cols))
   const one = (c: Card) => {
-    const mark = marks?.get(c);
-    const tag = tags?.get(c);
+    const mark = marks?.get(c)
+    const tag = tags?.get(c)
     const cls = [
       'd-card',
       picked.includes(c) && 'up',
@@ -109,8 +116,8 @@ export function CardRows({
       mark && `m-${mark}`,
     ]
       .filter(Boolean)
-      .join(' ');
-    const name = `${nameOf(c)}${mark ? `, ${MARK[mark]}` : ''}${tag ? `, ${tag}` : ''}`;
+      .join(' ')
+    const name = `${nameOf(c)}${mark ? `, ${MARK[mark]}` : ''}${tag ? `, ${tag}` : ''}`
     const inside = (
       <>
         <CardFace c={c} />
@@ -134,7 +141,7 @@ export function CardRows({
           </span>
         )}
       </>
-    );
+    )
     return onTap && !disabled ? (
       <button
         type="button"
@@ -150,15 +157,15 @@ export function CardRows({
       <span key={c} class={cls} role="img" aria-label={name}>
         {inside}
       </span>
-    );
-  };
+    )
+  }
   return (
     <div class="d-rows" style={{ '--cols': cols }} role="group" aria-label={label}>
       {rows.map((row) => (
         <div key={row[0]}>{row.map(one)}</div>
       ))}
     </div>
-  );
+  )
 }
 
 /** A card named on a white tag: ♣J. */
@@ -166,7 +173,7 @@ export const CardTag = ({ c, class: k = '' }: { c: Card; class?: string }) => (
   <span class={`d-tag on-card ${k}`}>
     <CardRef c={c} />
   </span>
-);
+)
 
 /**
  * The cards of a trick in progress, side by side, with who played them and what they are. With `seen` also who has shown to
@@ -178,22 +185,26 @@ export const OnTable = ({
   roles,
   seen,
 }: {
-  cards: readonly Card[];
-  leader: Seat;
+  cards: readonly Card[]
+  leader: Seat
   /** A word under the name, by seat: "declarer", "partner". */
-  roles?: readonly LabelText[];
-  seen?: View;
+  roles?: readonly LabelText[]
+  seen?: View
 }) => {
-  const seats = [0, 1, 2].map((i) => ((leader + i) % 3) as Seat).filter((s) => s !== 0);
+  const seats = [0, 1, 2].map((i) => ((leader + i) % 3) as Seat).filter((s) => s !== 0)
   return (
     <div class="d-lead is-mid">
       {seats.map((seat) => {
-        const at = (seat - leader + 3) % 3;
-        const c = cards[at];
-        if (c === undefined && !seen) return null;
+        const at = (seat - leader + 3) % 3
+        const c = cards[at]
+        if (c === undefined && !seen) return null
         return (
           <figure key={seat}>
-            {c === undefined ? <span class="d-empty" /> : <CardRows cards={[c]} label={SEAT_NAME[seat]} />}
+            {c === undefined ? (
+              <span class="d-empty" />
+            ) : (
+              <CardRows cards={[c]} label={SEAT_NAME[seat]} />
+            )}
             <figcaption>
               <Player
                 seat={seat}
@@ -206,19 +217,19 @@ export const OnTable = ({
               {seen && <NoneLeft v={seen} seat={seat} />}
             </figcaption>
           </figure>
-        );
+        )
       })}
     </div>
-  );
-};
+  )
+}
 
 export interface TrickLine {
   /** What stands at the end of the line: the running number after this trick. */
-  after?: ComponentChildren;
+  after?: ComponentChildren
   /** Something small before it: "+17". */
-  change?: ComponentChildren;
+  change?: ComponentChildren
   /** Tricks that do not count are pale. */
-  pale?: boolean;
+  pale?: boolean
 }
 
 /**
@@ -233,15 +244,15 @@ export function TrickList({
   start,
   declarer,
 }: {
-  tricks: readonly Trick[];
-  lines?: readonly TrickLine[];
+  tricks: readonly Trick[]
+  lines?: readonly TrickLine[]
   /** Cards to point out. */
-  strong?: ((c: Card, seat: Seat, trick: number) => boolean) | undefined;
+  strong?: ((c: Card, seat: Seat, trick: number) => boolean) | undefined
   /** Heading of the last column; without one the column is left out. */
-  head?: { en: string; de: string } | undefined;
+  head?: { en: string; de: string } | undefined
   /** Number before the first trick, with a word on where it comes from. */
-  start?: { text: ComponentChildren; value: ComponentChildren };
-  declarer: Seat;
+  start?: { text: ComponentChildren; value: ComponentChildren }
+  declarer: Seat
 }) {
   return glossed(
     <table class="d-list num">
@@ -284,8 +295,8 @@ export function TrickList({
           <tr key={i} class={lines[i]?.pale ? 'pale' : undefined}>
             <td>{i + 1}</td>
             {([0, 1, 2] as Seat[]).map((seat) => {
-              const c = t.cards[(seat - t.leader + 3) % 3]!;
-              const cls = `d-tag on-card${strong?.(c, seat, i) ? ' strong' : ''}`;
+              const c = t.cards[(seat - t.leader + 3) % 3]!
+              const cls = `d-tag on-card${strong?.(c, seat, i) ? ' strong' : ''}`
               return (
                 <td key={seat} class={seat === t.leader ? 'led' : undefined}>
                   <span class={cls}>
@@ -293,7 +304,7 @@ export function TrickList({
                     {seat === t.leader && <span class="vh"> led</span>}
                   </span>
                 </td>
-              );
+              )
             })}
             {head !== undefined && (
               <td class="r">
@@ -305,7 +316,7 @@ export function TrickList({
         ))}
       </tbody>
     </table>,
-  );
+  )
 }
 
 /** A small bill on a beer mat: what counts, line by line, and the total. */
@@ -314,9 +325,9 @@ export function Bill({
   total,
   title,
 }: {
-  rows: readonly { text: ComponentChildren; value: ComponentChildren; key?: string }[];
-  total?: { text: ComponentChildren; value: ComponentChildren };
-  title?: ComponentChildren;
+  rows: readonly { text: ComponentChildren; value: ComponentChildren; key?: string }[]
+  total?: { text: ComponentChildren; value: ComponentChildren }
+  title?: ComponentChildren
 }) {
   return glossed(
     <div class="d-bill">
@@ -336,5 +347,5 @@ export function Bill({
         )}
       </dl>
     </div>,
-  );
+  )
 }

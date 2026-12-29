@@ -1,55 +1,57 @@
+import type { ComponentChildren } from 'preact'
+
+import './drills.css'
+import { useEffect, useLayoutEffect, useRef } from 'preact/hooks'
+
+import { saying } from '../../content/sayings.ts'
 /** The look all exercises share: step and streak, the task, the table, and a panel in reach of the thumb. */
-import { cap } from '../../engine/index.ts';
-import './drills.css';
-import type { ComponentChildren } from 'preact';
-import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
-import { saying } from '../../content/sayings.ts';
-import { Both, Label } from '../../ui/both.tsx';
-import { Glossed, glossed, Scope } from '../../ui/gloss.tsx';
-import { rich } from '../../ui/rich.tsx';
-import { SpeakButton } from '../../ui/speak.tsx';
-import { Tally } from '../shell-tally.tsx';
-import { type Outcome, STEP_UP } from './climb.ts';
-import { word } from './gen/common.ts';
-import { infoOf } from './info.ts';
-import type { Run } from './run.ts';
+import { cap } from '../../engine/index.ts'
+import { Both, Label } from '../../ui/both.tsx'
+import { Glossed, glossed, Scope } from '../../ui/gloss.tsx'
+import { rich } from '../../ui/rich.tsx'
+import { SpeakButton } from '../../ui/speak.tsx'
+import { Tally } from '../shell-tally.tsx'
+import { type Outcome, STEP_UP } from './climb.ts'
+import { word } from './gen/common.ts'
+import { infoOf } from './info.ts'
+import type { Run } from './run.ts'
 
 export interface Feedback {
   /** The right answer in short, if it is one thing: "44", "with 2", "♠J". Stands beside the verdict. */
-  answer?: string | undefined;
+  answer?: string | undefined
   /** Or the verdict as a clause of its own: "it leaks" becomes "Yes, it leaks." and "No, it leaks." */
-  says?: string | undefined;
+  says?: string | undefined
   /** Or the whole line, if none of these words fit. */
-  verdict?: string | undefined;
+  verdict?: string | undefined
   /** The reason, one or two sentences. */
-  why: ComponentChildren;
+  why: ComponentChildren
   /** Id of a saying that belongs here. */
-  say?: string | null | undefined;
+  say?: string | null | undefined
   /** Something to open for those who want to know more. */
-  more?: ComponentChildren;
+  more?: ComponentChildren
 }
 
 export interface FrameProps {
-  run: Run<unknown, unknown>;
+  run: Run<unknown, unknown>
   /** What to do, as a question or an order. */
-  task: ComponentChildren;
+  task: ComponentChildren
   /** What lies on the table. */
-  children: ComponentChildren;
+  children: ComponentChildren
   /** Buttons to answer with, or a hint if the answer is given on the table. */
-  panel: ComponentChildren;
+  panel: ComponentChildren
   /** Replaces the panel once the question is answered. */
-  feedback: Feedback | null;
+  feedback: Feedback | null
 }
 
 /** Not "Right": that is also the name of a player. */
-const VERDICT: Record<Outcome, string> = { right: 'Yes', close: 'Playable', wrong: 'No' };
+const VERDICT: Record<Outcome, string> = { right: 'Yes', close: 'Playable', wrong: 'No' }
 
 /** "Yes, 46." "No, it is 46." "Playable, but the best is ♣10." */
 function verdictLine(o: Outcome, f: Pick<Feedback, 'answer' | 'says' | 'verdict'>): string {
-  if (f.verdict) return f.verdict;
-  if (f.says) return `${VERDICT[o]}, ${f.says}.`;
-  if (!f.answer) return `${VERDICT[o]}.`;
-  return `${VERDICT[o]}${o === 'right' ? ', ' : o === 'wrong' ? ', it is ' : ', but the best is '}${f.answer}.`;
+  if (f.verdict) return f.verdict
+  if (f.says) return `${VERDICT[o]}, ${f.says}.`
+  if (!f.answer) return `${VERDICT[o]}.`
+  return `${VERDICT[o]}${o === 'right' ? ', ' : o === 'wrong' ? ', it is ' : ', but the best is '}${f.answer}.`
 }
 
 const Mark = ({ kind }: { kind: Outcome }) => (
@@ -65,44 +67,47 @@ const Mark = ({ kind }: { kind: Outcome }) => (
       }
     />
   </svg>
-);
+)
 
 /** The box around the exercise that scrolls when there is more to see than fits. */
 function scrollerOf(el: HTMLElement): HTMLElement {
   for (let box = el.parentElement; box && box !== document.body; box = box.parentElement)
-    if (/(auto|scroll)/.test(getComputedStyle(box).overflowY)) return box;
-  return document.documentElement;
+    if (/(auto|scroll)/.test(getComputedStyle(box).overflowY)) return box
+  return document.documentElement
 }
 
 /** Where the visible part of a scrolling box begins, seen from the window. */
 const topOf = (scroller: HTMLElement): number =>
-  scroller === document.documentElement ? 0 : scroller.getBoundingClientRect().top;
+  scroller === document.documentElement ? 0 : scroller.getBoundingClientRect().top
 
 /**
  * Lets the exercise use the rest of the screen it was put into, whoever built that screen: the table grows, and
  * the panel ends up at the bottom, where the thumb is.
  */
 function useRoom() {
-  const ref = useRef<HTMLElement>(null);
+  const ref = useRef<HTMLElement>(null)
   useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const scroller = scrollerOf(el);
-    let below = 0;
+    const el = ref.current
+    if (!el) return
+    const scroller = scrollerOf(el)
+    let below = 0
     for (let box = el.parentElement; box && box !== document.body; box = box.parentElement) {
-      below += Number.parseFloat(getComputedStyle(box).paddingBottom) || 0;
-      if (box === scroller) break;
+      below += Number.parseFloat(getComputedStyle(box).paddingBottom) || 0
+      if (box === scroller) break
     }
     const measure = (): void => {
-      const top = el.getBoundingClientRect().top - topOf(scroller) + scroller.scrollTop;
-      el.style.setProperty('--room', `${Math.max(0, Math.floor(scroller.clientHeight - top - below))}px`);
-    };
-    measure();
-    const watch = new ResizeObserver(measure);
-    watch.observe(scroller);
-    return () => watch.disconnect();
-  }, []);
-  return ref;
+      const top = el.getBoundingClientRect().top - topOf(scroller) + scroller.scrollTop
+      el.style.setProperty(
+        '--room',
+        `${Math.max(0, Math.floor(scroller.clientHeight - top - below))}px`,
+      )
+    }
+    measure()
+    const watch = new ResizeObserver(measure)
+    watch.observe(scroller)
+    return () => watch.disconnect()
+  }, [])
+  return ref
 }
 
 /**
@@ -110,50 +115,51 @@ function useRoom() {
  * what lies on the table from the top: half a line of it under the title bar looks like a mistake.
  */
 function reveal(button: HTMLElement, edges: readonly Element[], root: HTMLElement): void {
-  const scroller = scrollerOf(button);
-  const top = topOf(scroller);
-  const hidden = button.getBoundingClientRect().bottom - top - scroller.clientHeight;
-  if (hidden <= 0) return;
-  const bar = Number.parseFloat(getComputedStyle(scroller).scrollPaddingTop) || 0;
-  const above = (x: Element): number => x.getBoundingClientRect().top - top - bar;
-  const first = edges.find((x) => above(x) >= hidden);
+  const scroller = scrollerOf(button)
+  const top = topOf(scroller)
+  const hidden = button.getBoundingClientRect().bottom - top - scroller.clientHeight
+  if (hidden <= 0) return
+  const bar = Number.parseFloat(getComputedStyle(scroller).scrollPaddingTop) || 0
+  const above = (x: Element): number => x.getBoundingClientRect().top - top - bar
+  const first = edges.find((x) => above(x) >= hidden)
   // Where the page would end too early for that, it gets as much longer as it takes.
-  const left = scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop;
-  if (first) root.style.marginBottom = `${Math.max(0, above(first) - left)}px`;
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  (first ?? button).scrollIntoView({
+  const left = scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop
+  if (first) root.style.marginBottom = `${Math.max(0, above(first) - left)}px`
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches
+  ;(first ?? button).scrollIntoView({
     block: first ? 'start' : 'nearest',
     behavior: still ? 'auto' : 'smooth',
-  });
+  })
 }
 
 export function Frame({ run, task, children, panel, feedback }: FrameProps) {
-  const info = infoOf(run.id);
-  const root = useRoom();
-  const question = useRef<HTMLHeadingElement>(null);
-  const table = useRef<HTMLDivElement>(null);
-  const nextButton = useRef<HTMLButtonElement>(null);
-  const answered = feedback !== null && run.outcome !== null;
+  const info = infoOf(run.id)
+  const root = useRoom()
+  const question = useRef<HTMLHeadingElement>(null)
+  const table = useRef<HTMLDivElement>(null)
+  const nextButton = useRef<HTMLButtonElement>(null)
+  const answered = feedback !== null && run.outcome !== null
 
   // A new question: start reading at the top. The first one leaves the focus where it was.
   useEffect(() => {
-    if (run.n === 1) return;
-    question.current?.focus({ preventScroll: true });
-    const box = root.current;
-    if (!box) return;
-    box.style.marginBottom = '';
-    if (box.getBoundingClientRect().top < 0) box.scrollIntoView({ block: 'start' });
-  }, [run.n, root]);
+    if (run.n === 1) return
+    question.current?.focus({ preventScroll: true })
+    const box = root.current
+    if (!box) return
+    box.style.marginBottom = ''
+    if (box.getBoundingClientRect().top < 0) box.scrollIntoView({ block: 'start' })
+  }, [run.n, root])
 
   // Answered: the way on is one tap or one key away, and the reason is on the screen.
   useEffect(() => {
-    if (!answered || !nextButton.current || !question.current || !table.current || !root.current) return;
-    nextButton.current.focus({ preventScroll: true });
-    const edges = [question.current, table.current, ...table.current.children];
-    reveal(nextButton.current, edges, root.current);
-  }, [answered, root]);
+    if (!answered || !nextButton.current || !question.current || !table.current || !root.current)
+      return
+    nextButton.current.focus({ preventScroll: true })
+    const edges = [question.current, table.current, ...table.current.children]
+    reveal(nextButton.current, edges, root.current)
+  }, [answered, root])
 
-  const { streak, best, outcome } = run;
+  const { streak, best, outcome } = run
   return (
     <Scope
       as="section"
@@ -220,7 +226,9 @@ export function Frame({ run, task, children, panel, feedback }: FrameProps) {
                 </p>
               )}
               {run.moved < 0 && (
-                <p class="d-moved">One step back, to get the hang of it: {run.steps[run.step - 2]}.</p>
+                <p class="d-moved">
+                  One step back, to get the hang of it: {run.steps[run.step - 2]}.
+                </p>
               )}
             </>
           )}
@@ -234,18 +242,18 @@ export function Frame({ run, task, children, panel, feedback }: FrameProps) {
         )}
       </div>
     </Scope>
-  );
+  )
 }
 
 /** A saying in one line: German first, then what it says in English. */
 function SayLine({ id }: { id: string }) {
-  const s = saying(id);
+  const s = saying(id)
   return (
     <p class="d-saying">
       <SpeakButton text={s.de} />
       <q lang="de">{s.de}</q> <span>{s.en}</span>
     </p>
-  );
+  )
 }
 
 /** Shown when the learner was quicker than the computer. */
@@ -253,7 +261,7 @@ export const Waiting = () => (
   <p class="d-hint d-wait" role="status">
     The computer is still counting <span aria-hidden="true">…</span>
   </p>
-);
+)
 
 /** The thoughts that lead to the answer, one tap away. */
 export const Thoughts = ({ steps }: { steps: readonly string[] }) =>
@@ -270,12 +278,12 @@ export const Thoughts = ({ steps }: { steps: readonly string[] }) =>
           </ol>
         </details>,
       )
-    : null;
+    : null
 
 export interface Choice {
-  key: string | number;
+  key: string | number
   /** What stands on the button, which is its spoken name as well. */
-  label: ComponentChildren;
+  label: ComponentChildren
 }
 
 /** A row or a grid of big buttons; one tap answers. */
@@ -286,12 +294,12 @@ export function Choices({
   label,
   big,
 }: {
-  items: readonly Choice[];
-  cols: number;
-  onPick: (index: number) => void;
-  label?: string;
+  items: readonly Choice[]
+  cols: number
+  onPick: (index: number) => void
+  label?: string
   /** Numbers set large. */
-  big?: boolean;
+  big?: boolean
 }) {
   return (
     <div
@@ -306,7 +314,7 @@ export function Choices({
         </button>
       ))}
     </div>
-  );
+  )
 }
 
 /** Numbers to choose from. */
@@ -316,10 +324,10 @@ export const NumberChoices = ({
   cols = 3,
   label,
 }: {
-  options: readonly number[];
-  onPick: (n: number) => void;
-  cols?: number;
-  label?: string;
+  options: readonly number[]
+  onPick: (n: number) => void
+  cols?: number
+  label?: string
 }) => (
   <Choices
     big
@@ -328,4 +336,4 @@ export const NumberChoices = ({
     items={options.map((n) => ({ key: n, label: n < 0 ? `−${-n}` : String(n) }))}
     onPick={(i) => onPick(options[i]!)}
   />
-);
+)

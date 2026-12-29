@@ -1,5 +1,5 @@
 /** The annotated game of level 7: a defender rebuilds the declarer's hand, one trick at a time. */
-import type { Walkthrough } from '../walkthrough.ts';
+import type { Walkthrough } from '../walkthrough.ts'
 
 export const SIX_TRICKS: Walkthrough = {
   id: 'six-tricks',
@@ -97,7 +97,8 @@ export const SIX_TRICKS: Walkthrough = {
     {
       do: 'D9 CA SJ',
       text: 'Your partner leads a diamond again. The declarer trumps with ♣A, which only ♠J can beat. That is a mistake, and ♣J has just told all of you why: whoever has to spend it has no second trump, so ♠J can only be with you. 13 points, 41 together.',
-      think: 'That is what I kept the jack for. Left over there: ♥J, ♣K and three cards without a name.',
+      think:
+        'That is what I kept the jack for. Left over there: ♥J, ♣K and three cards without a name.',
     },
     {
       ask: {
@@ -164,6 +165,6 @@ export const SIX_TRICKS: Walkthrough = {
     'Count places as well as cards. A skat of two cards cannot hide three fulls.',
     'Normally you guard a ten. Knowing the cards tells you when to spend it.',
   ],
-};
+}
 
-export const OUVERT_GAMES: Walkthrough[] = [SIX_TRICKS];
+export const OUVERT_GAMES: Walkthrough[] = [SIX_TRICKS]

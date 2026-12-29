@@ -1,4 +1,3 @@
-// biome-ignore-all format: generated table
 /**
  * Which card to try first in the open-card solver. Fitted on 200,000 decisions from real searches: for every kind of
  * decision, which cards settle the question most often? The numbers change how fast an answer is found, never the

@@ -1,5 +1,5 @@
-import type { Walkthrough } from '../walkthrough.ts';
-import type { Spot } from './kreuz.ts';
+import type { Walkthrough } from '../walkthrough.ts'
+import type { Spot } from './kreuz.ts'
 
 /** Positions of level 5. You defend, hearts are trumps. */
 export const KONTRA_SPOTS = {
@@ -85,7 +85,7 @@ export const KONTRA_SPOTS = {
     trick: '',
     declarerHas: 45,
   },
-} as const satisfies Record<string, Spot>;
+} as const satisfies Record<string, Spot>
 
 /** Lines from the open positions above, best play by everybody after the first card. */
 export const DEAD_LINES = {
@@ -117,7 +117,7 @@ export const DEAD_LINES = {
       text: 'He follows with ♠7, which was a loser anyway. In the end ♦K falls under his jack, and you are two points short.',
     },
   ],
-} as const;
+} as const
 
 export const SEVENS_LINES = [
   {
@@ -132,7 +132,7 @@ export const SEVENS_LINES = [
     cards: 'D7 H9 D8 S7 C7 SK S8 DK DA SA',
     text: 'He plays his last trump and the last club first, but in the end ♦K has to come. Your partner takes it, and because you have no diamond left, ♠A goes on it: 26.',
   },
-] as const;
+] as const
 
 export const SHARP_LINES = [
   {
@@ -147,7 +147,7 @@ export const SHARP_LINES = [
     cards: 'D10 DA DK S8 C8 S7 S9 H9 D8 H10 C9 C7',
     text: 'Ace, ten and king in one trick: 25. You had 40 and needed 20.',
   },
-] as const;
+] as const
 
 /** The opening lead of the title picture: one deal, two seating orders. */
 export const LEAD_DEAL = {
@@ -155,25 +155,25 @@ export const LEAD_DEAL = {
   declarer: 'CJ SJ DJ HK H9 SA S9 C10 CK CQ',
   partner: 'HJ HA H10 H8 S10 SK S8 CA C8 C7',
   skat: 'DK DQ',
-} as const;
+} as const
 
 export interface LeadLine {
   /** What the other two play on your card, in the order of their seats. */
-  answers: string;
+  answers: string
   /** What the defenders get in the end with best play from there. */
-  ours: number;
-  text: string;
+  ours: number
+  text: string
 }
 export interface LeadChoice {
-  id: 'long' | 'ace' | 'ten' | 'single' | 'middle' | 'queen' | 'trump' | 'high-trump';
+  id: 'long' | 'ace' | 'ten' | 'single' | 'middle' | 'queen' | 'trump' | 'high-trump'
   /** The cards of the hand this is about. */
-  cards: string;
+  cards: string
   /** What kind of card that is, behind its name. */
-  kind: string;
+  kind: string
   /** Declarer plays right after you. */
-  next: LeadLine;
+  next: LeadLine
   /** Partner plays right after you, the declarer last. */
-  last: LeadLine;
+  last: LeadLine
 }
 
 export const LEAD_CHOICES: readonly LeadChoice[] = [
@@ -297,7 +297,7 @@ export const LEAD_CHOICES: readonly LeadChoice[] = [
       text: 'You draw trumps for him, and your partner has to choose: the ten costs him a jack, the eight would leave the trick to his king.',
     },
   },
-];
+]
 
 /**
  * From a game between three sampling players. With open cards and best play on both sides it ends 60 to 60, so every lead
@@ -450,6 +450,6 @@ export const SIXTY_GAME: Walkthrough = {
     'Your partner’s safe trick gets your points. A ten whose ace is gone stays in your hand if it can still win a trick.',
     'Sixty is enough. Count your points together from the first trick on.',
   ],
-};
+}
 
-export const KONTRA_GAMES: Walkthrough[] = [SIXTY_GAME];
+export const KONTRA_GAMES: Walkthrough[] = [SIXTY_GAME]

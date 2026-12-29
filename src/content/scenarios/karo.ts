@@ -1,4 +1,4 @@
-import type { Scenario } from '../scenario.ts';
+import type { Scenario } from '../scenario.ts'
 
 export const KARO_SCENARIOS: Scenario[] = [
   {
@@ -36,7 +36,8 @@ export const KARO_SCENARIOS: Scenario[] = [
       'Can I still win it? I have to follow with a club, and no club beats a trump.',
       'Then I give as little as possible: ♣7, no points.',
     ],
-    takeaway: 'Once a trick has been trumped, no card of the suit can win it. Give it your smallest.',
+    takeaway:
+      'Once a trick has been trumped, no card of the suit can win it. Give it your smallest.',
   },
   {
     id: 'partner-leads-an-ace',
@@ -86,7 +87,8 @@ export const KARO_SCENARIOS: Scenario[] = [
     ],
     say: 'gut-schmiert',
     takeaway: 'If your partner wins the trick and nobody plays after you, put points on it.',
-    after: 'C10; SK S10 H8; D7 DA H10; CJ H9 H7; HJ SJ CA; DJ CK HQ; D8 CQ C8; DQ S7 HK; SQ D9 S8; HA DK C9',
+    after:
+      'C10; SK S10 H8; D7 DA H10; CJ H9 H7; HJ SJ CA; DJ CK HQ; D8 CQ C8; DQ S7 HK; SQ D9 S8; HA DK C9',
   },
   {
     id: 'an-ace-you-cannot-follow',
@@ -101,7 +103,8 @@ export const KARO_SCENARIOS: Scenario[] = [
       'CJ C10 C7 S9 HA HK H9 DK D9 D8',
     ],
     skat: 'H7 DQ',
-    before: 'pass; bid 18; pass; pickup; declare S HQ H7; D8 D7 D10; HJ CJ SQ; HA H8 SK; SJ S9 S8; DA D9',
+    before:
+      'pass; bid 18; pass; pickup; declare S HQ H7; D8 D7 D10; HJ CJ SQ; HA H8 SK; SJ S9 S8; DA D9',
     situation:
       'You defend against the player on your left, who plays spades. The declarer leads ♦A, your partner follows with ♦9. You have no diamonds left, but two of your six cards are trumps: ♦J and ♠10.',
     question: 'You play last. What do you do?',
@@ -177,13 +180,15 @@ export const KARO_SCENARIOS: Scenario[] = [
         why: 'Eleven points on a trick that is not won. Here the declarer has ♦A and takes them all. In your hand ♣A wins a trick of its own.',
       },
     ],
-    otherwise: 'The declarer plays after you and ♦A is still out. Keep your points until a trick is safe.',
+    otherwise:
+      'The declarer plays after you and ♦A is still out. Keep your points until a trick is safe.',
     think: [
       'Who is winning? My partner, for the moment.',
       'Who plays after me? The declarer. And ♦A has not been seen yet.',
       'So this trick is not ours for certain. I keep my points and throw something worthless.',
     ],
-    takeaway: 'Points belong on a trick that is won, not on one that looks good. Ask who plays after you.',
+    takeaway:
+      'Points belong on a trick that is won, not on one that looks good. Ask who plays after you.',
     after: 'H9 DA; C7 C10 CA; CQ C9 CK; D8 C8 DJ; SQ D9 HK',
   },
   {
@@ -199,7 +204,8 @@ export const KARO_SCENARIOS: Scenario[] = [
       'CJ CK CQ SA SQ H8 DK D9 D8 D7',
     ],
     skat: 'S7 C9',
-    before: 'bid 18; hold; pass; pass; pickup; declare H C10 C9; DJ HJ H8; DQ D7 D10; SJ HQ CJ; CQ H7 C7',
+    before:
+      'bid 18; hold; pass; pass; pickup; declare H C10 C9; DJ HJ H8; DQ D7 D10; SJ HQ CJ; CQ H7 C7',
     situation:
       'You are the declarer in hearts, and it is your lead. You started with six trumps. From the other hands ♣J ♥J ♥Q ♥8 have fallen. You still hold ♥A ♥K ♥9, and beside them ♠K ♠7 and ♦A.',
     question: 'What do you lead?',
@@ -272,7 +278,8 @@ export const KARO_SCENARIOS: Scenario[] = [
       'What could the last trick bring? All aces and tens are gone, so next to nothing. I take this one.',
     ],
     say: 'gewonnen-verloren',
-    takeaway: 'Know your points before the last tricks. If the trick on the table is enough, take it.',
+    takeaway:
+      'Know your points before the last tricks. If the trick on the table is enough, take it.',
     after: 'CJ; C7 H8 S9',
   },
-];
+]

@@ -1,13 +1,14 @@
 /** Level 2: matadors, values, the numbers of the auction, and how high a hand may go. */
-import { useEffect, useState } from 'preact/hooks';
-import { type Card, GRAND, matadors, NULL, trumpOrder } from '../../../engine/index.ts';
-import { Both, Label } from '../../../ui/both.tsx';
-import { CardRef } from '../../../ui/cards.tsx';
-import { rich } from '../../../ui/rich.tsx';
-import { SpeakButton, speakGerman, useSpeech } from '../../../ui/speak.tsx';
-import { gameDe } from '../../play/words.ts';
-import { Frame, NumberChoices } from '../frame.tsx';
-import { gameWord } from '../gen/common.ts';
+import { useEffect, useState } from 'preact/hooks'
+
+import { type Card, GRAND, matadors, NULL, trumpOrder } from '../../../engine/index.ts'
+import { Both, Label } from '../../../ui/both.tsx'
+import { CardRef } from '../../../ui/cards.tsx'
+import { rich } from '../../../ui/rich.tsx'
+import { SpeakButton, speakGerman, useSpeech } from '../../../ui/speak.tsx'
+import { gameDe } from '../../play/words.ts'
+import { Frame, NumberChoices } from '../frame.tsx'
+import { gameWord } from '../gen/common.ts'
 import {
   billOf,
   type HowHighQuestion,
@@ -22,13 +23,13 @@ import {
   whatIsBehind,
   whyHowHigh,
   whyMatadors,
-} from '../gen/herz.ts';
-import { Bill, CardRows, CardTag, GameChip, GameChoices } from '../parts.tsx';
-import { type DrillProps, type Run, type Spec, useRun } from '../run.ts';
+} from '../gen/herz.ts'
+import { Bill, CardRows, CardTag, GameChip, GameChoices } from '../parts.tsx'
+import { type DrillProps, type Run, type Spec, useRun } from '../run.ts'
 
 interface Props<Q> {
-  run: Run<Q>;
-  q: Q;
+  run: Run<Q>
+  q: Q
 }
 
 // ------------------------------------------------------------------------------------------------- matadors
@@ -37,23 +38,23 @@ const MATADORS: Spec<MatadorQuestion, null> = {
   id: 'matadors',
   steps: ['one or two', 'up to four, Grand', 'past the jacks'],
   make: matadorQuestion,
-};
+}
 
 export function WithOrWithout(p: DrillProps) {
-  const run = useRun(MATADORS, p);
-  return <Matadors key={run.n} run={run} q={run.q} />;
+  const run = useRun(MATADORS, p)
+  return <Matadors key={run.n} run={run} q={run.q} />
 }
 
 const SIDES = [
   { with: true, en: 'with' },
   { with: false, en: 'without' },
-] as const;
+] as const
 
 function Matadors({ run, q }: Props<MatadorQuestion>) {
-  const done = run.outcome !== null;
+  const done = run.outcome !== null
   // The run and the card that ends it.
-  const shown = trumpOrder(q.game).slice(0, q.count + 1);
-  const numbers = Array.from({ length: q.game === GRAND ? 4 : MAX_RUN }, (_, i) => i + 1);
+  const shown = trumpOrder(q.game).slice(0, q.count + 1)
+  const numbers = Array.from({ length: q.game === GRAND ? 4 : MAX_RUN }, (_, i) => i + 1)
   return (
     <Frame
       run={run}
@@ -71,7 +72,9 @@ function Matadors({ run, q }: Props<MatadorQuestion>) {
                     type="button"
                     key={n}
                     aria-label={`${s.en} ${n}`}
-                    onClick={() => run.answer(s.with === q.with && n === q.count ? 'right' : 'wrong')}
+                    onClick={() =>
+                      run.answer(s.with === q.with && n === q.count ? 'right' : 'wrong')
+                    }
                   >
                     {n}
                   </button>
@@ -81,7 +84,9 @@ function Matadors({ run, q }: Props<MatadorQuestion>) {
           ))}
         </div>
       }
-      feedback={done ? { answer: `${q.with ? 'with' : 'without'} ${q.count}`, why: whyMatadors(q) } : null}
+      feedback={
+        done ? { answer: `${q.with ? 'with' : 'without'} ${q.count}`, why: whyMatadors(q) } : null
+      }
     >
       <p class="d-info">
         <GameChip game={q.game} />
@@ -95,7 +100,7 @@ function Matadors({ run, q }: Props<MatadorQuestion>) {
         </p>
       )}
     </Frame>
-  );
+  )
 }
 
 // ----------------------------------------------------------------------------------------------- game value
@@ -104,31 +109,31 @@ const VALUE: Spec<ValueQuestion, null> = {
   id: 'game-value',
   steps: ['matadors and game', 'Hand, Schneider, Grand', 'announced, lost, Null'],
   make: valueQuestion,
-};
+}
 
 export function WhatIsItWorth(p: DrillProps) {
-  const run = useRun(VALUE, p);
-  return <GameValue key={run.n} run={run} q={run.q} />;
+  const run = useRun(VALUE, p)
+  return <GameValue key={run.n} run={run} q={run.q} />
 }
 
 function GameValue({ run, q }: Props<ValueQuestion>) {
-  const done = run.outcome !== null;
-  const { contract: c, value } = q;
-  const nul = c.game === NULL;
+  const done = run.outcome !== null
+  const { contract: c, value } = q
+  const nul = c.game === NULL
   const facts = [
     c.hand && 'from the hand',
     c.ouvert && 'cards open',
     c.schneiderAnnounced && 'Schneider announced',
-  ].filter((x): x is string => typeof x === 'string');
-  const said = { en: `${gameWord(c.game)}, ${facts.join(', ')}`, de: gameDe(c) };
+  ].filter((x): x is string => typeof x === 'string')
+  const said = { en: `${gameWord(c.game)}, ${facts.join(', ')}`, de: gameDe(c) }
   const outcome = nul
     ? q.won
       ? 'You take no trick.'
       : 'You have to take a trick.'
     : q.schwarz
       ? 'You take every trick.'
-      : `You end up with **${q.points}** points${run.step === 2 && q.points >= 90 ? ', so they are Schneider' : ''}.`;
-  const sheet = run.step >= 3;
+      : `You end up with **${q.points}** points${run.step === 2 && q.points >= 90 ? ', so they are Schneider' : ''}.`
+  const sheet = run.step >= 3
   return (
     <Frame
       run={run}
@@ -202,7 +207,7 @@ function GameValue({ run, q }: Props<ValueQuestion>) {
         </>
       )}
     </Frame>
-  );
+  )
 }
 
 // ------------------------------------------------------------------------------------- the spoken numbers
@@ -211,41 +216,43 @@ const NUMBERS: Spec<NumberQuestion, null> = {
   id: 'spoken-bids',
   steps: ['18 to 36', 'and the game behind', 'up to 60'],
   make: numberQuestion,
-};
+}
 
 /** Whether the word is hidden and only spoken; kept while the page is open. */
-let byEar = false;
+let byEar = false
 
 export function NumbersByEar(p: DrillProps) {
-  const run = useRun(NUMBERS, p);
-  return <SpokenNumber key={run.n} run={run} q={run.q} />;
+  const run = useRun(NUMBERS, p)
+  return <SpokenNumber key={run.n} run={run} q={run.q} />
 }
 
 function SpokenNumber({ run, q }: Props<NumberQuestion>) {
-  const canSpeak = useSpeech();
-  const [ear, setEar] = useState(byEar);
-  const [number, setNumber] = useState<number | null>(null);
-  const done = run.outcome !== null;
-  const hidden = ear && canSpeak && !done;
+  const canSpeak = useSpeech()
+  const [ear, setEar] = useState(byEar)
+  const [number, setNumber] = useState<number | null>(null)
+  const done = run.outcome !== null
+  const hidden = ear && canSpeak && !done
   // By ear, a new question speaks up by itself. It follows a tap, so the browser allows it.
   useEffect(() => {
-    if (byEar && canSpeak) void speakGerman(q.word);
-  }, [canSpeak, q.word]);
+    if (byEar && canSpeak) void speakGerman(q.word)
+  }, [canSpeak, q.word])
   const pickNumber = (n: number): void => {
-    setNumber(n);
-    if (n !== q.value) run.answer('wrong');
-    else if (!q.behind) run.answer('right');
-  };
-  const asksGame = number === q.value && q.behind !== null && !done;
+    setNumber(n)
+    if (n !== q.value) run.answer('wrong')
+    else if (!q.behind) run.answer('right')
+  }
+  const asksGame = number === q.value && q.behind !== null && !done
   const toggle = (): void => {
-    byEar = !ear;
-    setEar(byEar);
-    if (byEar) void speakGerman(q.word);
-  };
+    byEar = !ear
+    setEar(byEar)
+    if (byEar) void speakGerman(q.word)
+  }
   return (
     <Frame
       run={run}
-      task={asksGame ? `${q.value}, right. And what is usually behind it?` : 'Which number is that?'}
+      task={
+        asksGame ? `${q.value}, right. And what is usually behind it?` : 'Which number is that?'
+      }
       panel={
         asksGame ? (
           <GameChoices onPick={(g) => run.answer(q.behind!.includes(g) ? 'right' : 'wrong')} />
@@ -257,7 +264,10 @@ function SpokenNumber({ run, q }: Props<NumberQuestion>) {
         done
           ? {
               // The second question was about the game, so the answer is one, too.
-              answer: number === q.value && q.behind ? q.behind.map(gameWord).join(' or ') : String(q.value),
+              answer:
+                number === q.value && q.behind
+                  ? q.behind.map(gameWord).join(' or ')
+                  : String(q.value),
               why: whatIsBehind(q.value),
             }
           : null
@@ -291,14 +301,14 @@ function SpokenNumber({ run, q }: Props<NumberQuestion>) {
         )}
       </div>
     </Frame>
-  );
+  )
 }
 
 const Speaker = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true">
     <path d="M3 9v6h4l5.500 4.500v-15L7 9zM15.500 8.200a5 5 0 0 1 0 7.600l1.300 1.500a7 7 0 0 0 0-10.600z" />
   </svg>
-);
+)
 
 // ------------------------------------------------------------------------------------------------- how high
 
@@ -306,23 +316,23 @@ const HIGH: Spec<HowHighQuestion, null> = {
   id: 'how-high',
   steps: ['plain games', 'Grand, Hand, Null', 'and then the skat'],
   make: howHighQuestion,
-};
+}
 
 export function HowHigh(p: DrillProps) {
-  const run = useRun(HIGH, p);
-  return <Highest key={run.n} run={run} q={run.q} />;
+  const run = useRun(HIGH, p)
+  return <Highest key={run.n} run={run} q={run.q} />
 }
 
 function Highest({ run, q }: Props<HowHighQuestion>) {
-  const done = run.outcome !== null;
-  const { contract: c } = q;
-  const extras = [c.hand && 'from the hand', c.ouvert && 'cards open'].filter(Boolean).join(', ');
+  const done = run.outcome !== null
+  const { contract: c } = q
+  const extras = [c.hand && 'from the hand', c.ouvert && 'cards open'].filter(Boolean).join(', ')
   // What the count rests on: the run you hold, or the highest trump you have if the ones above are missing.
-  const twelve = [...q.hand, ...(q.skat ?? [])];
-  const run12 = c.game === NULL ? null : matadors(twelve, c.game);
-  const order = c.game === NULL ? [] : trumpOrder(c.game);
-  const counted = run12 ? (run12.with ? order.slice(0, run12.count) : [order[run12.count]]) : [];
-  const glow = (x: Card): boolean => done && counted.includes(x);
+  const twelve = [...q.hand, ...(q.skat ?? [])]
+  const run12 = c.game === NULL ? null : matadors(twelve, c.game)
+  const order = c.game === NULL ? [] : trumpOrder(c.game)
+  const counted = run12 ? (run12.with ? order.slice(0, run12.count) : [order[run12.count]]) : []
+  const glow = (x: Card): boolean => done && counted.includes(x)
   return (
     <Frame
       run={run}
@@ -340,7 +350,10 @@ function Highest({ run, q }: Props<HowHighQuestion>) {
         )
       }
       panel={
-        <NumberChoices options={q.options} onPick={(n) => run.answer(n === q.answer ? 'right' : 'wrong')} />
+        <NumberChoices
+          options={q.options}
+          onPick={(n) => run.answer(n === q.answer ? 'right' : 'wrong')}
+        />
       }
       feedback={done ? { answer: String(q.answer), why: whyHowHigh(q) } : null}
     >
@@ -348,16 +361,18 @@ function Highest({ run, q }: Props<HowHighQuestion>) {
       {q.skat && (
         <div class="d-skat">
           <CardRows cards={q.skat} label="the skat" glow={glow} />
-          <p>{done ? <SkatNote q={q} /> : 'The skat belongs to you and counts for the matadors.'}</p>
+          <p>
+            {done ? <SkatNote q={q} /> : 'The skat belongs to you and counts for the matadors.'}
+          </p>
         </div>
       )}
     </Frame>
-  );
+  )
 }
 
 /** "You said 40, now it is 30." */
 function SkatNote({ q }: { q: HowHighQuestion }) {
-  const jacks = q.skat!.filter((x) => (x & 7) === 7);
+  const jacks = q.skat!.filter((x) => (x & 7) === 7)
   return (
     <>
       Said <b class="num">{q.limit.value}</b>, worth <b class="num">{q.now.value}</b>
@@ -373,5 +388,5 @@ function SkatNote({ q }: { q: HowHighQuestion }) {
       )}
       .
     </>
-  );
+  )
 }

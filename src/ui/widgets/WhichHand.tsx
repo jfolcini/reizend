@@ -1,25 +1,32 @@
 /** Two hands nobody would bid with. Which one would you rather hold when everybody passes? */
-import { useState } from 'preact/hooks';
-import { parseCards, RAMSCH, sortHand } from '../../engine/index.ts';
-import { Both } from '../both.tsx';
-import { Hand } from '../cards.tsx';
-import { useFocusOn } from '../focus.ts';
-import { glossed } from '../gloss.tsx';
-import { rich } from '../rich.tsx';
+import { useState } from 'preact/hooks'
+
+import { parseCards, RAMSCH, sortHand } from '../../engine/index.ts'
+import { Both } from '../both.tsx'
+import { Hand } from '../cards.tsx'
+import { useFocusOn } from '../focus.ts'
+import { glossed } from '../gloss.tsx'
+import { rich } from '../rich.tsx'
 
 export interface PassingHand {
   /** What people call such a hand. */
-  name: string;
-  cards: string;
+  name: string
+  cards: string
   /** How often it pays for the Ramsch, out of 100 (lab/ramsch-lesson.ts, `examples`). */
-  pays: number;
+  pays: number
 }
 
-export function WhichHand({ hands, why }: { hands: readonly [PassingHand, PassingHand]; why: string }) {
-  const [picked, setPicked] = useState<number | null>(null);
-  const done = picked !== null;
-  const answer = useFocusOn<HTMLParagraphElement>(done, done);
-  const best = hands[0].pays < hands[1].pays ? 0 : 1;
+export function WhichHand({
+  hands,
+  why,
+}: {
+  hands: readonly [PassingHand, PassingHand]
+  why: string
+}) {
+  const [picked, setPicked] = useState<number | null>(null)
+  const done = picked !== null
+  const answer = useFocusOn<HTMLParagraphElement>(done, done)
+  const best = hands[0].pays < hands[1].pays ? 0 : 1
   return glossed(
     <div class="table which">
       <p class="which-q">
@@ -58,5 +65,5 @@ export function WhichHand({ hands, why }: { hands: readonly [PassingHand, Passin
         </p>
       )}
     </div>,
-  );
+  )
 }

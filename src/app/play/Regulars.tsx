@@ -1,11 +1,11 @@
 /** Renate and Jupp, drawn like the court cards: flat colors, small eyes, a lot of hair or a cap. */
-import { PEOPLE, type Regular } from './people.ts';
+import { PEOPLE, type Regular } from './people.ts'
 
-export type Mood = 'calm' | 'talk' | 'glad' | 'sour';
+export type Mood = 'calm' | 'talk' | 'glad' | 'sour'
 
-const INK = '#17130f';
-const SKIN = '#f3c9a4';
-const RUDDY = '#f0b991';
+const INK = '#17130f'
+const SKIN = '#f3c9a4'
+const RUDDY = '#f0b991'
 
 function Mouth({ mood, y, color, dry }: { mood: Mood; y: number; color: string; dry?: boolean }) {
   if (mood === 'talk')
@@ -14,15 +14,15 @@ function Mouth({ mood, y, color, dry }: { mood: Mood; y: number; color: string; 
         d={`M-3.800 ${y - 1.2}C-2 ${y - 2} 2 ${y - 2} 3.800 ${y - 1.2} 3 ${y + 3} -3 ${y + 3}-3.800 ${y - 1.2}z`}
         fill="#6d1f16"
       />
-    );
+    )
   if (mood === 'glad')
     return (
       <path
         d={`M-5 ${y - 1.6}C-2 ${y - 0.6} 2 ${y - 0.6} 5 ${y - 1.6} 3.600 ${y + 3} -3.600 ${y + 3}-5 ${y - 1.6}z`}
         fill="#6d1f16"
       />
-    );
-  const bend = mood === 'sour' ? -2.2 : dry ? 0.3 : 1.6;
+    )
+  const bend = mood === 'sour' ? -2.2 : dry ? 0.3 : 1.6
   return (
     <path
       d={`M-4 ${y}C-1.500 ${y + bend} 1.500 ${y + bend} 4 ${y - (dry && mood === 'calm' ? 0.9 : 0)}`}
@@ -31,7 +31,7 @@ function Mouth({ mood, y, color, dry }: { mood: Mood; y: number; color: string; 
       stroke-linecap="round"
       fill="none"
     />
-  );
+  )
 }
 
 const Eyes = ({ x, y, mood }: { x: number; y: number; mood: Mood }) =>
@@ -48,16 +48,19 @@ const Eyes = ({ x, y, mood }: { x: number; y: number; mood: Mood }) =>
       <circle cx={-x} cy={y} r="1.700" />
       <circle cx={x} cy={y} r="1.700" />
     </g>
-  );
+  )
 
 function Renate({ mood }: { mood: Mood }) {
-  const hair = '#cfcac0';
-  const shade = '#aaa396';
-  const coat = '#1c4f9c';
+  const hair = '#cfcac0'
+  const shade = '#aaa396'
+  const coat = '#1c4f9c'
   return (
     <g>
       {/* bob, back */}
-      <path d="M-19 0C-23-32-13-42 1-42S23-32 19 0C16 4 10 4 8 2H-8C-10 4-16 4-19 0z" fill={shade} />
+      <path
+        d="M-19 0C-23-32-13-42 1-42S23-32 19 0C16 4 10 4 8 2H-8C-10 4-16 4-19 0z"
+        fill={shade}
+      />
       <path d="M-42 50C-40 21-23 12-9 9L0 14 9 9C23 12 40 21 42 50z" fill={coat} />
       <path d="M0 14 9 9C23 12 40 21 42 50H0z" fill="#000" opacity=".16" />
       {/* blouse */}
@@ -97,12 +100,12 @@ function Renate({ mood }: { mood: Mood }) {
       <circle cx="-15" cy="-2" r="1.900" fill="#f2b632" />
       <circle cx="15" cy="-2" r="1.900" fill="#f2b632" />
     </g>
-  );
+  )
 }
 
 function Jupp({ mood }: { mood: Mood }) {
-  const hair = '#b5652a';
-  const cap = '#5d6a63';
+  const hair = '#b5652a'
+  const cap = '#5d6a63'
   return (
     <g>
       <path d="M-44 50C-42 20-25 11-10 8L0 14 10 8C25 11 42 20 44 50z" fill="#d99a2b" />
@@ -113,7 +116,12 @@ function Jupp({ mood }: { mood: Mood }) {
       <path d="M-8-4H8V9L0 15-8 9z" fill={RUDDY} />
       <path d="M-8 1C-3 6 3 6 8 1V5C3 9-3 9-8 5z" fill="#000" opacity=".14" />
       {/* side hair and ears */}
-      <path d="M-17-24-15.500-8M17-24 15.500-8" stroke={hair} stroke-width="4" stroke-linecap="round" />
+      <path
+        d="M-17-24-15.500-8M17-24 15.500-8"
+        stroke={hair}
+        stroke-width="4"
+        stroke-linecap="round"
+      />
       <circle cx="-16" cy="-11" r="3" fill={RUDDY} />
       <circle cx="16" cy="-11" r="3" fill={RUDDY} />
       <path
@@ -149,10 +157,18 @@ function Jupp({ mood }: { mood: Mood }) {
       <path d="M-23-22C-22-28-9-31 2-30 13-29 20-26.500 20-23 9-27-8-27-23-22z" fill="#3f4a44" />
       <circle cx="5" cy="-41" r="1.700" fill="#3f4a44" />
     </g>
-  );
+  )
 }
 
-export function Bust({ seat, mood = 'calm', label = true }: { seat: Regular; mood?: Mood; label?: boolean }) {
+export function Bust({
+  seat,
+  mood = 'calm',
+  label = true,
+}: {
+  seat: Regular
+  mood?: Mood
+  label?: boolean
+}) {
   return (
     <svg
       class="pl-bust"
@@ -163,5 +179,5 @@ export function Bust({ seat, mood = 'calm', label = true }: { seat: Regular; moo
     >
       {seat === 1 ? <Renate mood={mood} /> : <Jupp mood={mood} />}
     </svg>
-  );
+  )
 }

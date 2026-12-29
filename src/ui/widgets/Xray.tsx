@@ -1,11 +1,12 @@
 /** Four tricks are on the table. One clue after the other, until the six cards of the declarer lie open. */
-import { useState } from 'preact/hooks';
-import { type Card, parseCards, type Seat, type Suit } from '../../engine/index.ts';
-import { Both, Label } from '../both.tsx';
-import { PlayingCard, SuitIcon } from '../cards.tsx';
-import { glossed } from '../gloss.tsx';
-import { rich } from '../rich.tsx';
-import { type PlayedTrick, Tags, TrickSheet } from './TrickSheet.tsx';
+import { useState } from 'preact/hooks'
+
+import { type Card, parseCards, type Seat, type Suit } from '../../engine/index.ts'
+import { Both, Label } from '../both.tsx'
+import { PlayingCard, SuitIcon } from '../cards.tsx'
+import { glossed } from '../gloss.tsx'
+import { rich } from '../rich.tsx'
+import { type PlayedTrick, Tags, TrickSheet } from './TrickSheet.tsx'
 
 /** You sit in seat 0, the declarer on your left, your partner on your right. Spades are trumps. */
 export const XRAY = {
@@ -23,16 +24,16 @@ export const XRAY = {
     [2, 'CJ S10 S7'],
     [2, 'HA H8 SA'],
   ] as const satisfies readonly (readonly [Seat, string])[],
-};
+}
 
 export interface Clue {
-  text: string;
+  text: string
   /** Cards to look at. */
-  mark: string;
+  mark: string
   /** A suit the declarer has none of. */
-  none?: Suit;
+  none?: Suit
   /** Cards that are missing. */
-  missing?: string;
+  missing?: string
 }
 
 export const CLUES: readonly Clue[] = [
@@ -56,30 +57,36 @@ export const CLUES: readonly Clue[] = [
     text: 'Left has six cards, and only these six are left that can be there. So it is **all of them**, and not one can be with your partner or in the skat. From here on you play as if the cards were open.',
     mark: '',
   },
-];
+]
 
 const xrayTricks = (): PlayedTrick[] =>
-  XRAY.tricks.map(([leader, cards]) => ({ leader, cards: parseCards(cards) }));
+  XRAY.tricks.map(([leader, cards]) => ({ leader, cards: parseCards(cards) }))
 
-const played = new Set<Card>(XRAY.tricks.flatMap(([, cards]) => parseCards(cards)));
+const played = new Set<Card>(XRAY.tricks.flatMap(([, cards]) => parseCards(cards)))
 /** What is still in hand after the four tricks. */
-export const xrayNow = (seat: Seat): Card[] => parseCards(XRAY.hands[seat]).filter((c) => !played.has(c));
+export const xrayNow = (seat: Seat): Card[] =>
+  parseCards(XRAY.hands[seat]).filter((c) => !played.has(c))
 
 export function Xray() {
-  const [n, setN] = useState(0);
-  const clue = n > 0 ? CLUES[n - 1]! : null;
-  const seen = CLUES.slice(0, n);
-  const none = seen.flatMap((c) => (c.none === undefined ? [] : [c.none]));
-  const missing = seen.flatMap((c) => (c.missing ? parseCards(c.missing) : []));
-  const done = n === CLUES.length;
-  const mark = clue ? parseCards(clue.mark) : [];
-  const six = xrayNow(XRAY.declarer);
+  const [n, setN] = useState(0)
+  const clue = n > 0 ? CLUES[n - 1]! : null
+  const seen = CLUES.slice(0, n)
+  const none = seen.flatMap((c) => (c.none === undefined ? [] : [c.none]))
+  const missing = seen.flatMap((c) => (c.missing ? parseCards(c.missing) : []))
+  const done = n === CLUES.length
+  const mark = clue ? parseCards(clue.mark) : []
+  const six = xrayNow(XRAY.declarer)
   return glossed(
     <div class="xray">
       <p class="xray-q">
-        Spades are trumps, and <b>Left plays alone</b>. After four tricks Left holds six cards. Which ones?
+        Spades are trumps, and <b>Left plays alone</b>. After four tricks Left holds six cards.
+        Which ones?
       </p>
-      <div class="xray-slots" role="group" aria-label={done ? 'The declarer holds' : 'Six cards, face down'}>
+      <div
+        class="xray-slots"
+        role="group"
+        aria-label={done ? 'The declarer holds' : 'Six cards, face down'}
+      >
         {six.map((c) => (
           <PlayingCard key={c} c={done ? c : null} />
         ))}
@@ -127,5 +134,5 @@ export function Xray() {
         <span>You still hold</span> <Tags cards={xrayNow(0)} mark={mark} label="Your cards" />
       </p>
     </div>,
-  );
+  )
 }

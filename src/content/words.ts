@@ -14,47 +14,47 @@
  * file. A word whose sense its neighbors do not settle has no business here: leave it out, or write the German into the text
  * by hand (*Stich*).
  */
-import type { LevelId } from './levels.ts';
+import type { LevelId } from './levels.ts'
 
 export interface Word {
   /** The word as a list shows it: "trick", "to trump". No two entries have the same. */
-  en: string;
+  en: string
   /** Its German, nouns with their article. If the glossary has an entry of this name, that one explains it. */
-  de: string;
+  de: string
   /** A rough respelling for English mouths: "kh" as in Scottish loch, "ch" as in huge, "ow" as in cow. */
-  sound: string;
+  sound: string
   /** The lesson that has it in its list: where it is explained, or else where it comes up first. */
-  level: LevelId;
-  forms: Readonly<Record<string, string>>;
+  level: LevelId
+  forms: Readonly<Record<string, string>>
   /** More German that says the same, for labels and texts that choose their own words. */
-  also?: readonly string[];
+  also?: readonly string[]
   /** Too plain to interrupt a sentence for, or the same in both languages: such words are in the lists only. */
-  plain?: boolean;
+  plain?: boolean
 }
 
 /** Words after which "bid" or "trump" is something somebody does. */
 const DOES =
-  'to|can|cannot|could|may|might|must|will|would|should|not|never|nobody can|you|they|I|we|both|or|then|people|players|defenders|computer';
-const CARD = '[♦♥♠♣][\\dJQKA]+';
-const WHO = `he|she|it|who|whoever|which|somebody|anybody|nobody|everybody|declarer|partner|player|defender|opponent|beginner|${CARD}`;
+  'to|can|cannot|could|may|might|must|will|would|should|not|never|nobody can|you|they|I|we|both|or|then|people|players|defenders|computer'
+const CARD = '[♦♥♠♣][\\dJQKA]+'
+const WHO = `he|she|it|who|whoever|which|somebody|anybody|nobody|everybody|declarer|partner|player|defender|opponent|beginner|${CARD}`
 /** Words after which "lead", "bid" or "deal" is a thing. */
 const THE =
-  "the|a|an|this|that|these|those|every|each|one|two|four|no|any|your|my|his|their|her|its|own|first|last|next|same|other|only|good|whole|per|\\w+[’']s";
+  "the|a|an|this|that|these|those|every|each|one|two|four|no|any|your|my|his|their|her|its|own|first|last|next|same|other|only|good|whole|per|\\w+[’']s"
 /** Words after which "lead" is a card or a right, not what somebody does, and the same for "leads". */
-const LEAD = `${THE}|opening|trump|quiet`;
-const LEADS = 'two|four|both|bids,';
+const LEAD = `${THE}|opening|trump|quiet`
+const LEADS = 'two|four|both|bids,'
 /** What makes "deal" an order at the start of a sentence. */
-const DEAL_THEM = 'the cards|the next|again|\\. Clockwise';
-const SUIT = 'clubs|spades|hearts|diamonds';
+const DEAL_THEM = 'the cards|the next|again|\\. Clockwise'
+const SUIT = 'clubs|spades|hearts|diamonds'
 /** What is counted and makes "ten" a number: ten tricks. */
 const COUNTED =
-  'more|dealt|unknown|other|cards?|tricks?|points?|trumps?|games?|hands?|deals?|fulls?|hearts|spades|clubs|diamonds|seconds|minutes|percent|of|out|times|in|a|on one side';
+  'more|dealt|unknown|other|cards?|tricks?|points?|trumps?|games?|hands?|deals?|fulls?|hearts|spades|clubs|diamonds|seconds|minutes|percent|of|out|times|in|a|on one side'
 /** Words after which "trumps" is a number of cards, not what somebody does. */
 const HAVE =
-  "the|your|my|his|her|their|its|our|these|those|all|both|no|more|few|fewer|many|other|last|sure|small|high|highest|of|two|three|four|five|six|seven|eight|nine|ten|eleven|\\w+[’']s";
+  "the|your|my|his|her|their|its|our|these|those|all|both|no|more|few|fewer|many|other|last|sure|small|high|highest|of|two|three|four|five|six|seven|eight|nine|ten|eleven|\\w+[’']s"
 
 /** What may follow "with two" when jacks are counted: no jacks, no cards, no suits. */
-const COUNT_ENDS = '$|[,.:;?”]|and|are|cannot|cover|do|is|it|no|or without|takes|would|makes';
+const COUNT_ENDS = '$|[,.:;?”]|and|are|cannot|cover|do|is|it|no|or without|takes|would|makes'
 
 /** "jack of clubs" → "Kreuz-Bube". */
 const inSuits = (en: string, de: string): Record<string, string> => ({
@@ -62,7 +62,7 @@ const inSuits = (en: string, de: string): Record<string, string> => ({
   [`${en} of spades`]: `Pik-${de}`,
   [`${en} of hearts`]: `Herz-${de}`,
   [`${en} of diamonds`]: `Karo-${de}`,
-});
+})
 
 /** Seven to ten are cards only where "the", "bare" or another card stands before them and nothing that is counted behind. */
 const pip = (en: string, de: string): Record<string, string> => ({
@@ -73,7 +73,7 @@ const pip = (en: string, de: string): Record<string, string> => ({
   [`${en} of trumps`]: `Trumpf-${de}`,
   [`(!by) ${en}s`]: `${de}en`,
   ...inSuits(en, de),
-});
+})
 
 const PLAYERS: readonly Word[] = [
   {
@@ -146,7 +146,13 @@ const PLAYERS: readonly Word[] = [
     plain: true,
   },
   { en: 'dealer', de: 'der Geber', sound: 'GAY-ber', level: 'karo', forms: { dealer: 'Geber' } },
-  { en: 'forehand', de: 'die Vorhand', sound: 'FOR-hahnt', level: 'karo', forms: { forehand: 'Vorhand' } },
+  {
+    en: 'forehand',
+    de: 'die Vorhand',
+    sound: 'FOR-hahnt',
+    level: 'karo',
+    forms: { forehand: 'Vorhand' },
+  },
   {
     en: 'middlehand',
     de: 'die Mittelhand',
@@ -161,7 +167,7 @@ const PLAYERS: readonly Word[] = [
     level: 'karo',
     forms: { rearhand: 'Hinterhand' },
   },
-];
+]
 
 const CARDS: readonly Word[] = [
   {
@@ -217,7 +223,11 @@ const CARDS: readonly Word[] = [
     de: 'die kurze Farbe',
     sound: 'KOOR-tsuh FAR-buh',
     level: 'kreuz',
-    forms: { 'short suit': 'kurze Farbe', 'short suits': 'kurze Farben', 'shortest suit': 'kürzeste Farbe' },
+    forms: {
+      'short suit': 'kurze Farbe',
+      'short suits': 'kurze Farben',
+      'shortest suit': 'kürzeste Farbe',
+    },
   },
   {
     en: 'trump',
@@ -347,7 +357,8 @@ const CARDS: readonly Word[] = [
       fulls: 'Volle',
       'full ones': 'Volle',
       'full cards': 'Volle',
-      '(a|another|which|every|no|his|your|the) full (!of|mat|game|games|auction|annotated)': 'Volle',
+      '(a|another|which|every|no|his|your|the) full (!of|mat|game|games|auction|annotated)':
+        'Volle',
     },
   },
   {
@@ -357,7 +368,13 @@ const CARDS: readonly Word[] = [
     level: 'karo',
     forms: { duds: 'Luschen', dud: 'Lusche' },
   },
-  { en: 'pictures', de: 'die Bilder', sound: 'BIL-der', level: 'pik', forms: { pictures: 'Bilder' } },
+  {
+    en: 'pictures',
+    de: 'die Bilder',
+    sound: 'BIL-der',
+    level: 'pik',
+    forms: { pictures: 'Bilder' },
+  },
   {
     en: 'bare',
     de: 'blank',
@@ -386,7 +403,7 @@ const CARDS: readonly Word[] = [
     forms: { 'the skat': 'der Skat' },
     plain: true,
   },
-];
+]
 
 const AUCTION: readonly Word[] = [
   {
@@ -529,7 +546,11 @@ const AUCTION: readonly Word[] = [
     de: 'das Handspiel',
     sound: 'HAHNT-shpeel',
     level: 'herz',
-    forms: { 'hand game': 'Handspiel', 'hand games': 'Handspiele', 'from the hand': 'aus der Hand' },
+    forms: {
+      'hand game': 'Handspiel',
+      'hand games': 'Handspiele',
+      'from the hand': 'aus der Hand',
+    },
     also: ['Kreuz Hand', 'Pik Hand', 'Herz Hand', 'Karo Hand', 'Grand Hand', 'Null Hand'],
   },
   {
@@ -586,7 +607,7 @@ const AUCTION: readonly Word[] = [
     level: 'herz',
     forms: { value: 'Spielwert', values: 'Spielwerte', 'value of … game': 'Spielwert' },
   },
-];
+]
 
 const PLAYING: readonly Word[] = [
   {
@@ -813,7 +834,7 @@ const PLAYING: readonly Word[] = [
     level: 'herz',
     forms: { 'counts double': 'zählt doppelt', 'count double': 'doppelt zählen' },
   },
-];
+]
 
 const AFTERWARDS: readonly Word[] = [
   {
@@ -854,7 +875,7 @@ const AFTERWARDS: readonly Word[] = [
     forms: { play: 'spielen', plays: 'spielt', played: 'gespielt', playing: 'spielen' },
     plain: true,
   },
-];
+]
 
 /** Pub rules. In a text these words stand in German anyway, so they are only listed, with their sound. */
 const HOUSE: readonly Word[] = [
@@ -914,7 +935,7 @@ const HOUSE: readonly Word[] = [
     forms: { 'Bock round': 'Bockrunde', 'Bock rounds': 'Bockrunden' },
     plain: true,
   },
-];
+]
 
 /** All words, in the order of a deal. */
 export const WORD_GROUPS: readonly { en: string; de: string; words: readonly Word[] }[] = [
@@ -924,6 +945,6 @@ export const WORD_GROUPS: readonly { en: string; de: string; words: readonly Wor
   { en: 'Playing', de: 'Das Spielen', words: PLAYING },
   { en: 'After the deal', de: 'Nach dem Spiel', words: AFTERWARDS },
   { en: 'The rules of the pub', de: 'Kneipenregeln', words: HOUSE },
-];
+]
 
-export const WORDS: readonly Word[] = WORD_GROUPS.flatMap((g) => g.words);
+export const WORDS: readonly Word[] = WORD_GROUPS.flatMap((g) => g.words)

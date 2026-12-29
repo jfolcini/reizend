@@ -1,20 +1,23 @@
-import process from 'node:process';
-import { defineConfig, devices } from '@playwright/test';
+import process from 'node:process'
+
+import { defineConfig, devices } from '@playwright/test'
 
 /** Two runs at the same time need two ports: TEST_PORT=4174 npm run test:browser */
-const port = Number(process.env['TEST_PORT'] ?? 4173);
-const ci = !!process.env['CI'];
+const port = Number(process.env['TEST_PORT'] ?? 4173)
+const ci = !!process.env['CI']
 /** A browser that is there already, under whatever name: CHROME_PATH=/usr/bin/chromium npm run test:browser */
-const { CHROME_PATH } = process.env;
+const { CHROME_PATH } = process.env
 /** Every GitHub runner has Chrome, and so has nearly every desk. Nothing is downloaded for it. */
-const chrome = CHROME_PATH ? { launchOptions: { executablePath: CHROME_PATH } } : { channel: 'chrome' };
+const chrome = CHROME_PATH
+  ? { launchOptions: { executablePath: CHROME_PATH } }
+  : { channel: 'chrome' }
 
 /** A phone with Android: Chrome, fingers instead of a mouse, and the height that is left between the bars of the browser. */
 const android = (width: number, height: number) => ({
   ...devices['Pixel 7'],
   ...chrome,
   viewport: { width, height },
-});
+})
 
 const chromes = [
   { name: 'phone', use: android(412, 780) },
@@ -25,7 +28,7 @@ const chromes = [
     use: { ...devices['Desktop Chrome'], ...chrome },
     testMatch: /screens|play|keyboard|policy/,
   },
-];
+]
 const others = [
   { name: 'iPhone', use: devices['iPhone 15'] ?? {}, testIgnore: /access|keyboard/ },
   {
@@ -33,18 +36,18 @@ const others = [
     use: devices['Desktop Firefox'] ?? {},
     testMatch: /screens|play|keyboard|policy/,
   },
-];
+]
 
 /**
  * ENGINES=all adds Safari's engine and Firefox, which have to be fetched before: npx playwright install webkit firefox.
  * ENGINES=iPhone or ENGINES=Firefox runs only that one.
  */
 function wanted(engines = 'Chrome') {
-  if (engines === 'Chrome') return chromes;
-  if (engines === 'all') return [...chromes, ...others];
-  const one = others.filter((p) => p.name === engines);
-  if (one.length === 0) throw new Error(`ENGINES=${engines}? It can be all, iPhone or Firefox.`);
-  return one;
+  if (engines === 'Chrome') return chromes
+  if (engines === 'all') return [...chromes, ...others]
+  const one = others.filter((p) => p.name === engines)
+  if (one.length === 0) throw new Error(`ENGINES=${engines}? It can be all, iPhone or Firefox.`)
+  return one
 }
 
 /**
@@ -77,4 +80,4 @@ export default defineConfig({
     reuseExistingServer: false,
   },
   projects: wanted(process.env['ENGINES']),
-});
+})

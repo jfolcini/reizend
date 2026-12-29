@@ -5,12 +5,12 @@
   "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
   "files": {
     // Generated: data/ and the lockfile. Checked by other tools: Markdown.
-    "includes": ["**", "!!data", "!package-lock.json", "!**/*.md"]
+    "includes": ["**", "!!data", "!package-lock.json", "!**/*.md"],
   },
   "formatter": { "indentStyle": "space", "indentWidth": 2, "lineWidth": 110 },
   "javascript": {
     "globals": ["__LINKS__"],
-    "formatter": { "quoteStyle": "single" }
+    "formatter": { "quoteStyle": "single" },
   },
   "linter": {
     "domains": {
@@ -34,7 +34,7 @@
       "tanstackQuery": "none",
       "turborepo": "none",
       "types": "none",
-      "vue": "none"
+      "vue": "none",
     },
     // All rules of these groups, each of them an error. What is off, and why, comes first in "overrides".
     "rules": {
@@ -44,8 +44,8 @@
       "performance": "error",
       "security": "error",
       "style": "error",
-      "suspicious": "error"
-    }
+      "suspicious": "error",
+    },
   },
   "overrides": [
     // ---- Rules that do not fit this code -------------------------------------------------------------------------------------
@@ -55,11 +55,14 @@
         "rules": {
           "a11y": {
             // A row of buttons is a div with role="group" and a label. A fieldset would bring a frame and a legend.
-            "useSemanticElements": "off"
+            "useSemanticElements": "off",
           },
           "complexity": {
             // The limit for new code. Older functions above it carry a comment, and that list may only get shorter.
-            "noExcessiveCognitiveComplexity": { "level": "error", "options": { "maxAllowedComplexity": 30 } },
+            "noExcessiveCognitiveComplexity": {
+              "level": "error",
+              "options": { "maxAllowedComplexity": 30 },
+            },
             // JSX and tables are long without being complicated; complexity is limited above.
             "noExcessiveLinesPerFunction": "off",
             // "!!x" is an idiom everybody reads.
@@ -72,7 +75,7 @@
             // "!a && !b" says more than "!(a || b)" when a and b are two facts about a hand.
             "useSimplifiedLogicExpression": "off",
             // "for (;;)" is the loop that ends with a return.
-            "useWhile": "off"
+            "useWhile": "off",
           },
           "correctness": {
             // Only scripts and tests run in Node.js (see below), and there the compiler knows "process".
@@ -82,10 +85,10 @@
             // A dependency that is not used says "again, whenever this changes".
             "useExhaustiveDependencies": {
               "level": "error",
-              "options": { "reportUnnecessaryDependencies": false }
+              "options": { "reportUnnecessaryDependencies": false },
             },
             // Ids are the addresses of sections: "#auction" has to be written down.
-            "useUniqueElementIds": "off"
+            "useUniqueElementIds": "off",
           },
           "performance": {
             // One card after the other is what this program is about.
@@ -98,11 +101,11 @@
             // The generators of a level are read as herz.freshHand(), and that is clearer than ten renamed imports.
             "noNamespaceImport": "off",
             // A pattern stands where it is used. The hot code (solver, sampling) has none.
-            "useTopLevelRegex": "off"
+            "useTopLevelRegex": "off",
           },
           "security": {
             // betterleaks looks for secrets in the whole history. This rule takes our number tables for keys.
-            "noSecrets": "off"
+            "noSecrets": "off",
           },
           "style": {
             // Early exits keep loops flat.
@@ -113,7 +116,7 @@
             "noExcessiveClassesPerFile": "off",
             "noExcessiveLinesPerFile": {
               "level": "error",
-              "options": { "maxLines": 1000, "skipBlankLines": true }
+              "options": { "maxLines": 1000, "skipBlankLines": true },
             },
             // Drawings and tables are made of fixed colors; what follows the theme goes through the variables of base.css.
             "noHexColors": "off",
@@ -146,7 +149,7 @@
             "useExportsLast": "off",
             "useFilenamingConvention": {
               "level": "error",
-              "options": { "filenameCases": ["kebab-case", "camelCase", "PascalCase"] }
+              "options": { "filenameCases": ["kebab-case", "camelCase", "PascalCase"] },
             },
             "useNamedCaptureGroup": "off",
             // Cards are called S10 and CJ, games Grand and Null.
@@ -158,7 +161,7 @@
             // The rule-of-thumb player has no state, but the same interface as the one that has.
             "useThisInClassMethods": "off",
             // All our characters, suits and umlauts included, are single code units.
-            "useUnicodeRegex": "off"
+            "useUnicodeRegex": "off",
           },
           "suspicious": {
             // Rows that never change their order.
@@ -190,15 +193,15 @@
                   "overscroll-behavior",
                   "scrollbar-width",
                   "text-wrap",
-                  "user-select"
+                  "user-select",
                 ],
-                "allowSelectors": ["marker"]
-              }
+                "allowSelectors": ["marker"],
+              },
             },
-            "noConsole": { "level": "error", "options": { "allow": ["error"] } }
-          }
-        }
-      }
+            "noConsole": { "level": "error", "options": { "allow": ["error"] } },
+          },
+        },
+      },
     },
     // ---- Layers -----------------------------------------------------------------------------------------------------------
     // engine ← ai ← coach, engine ← content ← ui ← lessons ← app. Each list says what a layer may import besides its own files;
@@ -214,14 +217,14 @@
                 "patterns": [
                   {
                     "group": ["**", "!./**"],
-                    "message": "The rules of the game need nothing but themselves."
-                  }
-                ]
-              }
-            }
-          }
-        }
-      }
+                    "message": "The rules of the game need nothing but themselves.",
+                  },
+                ],
+              },
+            },
+          },
+        },
+      },
     },
     {
       "includes": ["src/ai/**"],
@@ -234,14 +237,14 @@
                 "patterns": [
                   {
                     "group": ["**", "!./**", "!**/engine/**", "!virtual:ai-worker"],
-                    "message": "A computer player knows the rules (engine) and nothing else."
-                  }
-                ]
-              }
-            }
-          }
-        }
-      }
+                    "message": "A computer player knows the rules (engine) and nothing else.",
+                  },
+                ],
+              },
+            },
+          },
+        },
+      },
     },
     {
       "includes": ["src/coach/**"],
@@ -263,16 +266,16 @@
                       "!**/ai/handcount.ts",
                       "!**/ai/handEval.ts",
                       "!**/ai/layouts.ts",
-                      "!**/ai/solver.ts"
+                      "!**/ai/solver.ts",
                     ],
-                    "message": "The coach may use the rules, the advice (ai/types.ts) and the arithmetic of the players, but not the players themselves."
-                  }
-                ]
-              }
-            }
-          }
-        }
-      }
+                    "message": "The coach may use the rules, the advice (ai/types.ts) and the arithmetic of the players, but not the players themselves.",
+                  },
+                ],
+              },
+            },
+          },
+        },
+      },
     },
     {
       "includes": ["src/content/**"],
@@ -285,14 +288,14 @@
                 "patterns": [
                   {
                     "group": ["**", "!./**", "!../*.ts", "!**/engine/**"],
-                    "message": "Content is data. It knows how to write cards (engine) and nothing else."
-                  }
-                ]
-              }
-            }
-          }
-        }
-      }
+                    "message": "Content is data. It knows how to write cards (engine) and nothing else.",
+                  },
+                ],
+              },
+            },
+          },
+        },
+      },
     },
     {
       "includes": ["src/ui/**"],
@@ -314,16 +317,16 @@
                       "!**/content/**",
                       "!**/data/lab/*.json",
                       "!**/ai/handcount.ts",
-                      "!**/ai/handEval.ts"
+                      "!**/ai/handEval.ts",
                     ],
-                    "message": "Widgets show rules, content and numbers. They know no lesson, no screen and no player."
-                  }
-                ]
-              }
-            }
-          }
-        }
-      }
+                    "message": "Widgets show rules, content and numbers. They know no lesson, no screen and no player.",
+                  },
+                ],
+              },
+            },
+          },
+        },
+      },
     },
     {
       "includes": ["src/lessons/**"],
@@ -344,16 +347,16 @@
                       "!**/content/**",
                       "!**/data/lab/*.json",
                       "!**/ui/**",
-                      "!**/ai/handcount.ts"
+                      "!**/ai/handcount.ts",
                     ],
-                    "message": "A lesson is also a page of its own, so it must not drag in the trainer or a player."
-                  }
-                ]
-              }
-            }
-          }
-        }
-      }
+                    "message": "A lesson is also a page of its own, so it must not drag in the trainer or a player.",
+                  },
+                ],
+              },
+            },
+          },
+        },
+      },
     },
     // ---- Pages never talk to a server ---------------------------------------------------------------------------------------
     {
@@ -368,13 +371,13 @@
                   "fetch": "The pages work without a network, and their security policy blocks it.",
                   "XMLHttpRequest": "The pages work without a network, and their security policy blocks it.",
                   "WebSocket": "The pages work without a network, and their security policy blocks it.",
-                  "EventSource": "The pages work without a network, and their security policy blocks it."
-                }
-              }
-            }
-          }
-        }
-      }
+                  "EventSource": "The pages work without a network, and their security policy blocks it.",
+                },
+              },
+            },
+          },
+        },
+      },
     },
     // ---- Exceptions by place -----------------------------------------------------------------------------------------------
     {
@@ -386,9 +389,9 @@
         "src/globals.d.ts",
         "*.config.ts",
         "stryker.config.mjs",
-        ".htmlvalidate.mjs"
+        ".htmlvalidate.mjs",
       ],
-      "linter": { "rules": { "style": { "noDefaultExport": "off" } } }
+      "linter": { "rules": { "style": { "noDefaultExport": "off" } } },
     },
     {
       // Programs for the terminal.
@@ -397,9 +400,9 @@
         "rules": {
           "correctness": { "noNodejsModules": "off" },
           "style": { "noProcessEnv": "off" },
-          "suspicious": { "noConsole": "off" }
-        }
-      }
+          "suspicious": { "noConsole": "off" },
+        },
+      },
     },
     {
       // Playwright has "test", Vitest "it".
@@ -409,11 +412,11 @@
           "style": {
             "useConsistentTestIt": {
               "level": "error",
-              "options": { "function": "test", "withinDescribe": "test" }
-            }
-          }
-        }
-      }
+              "options": { "function": "test", "withinDescribe": "test" },
+            },
+          },
+        },
+      },
     },
     {
       "includes": ["tests/**"],
@@ -423,23 +426,23 @@
           "complexity": { "noExcessiveCognitiveComplexity": "off" },
           "performance": { "noDelete": "off" },
           // Stand-ins that do nothing.
-          "suspicious": { "noEmptyBlockStatements": "off" }
-        }
-      }
+          "suspicious": { "noEmptyBlockStatements": "off" },
+        },
+      },
     },
     {
       "includes": ["**/*.css"],
-      "linter": { "rules": { "style": { "noExcessiveLinesPerFile": "off" } } }
+      "linter": { "rules": { "style": { "noExcessiveLinesPerFile": "off" } } },
     },
     {
       // Written by lab/export_ts.py. It says "do not edit", and the formatter obeys as well.
       "includes": ["src/ai/weights.ts"],
       "formatter": { "enabled": false },
-      "linter": { "rules": { "suspicious": { "noApproximativeNumericConstant": "off" } } }
+      "linter": { "rules": { "suspicious": { "noApproximativeNumericConstant": "off" } } },
     },
     {
       "includes": ["tsconfig*.json", ".oxlintrc.json", "knip.json", "*.jsonc"],
-      "json": { "parser": { "allowComments": true, "allowTrailingCommas": false } }
-    }
-  ]
+      "json": { "parser": { "allowComments": true, "allowTrailingCommas": false } },
+    },
+  ],
 }

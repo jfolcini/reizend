@@ -1,6 +1,6 @@
 /** The same 32 cards as a Grand, once with the lead and once without it. */
-import { GRAND } from '../../engine/index.ts';
-import { type DealtHands, LineViewer, type PlayedLine } from './LineViewer.tsx';
+import { GRAND } from '../../engine/index.ts'
+import { type DealtHands, LineViewer, type PlayedLine } from './LineViewer.tsx'
 
 export const RACE_DEAL: DealtHands = {
   hands: [
@@ -11,7 +11,7 @@ export const RACE_DEAL: DealtHands = {
   skat: 'CQ DQ',
   game: GRAND,
   declarer: 0,
-};
+}
 
 export const RACE_LINES: readonly PlayedLine[] = [
   {
@@ -52,6 +52,6 @@ export const RACE_LINES: readonly PlayedLine[] = [
       '**55 to 65.** The same 32 cards, and thirty points less for you.',
     ],
   },
-];
+]
 
-export const SeatRace = () => <LineViewer deal={RACE_DEAL} lines={RACE_LINES} />;
+export const SeatRace = () => <LineViewer deal={RACE_DEAL} lines={RACE_LINES} />

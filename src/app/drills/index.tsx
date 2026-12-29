@@ -1,18 +1,19 @@
-import type { ComponentType } from 'preact';
-import { type DrillId, type DrillInfo, INFO } from './info.ts';
-import type { DrillProps } from './run.ts';
-import { IsItWatertight, WhichGame } from './screens/grand.tsx';
-import { HowHigh, NumbersByEar, WhatIsItWorth, WithOrWithout } from './screens/herz.tsx';
-import { AddPoints, WhatMayYouPlay, WhoTakesTheTrick } from './screens/karo.tsx';
-import { SmearOrSave, WhoHasNoneLeft } from './screens/kontra.tsx';
-import { PlanFor61, RunningCount, TrumpCountdown } from './screens/kreuz.tsx';
-import { FirstLead, LeadNoTrump } from './screens/leads.tsx';
-import { LastThree, RebuildTheHand, WhatTheBidGivesAway } from './screens/ouvert.tsx';
-import { IsItAGame, WhatToPutAway } from './screens/pik.tsx';
-import { KontraOrNot, WhichCardIsTheDanger } from './screens/ramsch.tsx';
+import type { ComponentType } from 'preact'
+
+import { type DrillId, type DrillInfo, INFO } from './info.ts'
+import type { DrillProps } from './run.ts'
+import { IsItWatertight, WhichGame } from './screens/grand.tsx'
+import { HowHigh, NumbersByEar, WhatIsItWorth, WithOrWithout } from './screens/herz.tsx'
+import { AddPoints, WhatMayYouPlay, WhoTakesTheTrick } from './screens/karo.tsx'
+import { SmearOrSave, WhoHasNoneLeft } from './screens/kontra.tsx'
+import { PlanFor61, RunningCount, TrumpCountdown } from './screens/kreuz.tsx'
+import { FirstLead, LeadNoTrump } from './screens/leads.tsx'
+import { LastThree, RebuildTheHand, WhatTheBidGivesAway } from './screens/ouvert.tsx'
+import { IsItAGame, WhatToPutAway } from './screens/pik.tsx'
+import { KontraOrNot, WhichCardIsTheDanger } from './screens/ramsch.tsx'
 
 export interface Drill extends DrillInfo {
-  Component: ComponentType<DrillProps>;
+  Component: ComponentType<DrillProps>
 }
 
 const SCREENS: Record<DrillId, ComponentType<DrillProps>> = {
@@ -39,7 +40,7 @@ const SCREENS: Record<DrillId, ComponentType<DrillProps>> = {
   'last-three': LastThree,
   'kontra-or-not': KontraOrNot,
   'which-card-is-the-danger': WhichCardIsTheDanger,
-};
+}
 
 /** Endless exercises, in course order. */
-export const DRILLS: readonly Drill[] = INFO.map((d) => ({ ...d, Component: SCREENS[d.id] }));
+export const DRILLS: readonly Drill[] = INFO.map((d) => ({ ...d, Component: SCREENS[d.id] }))

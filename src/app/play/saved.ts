@@ -3,7 +3,7 @@
  * trust. The deal begins anew with its cards and is played again word by word; if that does not work the cards are put
  * away, and the score sheet stays. An opinion of the coach that cannot be read is asked for once more.
  */
-import { isSaying } from '../../content/sayings.ts';
+import { isSaying } from '../../content/sayings.ts'
 import {
   type Action,
   type Contract,
@@ -13,58 +13,66 @@ import {
   newGame,
   OFFICIAL_RULES,
   type Seat,
-} from '../../engine/index.ts';
-import { isCard, isCount, isObject, isPair, isText, only, type Stored } from '../stored.ts';
-import { type Deal, type Move, type Prefs, passedOut, replayLog, type SheetRow, WISHES } from './state.ts';
+} from '../../engine/index.ts'
+import { isCard, isCount, isObject, isPair, isText, only, type Stored } from '../stored.ts'
+import {
+  type Deal,
+  type Move,
+  type Prefs,
+  passedOut,
+  replayLog,
+  type SheetRow,
+  WISHES,
+} from './state.ts'
 
 /** What has to survive a reload. */
 export interface Saved {
-  v: 1;
-  deal: Deal | null;
-  sheet: SheetRow[];
-  prefs: Prefs;
-  dealer: Seat;
-  recent: string[];
-  streaks: Record<string, number>;
+  v: 1
+  deal: Deal | null
+  sheet: SheetRow[]
+  prefs: Prefs
+  dealer: Seat
+  recent: string[]
+  streaks: Record<string, number>
 }
 
-const isNumber = (x: unknown): x is number => Number.isFinite(x);
-const isSeat = (x: unknown): x is Seat => x === 0 || x === 1 || x === 2;
-const orNull = <T>(x: unknown, is: (y: unknown) => y is T): T | null => (is(x) ? x : null);
+const isNumber = (x: unknown): x is number => Number.isFinite(x)
+const isSeat = (x: unknown): x is Seat => x === 0 || x === 1 || x === 2
+const orNull = <T>(x: unknown, is: (y: unknown) => y is T): T | null => (is(x) ? x : null)
 
 function readContract(x: unknown): Contract | null {
-  if (!isObject(x)) return null;
-  const c: Stored<Contract> = x;
-  if (!isCount(c.game) || c.game > 6) return null;
+  if (!isObject(x)) return null
+  const c: Stored<Contract> = x
+  if (!isCount(c.game) || c.game > 6) return null
   return contract(c.game as Contract['game'], {
     hand: c.hand === true,
     schneiderAnnounced: c.schneiderAnnounced === true,
     schwarzAnnounced: c.schwarzAnnounced === true,
     ouvert: c.ouvert === true,
-  });
+  })
 }
 
 /** An action with nothing in it that does not belong there. Whether the rules allow it is seen when it is played. */
 function readAction(x: unknown): Action {
-  const a = isObject(x) ? x : {};
-  const { type, value, card, cards, seat, discard } = a;
+  const a = isObject(x) ? x : {}
+  const { type, value, card, cards, seat, discard } = a
   switch (type) {
     case 'bid':
-      if (isCount(value)) return { type, value };
-      break;
+      if (isCount(value)) return { type, value }
+      break
     case 'play':
-      if (isCard(card)) return { type, card };
-      break;
+      if (isCard(card)) return { type, card }
+      break
     case 'push':
-      if (isPair(cards)) return { type, cards };
-      break;
+      if (isPair(cards)) return { type, cards }
+      break
     case 'kontra':
-      if (isSeat(seat)) return { type, seat };
-      break;
+      if (isSeat(seat)) return { type, seat }
+      break
     case 'declare': {
-      const named = readContract(a['contract']);
-      if (named) return { type, contract: named, ...(isPair(discard) ? { discard } : {}) };
-      break;
+      const named = readContract(a['contract'])
+      if (named) return { type, contract: named, ...(isPair(discard) ? { discard } : {}) }
+      break
     }
     case 'hold':
     case 'pass':
@@ -72,44 +80,49 @@ function readAction(x: unknown): Action {
     case 'shove':
     case 're':
     case 'concede':
-      return { type };
+      return { type }
     default:
   }
-  throw new Error('Nobody can have done this.');
+  throw new Error('Nobody can have done this.')
 }
 
-const KONTRA: readonly unknown[] = ['bidders', 'anyone'] satisfies HouseRules['kontra'][];
-const RAMSCH: readonly unknown[] = ['plain', 'push'] satisfies HouseRules['ramsch'][];
+const KONTRA: readonly unknown[] = ['bidders', 'anyone'] satisfies HouseRules['kontra'][]
+const RAMSCH: readonly unknown[] = ['plain', 'push'] satisfies HouseRules['ramsch'][]
 /** Older versions knew no house rules. */
 function readRules(x: unknown): HouseRules {
-  const r: Stored<HouseRules> = isObject(x) ? x : {};
+  const r: Stored<HouseRules> = isObject(x) ? x : {}
   return {
     kontra: KONTRA.includes(r.kontra) ? (r.kontra as HouseRules['kontra']) : OFFICIAL_RULES.kontra,
     ramsch: RAMSCH.includes(r.ramsch) ? (r.ramsch as HouseRules['ramsch']) : OFFICIAL_RULES.ramsch,
-  };
+  }
 }
 
 /** The first position, dealt anew from its 32 cards. */
 function readBase(x: unknown): GameState {
-  const g: Stored<GameState> = isObject(x) ? x : {};
-  const dealt: Stored<GameState['dealt']> = isObject(g.dealt) ? g.dealt : {};
-  const [a, b, c] = Array.isArray(dealt.hands) ? dealt.hands.map((h) => only(h, isCard)) : [];
+  const g: Stored<GameState> = isObject(x) ? x : {}
+  const dealt: Stored<GameState['dealt']> = isObject(g.dealt) ? g.dealt : {}
+  const [a, b, c] = Array.isArray(dealt.hands) ? dealt.hands.map((h) => only(h, isCard)) : []
   if (!isCount(g.seed) || !isSeat(g.dealer) || !a || !b || !c || !isPair(dealt.skat))
-    throw new Error('Not a deal.');
-  if ([a, b, c].some((h) => h.length !== 10)) throw new Error('Ten cards for everybody.');
-  const fresh = newGame(g.seed, g.dealer, { hands: [a, b, c], skat: dealt.skat }, readRules(g.rules));
+    throw new Error('Not a deal.')
+  if ([a, b, c].some((h) => h.length !== 10)) throw new Error('Ten cards for everybody.')
+  const fresh = newGame(
+    g.seed,
+    g.dealer,
+    { hands: [a, b, c], skat: dealt.skat },
+    readRules(g.rules),
+  )
   // A Ramsch that was asked for begins after an auction in which nobody has said a word.
-  return isObject(g.ramsch) ? passedOut(fresh) : fresh;
+  return isObject(g.ramsch) ? passedOut(fresh) : fresh
 }
 
 /** A puzzle begins in the middle of a deal. Its position is taken as it stands, if all 32 cards are in it. */
 function readPosition(x: unknown): GameState {
-  const fresh = readBase(x);
-  const g = x as GameState;
-  const cards: unknown[] = [g.hands, g.skat, g.trick, g.tricks.map((t) => t.cards)].flat(3);
+  const fresh = readBase(x)
+  const g = x as GameState
+  const cards: unknown[] = [g.hands, g.skat, g.trick, g.tricks.map((t) => t.cards)].flat(3)
   if (cards.length !== 32 || new Set(cards).size !== 32 || !cards.every(isCard))
-    throw new Error('Some cards are missing.');
-  return { ...fresh, ...g };
+    throw new Error('Some cards are missing.')
+  return { ...fresh, ...g }
 }
 
 /** The list that belongs to each kind of opinion. The screens go through it, so it has to be one. */
@@ -120,39 +133,44 @@ const LISTS: ReadonlyMap<unknown, string | null> = new Map([
   ['push', 'options'],
   ['kontra', null],
   ['play', 'options'],
-]);
+])
 function isAdvice(x: unknown): x is NonNullable<Move['advice']> {
-  if (!isObject(x) || !LISTS.has(x['kind']) || !isObject(x['data'])) return false;
-  const name = LISTS.get(x['kind']);
-  return !name || Array.isArray(x['data'][name]);
+  if (!isObject(x) || !LISTS.has(x['kind']) || !isObject(x['data'])) return false
+  const name = LISTS.get(x['kind'])
+  return !name || Array.isArray(x['data'][name])
 }
 
 /** What the learner has decided, as far as it is what stands in the log. */
 function readMoves(x: unknown, log: readonly Action[]): Move[] {
-  const moves: Move[] = [];
+  const moves: Move[] = []
   for (const entry of Array.isArray(x) ? x : []) {
-    const m: Stored<Move> = isObject(entry) ? entry : {};
-    const { id, at, advice, review } = m;
-    if (!isCount(id) || !isCount(at) || moves.some((y) => y.id === id || y.at >= at)) continue;
-    const action = log[at];
-    if (!action) continue;
-    const known = orNull(advice, isAdvice);
-    const verdict = known && isObject(review) ? (review as unknown as Move['review']) : null;
-    moves.push({ id, at, action, advice: known, review: verdict });
+    const m: Stored<Move> = isObject(entry) ? entry : {}
+    const { id, at, advice, review } = m
+    if (!isCount(id) || !isCount(at) || moves.some((y) => y.id === id || y.at >= at)) continue
+    const action = log[at]
+    if (!action) continue
+    const known = orNull(advice, isAdvice)
+    const verdict = known && isObject(review) ? (review as unknown as Move['review']) : null
+    moves.push({ id, at, action, advice: known, review: verdict })
   }
-  return moves;
+  return moves
 }
 
-const PRACTICE: readonly unknown[] = ['again', 'seat', 'puzzle', 'rewind'] satisfies Deal['practice'][];
+const PRACTICE: readonly unknown[] = [
+  'again',
+  'seat',
+  'puzzle',
+  'rewind',
+] satisfies Deal['practice'][]
 
 function readDeal(x: unknown): Deal | null {
-  if (!isObject(x)) return null;
-  const d: Stored<Deal> = x;
+  if (!isObject(x)) return null
+  const d: Stored<Deal> = x
   try {
-    const base = d.practice === 'puzzle' ? readPosition(d.base) : readBase(d.base);
-    const log = (Array.isArray(d.log) ? d.log : []).map(readAction);
-    const over = replayLog(base, log).phase === 'done';
-    const chance: Stored<NonNullable<Deal['chance']>> = isObject(d.chance) ? d.chance : {};
+    const base = d.practice === 'puzzle' ? readPosition(d.base) : readBase(d.base)
+    const log = (Array.isArray(d.log) ? d.log : []).map(readAction)
+    const over = replayLog(base, log).phase === 'done'
+    const chance: Stored<NonNullable<Deal['chance']>> = isObject(d.chance) ? d.chance : {}
     return {
       base,
       log,
@@ -174,25 +192,28 @@ function readDeal(x: unknown): Deal | null {
       settled: orNull(d.settled, isCount),
       silent: orNull(d.silent, isCount),
       chance:
-        isCount(chance.at) && isObject(chance.data) ? { at: chance.at, data: chance.data as never } : null,
-    };
+        isCount(chance.at) && isObject(chance.data)
+          ? { at: chance.at, data: chance.data as never }
+          : null,
+    }
   } catch {
-    return null;
+    return null
   }
 }
 
 /** A row that cannot be read is left out: a sum with a hole in it is worse than a missing row. */
 function readRow(x: unknown): SheetRow[] {
-  if (!isObject(x)) return [];
-  const r: Stored<SheetRow> = x;
-  const { declarer, tops, won, score, factor, ramsch } = r;
+  if (!isObject(x)) return []
+  const r: Stored<SheetRow> = x
+  const { declarer, tops, won, score, factor, ramsch } = r
   const ok =
     (declarer === null || isSeat(declarer)) &&
     typeof won === 'boolean' &&
     isNumber(score) &&
     (factor === undefined || (isCount(factor) && factor > 0)) &&
-    (ramsch === undefined || (Array.isArray(ramsch) && ramsch.length === 3 && ramsch.every(isNumber)));
-  if (!ok) return [];
+    (ramsch === undefined ||
+      (Array.isArray(ramsch) && ramsch.length === 3 && ramsch.every(isNumber)))
+  if (!ok) return []
   return [
     {
       declarer,
@@ -203,24 +224,24 @@ function readRow(x: unknown): SheetRow[] {
       ...(factor === undefined ? {} : { factor }),
       ...(ramsch === undefined ? {} : { ramsch: ramsch as NonNullable<SheetRow['ramsch']> }),
     },
-  ];
+  ]
 }
 
 function readPrefs(x: unknown): Prefs {
-  const p: Stored<Prefs> = isObject(x) ? x : {};
+  const p: Stored<Prefs> = isObject(x) ? x : {}
   return {
     wish: WISHES.find((w) => w === p.wish) ?? 'any',
     test: p.test === true,
     voice: p.voice === true,
-  };
+  }
 }
 
 /** The table as it was left, or null if this is no table at all. */
 export function readSaved(x: unknown): Saved | null {
-  if (!isObject(x)) return null;
-  const s: Stored<Saved> = x;
-  if (s.v !== 1) return null;
-  const streaks = isObject(s.streaks) ? Object.entries(s.streaks).filter(([, n]) => isCount(n)) : [];
+  if (!isObject(x)) return null
+  const s: Stored<Saved> = x
+  if (s.v !== 1) return null
+  const streaks = isObject(s.streaks) ? Object.entries(s.streaks).filter(([, n]) => isCount(n)) : []
   return {
     v: 1,
     deal: readDeal(s.deal),
@@ -229,5 +250,5 @@ export function readSaved(x: unknown): Saved | null {
     dealer: isSeat(s.dealer) ? s.dealer : 0,
     recent: only(s.recent, isText),
     streaks: Object.fromEntries(streaks) as Saved['streaks'],
-  };
+  }
 }

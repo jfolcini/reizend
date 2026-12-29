@@ -1,6 +1,7 @@
 /** Level 5: what to put on partner's trick, and who has run out of what. The first lead is in leads.tsx. */
-import { useState } from 'preact/hooks';
-import { SEAT_NAME } from '../../../content/labels.ts';
+import { useState } from 'preact/hooks'
+
+import { SEAT_NAME } from '../../../content/labels.ts'
 import {
   type Card,
   type Game,
@@ -10,24 +11,31 @@ import {
   type Seat,
   type Suit,
   TRUMP,
-} from '../../../engine/index.ts';
-import { Both, Label, SuitName } from '../../../ui/both.tsx';
-import { rich } from '../../../ui/rich.tsx';
-import { Choices, Frame } from '../frame.tsx';
-import type { CardQuestion } from '../gen/cards.ts';
-import { leadName, leadsOf, type VoidQuestion, voidQuestion, type Who, whyVoid } from '../gen/kontra.ts';
-import { ChoiceHand, cardFeedback, useCardChoice } from '../one-card.tsx';
-import { opinionOn } from '../opinion.ts';
-import { OnTable, TrickList } from '../parts.tsx';
-import { ReelTable, useReel } from '../reel.tsx';
-import { type DrillProps, type Run, type Spec, useRun } from '../run.ts';
-import { fromStack } from '../stacks.ts';
-import { Asking, Watching } from './kreuz.tsx';
-import { SoFar } from './so-far.tsx';
+} from '../../../engine/index.ts'
+import { Both, Label, SuitName } from '../../../ui/both.tsx'
+import { rich } from '../../../ui/rich.tsx'
+import { Choices, Frame } from '../frame.tsx'
+import type { CardQuestion } from '../gen/cards.ts'
+import {
+  leadName,
+  leadsOf,
+  type VoidQuestion,
+  voidQuestion,
+  type Who,
+  whyVoid,
+} from '../gen/kontra.ts'
+import { ChoiceHand, cardFeedback, useCardChoice } from '../one-card.tsx'
+import { opinionOn } from '../opinion.ts'
+import { OnTable, TrickList } from '../parts.tsx'
+import { ReelTable, useReel } from '../reel.tsx'
+import { type DrillProps, type Run, type Spec, useRun } from '../run.ts'
+import { fromStack } from '../stacks.ts'
+import { Asking, Watching } from './kreuz.tsx'
+import { SoFar } from './so-far.tsx'
 
 interface Props<Q> {
-  run: Run<Q>;
-  q: Q;
+  run: Run<Q>
+  q: Q
 }
 
 // ------------------------------------------------------------------------------------------- smear or save
@@ -36,17 +44,17 @@ const SMEAR: Spec<CardQuestion, null> = {
   id: 'smear-or-save',
   steps: ['clear cases', 'closer ones', 'long hands, any seat'],
   make: fromStack('smear-or-save'),
-};
+}
 
 export function SmearOrSave(p: DrillProps) {
-  const run = useRun(SMEAR, p);
-  return <Smear key={run.n} run={run} q={run.q} />;
+  const run = useRun(SMEAR, p)
+  return <Smear key={run.n} run={run} q={run.q} />
 }
 
 function Smear({ run, q }: Props<CardQuestion>) {
-  const { view, state } = q;
-  const declarer = state.declarer!;
-  const choice = useCardChoice(run, view, q.legal, (c) => opinionOn(q, c));
+  const { view, state } = q
+  const declarer = state.declarer!
+  const choice = useCardChoice(run, view, q.legal, (c) => opinionOn(q, c))
   return (
     <Frame
       run={run}
@@ -71,7 +79,7 @@ function Smear({ run, q }: Props<CardQuestion>) {
       />
       <ChoiceHand choice={choice} hand={q.hand} legal={q.legal} />
     </Frame>
-  );
+  )
 }
 
 // ------------------------------------------------------------------------------------------- who is void
@@ -80,11 +88,11 @@ const VOID: Spec<VoidQuestion, null> = {
   id: 'who-is-void',
   steps: ['three tricks', 'four or five tricks', 'one player, all suits'],
   make: voidQuestion,
-};
+}
 
 export function WhoHasNoneLeft(p: DrillProps) {
-  const run = useRun(VOID, p);
-  return <Voids key={run.n} run={run} q={run.q} />;
+  const run = useRun(VOID, p)
+  return <Voids key={run.n} run={run} q={run.q} />
 }
 
 const WHO: readonly { id: Who; en: string; de: string; said: string }[] = [
@@ -92,24 +100,26 @@ const WHO: readonly { id: Who; en: string; de: string; said: string }[] = [
   { id: 'right', en: 'Right', de: 'Rechts', said: 'the right player' },
   { id: 'both', en: 'Both of them', de: 'Beide', said: 'both of them' },
   { id: 'nobody', en: 'Nobody so far', de: 'Bisher keiner', said: 'nobody so far' },
-];
+]
 
 const LeadLabel = ({ lead, game }: { lead: Lead; game: Game }) =>
   lead === TRUMP ? (
     <Both en={leadName(lead, game)} de={onlyJacks(game) ? 'Buben' : 'Trümpfe'} />
   ) : (
     <SuitName suit={lead as Suit} />
-  );
+  )
 
 function Voids({ run, q }: Props<VoidQuestion>) {
-  const reel = useReel(q.tricks);
-  const [picked, setPicked] = useState<Lead[]>([]);
-  const done = run.outcome !== null;
-  const { game } = q;
-  const leads = leadsOf(game);
-  const name = q.player === null ? '' : SEAT_NAME[q.player];
+  const reel = useReel(q.tricks)
+  const [picked, setPicked] = useState<Lead[]>([])
+  const done = run.outcome !== null
+  const { game } = q
+  const leads = leadsOf(game)
+  const name = q.player === null ? '' : SEAT_NAME[q.player]
   const check = (): void =>
-    run.answer(picked.length === q.out.length && picked.every((l) => q.out.includes(l)) ? 'right' : 'wrong');
+    run.answer(
+      picked.length === q.out.length && picked.every((l) => q.out.includes(l)) ? 'right' : 'wrong',
+    )
   const missed = (c: Card, seat: Seat, trick: number): boolean =>
     q.misses.some(
       (m) =>
@@ -117,7 +127,7 @@ function Voids({ run, q }: Props<VoidQuestion>) {
         m.played === c &&
         m.seat === seat &&
         (q.player === null ? m.lead === q.lead : m.seat === q.player),
-    );
+    )
   return (
     <Frame
       run={run}
@@ -130,7 +140,11 @@ function Voids({ run, q }: Props<VoidQuestion>) {
       }
       panel={
         reel.watching ? (
-          <Watching reel={reel} total={q.tricks.length} hint="Look at the first card, then at the others." />
+          <Watching
+            reel={reel}
+            total={q.tricks.length}
+            hint="Look at the first card, then at the others."
+          />
         ) : q.player === null ? (
           <Asking reel={reel}>
             <Choices
@@ -154,7 +168,12 @@ function Voids({ run, q }: Props<VoidQuestion>) {
                   <LeadLabel lead={l} game={game} />
                 </button>
               ))}
-              <button type="button" class="btn primary" disabled={picked.length === 0} onClick={check}>
+              <button
+                type="button"
+                class="btn primary"
+                disabled={picked.length === 0}
+                onClick={check}
+              >
                 <Label en="Check" />
               </button>
             </div>
@@ -183,5 +202,5 @@ function Voids({ run, q }: Props<VoidQuestion>) {
         <ReelTable tricks={q.tricks} reel={reel} hand={q.hand} game={game} declarer={q.declarer} />
       )}
     </Frame>
-  );
+  )
 }

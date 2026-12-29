@@ -9,17 +9,18 @@
  *
  * What each tool guards, and what to do when it complains, is in docs/tooling.md.
  */
-import { spawnSync } from 'node:child_process';
-import { appendFileSync } from 'node:fs';
-import path from 'node:path';
-import process from 'node:process';
-import { parseArgs } from 'node:util';
-import { isMain } from './is-main.ts';
+import { spawnSync } from 'node:child_process'
+import { appendFileSync } from 'node:fs'
+import path from 'node:path'
+import process from 'node:process'
+import { parseArgs } from 'node:util'
+
+import { isMain } from './is-main.ts'
 
 interface Check {
-  name: string;
-  run: string;
-  fix?: string;
+  name: string
+  run: string
+  fix?: string
 }
 
 export const CHECKS: Readonly<Record<string, readonly Check[]>> = {
@@ -33,7 +34,11 @@ export const CHECKS: Readonly<Record<string, readonly Check[]>> = {
   repo: [
     { name: 'spelling', run: 'typos' },
     { name: 'Markdown', run: 'rumdl check .', fix: 'rumdl fmt .' },
-    { name: 'shell scripts', run: 'shellcheck lab/*.sh && shfmt -d lab/*.sh', fix: 'shfmt -w lab/*.sh' },
+    {
+      name: 'shell scripts',
+      run: 'shellcheck lab/*.sh && shfmt -d lab/*.sh',
+      fix: 'shfmt -w lab/*.sh',
+    },
     { name: 'workflows', run: 'actionlint' },
     { name: 'security of the workflows', run: 'zizmor --no-progress --persona=auditor .' },
     { name: 'lockfile', run: 'node scripts/check-lockfile.ts' },
@@ -70,74 +75,79 @@ export const CHECKS: Readonly<Record<string, readonly Check[]>> = {
     { name: 'build', run: 'node scripts/build.ts' },
     { name: 'every device, Chrome, Safari, Firefox', run: 'playwright test' },
   ],
-};
+}
 /** These need browsers that nobody has on the desk, and half an hour. They run when they are asked for by name. */
-const ONLY_BY_NAME: readonly string[] = ['browsers'];
+const ONLY_BY_NAME: readonly string[] = ['browsers']
 
-const root = path.resolve(import.meta.dirname, '..');
+const root = path.resolve(import.meta.dirname, '..')
 // Tools whose checksum was verified come first: a package may bring a command of the same name.
-const folders = ['.cache/tools', '.venv/bin', 'node_modules/.bin'].map((f) => path.join(root, f));
+const folders = ['.cache/tools', '.venv/bin', 'node_modules/.bin'].map((f) => path.join(root, f))
 const env = {
   // Which browsers `browsers` starts. With ENGINES=Firefox in front of the command it is only that one.
   ENGINES: 'all',
   ...process.env,
   PATH: [...folders, process.env['PATH']].join(path.delimiter),
-};
+}
 
 /** Runs one command, quietly if all is well. Returns whether it is. */
 function passes(name: string, command: string): boolean {
-  const start = performance.now();
+  const start = performance.now()
   // This Node.js, not whatever a package calls "node".
-  const ours = command.replace(/\bnode (?=scripts\/)/g, `"${process.execPath}" `);
-  const r = spawnSync(ours, { cwd: root, env, shell: 'bash', encoding: 'utf8', maxBuffer: 2 ** 28 });
-  const seconds = ((performance.now() - start) / 1000).toFixed(1);
-  const ok = r.status === 0;
-  console.log(`${ok ? '✓' : '✗'} ${name.padEnd(44)} ${seconds.padStart(6)} s`);
+  const ours = command.replace(/\bnode (?=scripts\/)/g, `"${process.execPath}" `)
+  const r = spawnSync(ours, { cwd: root, env, shell: 'bash', encoding: 'utf8', maxBuffer: 2 ** 28 })
+  const seconds = ((performance.now() - start) / 1000).toFixed(1)
+  const ok = r.status === 0
+  console.log(`${ok ? '✓' : '✗'} ${name.padEnd(44)} ${seconds.padStart(6)} s`)
   if (!ok) {
-    console.log(`\n$ ${command}\n${r.stdout}${r.stderr}`);
+    console.log(`\n$ ${command}\n${r.stdout}${r.stderr}`)
     // 127 is the answer of the shell when it cannot find a command.
     if (r.status === 127)
-      console.log('Is the tool installed? `npm ci && npm run setup` installs all of them.\n');
+      console.log('Is the tool installed? `npm ci && npm run setup` installs all of them.\n')
   }
-  summary(`| ${ok ? '✅' : '❌'} | ${name} | \`${command}\` | ${seconds} s |`);
-  return ok;
+  summary(`| ${ok ? '✅' : '❌'} | ${name} | \`${command}\` | ${seconds} s |`)
+  return ok
 }
 
 /** GitHub shows this text on the page of the run. */
 function summary(line: string): void {
-  const file = process.env['GITHUB_STEP_SUMMARY'];
-  if (file) appendFileSync(file, `${line}\n`);
+  const file = process.env['GITHUB_STEP_SUMMARY']
+  if (file) appendFileSync(file, `${line}\n`)
 }
 
 function main(): number {
   const { values, positionals } = parseArgs({
-    options: { fix: { type: 'boolean', default: false }, list: { type: 'boolean', default: false } },
+    options: {
+      fix: { type: 'boolean', default: false },
+      list: { type: 'boolean', default: false },
+    },
     allowPositionals: true,
-  });
-  const unknown = positionals.filter((g) => !Object.hasOwn(CHECKS, g));
+  })
+  const unknown = positionals.filter((g) => !Object.hasOwn(CHECKS, g))
   if (unknown.length > 0) {
-    console.error(`No group "${unknown.join('", "')}". There are: ${Object.keys(CHECKS).join(', ')}.`);
-    return 2;
+    console.error(
+      `No group "${unknown.join('", "')}". There are: ${Object.keys(CHECKS).join(', ')}.`,
+    )
+    return 2
   }
   const groups = Object.entries(CHECKS).filter(([g]) =>
     positionals.length === 0 ? !ONLY_BY_NAME.includes(g) : positionals.includes(g),
-  );
+  )
   if (values.list) {
     for (const [group, checks] of groups)
-      console.log(`${group}\n${checks.map((c) => `  ${c.name.padEnd(44)} ${c.run}`).join('\n')}`);
-    return 0;
+      console.log(`${group}\n${checks.map((c) => `  ${c.name.padEnd(44)} ${c.run}`).join('\n')}`)
+    return 0
   }
-  summary('| | check | command | time |\n|---|---|---|---:|');
-  const failed: string[] = [];
+  summary('| | check | command | time |\n|---|---|---|---:|')
+  const failed: string[] = []
   for (const [group, checks] of groups) {
-    console.log(`\n${group}`);
+    console.log(`\n${group}`)
     for (const c of checks) {
-      const command = values.fix ? c.fix : c.run;
-      if (command !== undefined && !passes(c.name, command)) failed.push(c.name);
+      const command = values.fix ? c.fix : c.run
+      if (command !== undefined && !passes(c.name, command)) failed.push(c.name)
     }
   }
-  if (failed.length > 0) console.log(`\n${failed.length} failed: ${failed.join('; ')}`);
-  return failed.length > 0 ? 1 : 0;
+  if (failed.length > 0) console.log(`\n${failed.length} failed: ${failed.join('; ')}`)
+  return failed.length > 0 ? 1 : 0
 }
 
-if (isMain(import.meta.url)) process.exitCode = main();
+if (isMain(import.meta.url)) process.exitCode = main()

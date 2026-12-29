@@ -1,40 +1,56 @@
 /** Practice: the mixed set on top, and for every level its lesson, games, drills and puzzles. */
 
-import type { ComponentChildren } from 'preact';
-import { useMemo } from 'preact/hooks';
-import { GAMES } from '../content/games/index.ts';
-import type { LabelText } from '../content/labels.ts';
-import { inlineTitle, LEVELS, type LevelId, level } from '../content/levels.ts';
-import { gameAtQuestion, type Scenario } from '../content/scenario.ts';
-import { SCENARIOS } from '../content/scenarios/index.ts';
-import { replay, type Walkthrough } from '../content/walkthrough.ts';
-import { type Card, cap, GAME_NAME_DE, type GameState, GRAND, NULL, positionOf } from '../engine/index.ts';
-import { LevelMark } from '../lessons/kit.tsx';
-import { Both, Label } from '../ui/both.tsx';
-import { CardFace } from '../ui/cards.tsx';
-import { Scope } from '../ui/gloss.tsx';
-import { rich } from '../ui/rich.tsx';
-import { DRILLS, type Drill } from './drills/index.tsx';
-import { progressText, promise } from './learn.tsx';
-import { countWord, DRILL_GOAL, lessonHref, levelSteps, type Step, tableOffers } from './learn-next.ts';
-import { type Progress, useProgress } from './progress.ts';
-import { CONTENT, go, OptionsLink } from './shell.tsx';
-import { Icon } from './shell-icons.tsx';
-import { Coaster, LevelMat, Tally } from './shell-tally.tsx';
-import { loadRun, MIXED_SIZE, startOver } from './train-select.ts';
+import type { ComponentChildren } from 'preact'
+import { useMemo } from 'preact/hooks'
+
+import { GAMES } from '../content/games/index.ts'
+import type { LabelText } from '../content/labels.ts'
+import { inlineTitle, LEVELS, type LevelId, level } from '../content/levels.ts'
+import { gameAtQuestion, type Scenario } from '../content/scenario.ts'
+import { SCENARIOS } from '../content/scenarios/index.ts'
+import { replay, type Walkthrough } from '../content/walkthrough.ts'
+import {
+  type Card,
+  cap,
+  GAME_NAME_DE,
+  type GameState,
+  GRAND,
+  NULL,
+  positionOf,
+} from '../engine/index.ts'
+import { LevelMark } from '../lessons/kit.tsx'
+import { Both, Label } from '../ui/both.tsx'
+import { CardFace } from '../ui/cards.tsx'
+import { Scope } from '../ui/gloss.tsx'
+import { rich } from '../ui/rich.tsx'
+import { DRILLS, type Drill } from './drills/index.tsx'
+import {
+  countWord,
+  DRILL_GOAL,
+  lessonHref,
+  levelSteps,
+  type Step,
+  tableOffers,
+} from './learn-next.ts'
+import { progressText, promise } from './learn.tsx'
+import { type Progress, useProgress } from './progress.ts'
+import { Icon } from './shell-icons.tsx'
+import { Coaster, LevelMat, Tally } from './shell-tally.tsx'
+import { CONTENT, go, OptionsLink } from './shell.tsx'
+import { loadRun, MIXED_SIZE, startOver } from './train-select.ts'
 
 /** The corner of a card, large enough to read: the picture beside a puzzle or a game. */
 const Corner = ({ c }: { c: Card }) => (
   <span class="a-corner" aria-hidden="true">
     <CardFace c={c} />
   </span>
-);
+)
 
 export function TrainScreen() {
-  const p = useProgress();
-  const run = loadRun((id) => CONTENT.scenarios.some((s) => s.id === id));
-  const going = run && run.results.length > 0 && run.results.length < run.ids.length ? run : null;
-  const missed = CONTENT.scenarios.filter((s) => p.missed[s.id]);
+  const p = useProgress()
+  const run = loadRun((id) => CONTENT.scenarios.some((s) => s.id === id))
+  const going = run && run.results.length > 0 && run.results.length < run.ids.length ? run : null
+  const missed = CONTENT.scenarios.filter((s) => p.missed[s.id])
   return (
     <Scope class="train">
       <div class="train-top">
@@ -68,8 +84,8 @@ export function TrainScreen() {
                   type="button"
                   class="btn"
                   onClick={() => {
-                    startOver();
-                    go({ at: 'mixed' });
+                    startOver()
+                    go({ at: 'mixed' })
                   }}
                 >
                   <Label en="Start over" />
@@ -86,8 +102,8 @@ export function TrainScreen() {
           </h2>
           <ul class="a-rows two">
             {LEVELS.map((l) => {
-              const steps = levelSteps(l.id, p, CONTENT);
-              const done = steps.filter((s) => s.state === 'done').length;
+              const steps = levelSteps(l.id, p, CONTENT)
+              const done = steps.filter((s) => s.state === 'done').length
               return (
                 <li key={l.id} class={`lv-${l.id}`}>
                   <a class="a-item" href={`#train-${l.id}`}>
@@ -106,7 +122,7 @@ export function TrainScreen() {
                     </span>
                   </a>
                 </li>
-              );
+              )
             })}
           </ul>
         </section>
@@ -131,7 +147,7 @@ export function TrainScreen() {
         )}
       </div>
     </Scope>
-  );
+  )
 }
 
 /** Links to all levels, the way the lessons have them. */
@@ -148,19 +164,19 @@ const LevelStrip = ({ id }: { id: LevelId }) => (
       </a>
     ))}
   </nav>
-);
+)
 
-const STATE = { new: null, begun: 'begun', done: 'solved', missed: 'try again' } as const;
+const STATE = { new: null, begun: 'begun', done: 'solved', missed: 'try again' } as const
 
 const State = ({ state, done = STATE.done }: { state: Step['state']; done?: LabelText }) => {
-  const word = state === 'done' ? done : STATE[state];
+  const word = state === 'done' ? done : STATE[state]
   return (
     <span class={`a-item-s is-${state}`}>
       {word && <Label en={word} />}
       <Icon name={state === 'done' ? 'done' : state === 'missed' ? 'again' : 'next'} />
     </span>
-  );
-};
+  )
+}
 
 const Row = ({
   href,
@@ -170,12 +186,12 @@ const Row = ({
   side,
   onClick,
 }: {
-  href: string;
-  pic: ComponentChildren;
-  title: ComponentChildren;
-  sub?: ComponentChildren;
-  side: ComponentChildren;
-  onClick?: () => void;
+  href: string
+  pic: ComponentChildren
+  title: ComponentChildren
+  sub?: ComponentChildren
+  side: ComponentChildren
+  onClick?: () => void
 }) => (
   <li>
     <a class="a-item" href={href} {...(onClick ? { onClick } : {})}>
@@ -187,18 +203,18 @@ const Row = ({
       {side}
     </a>
   </li>
-);
+)
 
 export function LevelScreen({ id }: { id: LevelId }) {
-  const p = useProgress();
-  const l = level(id);
-  const steps = levelSteps(id, p, CONTENT);
+  const p = useProgress()
+  const l = level(id)
+  const steps = levelSteps(id, p, CONTENT)
   const state = (kind: Step['kind'], key: string): Step['state'] =>
-    steps.find((s) => s.kind === kind && s.id === key)?.state ?? 'new';
-  const games = GAMES.filter((g) => g.level === id);
-  const drills = DRILLS.filter((d) => d.level === id);
-  const puzzles = SCENARIOS.filter((s) => s.level === id);
-  const count = progressText(steps);
+    steps.find((s) => s.kind === kind && s.id === key)?.state ?? 'new'
+  const games = GAMES.filter((g) => g.level === id)
+  const drills = DRILLS.filter((d) => d.level === id)
+  const puzzles = SCENARIOS.filter((s) => s.level === id)
+  const count = progressText(steps)
   return (
     <Scope class={`train lv-${id}`}>
       <div class="lvl-top">
@@ -253,8 +269,8 @@ export function LevelScreen({ id }: { id: LevelId }) {
               <Both en="Drills" de="Übungen" side />
             </h2>
             <p class="a-p">
-              Endless and quick. {cap(countWord(DRILL_GOAL))} right answers earn a stroke on the mat, and the
-              longest run is remembered.
+              Endless and quick. {cap(countWord(DRILL_GOAL))} right answers earn a stroke on the
+              mat, and the longest run is remembered.
             </p>
             <ul class="a-rows two">
               {drills.map((d) => (
@@ -268,7 +284,9 @@ export function LevelScreen({ id }: { id: LevelId }) {
             <h2 class="a-h">
               <Both en="Puzzles" de="Aufgaben" side />
             </h2>
-            <p class="a-p">You hold the cards and one decision matters. The reasons come afterwards.</p>
+            <p class="a-p">
+              You hold the cards and one decision matters. The reasons come afterwards.
+            </p>
             <ul class="a-rows two">
               {puzzles.map((s, i) => (
                 <PuzzleRow key={s.id} s={s} i={i} state={state('puzzle', s.id)} />
@@ -282,16 +300,16 @@ export function LevelScreen({ id }: { id: LevelId }) {
         <LevelEnd id={id} steps={steps} />
       </div>
     </Scope>
-  );
+  )
 }
 
 function GameCorner({ game }: { game: Walkthrough }) {
-  const c = useMemo(() => replay(game).at(-1)!.tricks[0]?.cards[0], [game]);
-  return <Corner c={c ?? 31} />;
+  const c = useMemo(() => replay(game).at(-1)!.tricks[0]?.cards[0], [game])
+  return <Corner c={c ?? 31} />
 }
 
 function DrillRow({ d, p, state }: { d: Drill; p: Progress; state: Step['state'] }) {
-  const r = p.drills[d.id];
+  const r = p.drills[d.id]
   return (
     <Row
       href={`#drill-${d.id}`}
@@ -313,34 +331,34 @@ function DrillRow({ d, p, state }: { d: Drill; p: Progress; state: Step['state']
       }
       side={<State state={state} done="done" />}
     />
-  );
+  )
 }
 
 const TRUMP_WORD = (g: GameState): string => {
-  const c = g.contract!;
-  return `${c.game === GRAND || c.game === NULL ? 'a ' : ''}*${GAME_NAME_DE[c.game]}*`;
-};
+  const c = g.contract!
+  return `${c.game === GRAND || c.game === NULL ? 'a ' : ''}*${GAME_NAME_DE[c.game]}*`
+}
 
 /** What kind of question it is and where you sit, without a word about the answer. */
 export function roleLine(s: Scenario, g: GameState): string {
-  const seat = positionOf(0, g.dealer);
-  if (g.phase === 'bidding') return `The auction, you sit in ${seat}`;
-  if (g.phase === 'skat') return 'You have won the auction';
-  if (g.phase === 'push') return 'Schieberamsch, the skat is with you';
-  if (g.ramsch) return 'Ramsch, everybody plays alone';
-  if (g.phase === 'declare' || s.kind === 'discard') return 'Twelve cards, two have to go';
-  if (g.declarer === 0) return `You play ${TRUMP_WORD(g)} alone`;
-  return `You defend against ${TRUMP_WORD(g)}`;
+  const seat = positionOf(0, g.dealer)
+  if (g.phase === 'bidding') return `The auction, you sit in ${seat}`
+  if (g.phase === 'skat') return 'You have won the auction'
+  if (g.phase === 'push') return 'Schieberamsch, the skat is with you'
+  if (g.ramsch) return 'Ramsch, everybody plays alone'
+  if (g.phase === 'declare' || s.kind === 'discard') return 'Twelve cards, two have to go'
+  if (g.declarer === 0) return `You play ${TRUMP_WORD(g)} alone`
+  return `You defend against ${TRUMP_WORD(g)}`
 }
 
 function PuzzleRow({ s, i, state }: { s: Scenario; i: number; state: Step['state'] }) {
   const { pic, sub } = useMemo(() => {
-    const g = gameAtQuestion(s);
+    const g = gameAtQuestion(s)
     // The card on the table if there is one, else what the skat brought, else one of the hand, never the same.
-    const hand = g.hands[0];
-    const c = g.trick[0] ?? (g.phase === 'declare' ? g.dealt.skat[0] : hand[(i * 3) % hand.length]!);
-    return { pic: <Corner c={c} />, sub: roleLine(s, g) };
-  }, [s, i]);
+    const hand = g.hands[0]
+    const c = g.trick[0] ?? (g.phase === 'declare' ? g.dealt.skat[0] : hand[(i * 3) % hand.length]!)
+    return { pic: <Corner c={c} />, sub: roleLine(s, g) }
+  }, [s, i])
   return (
     <Row
       href={`#puzzle-${s.id}`}
@@ -349,14 +367,14 @@ function PuzzleRow({ s, i, state }: { s: Scenario; i: number; state: Step['state
       sub={rich(sub)}
       side={<State state={state} />}
     />
-  );
+  )
 }
 
 /** Below the lists: on to the next level, or to the table. */
 function LevelEnd({ id, steps }: { id: LevelId; steps: readonly Step[] }) {
-  const l = level(id);
-  const next = LEVELS[l.n];
-  const complete = steps.length > 0 && steps.every((s) => s.state === 'done');
+  const l = level(id)
+  const next = LEVELS[l.n]
+  const complete = steps.length > 0 && steps.every((s) => s.state === 'done')
   return (
     <p class="lvl-end">
       {tableOffers(id).map((x) => (
@@ -366,9 +384,12 @@ function LevelEnd({ id, steps }: { id: LevelId; steps: readonly Step[] }) {
       ))}
       {next && (
         <a class={complete ? 'btn primary' : 'btn'} href={`#train-${next.id}`}>
-          <Both en={`Level ${next.n}: ${inlineTitle(next)}`} de={`Stufe ${next.n}: ${next.titleDe}`} />
+          <Both
+            en={`Level ${next.n}: ${inlineTitle(next)}`}
+            de={`Stufe ${next.n}: ${next.titleDe}`}
+          />
         </a>
       )}
     </p>
-  );
+  )
 }

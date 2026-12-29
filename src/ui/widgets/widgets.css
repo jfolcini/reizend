@@ -55,12 +55,12 @@
   color: var(--ink);
   font-weight: 600;
 }
-.seg button[aria-pressed="true"] {
+.seg button[aria-pressed='true'] {
   background: var(--ink);
   color: var(--bg);
   border-color: var(--ink);
 }
-.seg button[aria-pressed="true"] .suit {
+.seg button[aria-pressed='true'] .suit {
   color: inherit;
 }
 .table .seg button {
@@ -71,7 +71,7 @@
 .table .seg button .suit {
   color: inherit;
 }
-.table .seg button[aria-pressed="true"] {
+.table .seg button[aria-pressed='true'] {
   background: #fff;
   color: #17130f;
   border-color: #fff;

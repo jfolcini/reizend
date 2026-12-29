@@ -98,7 +98,7 @@
 }
 .pl-facts li::before,
 .pl-reasons li::before {
-  content: "";
+  content: '';
   position: absolute;
   left: 1px;
   top: 0.5em;
@@ -335,7 +335,7 @@
   font-size: 15px;
   font-weight: 600;
 }
-.pl-seg button[aria-pressed="true"] {
+.pl-seg button[aria-pressed='true'] {
   background: var(--ink);
   color: var(--bg);
 }

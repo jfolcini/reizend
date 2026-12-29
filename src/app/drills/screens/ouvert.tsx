@@ -1,6 +1,7 @@
 /** Level 7: what a bid gives away, which cards must be where, and the last three tricks. */
-import { useState } from 'preact/hooks';
-import { SEAT_NAME } from '../../../content/labels.ts';
+import { useState } from 'preact/hooks'
+
+import { SEAT_NAME } from '../../../content/labels.ts'
 import {
   BIDS,
   type Card,
@@ -13,15 +14,15 @@ import {
   type Seat,
   sortHand,
   spokenBid,
-} from '../../../engine/index.ts';
-import { Both, Label } from '../../../ui/both.tsx';
-import { Hand } from '../../../ui/cards.tsx';
-import { rich } from '../../../ui/rich.tsx';
-import { Player, roleOf } from '../../../ui/TrickTable.tsx';
-import { Choices, Frame, NumberChoices } from '../frame.tsx';
-import { gameWord, word } from '../gen/common.ts';
-import { tricksOf } from '../gen/endgame.ts';
-import { factText, type LastQuestion, lastQuestion, whyLast } from '../gen/last.ts';
+} from '../../../engine/index.ts'
+import { Both, Label } from '../../../ui/both.tsx'
+import { Hand } from '../../../ui/cards.tsx'
+import { rich } from '../../../ui/rich.tsx'
+import { Player, roleOf } from '../../../ui/TrickTable.tsx'
+import { Choices, Frame, NumberChoices } from '../frame.tsx'
+import { gameWord, word } from '../gen/common.ts'
+import { tricksOf } from '../gen/endgame.ts'
+import { factText, type LastQuestion, lastQuestion, whyLast } from '../gen/last.ts'
 import {
   aboutRebuilt,
   type BlackJacks,
@@ -32,15 +33,15 @@ import {
   stopQuestion,
   whyRebuild,
   whyStop,
-} from '../gen/ouvert.ts';
-import { type CardMark, CardRows, CardTag, GameChoices, OnTable, TrickList } from '../parts.tsx';
-import { ReelTable, useReel } from '../reel.tsx';
-import { type DrillProps, type Run, type Spec, useRun } from '../run.ts';
-import { Asking, Watching } from './kreuz.tsx';
+} from '../gen/ouvert.ts'
+import { type CardMark, CardRows, CardTag, GameChoices, OnTable, TrickList } from '../parts.tsx'
+import { ReelTable, useReel } from '../reel.tsx'
+import { type DrillProps, type Run, type Spec, useRun } from '../run.ts'
+import { Asking, Watching } from './kreuz.tsx'
 
 interface Props<Q> {
-  run: Run<Q>;
-  q: Q;
+  run: Run<Q>
+  q: Q
 }
 
 // ----------------------------------------------------------------------------------- what the bid gives away
@@ -49,26 +50,28 @@ const STOPS: Spec<StopQuestion, null> = {
   id: 'stops-at',
   steps: ['from number to game', 'your jacks help', 'longer runs'],
   make: stopQuestion,
-};
-
-export function WhatTheBidGivesAway(p: DrillProps) {
-  const run = useRun(STOPS, p);
-  return <Stop key={run.n} run={run} q={run.q} />;
 }
 
-const JACKS: readonly BlackJacks[] = ['both', 'clubs', 'spades', 'neither'];
+export function WhatTheBidGivesAway(p: DrillProps) {
+  const run = useRun(STOPS, p)
+  return <Stop key={run.n} run={run} q={run.q} />
+}
+
+const JACKS: readonly BlackJacks[] = ['both', 'clubs', 'spades', 'neither']
 
 function Stop({ run, q }: Props<StopQuestion>) {
-  const done = run.outcome !== null;
-  const name = SEAT_NAME[q.who];
-  const said = BIDS.filter((b) => b <= q.stop);
-  const calls = q.who === 2;
+  const done = run.outcome !== null
+  const name = SEAT_NAME[q.who]
+  const said = BIDS.filter((b) => b <= q.stop)
+  const calls = q.who === 2
   return (
     <Frame
       run={run}
       task={
         <>
-          {q.kind === 'game' ? `What does ${name} want to play?` : `Which black jacks does ${name} hold?`}
+          {q.kind === 'game'
+            ? `What does ${name} want to play?`
+            : `Which black jacks does ${name} hold?`}
           <small>Assume both bid to the limit, not further.</small>
         </>
       }
@@ -118,8 +121,8 @@ function Stop({ run, q }: Props<StopQuestion>) {
           </li>
         </ol>
         <p class="d-duelend">
-          {calls ? 'Instead of' : 'At'} <span lang="de">{spokenBid(q.next)}</span> <small>({q.next})</small>:{' '}
-          <q lang="de">Weg.</q>
+          {calls ? 'Instead of' : 'At'} <span lang="de">{spokenBid(q.next)}</span>{' '}
+          <small>({q.next})</small>: <q lang="de">Weg.</q>
         </p>
       </div>
       {q.hand.length > 0 && (
@@ -135,7 +138,7 @@ function Stop({ run, q }: Props<StopQuestion>) {
         </div>
       )}
     </Frame>
-  );
+  )
 }
 
 // ---------------------------------------------------------------------------------------- rebuild the hand
@@ -144,11 +147,11 @@ const REBUILD: Spec<RebuildQuestion, null> = {
   id: 'rebuild-the-hand',
   steps: ['count the trumps', 'name the cards', 'from memory'],
   make: rebuildQuestion,
-};
+}
 
 export function RebuildTheHand(p: DrillProps) {
-  const run = useRun(REBUILD, p);
-  return <Rebuild key={run.n} run={run} q={run.q} />;
+  const run = useRun(REBUILD, p)
+  return <Rebuild key={run.n} run={run} q={run.q} />
 }
 
 /** Cards as small white tags that can be switched on and off. */
@@ -157,9 +160,9 @@ function TagPicker({
   picked,
   onToggle,
 }: {
-  cards: readonly Card[];
-  picked: readonly Card[];
-  onToggle: (c: Card) => void;
+  cards: readonly Card[]
+  picked: readonly Card[]
+  onToggle: (c: Card) => void
 }) {
   return (
     <div
@@ -180,22 +183,24 @@ function TagPicker({
         </button>
       ))}
     </div>
-  );
+  )
 }
 
 function Rebuild({ run, q }: Props<RebuildQuestion>) {
-  const memory = run.step >= 3;
-  const reel = useReel(memory ? q.tricks : []);
-  const [picked, setPicked] = useState<Card[]>([]);
-  const done = run.outcome !== null;
-  const count = run.step <= 1;
-  const partner = SEAT_NAME[q.partner];
+  const memory = run.step >= 3
+  const reel = useReel(memory ? q.tricks : [])
+  const [picked, setPicked] = useState<Card[]>([])
+  const done = run.outcome !== null
+  const count = run.step <= 1
+  const partner = SEAT_NAME[q.partner]
   const toggle = (c: Card): void =>
-    setPicked(picked.includes(c) ? picked.filter((x) => x !== c) : [...picked, c]);
+    setPicked(picked.includes(c) ? picked.filter((x) => x !== c) : [...picked, c])
   const check = (): void =>
     run.answer(
-      picked.length === q.must.length && picked.every((c) => q.must.includes(c)) ? 'right' : 'wrong',
-    );
+      picked.length === q.must.length && picked.every((c) => q.must.includes(c))
+        ? 'right'
+        : 'wrong',
+    )
   const picker = (
     <>
       <TagPicker cards={q.unseen} picked={picked} onToggle={toggle} />
@@ -203,7 +208,7 @@ function Rebuild({ run, q }: Props<RebuildQuestion>) {
         <Label en="Check" />
       </button>
     </>
-  );
+  )
   return (
     <Frame
       run={run}
@@ -212,8 +217,8 @@ function Rebuild({ run, q }: Props<RebuildQuestion>) {
           <>
             Watch the tricks.
             <small>
-              {SEAT_NAME[q.declarer]} plays {gameWord(q.game)}, {partner} is your partner. Who runs out of
-              what?
+              {SEAT_NAME[q.declarer]} plays {gameWord(q.game)}, {partner} is your partner. Who runs
+              out of what?
             </small>
           </>
         ) : (
@@ -257,7 +262,13 @@ function Rebuild({ run, q }: Props<RebuildQuestion>) {
       }
     >
       {reel.watching ? (
-        <ReelTable tricks={q.tricks} reel={reel} hand={q.hand} game={q.game} declarer={q.declarer} />
+        <ReelTable
+          tricks={q.tricks}
+          reel={reel}
+          hand={q.hand}
+          game={q.game}
+          declarer={q.declarer}
+        />
       ) : (
         <>
           {(!memory || done) && (
@@ -265,12 +276,15 @@ function Rebuild({ run, q }: Props<RebuildQuestion>) {
               tricks={q.tricks}
               declarer={q.declarer}
               strong={(c, seat, i) => {
-                const t = q.tricks[i]!;
-                const led = t.cards[0]!;
+                const t = q.tricks[i]!
+                const led = t.cards[0]!
                 // Afterwards: the moments in which partner could not follow.
                 return (
-                  done && seat === q.partner && seat !== t.leader && kind(c, q.game) !== kind(led, q.game)
-                );
+                  done &&
+                  seat === q.partner &&
+                  seat !== t.leader &&
+                  kind(c, q.game) !== kind(led, q.game)
+                )
               }}
             />
           )}
@@ -310,10 +324,10 @@ function Rebuild({ run, q }: Props<RebuildQuestion>) {
         </>
       )}
     </Frame>
-  );
+  )
 }
 
-const kind = (c: Card, game: Game): number => (isTrump(c, game) ? 4 : c >> 3);
+const kind = (c: Card, game: Game): number => (isTrump(c, game) ? 4 : c >> 3)
 
 // -------------------------------------------------------------------------------------- the last three tricks
 
@@ -321,36 +335,36 @@ const LAST: Spec<LastQuestion, null> = {
   id: 'last-three',
   steps: ['all cards open', 'closed hands', 'inside a trick too'],
   make: lastQuestion,
-};
+}
 
 export function LastThree(p: DrillProps) {
-  const run = useRun(LAST, p);
-  return <Last key={run.n} run={run} q={run.q} />;
+  const run = useRun(LAST, p)
+  return <Last key={run.n} run={run} q={run.q} />
 }
 
 function Last({ run, q }: Props<LastQuestion>) {
-  const [chosen, setChosen] = useState<Card | null>(null);
+  const [chosen, setChosen] = useState<Card | null>(null)
   /** Which line is on the sheet after a wrong answer. */
-  const [mineShown, setMineShown] = useState(true);
-  const done = run.outcome !== null && chosen !== null;
-  const alone = q.declarer === 0;
-  const { ending } = q;
-  const inside = ending.trick.length > 0;
+  const [mineShown, setMineShown] = useState(true)
+  const done = run.outcome !== null && chosen !== null
+  const alone = q.declarer === 0
+  const { ending } = q
+  const inside = ending.trick.length > 0
   const choose = (c: Card): void => {
-    if (!q.legal.includes(c)) return;
-    setChosen(c);
-    run.answer(c === q.answer ? 'right' : 'wrong');
-  };
+    if (!q.legal.includes(c)) return
+    setChosen(c)
+    run.answer(c === q.answer ? 'right' : 'wrong')
+  }
   // After a wrong answer: first what happens to the chosen card, then the line that wins.
-  const wrong = done && chosen !== q.answer;
-  const shown = wrong && mineShown ? chosen : q.answer;
-  const line = q.lines.get(shown)!;
-  const open = q.closed === null || done;
+  const wrong = done && chosen !== q.answer
+  const shown = wrong && mineShown ? chosen : q.answer
+  const line = q.lines.get(shown)!
+  const open = q.closed === null || done
   const marks = new Map<Card, CardMark>(
     done ? [[chosen, chosen === q.answer ? 'yes' : 'no'] as [Card, CardMark]] : [],
-  );
-  const sheet = tricksOf(ending, line.cards);
-  const mine = (winner: Seat): boolean => (winner === q.declarer) === alone;
+  )
+  const sheet = tricksOf(ending, line.cards)
+  const mine = (winner: Seat): boolean => (winner === q.declarer) === alone
   return (
     <Frame
       run={run}
@@ -381,7 +395,11 @@ function Last({ run, q }: Props<LastQuestion>) {
               <p>
                 <Player seat={s} tags={[roleOf(s, q.declarer)]} />
               </p>
-              <CardRows cards={sortHand(ending.hands[s], q.game)} cols={3} label={`${SEAT_NAME[s]} holds`} />
+              <CardRows
+                cards={sortHand(ending.hands[s], q.game)}
+                cols={3}
+                label={`${SEAT_NAME[s]} holds`}
+              />
             </div>
           ))}
         </div>
@@ -435,5 +453,5 @@ function Last({ run, q }: Props<LastQuestion>) {
         dim={(c) => !q.legal.includes(c)}
       />
     </Frame>
-  );
+  )
 }

@@ -1,4 +1,4 @@
-import type { Walkthrough } from '../walkthrough.ts';
+import type { Walkthrough } from '../walkthrough.ts'
 
 /** Level 2: a hearts game for 20. The auction says where the diamonds and ♠J are, and the play uses it. */
 export const LISTENING: Walkthrough = {
@@ -169,6 +169,6 @@ export const LISTENING: Walkthrough = {
     'One *ja* and one *weg* told you the suit Right would lead and the place of ♠J.',
     'The skat brought nothing, and the game was still good. That is what a sound bid looks like.',
   ],
-};
+}
 
-export const HERZ_GAMES: Walkthrough[] = [LISTENING];
+export const HERZ_GAMES: Walkthrough[] = [LISTENING]

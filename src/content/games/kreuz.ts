@@ -1,4 +1,4 @@
-import type { Walkthrough } from '../walkthrough.ts';
+import type { Walkthrough } from '../walkthrough.ts'
 
 /**
  * A position in the middle of a deal, as shown in the lessons on playing alone and on defending. Everything that is not
@@ -6,17 +6,17 @@ import type { Walkthrough } from '../walkthrough.ts';
  */
 export interface Spot {
   /** Trump suit as in the action format: D H S C, or G. */
-  game: 'D' | 'H' | 'S' | 'C' | 'G';
-  declarer: 0 | 1 | 2;
+  game: 'D' | 'H' | 'S' | 'C' | 'G'
+  declarer: 0 | 1 | 2
   /** Cards still in hand: you, left, right. */
-  hands: [string, string, string];
+  hands: [string, string, string]
   /** The two cards put away. */
-  skat: string;
-  leader: 0 | 1 | 2;
+  skat: string
+  leader: 0 | 1 | 2
   /** On the table, in the order played. */
-  trick: string;
+  trick: string
   /** The declarer's points so far, skat included. */
-  declarerHas: number;
+  declarerHas: number
 }
 
 /** Positions of level 4. You are the declarer, clubs are trumps. */
@@ -81,7 +81,7 @@ export const KREUZ_SPOTS = {
     trick: '',
     declarerHas: 42,
   },
-} as const satisfies Record<string, Spot>;
+} as const satisfies Record<string, Spot>
 
 /** Both ways through the last four tricks, best play by everybody after the first card. */
 export const HELMSMAN_LINES = [
@@ -97,7 +97,7 @@ export const HELMSMAN_LINES = [
     cards: 'H9 H7 H10 DA CJ D10 H8 HA D7 S7 SA S8',
     text: 'You give up a trick first. Now right has to lead from ♠A ♦A ♦7, and nothing helps him. He tries ♦A, left must put ♦10 on it, and ♣J catches both: 23 points with one card.',
   },
-] as const;
+] as const
 
 /**
  * Played by three sampling players and picked because the plan of the first minute (five losers, about fifty points) is
@@ -182,7 +182,10 @@ export const LIMIT_GAME: Walkthrough = {
             right: true,
             why: 'Yes. Both still hold small cards and have to follow. And if left wins the trick, you will be last again.',
           },
-          { text: '♣A, to start with something big', why: 'Two jacks are out. One of them takes your ace.' },
+          {
+            text: '♣A, to start with something big',
+            why: 'Two jacks are out. One of them takes your ace.',
+          },
         ],
       },
       do: 'S9 S10 S7',
@@ -212,7 +215,10 @@ export const LIMIT_GAME: Walkthrough = {
             right: true,
             why: 'Yes. Nobody plays after you. This is the moment to bring the ten home.',
           },
-          { text: '♣J, to be safe', why: 'You are safe with any trump. The old man is needed at the end.' },
+          {
+            text: '♣J, to be safe',
+            why: 'You are safe with any trump. The old man is needed at the end.',
+          },
         ],
       },
       do: 'C10',
@@ -274,6 +280,6 @@ export const LIMIT_GAME: Walkthrough = {
     'Losers go early, while the others still have to follow with small cards.',
     'A ten comes home when nobody plays after you.',
   ],
-};
+}
 
-export const KREUZ_GAMES: Walkthrough[] = [LIMIT_GAME];
+export const KREUZ_GAMES: Walkthrough[] = [LIMIT_GAME]

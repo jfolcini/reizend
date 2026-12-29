@@ -9,10 +9,10 @@ const PATHS = {
   yes: 'M5 12.500 10 17.500 19.500 7',
   no: 'M7 7l10 10M17 7 7 17',
   dot: 'M12 11.900v.2',
-} as const;
+} as const
 
 export const Icon = ({ name }: { name: keyof typeof PATHS }) => (
   <svg class="pl-icon" viewBox="0 0 24 24" aria-hidden="true">
     <path d={PATHS[name]} />
   </svg>
-);
+)

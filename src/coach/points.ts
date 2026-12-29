@@ -1,21 +1,21 @@
 /** Counting to the finish: which trick decides, and which card would give the game away. */
-import { type Card, cap, pointsOf } from '../engine/index.ts';
-import type { Maxim } from './maxim.ts';
-import { after, isNull, type Pos } from './read.ts';
-import { cards, pts, t, vary } from './words.ts';
+import { type Card, cap, pointsOf } from '../engine/index.ts'
+import type { Maxim } from './maxim.ts'
+import { after, isNull, type Pos } from './read.ts'
+import { cards, pts, t, vary } from './words.ts'
 
 /** Is the game decided, as far as this player can count? */
 export const decided = (p: Pos): 'won' | 'lost' | null =>
-  isNull(p) ? null : p.need === 0 ? 'won' : p.theirs >= p.theirTarget ? 'lost' : null;
+  isNull(p) ? null : p.need === 0 ? 'won' : p.theirs >= p.theirTarget ? 'lost' : null
 
 /** What is still at stake: the game, Schneider (31 points), or nothing. */
 export function stake(p: Pos): 'game' | 'schneider' | 'nothing' {
-  const d = decided(p);
-  if (!d) return 'game';
-  return (d === 'won' ? p.theirs : p.have) >= 31 ? 'nothing' : 'schneider';
+  const d = decided(p)
+  if (!d) return 'game'
+  return (d === 'won' ? p.theirs : p.have) >= 31 ? 'nothing' : 'schneider'
 }
 
-const total = (p: Pos, c: Card): number => p.have + p.pot + pointsOf(c);
+const total = (p: Pos, c: Card): number => p.have + p.pot + pointsOf(c)
 
 const decides: Maxim = {
   id: 'this-trick-decides',
@@ -23,12 +23,12 @@ const decides: Maxim = {
   level: 'kreuz',
   saying: 'gewonnen-verloren',
   look(p) {
-    if (isNull(p) || p.legal.length < 2 || decided(p)) return null;
+    if (isNull(p) || p.legal.length < 2 || decided(p)) return null
     const pro = p.legal.filter((c) => {
-      const a = after(p, c);
-      return a.sure && a.pot >= p.need;
-    });
-    if (!pro.length || pro.length === p.legal.length) return null;
+      const a = after(p, c)
+      return a.sure && a.pot >= p.need
+    })
+    if (!pro.length || pro.length === p.legal.length) return null
     return {
       pro,
       con: p.legal.filter((c) => !pro.includes(c)),
@@ -49,43 +49,43 @@ const decides: Maxim = {
           ? `Which card makes ${p.target} for certain? ${t(c)}: at least ${pointsOf(c)} points, and nobody can take it away.`
           : `${p.pot} on the table and ${pointsOf(c)} from me: that makes ${total(p, c)}. Enough.`,
       ],
-    };
+    }
   },
-};
+}
 
 /** Cards with which the trick goes to the other side and ends the game, and those with which it does not. */
 function fatal(p: Pos): { con: Card[]; pro: Card[]; must: boolean } | null {
-  if (isNull(p) || p.turn === 0 || p.legal.length < 2 || decided(p)) return null;
+  if (isNull(p) || p.turn === 0 || p.legal.length < 2 || decided(p)) return null
   const lose = (c: Card): boolean => {
-    const a = after(p, c);
-    return a.lost && p.theirs + a.pot >= p.theirTarget;
-  };
-  const con = p.legal.filter(lose);
-  const pro = p.legal.filter((c) => !lose(c));
-  if (!con.length || !pro.length) return null;
+    const a = after(p, c)
+    return a.lost && p.theirs + a.pot >= p.theirTarget
+  }
+  const con = p.legal.filter(lose)
+  const pro = p.legal.filter((c) => !lose(c))
+  if (!con.length || !pro.length) return null
   // Is there no way to let it go cheaply? Then it has to be won, whatever the card.
-  return { con, pro, must: pro.every((c) => !after(p, c).lost) };
+  return { con, pro, must: pro.every((c) => !after(p, c).lost) }
 }
 /** "the defenders", "have", and what a defender cannot count. */
 const them = (p: Pos): { them: string; have: string; skat: string } =>
   p.solo
     ? { them: 'the defenders', have: 'have', skat: '' }
-    : { them: 'the declarer', have: 'has', skat: ', without counting the skat' };
+    : { them: 'the declarer', have: 'has', skat: ', without counting the skat' }
 const fatalText = (p: Pos, c: Card): string => {
-  const w = them(p);
-  return `${t(c)} took ${w.them} to ${p.theirs + after(p, c).pot}${w.skat}. That was the game.`;
-};
+  const w = them(p)
+  return `${t(c)} took ${w.them} to ${p.theirs + after(p, c).pot}${w.skat}. That was the game.`
+}
 
 const mustStop: Maxim = {
   id: 'must-stop-them',
   rule: 'If letting the trick go loses the game, do not let it go.',
   level: 'kreuz',
   look(p) {
-    const f = fatal(p);
-    if (!f?.must) return null;
-    const w = them(p);
+    const f = fatal(p)
+    if (!f?.must) return null
+    const w = them(p)
     // What they reach at least if they get it: the points on the table and the cheapest card I could give.
-    const least = Math.min(...f.con.map((x) => p.theirs + after(p, x).pot));
+    const least = Math.min(...f.con.map((x) => p.theirs + after(p, x).pot))
     return {
       pro: f.pro,
       con: f.con,
@@ -98,18 +98,18 @@ const mustStop: Maxim = {
         `${cap(w.them)} ${w.have} ${p.theirs}, with ${pts(p.pot)} on the table.`,
         'If this one goes, it is over.',
       ],
-    };
+    }
   },
-};
+}
 
 const notOneMore: Maxim = {
   id: 'not-one-point-more',
   rule: 'Count what the other side has. If a few points more win it for them, keep yours.',
   level: 'kreuz',
   look(p) {
-    const f = fatal(p);
-    if (!f || f.must) return null;
-    const w = them(p);
+    const f = fatal(p)
+    if (!f || f.must) return null
+    const w = them(p)
     return {
       pro: f.pro,
       con: f.con,
@@ -124,9 +124,9 @@ const notOneMore: Maxim = {
           ? 'This one goes. But a few points more on it, and it is over.'
           : 'With a fat card on it this trick would be the last one that counts.',
       ],
-    };
+    }
   },
-};
+}
 
 const thirtyOne: Maxim = {
   id: 'out-of-schneider',
@@ -134,12 +134,12 @@ const thirtyOne: Maxim = {
   level: 'kreuz',
   saying: 'schneider-leute',
   look(p) {
-    if (p.legal.length < 2 || decided(p) !== 'lost' || p.have >= 31) return null;
+    if (p.legal.length < 2 || decided(p) !== 'lost' || p.have >= 31) return null
     const pro = p.legal.filter((c) => {
-      const a = after(p, c);
-      return a.sure && p.have + a.pot >= 31;
-    });
-    if (!pro.length || pro.length === p.legal.length) return null;
+      const a = after(p, c)
+      return a.sure && p.have + a.pot >= 31
+    })
+    if (!pro.length || pro.length === p.legal.length) return null
     return {
       pro,
       weight: 0.9,
@@ -150,9 +150,9 @@ const thirtyOne: Maxim = {
         ),
       head: () => 'out of Schneider',
       think: (c) => [`What is left to play for? 31. ${t(c)} makes ${total(p, c)}.`],
-    };
+    }
   },
-};
+}
 
 const keepSchneider: Maxim = {
   id: 'keep-them-schneider',
@@ -160,15 +160,15 @@ const keepSchneider: Maxim = {
   level: 'kreuz',
   look(p) {
     if (isNull(p) || p.turn === 0 || p.legal.length < 2 || decided(p) !== 'won' || p.theirs >= 31)
-      return null;
+      return null
     const out = (c: Card): boolean => {
-      const a = after(p, c);
-      return a.lost && p.theirs + a.pot >= 31;
-    };
-    const con = p.legal.filter(out);
-    const pro = p.legal.filter((c) => !out(c));
-    if (!con.length || !pro.length) return null;
-    const { them: others } = them(p);
+      const a = after(p, c)
+      return a.lost && p.theirs + a.pot >= 31
+    }
+    const con = p.legal.filter(out)
+    const pro = p.legal.filter((c) => !out(c))
+    if (!con.length || !pro.length) return null
+    const { them: others } = them(p)
     return {
       pro,
       con,
@@ -185,8 +185,8 @@ const keepSchneider: Maxim = {
           ? `The game is won. They have ${p.theirs}: can I keep them below 31?`
           : `The game is won. The declarer has ${p.theirs} and the skat: can we keep them below 31?`,
       ],
-    };
+    }
   },
-};
+}
 
-export const POINTS: readonly Maxim[] = [decides, mustStop, notOneMore, thirtyOne, keepSchneider];
+export const POINTS: readonly Maxim[] = [decides, mustStop, notOneMore, thirtyOne, keepSchneider]

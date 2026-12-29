@@ -1,4 +1,3 @@
-// biome-ignore-all format: generated table
 /**
  * How the fast player in the Ramsch simulations likes a card. A logistic model, fitted on the choices of the sampling player in
  * self-play (docs/ai.md). One string per kind of decision, one character per number (code minus 80); the tables behind each other are

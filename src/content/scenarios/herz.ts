@@ -1,4 +1,4 @@
-import type { Scenario } from '../scenario.ts';
+import type { Scenario } from '../scenario.ts'
 
 export const HERZ_SCENARIOS: Scenario[] = [
   {
@@ -119,7 +119,8 @@ export const HERZ_SCENARIOS: Scenario[] = [
       'Without one, game two, times clubs twelve: 24. That is how far I go.',
       'If ♣J happened to lie in the skat, the run would turn round and go on down to ♣A: with five, game six, 72. Pleasant, but nothing to bid on.',
     ],
-    takeaway: 'Count from ♣J down to the first change, held or missing. The number of jacks says nothing.',
+    takeaway:
+      'Count from ♣J down to the first change, held or missing. The number of jacks says nothing.',
   },
   {
     id: 'one-step-more',
@@ -257,7 +258,8 @@ export const HERZ_SCENARIOS: Scenario[] = [
       'C10 S10 S8 S7 H10 H8 D10 DK DQ D7',
     ],
     skat: 'SJ C8',
-    before: 'bid 18; hold; bid 20; hold; bid 22; hold; bid 23; hold; bid 24; hold; pass; pass; pickup',
+    before:
+      'bid 18; hold; bid 20; hold; bid 22; hold; bid 23; hold; bid 24; hold; pass; pass; pickup',
     situation:
       'You said yes to 24 and thought of hearts without two: game three, times ten, 30. Now you pick up the skat, and there are ♠J and ♣8.',
     question: 'What is a simple heart game worth now?',
@@ -284,6 +286,7 @@ export const HERZ_SCENARIOS: Scenario[] = [
       'With both black jacks missing, exactly one of them lies in the skat in 17.3 percent of deals. That is the price of bidding without two.',
       'So I need another game. Three jacks, five hearts from the ace down and ♠A look a lot like a Grand.',
     ],
-    takeaway: 'Bids "without" can shrink: a black jack in the skat counts, whether you like it or not.',
+    takeaway:
+      'Bids "without" can shrink: a black jack in the skat counts, whether you like it or not.',
   },
-];
+]

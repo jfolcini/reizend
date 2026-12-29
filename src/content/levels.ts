@@ -2,20 +2,20 @@
  * The levels climb the way the games do: ♦ 9, ♥ 10, ♠ 11, ♣ 12, then Kontra, Grand and open cards. The last one is about
  * what is left when nobody wants to play: Ramsch and the other rules of the pub.
  */
-export type LevelId = 'karo' | 'herz' | 'pik' | 'kreuz' | 'kontra' | 'grand' | 'ouvert' | 'ramsch';
+export type LevelId = 'karo' | 'herz' | 'pik' | 'kreuz' | 'kontra' | 'grand' | 'ouvert' | 'ramsch'
 
 export interface Level {
-  id: LevelId;
-  n: number;
+  id: LevelId
+  n: number
   /** German name of the level, set large. */
-  de: string;
+  de: string
   /** What the word means, for the curious. */
-  gloss: string;
-  title: string;
-  titleDe: string;
+  gloss: string
+  title: string
+  titleDe: string
   /** What you can do afterwards. */
-  promise: string;
-  minutes: number;
+  promise: string
+  minutes: number
 }
 
 export const LEVELS: readonly Level[] = [
@@ -36,7 +36,8 @@ export const LEVELS: readonly Level[] = [
     gloss: 'hearts: 10',
     title: 'Bidding',
     titleDe: 'das Reizen',
-    promise: 'You can say "achtzehn", know what it commits you to, and work out any game value in your head.',
+    promise:
+      'You can say "achtzehn", know what it commits you to, and work out any game value in your head.',
     minutes: 15,
   },
   {
@@ -86,7 +87,8 @@ export const LEVELS: readonly Level[] = [
     gloss: 'open: all cards on the table',
     title: 'Reading the table',
     titleDe: 'Karten lesen',
-    promise: 'You play closed cards as if they were open, and know what everybody is supposed to do next.',
+    promise:
+      'You play closed cards as if they were open, and know what everybody is supposed to do next.',
     minutes: 25,
   },
   {
@@ -100,10 +102,10 @@ export const LEVELS: readonly Level[] = [
       'You say Kontra at the right moment, survive a Ramsch, and know what to ask before the first deal.',
     minutes: 35,
   },
-];
+]
 
-export const level = (id: LevelId): Level => LEVELS.find((l) => l.id === id)!;
+export const level = (id: LevelId): Level => LEVELS.find((l) => l.id === id)!
 
 /** The title inside a sentence or after a colon: lower case unless it starts with the name of a game. */
 export const inlineTitle = (l: Level): string =>
-  l.title.startsWith('Grand') ? l.title : l.title.charAt(0).toLowerCase() + l.title.slice(1);
+  l.title.startsWith('Grand') ? l.title : l.title.charAt(0).toLowerCase() + l.title.slice(1)

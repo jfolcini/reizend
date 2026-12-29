@@ -1,37 +1,38 @@
 /** "What would you play?": tap a card of the hand and read why, or why not. */
-import type { ComponentChildren } from 'preact';
-import { useState } from 'preact/hooks';
-import { type Card, parseCards } from '../engine/cards.ts';
-import { Label } from './both.tsx';
-import { Hand } from './cards.tsx';
-import { Scope } from './gloss.tsx';
-import { rich } from './rich.tsx';
+import type { ComponentChildren } from 'preact'
+import { useState } from 'preact/hooks'
+
+import { type Card, parseCards } from '../engine/cards.ts'
+import { Label } from './both.tsx'
+import { Hand } from './cards.tsx'
+import { Scope } from './gloss.tsx'
+import { rich } from './rich.tsx'
 
 interface Verdict {
-  best?: boolean;
-  fine?: boolean;
-  text: string;
+  best?: boolean
+  fine?: boolean
+  text: string
 }
 
 export interface PickCardProps {
   /** What the reader should decide. */
-  prompt: ComponentChildren;
-  hand: string;
+  prompt: ComponentChildren
+  hand: string
   /** Card code → what a good player says about that choice. `best` marks the answer(s), `fine` a card that also works. */
-  answers: Record<string, Verdict>;
+  answers: Record<string, Verdict>
   /** Said for any card without an entry. */
-  otherwise: string;
-  size?: number;
+  otherwise: string
+  size?: number
 }
 
 export function PickCard({ prompt, hand, answers, otherwise, size = 66 }: PickCardProps) {
-  const cards = parseCards(hand);
-  const [c, setC] = useState<Card | null>(null);
-  const byCard = new Map(Object.entries(answers).map(([k, v]) => [parseCards(k)[0]!, v]));
-  const a: Verdict | null = c === null ? null : (byCard.get(c) ?? { text: otherwise });
+  const cards = parseCards(hand)
+  const [c, setC] = useState<Card | null>(null)
+  const byCard = new Map(Object.entries(answers).map(([k, v]) => [parseCards(k)[0]!, v]))
+  const a: Verdict | null = c === null ? null : (byCard.get(c) ?? { text: otherwise })
   // Ten cards in one row leave a thumb 27 pixels on a phone, so big hands lie in two.
-  const half = Math.ceil(cards.length / 2);
-  const rows = cards.length > 7 ? [cards.slice(0, half), cards.slice(half)] : [cards];
+  const half = Math.ceil(cards.length / 2)
+  const rows = cards.length > 7 ? [cards.slice(0, half), cards.slice(half)] : [cards]
   return (
     <Scope class="quiz">
       <div class="q">{prompt}</div>
@@ -63,5 +64,5 @@ export function PickCard({ prompt, hand, answers, otherwise, size = 66 }: PickCa
         )}
       </div>
     </Scope>
-  );
+  )
 }

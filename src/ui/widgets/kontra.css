@@ -176,7 +176,7 @@
   color: #fff;
   font-weight: 600;
 }
-.void-grid button[aria-pressed="true"] {
+.void-grid button[aria-pressed='true'] {
   background: #fff;
   color: #17130f;
 }

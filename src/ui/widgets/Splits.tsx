@@ -1,20 +1,21 @@
 /** How the missing trumps lie: exact odds as bars, and what pulling them would cost you. */
-import { useState } from 'preact/hooks';
-import { percent, splits } from '../../content/odds.ts';
-import { Both } from '../both.tsx';
-import { glossed } from '../gloss.tsx';
+import { useState } from 'preact/hooks'
+
+import { percent, splits } from '../../content/odds.ts'
+import { Both } from '../both.tsx'
+import { glossed } from '../gloss.tsx'
 
 const COMMENT: Record<number, string> = {
   5: 'With five trumps you cannot pull everything: against a 4-2 split a single one would be left to you. Draw a round or two, then stop and use the others for trumping.',
   6: 'Six is the normal game. Three rounds clear the way seven times out of ten. In more than one deal out of four somebody holds four of them.',
   7: 'Four missing trumps lie 3-1 more often than 2-2. Plan for three rounds, be glad about two.',
   8: 'Two rounds are enough four times out of five.',
-};
+}
 
 export function Splits() {
-  const [mine, setMine] = useState(6);
-  const out = 11 - mine;
-  const rows = splits(out).sort((a, b) => a.more - b.more);
+  const [mine, setMine] = useState(6)
+  const out = 11 - mine
+  const rows = splits(out).sort((a, b) => a.more - b.more)
   return glossed(
     <figure class="splits">
       <fieldset class="seg num" aria-label="Trumps in your hand">
@@ -60,8 +61,11 @@ export function Splits() {
       </table>
       <figcaption>
         <p>{COMMENT[mine]}</p>
-        <p>Exact, for two hands of ten unknown cards. If both others were bidding, expect it to be worse.</p>
+        <p>
+          Exact, for two hands of ten unknown cards. If both others were bidding, expect it to be
+          worse.
+        </p>
       </figcaption>
     </figure>,
-  );
+  )
 }

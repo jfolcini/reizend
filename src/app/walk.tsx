@@ -1,43 +1,44 @@
 /** An annotated game: what it is about, the game itself, and what to take away. */
-import { useEffect, useRef, useState } from 'preact/hooks';
-import { GAMES } from '../content/games/index.ts';
-import { level } from '../content/levels.ts';
-import { Both } from '../ui/both.tsx';
-import { CardLegend } from '../ui/CardLegend.tsx';
-import { GameStepper } from '../ui/GameStepper.tsx';
-import { Scope } from '../ui/gloss.tsx';
-import { levelSteps, lower, type Step } from './learn-next.ts';
-import { markDone, progress, useProgress } from './progress.ts';
-import { CONTENT, InnerHead, Missing, reveal } from './shell.tsx';
-import { text } from './shell-text.tsx';
+import { useEffect, useRef, useState } from 'preact/hooks'
+
+import { GAMES } from '../content/games/index.ts'
+import { level } from '../content/levels.ts'
+import { Both } from '../ui/both.tsx'
+import { CardLegend } from '../ui/CardLegend.tsx'
+import { GameStepper } from '../ui/GameStepper.tsx'
+import { Scope } from '../ui/gloss.tsx'
+import { levelSteps, lower, type Step } from './learn-next.ts'
+import { markDone, progress, useProgress } from './progress.ts'
+import { text } from './shell-text.tsx'
+import { CONTENT, InnerHead, Missing, reveal } from './shell.tsx'
 
 const HREF: Record<Step['kind'], string> = {
   lesson: '#train-',
   game: '#game-',
   drill: '#drill-',
   puzzle: '#puzzle-',
-};
+}
 
 export function GameScreen({ id }: { id: string }) {
-  const p = useProgress();
-  const w = GAMES.find((x) => x.id === id);
+  const p = useProgress()
+  const w = GAMES.find((x) => x.id === id)
   // Somebody who has seen the game before may read the summary at once.
-  const [seen, setSeen] = useState(() => !!progress().done[id]);
-  const game = useRef<HTMLDivElement>(null);
+  const [seen, setSeen] = useState(() => !!progress().done[id])
+  const game = useRef<HTMLDivElement>(null)
   // Every step starts with a look at the table, however long the text is.
   useEffect(() => {
-    const el = game.current;
+    const el = game.current
     const on = (e: Event): void => {
-      if ((e.target as Element).closest('.gs-nav .btn')) reveal(el);
-    };
-    el?.addEventListener('click', on);
-    return () => el?.removeEventListener('click', on);
-  }, []);
-  if (!w) return <Missing what="game" />;
-  const l = level(w.level);
+      if ((e.target as Element).closest('.gs-nav .btn')) reveal(el)
+    }
+    el?.addEventListener('click', on)
+    return () => el?.removeEventListener('click', on)
+  }, [])
+  if (!w) return <Missing what="game" />
+  const l = level(w.level)
   const next = levelSteps(w.level, p, CONTENT).find(
     (s) => s.state === 'new' && s.kind !== 'lesson' && s.id !== id,
-  );
+  )
   return (
     <div class={`ipage lv-${w.level}`}>
       <InnerHead
@@ -54,8 +55,8 @@ export function GameScreen({ id }: { id: string }) {
             key={id}
             game={w}
             onDone={() => {
-              markDone(id);
-              setSeen(true);
+              markDone(id)
+              setSeen(true)
             }}
           />
         </div>
@@ -89,5 +90,5 @@ export function GameScreen({ id }: { id: string }) {
       </Scope>
       <CardLegend />
     </div>
-  );
+  )
 }

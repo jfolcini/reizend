@@ -1,17 +1,18 @@
 /** The memory test: one question on a slip of paper in the middle of the table, then the truth. */
-import { useEffect, useRef } from 'preact/hooks';
-import { cardText } from '../../engine/index.ts';
-import { Both } from '../../ui/both.tsx';
-import { Scope } from '../../ui/gloss.tsx';
-import { rich } from '../../ui/rich.tsx';
-import type { Table } from './table.ts';
+import { useEffect, useRef } from 'preact/hooks'
+
+import { cardText } from '../../engine/index.ts'
+import { Both } from '../../ui/both.tsx'
+import { Scope } from '../../ui/gloss.tsx'
+import { rich } from '../../ui/rich.tsx'
+import type { Table } from './table.ts'
 
 export function Quiz({ table }: { table: Table }) {
-  const quiz = table.state.quiz!;
-  const { q, picked } = quiz;
-  const box = useRef<HTMLDivElement>(null);
+  const quiz = table.state.quiz!
+  const { q, picked } = quiz
+  const box = useRef<HTMLDivElement>(null)
   // The buttons go when one of them has been pressed, and the reading goes on in the box.
-  useEffect(() => box.current?.focus({ preventScroll: true }), [picked]);
+  useEffect(() => box.current?.focus({ preventScroll: true }), [picked])
   return (
     <div class="pl-quiz" ref={box} tabIndex={-1} role="group" aria-label="Memory test">
       <Scope as="p" class="q">
@@ -48,5 +49,5 @@ export function Quiz({ table }: { table: Table }) {
         </div>
       )}
     </div>
-  );
+  )
 }

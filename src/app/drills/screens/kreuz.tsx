@@ -1,12 +1,13 @@
 /** Level 4: count trumps down, keep one running sum, make the plan. */
-import type { ComponentChildren } from 'preact';
-import { useState } from 'preact/hooks';
-import { cap, cardText, isTrump, sumPoints } from '../../../engine/index.ts';
-import { Both, Label, Nth } from '../../../ui/both.tsx';
-import { Glossed } from '../../../ui/gloss.tsx';
-import { rich } from '../../../ui/rich.tsx';
-import { Frame, NumberChoices } from '../frame.tsx';
-import { plural } from '../gen/common.ts';
+import type { ComponentChildren } from 'preact'
+import { useState } from 'preact/hooks'
+
+import { cap, cardText, isTrump, sumPoints } from '../../../engine/index.ts'
+import { Both, Label, Nth } from '../../../ui/both.tsx'
+import { Glossed } from '../../../ui/gloss.tsx'
+import { rich } from '../../../ui/rich.tsx'
+import { Frame, NumberChoices } from '../frame.tsx'
+import { plural } from '../gen/common.ts'
 import {
   type CountdownQuestion,
   countdownQuestion,
@@ -18,14 +19,14 @@ import {
   pointsSlip,
   whyCountdown,
   whyPoints,
-} from '../gen/kreuz.ts';
-import { Bill, CardRows, CardTag, GameChip, TrickList } from '../parts.tsx';
-import { type Reel, ReelTable, useReel } from '../reel.tsx';
-import { type DrillProps, type Run, type Spec, useRun } from '../run.ts';
+} from '../gen/kreuz.ts'
+import { Bill, CardRows, CardTag, GameChip, TrickList } from '../parts.tsx'
+import { type Reel, ReelTable, useReel } from '../reel.tsx'
+import { type DrillProps, type Run, type Spec, useRun } from '../run.ts'
 
 interface Props<Q> {
-  run: Run<Q>;
-  q: Q;
+  run: Run<Q>
+  q: Q
 }
 
 /** The panel while tricks go by: what to do, and one button that stays where it is. */
@@ -35,10 +36,14 @@ export const Watching = ({ reel, total, hint }: { reel: Reel; total: number; hin
       <Nth what="Trick" n={(reel.at ?? 0) + 1} of={total} side />. <Glossed>{hint}</Glossed>
     </p>
     <button type="button" class="btn primary d-go" onClick={reel.forward}>
-      {reel.last ? <Both en="Turn over, ask me" de="Umdrehen und fragen" /> : <Label en="Next trick" />}
+      {reel.last ? (
+        <Both en="Turn over, ask me" de="Umdrehen und fragen" />
+      ) : (
+        <Label en="Next trick" />
+      )}
     </button>
   </>
-);
+)
 
 /** Answers with the way back to the first trick above them. */
 export const Asking = ({ reel, children }: { reel: Reel; children: ComponentChildren }) => (
@@ -48,7 +53,7 @@ export const Asking = ({ reel, children }: { reel: Reel; children: ComponentChil
     </button>
     {children}
   </>
-);
+)
 
 // ----------------------------------------------------------------------------------------- trump countdown
 
@@ -56,27 +61,35 @@ const COUNTDOWN: Spec<CountdownQuestion, null> = {
   id: 'trump-countdown',
   steps: ['two or three tricks', 'four or five tricks', 'five to seven tricks'],
   make: countdownQuestion,
-};
+}
 
 export function TrumpCountdown(p: DrillProps) {
-  const run = useRun(COUNTDOWN, p);
-  return <Countdown key={run.n} run={run} q={run.q} />;
+  const run = useRun(COUNTDOWN, p)
+  return <Countdown key={run.n} run={run} q={run.q} />
 }
 
 function Countdown({ run, q }: Props<CountdownQuestion>) {
-  const reel = useReel(q.tricks);
-  const done = run.outcome !== null;
-  const { game } = q.contract;
+  const reel = useReel(q.tricks)
+  const done = run.outcome !== null
+  const { game } = q.contract
   return (
     <Frame
       run={run}
-      task={reel.watching ? 'Watch the tricks and count the trumps down.' : 'How many trumps are still out?'}
+      task={
+        reel.watching
+          ? 'Watch the tricks and count the trumps down.'
+          : 'How many trumps are still out?'
+      }
       panel={
         reel.watching ? (
           <Watching
             reel={reel}
             total={q.tricks.length}
-            hint={reel.at === 0 ? 'Start with eleven minus yours.' : 'Only the trumps of the others count.'}
+            hint={
+              reel.at === 0
+                ? 'Start with eleven minus yours.'
+                : 'Only the trumps of the others count.'
+            }
           />
         ) : (
           <Asking reel={reel}>
@@ -107,7 +120,8 @@ function Countdown({ run, q }: Props<CountdownQuestion>) {
           strong={(c, seat) => seat !== 0 && isTrump(c, game)}
           lines={q.tricks.map((_, i) => ({
             after: q.counts[i + 1],
-            change: q.counts[i]! > q.counts[i + 1]! ? `−${q.counts[i]! - q.counts[i + 1]!}` : undefined,
+            change:
+              q.counts[i]! > q.counts[i + 1]! ? `−${q.counts[i]! - q.counts[i + 1]!}` : undefined,
             pale: q.counts[i] === q.counts[i + 1],
           }))}
         />
@@ -115,7 +129,7 @@ function Countdown({ run, q }: Props<CountdownQuestion>) {
         <ReelTable tricks={q.tricks} reel={reel} hand={q.hand} game={game} declarer={q.declarer} />
       )}
     </Frame>
-  );
+  )
 }
 
 // ------------------------------------------------------------------------------------------ running points
@@ -124,25 +138,25 @@ const POINTS: Spec<PointsQuestion, null> = {
   id: 'running-points',
   steps: ['three tricks', 'four or five tricks', 'six to eight tricks'],
   make: pointsQuestion,
-};
+}
 
 export function RunningCount(p: DrillProps) {
-  const run = useRun(POINTS, p);
-  return <Points key={run.n} run={run} q={run.q} />;
+  const run = useRun(POINTS, p)
+  return <Points key={run.n} run={run} q={run.q} />
 }
 
 function Points({ run, q }: Props<PointsQuestion>) {
-  const reel = useReel(q.tricks);
-  const [chosen, setChosen] = useState<number | null>(null);
-  const done = run.outcome !== null;
-  const alone = q.declarer === 0;
-  const mine = (winner: number): boolean => (winner === q.declarer) === alone;
-  const partner = 3 - q.declarer;
-  const slip = chosen === null ? null : pointsSlip(q, chosen);
+  const reel = useReel(q.tricks)
+  const [chosen, setChosen] = useState<number | null>(null)
+  const done = run.outcome !== null
+  const alone = q.declarer === 0
+  const mine = (winner: number): boolean => (winner === q.declarer) === alone
+  const partner = 3 - q.declarer
+  const slip = chosen === null ? null : pointsSlip(q, chosen)
   const pick = (n: number): void => {
-    setChosen(n);
-    run.answer(n === q.answer ? 'right' : 'wrong');
-  };
+    setChosen(n)
+    run.answer(n === q.answer ? 'right' : 'wrong')
+  }
   return (
     <Frame
       run={run}
@@ -221,7 +235,7 @@ function Points({ run, q }: Props<PointsQuestion>) {
         />
       )}
     </Frame>
-  );
+  )
 }
 
 // --------------------------------------------------------------------------------------------- plan for 61
@@ -230,27 +244,27 @@ const PLAN: Spec<PlanQuestion, null> = {
   id: 'plan-61',
   steps: ['three numbers', 'what can it cost', 'harder hands'],
   make: planQuestion,
-};
+}
 
 export function PlanFor61(p: DrillProps) {
-  const run = useRun(PLAN, p);
-  return <Plan key={run.n} run={run} q={run.q} />;
+  const run = useRun(PLAN, p)
+  return <Plan key={run.n} run={run} q={run.q} />
 }
 
 interface Line {
-  ask: string;
-  hint: string;
-  options: readonly number[];
-  answer: number;
+  ask: string
+  hint: string
+  options: readonly number[]
+  answer: number
   /** Name on the bill, and what stands behind the number. */
-  name: string;
-  de: string;
-  proof: string;
+  name: string
+  de: string
+  proof: string
 }
 
 function Plan({ run, q }: Props<PlanQuestion>) {
-  const [said, setSaid] = useState<number[]>([]);
-  const names = (cs: readonly number[]): string => cs.map((c) => cardText(c)).join(' ');
+  const [said, setSaid] = useState<number[]>([])
+  const names = (cs: readonly number[]): string => cs.map((c) => cardText(c)).join(' ')
   const lines: Line[] = [
     {
       ask: 'How many trumps are out?',
@@ -279,7 +293,7 @@ function Plan({ run, q }: Props<PlanQuestion>) {
       de: 'Abzugeben',
       proof: names(q.losers),
     },
-  ];
+  ]
   if (run.step >= 2)
     lines.push({
       ask: 'What can those losers cost at the very worst?',
@@ -289,17 +303,17 @@ function Plan({ run, q }: Props<PlanQuestion>) {
       name: 'At worst',
       de: 'Schlimmstenfalls',
       proof: names(q.worst),
-    });
-  const at = said.length;
-  const line = lines[Math.min(at, lines.length - 1)]!;
-  const done = run.outcome !== null;
+    })
+  const at = said.length
+  const line = lines[Math.min(at, lines.length - 1)]!
+  const done = run.outcome !== null
   const pick = (n: number): void => {
-    const all = [...said, n];
-    setSaid(all);
+    const all = [...said, n]
+    setSaid(all)
     if (all.length === lines.length)
-      run.answer(all.every((x, i) => x === lines[i]!.answer) ? 'right' : 'wrong');
-  };
-  const wrong = said.filter((x, i) => x !== lines[i]!.answer).length;
+      run.answer(all.every((x, i) => x === lines[i]!.answer) ? 'right' : 'wrong')
+  }
+  const wrong = said.filter((x, i) => x !== lines[i]!.answer).length
   return (
     <Frame
       run={run}
@@ -318,7 +332,11 @@ function Plan({ run, q }: Props<PlanQuestion>) {
           <p class="d-hint num is-extra">
             <Nth what="Number" n={at + 1} of={lines.length} side />
           </p>
-          <NumberChoices cols={line.options.length > 5 ? 3 : 5} options={line.options} onPick={pick} />
+          <NumberChoices
+            cols={line.options.length > 5 ? 3 : 5}
+            options={line.options}
+            onPick={pick}
+          />
         </>
       }
       feedback={
@@ -345,7 +363,8 @@ function Plan({ run, q }: Props<PlanQuestion>) {
             key: lines[i]!.name,
             text: (
               <>
-                <Both en={lines[i]!.name} de={lines[i]!.de} side /> <small>{rich(lines[i]!.proof)}</small>
+                <Both en={lines[i]!.name} de={lines[i]!.de} side />{' '}
+                <small>{rich(lines[i]!.proof)}</small>
               </>
             ),
             value:
@@ -360,5 +379,5 @@ function Plan({ run, q }: Props<PlanQuestion>) {
         />
       )}
     </Frame>
-  );
+  )
 }

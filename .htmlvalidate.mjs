@@ -1,5 +1,5 @@
 /** The finished pages as HTML: elements where they are allowed, attributes with values that exist, ids only once. */
-import { defineConfig } from 'html-validate';
+import { defineConfig } from 'html-validate'
 
 export default defineConfig({
   root: true,
@@ -14,4 +14,4 @@ export default defineConfig({
     // Our groups of buttons have a label (aria-label) instead of a legend.
     'wcag/h71': 'off',
   },
-});
+})

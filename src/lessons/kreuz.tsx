@@ -1,29 +1,29 @@
-import lostTricks from '../../data/lab/lost-tricks.json' with { type: 'json' };
-import { HELMSMAN_LINES, KREUZ_SPOTS, LIMIT_GAME } from '../content/games/kreuz.ts';
-import { parseCard } from '../engine/cards.ts';
-import { per100 } from '../engine/index.ts';
-import { Label } from '../ui/both.tsx';
-import { TrickRow } from '../ui/cards.tsx';
-import { GameStepper } from '../ui/GameStepper.tsx';
-import { glossed } from '../ui/gloss.tsx';
-import { rich } from '../ui/rich.tsx';
-import { AceOdds } from '../ui/widgets/AceOdds.tsx';
-import { CountDrill, type Tape } from '../ui/widgets/CountDrill.tsx';
-import { FirstTrump } from '../ui/widgets/FirstTrump.tsx';
-import { LabPairs, labGroup, labTest } from '../ui/widgets/LabPairs.tsx';
-import { PlanFirst } from '../ui/widgets/PlanFirst.tsx';
-import { SeatSwitch } from '../ui/widgets/SeatSwitch.tsx';
-import { Splits } from '../ui/widgets/Splits.tsx';
-import { BothWays, SpotPick } from '../ui/widgets/Spot.tsx';
-import { Keep, Lesson, Mat, type Question, Quiz, Say, Section, Table, Think } from './kit.tsx';
+import lostTricks from '../../data/lab/lost-tricks.json' with { type: 'json' }
+import { HELMSMAN_LINES, KREUZ_SPOTS, LIMIT_GAME } from '../content/games/kreuz.ts'
+import { parseCard } from '../engine/cards.ts'
+import { per100 } from '../engine/index.ts'
+import { Label } from '../ui/both.tsx'
+import { TrickRow } from '../ui/cards.tsx'
+import { GameStepper } from '../ui/GameStepper.tsx'
+import { glossed } from '../ui/gloss.tsx'
+import { rich } from '../ui/rich.tsx'
+import { AceOdds } from '../ui/widgets/AceOdds.tsx'
+import { CountDrill, type Tape } from '../ui/widgets/CountDrill.tsx'
+import { FirstTrump } from '../ui/widgets/FirstTrump.tsx'
+import { LabPairs, labGroup, labTest } from '../ui/widgets/LabPairs.tsx'
+import { PlanFirst } from '../ui/widgets/PlanFirst.tsx'
+import { SeatSwitch } from '../ui/widgets/SeatSwitch.tsx'
+import { Splits } from '../ui/widgets/Splits.tsx'
+import { BothWays, SpotPick } from '../ui/widgets/Spot.tsx'
+import { Keep, Lesson, Mat, type Question, Quiz, Say, Section, Table, Think } from './kit.tsx'
 
 export const page = {
   title: 'Skat level 4: playing alone',
   description:
     'Fourth of eight Skat lessons in English for people who play with German friends. How the declarer plans for 61 before the first card, draws trumps, gets rid of losers and keeps the right cards for the end. With a planning exercise, exact odds, a counting drill, an annotated game and a quiz.',
-};
+}
 
-const C = parseCard;
+const C = parseCard
 
 /**
  * Suit games on hands with a club count of 8 or more, played to the last card by three sampling players who do not see
@@ -31,8 +31,8 @@ const C = parseCard;
  */
 export const LOST_TRICKS: readonly [number, number, number][] = lostTricks.byLostTricks
   .filter((r) => r.lost >= 3 && r.lost <= 7)
-  .map((r) => [r.lost, r.n, r.won]);
-export const LOST_GAMES = lostTricks.about.n;
+  .map((r) => [r.lost, r.n, r.won])
+export const LOST_GAMES = lostTricks.about.n
 
 /** Holdings in one suit and how many tricks they lose. */
 export const HOLDINGS: readonly [string, string, string][] = [
@@ -42,7 +42,7 @@ export const HOLDINGS: readonly [string, string, string][] = [
   ['♠10 ♠8', '2', 'the ten falls to the ace, the eight to anything'],
   ['♠J ♥J', '1', 'as trumps: ♣J takes one of them'],
   ['♥J ♦J', '2', 'as trumps: one for each black jack'],
-];
+]
 
 /** Openings of games between the same simulated players, for the counting drill. */
 export const TAPES: readonly Tape[] = [
@@ -74,7 +74,7 @@ export const TAPES: readonly Tape[] = [
     leader: 0,
     tricks: ['D7 D8 DA', 'C7 C10 CA', 'HA HK DJ', 'S10 S8 SQ', 'CK C8 C9'],
   },
-];
+]
 
 export const QUESTIONS: Question[] = [
   {
@@ -138,9 +138,9 @@ export const QUESTIONS: Question[] = [
     answer: 1,
     why: 'Nobody can beat the king any more. The ace stays behind and is stronger than the ten.',
   },
-];
+]
 
-const DRAW = labTest('draw-trumps');
+const DRAW = labTest('draw-trumps')
 
 /** Trump first against side ace first, by number of trumps. Everything shown comes from data/lab/sayings.json. */
 function Villages() {
@@ -150,20 +150,20 @@ function Villages() {
       ['6 trumps', '6 Trümpfe', '6 trumps'],
       ['7 or more trumps', '7 oder mehr Trümpfe', '7 or more'],
     ] as const
-  ).map(([en, de, start]) => ({ title: { en, de }, ...labGroup(DRAW.played, start) }));
+  ).map(([en, de, start]) => ({ title: { en, de }, ...labGroup(DRAW.played, start) }))
   return (
     <LabPairs
       rows={rows}
       first={{ en: 'trump first', de: 'erst Trumpf' }}
       second={{ en: 'ace first', de: 'erst das Ass' }}
     >
-      Games won out of 100. {DRAW.played.n} deals with at least one side ace, declarer on lead, each played
-      out both ways by three simulated players who do not see each other’s cards. Overall{' '}
-      {per100(DRAW.played.first)} against {per100(DRAW.played.second)}; the single rows are rough (give or
-      take 4 or 5). With open cards and {DRAW.openCards.n.toLocaleString('en-US')} deals the gap shrinks to{' '}
-      {per100(DRAW.openCards.diff)}, and stays.
+      Games won out of 100. {DRAW.played.n} deals with at least one side ace, declarer on lead, each
+      played out both ways by three simulated players who do not see each other’s cards. Overall{' '}
+      {per100(DRAW.played.first)} against {per100(DRAW.played.second)}; the single rows are rough
+      (give or take 4 or 5). With open cards and {DRAW.openCards.n.toLocaleString('en-US')} deals
+      the gap shrinks to {per100(DRAW.openCards.diff)}, and stays.
     </LabPairs>
-  );
+  )
 }
 
 function LostBars() {
@@ -171,7 +171,7 @@ function LostBars() {
     <figure>
       <ul class="lostbars num">
         {LOST_TRICKS.map(([k, n, w]) => {
-          const p = Math.round((w / n) * 100);
+          const p = Math.round((w / n) * 100)
           return (
             <li key={k}>
               <span>{k} tricks</span>
@@ -180,16 +180,17 @@ function LostBars() {
                 <b class={p >= 30 ? 'in' : ''}>{p}%</b>
               </span>
             </li>
-          );
+          )
         })}
       </ul>
       <figcaption style={{ marginTop: '10px' }}>
-        Games won, by number of tricks the declarer lost. {LOST_GAMES.toLocaleString('en-US')} simulated suit
-        games on hands with a club count of 8 or more, three players who do not see each other’s cards. A lost
-        trick was worth {Math.round(lostTricks.pointsInALostTrick)} points on average.
+        Games won, by number of tricks the declarer lost. {LOST_GAMES.toLocaleString('en-US')}{' '}
+        simulated suit games on hands with a club count of 8 or more, three players who do not see
+        each other’s cards. A lost trick was worth {Math.round(lostTricks.pointsInALostTrick)}{' '}
+        points on average.
       </figcaption>
     </figure>,
-  );
+  )
 }
 
 export default function Kreuz() {
@@ -215,7 +216,9 @@ export default function Kreuz() {
       ]}
     >
       <Section id="plan" title="Count what you will lose, then play">
-        <p>The four numbers above are the whole habit. Say them silently whenever you play alone:</p>
+        <p>
+          The four numbers above are the whole habit. Say them silently whenever you play alone:
+        </p>
         <ol>
           <li>
             <b>Trumps out.</b> Eleven minus yours. A trump you put away counts as yours.
@@ -227,14 +230,14 @@ export default function Kreuz() {
             <b>Losers.</b> Tricks you will have to give away.
           </li>
           <li>
-            <b>Their price.</b> About ten points each. Level 3 added them up card by card. In a hurry ten a
-            trick is close enough, because some of them are thin.
+            <b>Their price.</b> About ten points each. Level 3 added them up card by card. In a
+            hurry ten a trick is close enough, because some of them are thin.
           </li>
         </ol>
         <p>
-          If what remains is 61 or more, you have a plan, and every later decision gets easier. You know
-          whether you can afford the safe card or have to take a risk. If it is less, you know what to look
-          for: a loser that can disappear somewhere.
+          If what remains is 61 or more, you have a plan, and every later decision gets easier. You
+          know whether you can afford the safe card or have to take a risk. If it is less, you know
+          what to look for: a loser that can disappear somewhere.
         </p>
         <h3>What loses</h3>
         <table class="facts">
@@ -258,14 +261,17 @@ export default function Kreuz() {
           </tbody>
         </table>
         <h3>Four are fine, five are the limit</h3>
-        <p>You may lose almost half of the ten tricks and still win. What counts is how thin they are.</p>
+        <p>
+          You may lose almost half of the ten tricks and still win. What counts is how thin they
+          are.
+        </p>
         <LostBars />
       </Section>
 
       <Section id="trumps" title="One of yours pulls two of theirs">
         <p>
-          Lead a trump, and both others have to follow. You pay one, they pay two. No other lead gives you
-          that exchange, and once their trumps are gone nobody can touch your aces.
+          Lead a trump, and both others have to follow. You pay one, they pay two. No other lead
+          gives you that exchange, and once their trumps are gone nobody can touch your aces.
         </p>
         <Table caption="Five trumps were out. After one lead it is three.">
           <TrickRow
@@ -287,22 +293,23 @@ export default function Kreuz() {
         </p>
         <p>
           The pattern: with two or more jacks a jack goes first, the highest you have.{' '}
-          {rich('With ♣J alone you may lead it or keep it.')} With one lower jack or none you lead small
-          trumps and let the big ones fall on nothing. And the trump ace never goes looking for a jack.
+          {rich('With ♣J alone you may lead it or keep it.')} With one lower jack or none you lead
+          small trumps and let the big ones fall on nothing. And the trump ace never goes looking
+          for a jack.
         </p>
         <h3>When to stop</h3>
         <p>
-          Count down: five, three, one. When the others have none left, stop. Every further trump you lead
-          pulls nothing, and you will miss it in the last tricks. If the only trump left outside is higher
-          than all of yours, you need not chase it. It takes one trick, now or later, and while you chase it
-          the other defender puts a full on it.
+          Count down: five, three, one. When the others have none left, stop. Every further trump
+          you lead pulls nothing, and you will miss it in the last tricks. If the only trump left
+          outside is higher than all of yours, you need not chase it. It takes one trick, now or
+          later, and while you chase it the other defender puts a full on it.
         </p>
       </Section>
 
       <Section id="splits" title="Expect three on one side">
         <p>
-          How often do you have to lead trumps until they are gone? As often as the longer of the two hands
-          demands. Even splits are rarer than people think:
+          How often do you have to lead trumps until they are gone? As often as the longer of the
+          two hands demands. Even splits are rarer than people think:
         </p>
         <Splits />
         <Think title="Thinking: the split is bad">
@@ -312,8 +319,8 @@ export default function Kreuz() {
             )}
           </p>
           <p>
-            If I go on drawing, one of mine pulls one of his. That is a bad exchange, and my trump ace walks
-            into his jacks.
+            If I go on drawing, one of mine pulls one of his. That is a bad exchange, and my trump
+            ace walks into his jacks.
           </p>
           <p>
             {rich(
@@ -330,30 +337,34 @@ export default function Kreuz() {
 
       <Section id="villages" title="Trumps before aces, as a rule even with five">
         <p>
-          There is another way to begin: leave the main road and cash the side aces first. Many players do it
-          when their trumps are short, four or five without the top jacks. The argument sounds good, because
-          an ace goes round most easily at the start.
+          There is another way to begin: leave the main road and cash the side aces first. Many
+          players do it when their trumps are short, four or five without the top jacks. The
+          argument sounds good, because an ace goes round most easily at the start.
         </p>
         <Say id="doerfer" />
-        <p>So the lab played the same deals twice, once with a trump first and once with an ace first:</p>
+        <p>
+          So the lab played the same deals twice, once with a trump first and once with an ace
+          first:
+        </p>
         <Villages />
         <p>
-          The main road comes out ahead. With five trumps the gap is small enough to be chance, and with two
-          or three side aces the order made no measurable difference. In four deals out of five the first card
-          changed nothing at all, so do not lose sleep over it. If the regulars at your table send you through
-          the villages with a weak hand and two aces, go.
+          The main road comes out ahead. With five trumps the gap is small enough to be chance, and
+          with two or three side aces the order made no measurable difference. In four deals out of
+          five the first card changed nothing at all, so do not lose sleep over it. If the regulars
+          at your table send you through the villages with a weak hand and two aces, go.
         </p>
       </Section>
 
       <Section id="aces" title="How safe is an ace?">
         <p>
-          A side ace wins if both others still have a card of the suit. There are seven cards in it, so what
-          matters is how many of them you hold. The more you have, the more dangerous it gets:
+          A side ace wins if both others still have a card of the suit. There are seven cards in it,
+          so what matters is how many of them you hold. The more you have, the more dangerous it
+          gets:
         </p>
         <AceOdds />
         <p class="cap">
-          Exact odds before anybody has thrown cards away. A card of the suit that you put in the skat counts
-          like one in your hand.
+          Exact odds before anybody has thrown cards away. A card of the suit that you put in the
+          skat counts like one in your hand.
         </p>
         <p>
           {rich(
@@ -365,10 +376,11 @@ export default function Kreuz() {
 
       <Section id="throw" title="Do not trump everything">
         <p>
-          The beginner trumps whatever he can. The regular looks at the trick first and asks what is lying
-          there and what his loser would cost him later. A thin trick in a suit you do not have is the moment
-          to let a loser disappear. The same hand, two tricks. (The answers tell you how often a card wins if
-          you try all layouts, that is, all ways the unseen cards can lie.)
+          The beginner trumps whatever he can. The regular looks at the trick first and asks what is
+          lying there and what his loser would cost him later. A thin trick in a suit you do not
+          have is the moment to let a loser disappear. The same hand, two tricks. (The answers tell
+          you how often a card wins if you try all layouts, that is, all ways the unseen cards can
+          lie.)
         </p>
         <SpotPick
           spot={KREUZ_SPOTS.thin}
@@ -424,16 +436,18 @@ export default function Kreuz() {
           <p>And now?</p>
         </SpotPick>
         <p>
-          The rule behind both: compare the trick on the table with the price of your loser. Under ten points,
-          let it go. Near twenty, take it.
+          The rule behind both: compare the trick on the table with the price of your loser. Under
+          ten points, let it go. Near twenty, take it.
         </p>
-        <Say id="einen-mitnehmen">The saying is about fat tricks. For thin ones the opposite is true.</Say>
+        <Say id="einen-mitnehmen">
+          The saying is about fat tricks. For thin ones the opposite is true.
+        </Say>
       </Section>
 
       <Section id="fulls" title="Bring your fulls home">
         <p>
-          Your own trump ace and ten are two fulls worth 21 points. They are safe only when they win a trick,
-          and the safest moment is when you play last and nobody can overtrump.
+          Your own trump ace and ten are two fulls worth 21 points. They are safe only when they win
+          a trick, and the safest moment is when you play last and nobody can overtrump.
         </p>
         <SpotPick
           spot={KREUZ_SPOTS.fulls}
@@ -501,26 +515,28 @@ export default function Kreuz() {
           <p>Which card first?</p>
         </SpotPick>
         <p>
-          {rich('Germans call it playing *unter dem Ass weg*, out from under the ace. ')}It needs trumps in
-          reserve, because you hand over the lead.
+          {rich('Germans call it playing *unter dem Ass weg*, out from under the ace. ')}It needs
+          trumps in reserve, because you hand over the lead.
         </p>
       </Section>
 
       <Section id="middle" title="Stay out of the middle">
         <p>
-          The worst seat in a trick is the one between the other two. You must decide before the last one
-          plays. How much that costs you can see here: the same hand, the same suit led, two seats.
+          The worst seat in a trick is the one between the other two. You must decide before the
+          last one plays. How much that costs you can see here: the same hand, the same suit led,
+          two seats.
         </p>
         <SeatSwitch />
         <p class="cap">
-          All possible layouts of the others’ cards, everybody playing with open cards afterwards. Three
-          trumps are out.
+          All possible layouts of the others’ cards, everybody playing with open cards afterwards.
+          Three trumps are out.
         </p>
         <h3>Lose to the left</h3>
         <p>
-          You cannot always choose your seat, but when you give up a trick, you can often choose who wins it.
-          If the player on your <b>left</b> wins, he leads, his partner plays second, and you play last. If
-          the player on your right wins, you sit in the middle. So look for the loser that goes to the left.
+          You cannot always choose your seat, but when you give up a trick, you can often choose who
+          wins it. If the player on your <b>left</b> wins, he leads, his partner plays second, and
+          you play last. If the player on your right wins, you sit in the middle. So look for the
+          loser that goes to the left.
         </p>
         <SpotPick
           spot={KREUZ_SPOTS.loser}
@@ -566,8 +582,8 @@ export default function Kreuz() {
         />
         <p class="cap">After your first card everybody plays as well as possible.</p>
         <p>
-          This does not contradict the rule for the first trump. With two or more jacks the others go to work
-          early, and one sure trump stays at home.
+          This does not contradict the rule for the first trump. With two or more jacks the others
+          go to work early, and one sure trump stays at home.
         </p>
         <h3>Then count to 61 and stop</h3>
         <Think title="Thinking: three cards to go">
@@ -582,8 +598,8 @@ export default function Kreuz() {
             )}
           </p>
           <p>
-            Could I make more by cashing the ace first and hoping? Perhaps. It would not be worth a cent more,
-            and it can go wrong. So I do not even think about it.
+            Could I make more by cashing the ace first and hoping? Perhaps. It would not be worth a
+            cent more, and it can go wrong. So I do not even think about it.
           </p>
         </Think>
         <Say id="gewonnen-verloren" />
@@ -592,9 +608,10 @@ export default function Kreuz() {
       <Section id="count" title="The second number in your head">
         <Keep title="Add up one side only: yours">
           <p>
-            Since level 1 you count the trumps that are out. When that runs by itself, add one more number:
-            your own points. Start with the skat and add trick by trick. Do not count theirs as well. You need
-            61, their number changes nothing about that, and nobody can keep two sums apart.
+            Since level 1 you count the trumps that are out. When that runs by itself, add one more
+            number: your own points. Start with the skat and add trick by trick. Do not count theirs
+            as well. You need 61, their number changes nothing about that, and nobody can keep two
+            sums apart.
           </p>
           <p>Add blocks, not cards:</p>
           <ul>
@@ -614,9 +631,9 @@ export default function Kreuz() {
         </Keep>
         <Keep title="Then the eight fulls">
           <p>
-            The fulls are the four aces and the four tens, and they hold 84 of the 120 points. If you remember
-            nothing else, remember which of them are still out. Tick them off by suit: spades, ace gone, ten
-            not.
+            The fulls are the four aces and the four tens, and they hold 84 of the 120 points. If
+            you remember nothing else, remember which of them are still out. Tick them off by suit:
+            spades, ace gone, ten not.
           </p>
         </Keep>
         <p>Try all three together. The tricks come at your own pace, but you cannot go back:</p>
@@ -654,5 +671,5 @@ export default function Kreuz() {
         <Quiz questions={QUESTIONS} />
       </Section>
     </Lesson>
-  );
+  )
 }

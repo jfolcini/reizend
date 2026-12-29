@@ -1,6 +1,6 @@
 /* The table. The order counts: what depends on the size of the screen comes last. */
-@import "./board.css";
-@import "./panels.css";
-@import "./around.css";
-@import "./house.css";
-@import "./sizes.css";
+@import './board.css';
+@import './panels.css';
+@import './around.css';
+@import './house.css';
+@import './sizes.css';

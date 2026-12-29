@@ -1,5 +1,6 @@
 /** Rebuild the declarer's hand by filling in a grid: what is still out in each suit, and where it can be. */
-import { useMemo, useState } from 'preact/hooks';
+import { useMemo, useState } from 'preact/hooks'
+
 import {
   type Card,
   cardsCode,
@@ -12,45 +13,45 @@ import {
   type Suit,
   sortHand,
   TRUMP,
-} from '../../engine/index.ts';
-import { Both, Label, SuitName } from '../both.tsx';
-import { Hand, SuitIcon } from '../cards.tsx';
-import { glossed } from '../gloss.tsx';
-import { PickCard } from '../PickCard.tsx';
-import { rich } from '../rich.tsx';
-import { type PlayedTrick, Tags, TrickSheet } from './TrickSheet.tsx';
+} from '../../engine/index.ts'
+import { Both, Label, SuitName } from '../both.tsx'
+import { Hand, SuitIcon } from '../cards.tsx'
+import { glossed } from '../gloss.tsx'
+import { PickCard } from '../PickCard.tsx'
+import { rich } from '../rich.tsx'
+import { type PlayedTrick, Tags, TrickSheet } from './TrickSheet.tsx'
 
 interface RebuildStep {
-  row: Lead;
-  col: 'out' | 'decl';
-  q: string;
-  answer: number;
+  row: Lead
+  col: 'out' | 'decl'
+  q: string
+  answer: number
   /** Shown after a wrong number. */
-  hint: string;
+  hint: string
   /** Shown once the number is in the grid. */
-  why: string;
+  why: string
   /** Cards to look at while the question is open. */
-  mark?: string;
+  mark?: string
 }
 
 export interface RebuildPuzzle {
-  id: string;
-  title: string;
-  titleDe: string;
-  intro: string;
+  id: string
+  title: string
+  titleDe: string
+  intro: string
   /** Trump suit. */
-  game: Suit;
-  declarer: Seat;
+  game: Suit
+  declarer: Seat
   /** You, left, right: ten cards each. */
-  hands: readonly [string, string, string];
-  skat: string;
-  tricks: readonly (readonly [Seat, string])[];
-  steps: readonly RebuildStep[];
+  hands: readonly [string, string, string]
+  skat: string
+  tricks: readonly (readonly [Seat, string])[]
+  steps: readonly RebuildStep[]
   /** Said when the hand is complete. */
-  done: string;
-  ask: string;
-  answers: Record<string, { best?: boolean; fine?: boolean; text: string }>;
-  otherwise: string;
+  done: string
+  ask: string
+  answers: Record<string, { best?: boolean; fine?: boolean; text: string }>
+  otherwise: string
 }
 
 export const PUZZLES: readonly RebuildPuzzle[] = [
@@ -291,24 +292,24 @@ export const PUZZLES: readonly RebuildPuzzle[] = [
     },
     otherwise: '',
   },
-];
+]
 
 const puzzleTricks = (p: Pick<RebuildPuzzle, 'tricks'>): PlayedTrick[] =>
-  p.tricks.map(([leader, cards]) => ({ leader, cards: parseCards(cards) }));
+  p.tricks.map(([leader, cards]) => ({ leader, cards: parseCards(cards) }))
 
 /** Everything the grid can show, counted from the cards. */
 export function countGrid(p: RebuildPuzzle) {
-  const gone = p.tricks.flatMap(([, cards]) => parseCards(cards));
+  const gone = p.tricks.flatMap(([, cards]) => parseCards(cards))
   const now = (s: Seat): Card[] =>
     sortHand(
       parseCards(p.hands[s]).filter((c) => !gone.includes(c)),
       p.game,
-    );
-  const unseen = DECK.filter((c) => !gone.includes(c) && !now(0).includes(c));
-  const theirs = now(p.declarer);
+    )
+  const unseen = DECK.filter((c) => !gone.includes(c) && !now(0).includes(c))
+  const theirs = now(p.declarer)
   const of = (cards: readonly Card[], row: Lead): number =>
-    cards.filter((c) => leadOf(c, p.game as Game) === row).length;
-  const rows: Lead[] = [TRUMP, ...([3, 2, 1, 0] as Suit[]).filter((s) => s !== p.game)];
+    cards.filter((c) => leadOf(c, p.game as Game) === row).length
+  const rows: Lead[] = [TRUMP, ...([3, 2, 1, 0] as Suit[]).filter((s) => s !== p.game)]
   return {
     mine: now(0),
     theirs,
@@ -316,15 +317,15 @@ export function countGrid(p: RebuildPuzzle) {
     out: Object.fromEntries(rows.map((r) => [r, of(unseen, r)])) as Record<Lead, number>,
     decl: Object.fromEntries(rows.map((r) => [r, of(theirs, r)])) as Record<Lead, number>,
     unseen: unseen.length,
-  };
+  }
 }
 
-const key = (row: Lead, col: 'out' | 'decl'): string => `${row}${col}`;
-const NUMBERS = [0, 1, 2, 3, 4, 5, 6, 7];
+const key = (row: Lead, col: 'out' | 'decl'): string => `${row}${col}`
+const NUMBERS = [0, 1, 2, 3, 4, 5, 6, 7]
 
 export function RebuildGrid() {
-  const [n, setN] = useState(0);
-  const p = PUZZLES[n]!;
+  const [n, setN] = useState(0)
+  const p = PUZZLES[n]!
   return glossed(
     <div class="rb">
       <div class="seg" role="group" aria-label="Choose a position">
@@ -339,27 +340,27 @@ export function RebuildGrid() {
       </div>
       <Rebuild key={p.id} p={p} />
     </div>,
-  );
+  )
 }
 
 function Rebuild({ p }: { p: RebuildPuzzle }) {
-  const g = useMemo(() => countGrid(p), [p]);
-  const [k, setK] = useState(0);
+  const g = useMemo(() => countGrid(p), [p])
+  const [k, setK] = useState(0)
   /** Wrong numbers tried for the open question. */
-  const [tried, setTried] = useState<number[]>([]);
-  const step = p.steps[k];
-  const last = k > 0 ? p.steps[k - 1]! : null;
-  const filled = new Set(p.steps.slice(0, k).map((s) => key(s.row, s.col)));
-  const complete = !step;
+  const [tried, setTried] = useState<number[]>([])
+  const step = p.steps[k]
+  const last = k > 0 ? p.steps[k - 1]! : null
+  const filled = new Set(p.steps.slice(0, k).map((s) => key(s.row, s.col)))
+  const complete = !step
   const show = (row: Lead, col: 'out' | 'decl'): string =>
-    complete || filled.has(key(row, col)) ? String(g[col][row]) : '';
+    complete || filled.has(key(row, col)) ? String(g[col][row]) : ''
   const answer = (x: number): void => {
-    if (!step) return;
+    if (!step) return
     if (x === step.answer) {
-      setK(k + 1);
-      setTried([]);
-    } else setTried([...tried, x]);
-  };
+      setK(k + 1)
+      setTried([])
+    } else setTried([...tried, x])
+  }
   return glossed(
     <div class="rb-in">
       <div class="table rb-table">
@@ -400,7 +401,7 @@ function Rebuild({ p }: { p: RebuildPuzzle }) {
           </thead>
           <tbody>
             {g.rows.map((r) => {
-              const both = show(r, 'out') !== '' && show(r, 'decl') !== '';
+              const both = show(r, 'out') !== '' && show(r, 'decl') !== ''
               return (
                 <tr key={r}>
                   <th scope="row">
@@ -413,13 +414,16 @@ function Rebuild({ p }: { p: RebuildPuzzle }) {
                     )}
                   </th>
                   {(['out', 'decl'] as const).map((c) => (
-                    <td key={c} class={step && step.row === r && step.col === c ? 'open' : undefined}>
+                    <td
+                      key={c}
+                      class={step && step.row === r && step.col === c ? 'open' : undefined}
+                    >
                       {step && step.row === r && step.col === c ? '?' : show(r, c)}
                     </td>
                   ))}
                   <td class="rest">{both ? g.out[r] - g.decl[r] : ''}</td>
                 </tr>
-              );
+              )
             })}
           </tbody>
           <tfoot>
@@ -451,7 +455,12 @@ function Rebuild({ p }: { p: RebuildPuzzle }) {
           ) : (
             <>
               <p class="fb">{rich(p.done)}</p>
-              <Hand cards={g.theirs} size="clamp(46px, 14vw, 62px)" align="left" label="The declarer holds" />
+              <Hand
+                cards={g.theirs}
+                size="clamp(46px, 14vw, 62px)"
+                align="left"
+                label="The declarer holds"
+              />
             </>
           )}
         </div>
@@ -482,5 +491,5 @@ function Rebuild({ p }: { p: RebuildPuzzle }) {
         </div>
       )}
     </div>,
-  );
+  )
 }

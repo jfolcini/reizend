@@ -1,7 +1,8 @@
 /** Slide the declarer's points from 0 to 120 and see what the count means. */
-import { useState } from 'preact/hooks';
-import { Both, Count } from '../both.tsx';
-import { glossed } from '../gloss.tsx';
+import { useState } from 'preact/hooks'
+
+import { Both, Count } from '../both.tsx'
+import { glossed } from '../gloss.tsx'
 
 function verdict(p: number): { head: string; de: string; text: string } {
   if (p === 0)
@@ -9,44 +10,49 @@ function verdict(p: number): { head: string; de: string; text: string } {
       head: 'Lost, Schneider.',
       de: 'Verloren, Schneider.',
       text: 'Not a single point. If there was no trick either, it is even Schwarz.',
-    };
+    }
   if (p <= 30)
     return {
       head: 'Lost, Schneider.',
       de: 'Verloren, Schneider.',
       text: 'Thirty or fewer: the declarer is Schneider and the loss gets more expensive.',
-    };
-  if (p < 60) return { head: 'Lost.', de: 'Verloren.', text: `The defenders have ${120 - p} and needed 60.` };
+    }
+  if (p < 60)
+    return { head: 'Lost.', de: 'Verloren.', text: `The defenders have ${120 - p} and needed 60.` }
   if (p === 60)
     return {
       head: 'Lost by one point.',
       de: 'Um ein Auge verloren.',
       text: 'Sixty each. A tie goes to the defenders.',
-    };
+    }
   if (p === 61)
-    return { head: 'Won.', de: 'Gewonnen.', text: 'Sixty-one. Exactly enough, and enough is all it takes.' };
+    return {
+      head: 'Won.',
+      de: 'Gewonnen.',
+      text: 'Sixty-one. Exactly enough, and enough is all it takes.',
+    }
   if (p < 90)
     return {
       head: 'Won.',
       de: 'Gewonnen.',
       text: `The defenders have ${120 - p}${p >= 87 ? ' and are only just out of Schneider' : ''}.`,
-    };
+    }
   if (p < 120)
     return {
       head: 'Won, Schneider.',
       de: 'Gewonnen, Schneider.',
       text: `The defenders stay at ${120 - p}. Schneider makes the game more expensive.`,
-    };
+    }
   return {
     head: 'Won, all of it.',
     de: 'Gewonnen, mit allen Augen.',
     text: 'If the defenders took no trick at all, that is Schwarz, and more expensive still.',
-  };
+  }
 }
 
 export function ScoreBar() {
-  const [p, setP] = useState(61);
-  const v = verdict(p);
+  const [p, setP] = useState(61)
+  const v = verdict(p)
   return glossed(
     <div class="scorebar">
       <p class="sb-head num">
@@ -79,5 +85,5 @@ export function ScoreBar() {
         {v.text}
       </p>
     </div>,
-  );
+  )
 }
