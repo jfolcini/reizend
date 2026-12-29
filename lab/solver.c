@@ -78,7 +78,7 @@ Solver *solver_new(int tt_bits) {
   memset(tt, 0, sizeof(u64) * size);
   s->tt = tt;
   s->size = size;
-  s->shift = 64 - tt_bits;
+  s->shift = (u32)(64 - tt_bits);
   solver_width(s, WIDTH_EXACT);
   return s;
 }

@@ -12,7 +12,7 @@ static double chance(u32 ten, int game, int fore) {
   int n = 0;
   for (u32 a = ~ten; a; a &= a - 1)
     for (u32 b = a & (a - 1); b; b &= b - 1) {
-      sum += sigmoid(best_discard(ten | (a & -a) | (b & -b), game, fore, NULL));
+      sum += sigmoid((double)best_discard(ten | (a & -a) | (b & -b), game, fore, NULL));
       n++;
     }
   return sum / n;
@@ -77,7 +77,7 @@ int main(int argc, char **argv) {
     t->gain += b - a;
     t->squares += (b - a) * (b - a);
     t->lower_better += b > a;
-    int leader = fore ? 0 : 1 + (int)rng_below(&r, 2), won[2];
+    int leader = fore ? 0 : 1 + rng_below(&r, 2), won[2];
     u32 skat = rng_subset(&r, ~ten, 2), left = 0, right = 0;
     deal_others(&r, ten | skat, &left, &right);
     for (int k = 0; k < 2; k++) {

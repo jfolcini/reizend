@@ -50,7 +50,7 @@ static int options(u32 twelve, int fore, Option out[7]) {
     if (g == 4 && n_jacks + POP(twelve & 0x40404040u) < 3) continue;
     Option *o = &out[n++];
     o->game = g;
-    o->p = sigmoid(best_discard(twelve, g, fore, &o->skat));
+    o->p = sigmoid((double)best_discard(twelve, g, fore, &o->skat));
     o->value = BASE[g] * (matadors(twelve, g) + 1);
     o->score = score_of(o->p, o->value);
   }
@@ -68,7 +68,7 @@ static int options(u32 twelve, int fore, Option out[7]) {
   for (int open = 0; open < 2; open++) {
     Option *o = &out[n++];
     o->game = NULLGAME + open;
-    o->p = sigmoid(best[open]);
+    o->p = sigmoid((double)best[open]);
     o->value = open ? 46 : 23;
     o->score = score_of(o->p, o->value);
     o->skat = bits_to_cards(pick[open], NULLGAME);
@@ -162,7 +162,7 @@ static void item_deal(void *ctx, int th, long i) {
   u32 h[3], left = ~e->ten;
   int mine = e->ten ? (int)(i % 3) : -1;
   for (int p = 0; p < 3; p++) h[p] = p == mine ? e->ten : rng_subset(&r, left, 10), left &= ~h[p];
-  int lim[3]; /* forehand, middlehand, rearhand */
+  int lim[3] = {0}; /* forehand, middlehand, rearhand */
   for (int p = 0; p < 3; p++) lim[p] = make_plan(&r, h[p], p == 0, e->skats).limit;
   int who, bid;
   if (lim[1] == 0)
@@ -206,7 +206,7 @@ static void item_deal(void *ctx, int th, long i) {
   Table t;
   table_init(&t, g, hands, c->skat, (3 - who) % 3);
   t.open = c->game == OPEN_NULL;
-  int win = over ? 0 : play_out(e->s[th], &t, &e->skill, e->seed * 1000003ull + i);
+  int win = over ? 0 : play_out(e->s[th], &t, &e->skill, play_seed(e->seed, i));
   int len = snprintf(line, sizeof line, "deal,%ld,%d,%d,%d,%d,%.4f,%d,%d,%d,%d,%d,%u,%u,%d", i, who, c->game, c->value,
                      bid, c->p, win, over, lim[0], lim[1], lim[2], twelve & ~c->skat, c->skat, t.first);
   if (e->defenders) {
@@ -251,7 +251,7 @@ int main(int argc, char **argv) {
   int threads = arg_threads(argc, argv, 2);
   Sim e = {0};
   init_bids();
-  e.seed = arg_int(argc, argv, "--seed", 9);
+  e.seed = arg_seed(argc, argv, 9);
   e.skats = (int)arg_int(argc, argv, "--skats", 231);
   e.skill = SKILL_DEFAULT;
   e.out = stdout;
@@ -271,5 +271,6 @@ int main(int argc, char **argv) {
   parallel(n, threads, deals ? 2 : 32, deals ? item_deal : item_tell, &e);
   fprintf(stderr, "%s: %ld items, %.0f s, %.0f s CPU\n", argv[1], n, now() - t0, cpu() - c0);
   if (out) fclose(e.out);
+  for (int i = 0; i < threads; i++) solver_free(e.s[i]);
   return 0;
 }

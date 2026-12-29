@@ -35,7 +35,7 @@ static float pick_discard(Rng *r, u32 twelve, int game, int fore, double temp, u
       n++;
     }
   double sum = 0, w[66];
-  for (int i = 0; i < n; i++) sum += w[i] = exp((v[i] - *best) / temp);
+  for (int i = 0; i < n; i++) sum += w[i] = exp((double)(v[i] - *best) / temp);
   double x = rng_unit(r) * sum;
   int k = 0;
   while (k < n - 1 && (x -= w[k]) > 0) k++;
@@ -65,7 +65,7 @@ static void gen_item(void *ctx, int t, long i) {
     } else
       logit = pick_discard(&r, twelve, game, fore, g->temp, &skat, &best);
     (void)logit;
-    double keep = sigmoid(1.3 * (best + g->accept));
+    double keep = sigmoid(1.3 * ((double)best + g->accept));
     if (rng_unit(&r) > keep) continue;
     s.ten = twelve & ~skat;
     s.skat = skat;
@@ -92,7 +92,7 @@ static void gen_item(void *ctx, int t, long i) {
     Table tb;
     table_init(&tb, rg, h, s.skat, s.leader);
     tb.open = s.game == OPEN_NULL;
-    s.win = (u8)play_out(sv, &tb, &g->skill, g->seed * 1000003ull + i);
+    s.win = (u8)play_out(sv, &tb, &g->skill, play_seed(g->seed, i));
   }
   g->out[i] = s;
 }
@@ -103,7 +103,7 @@ int main(int argc, char **argv) {
   g.kind = !strcmp(kind, "suit") ? 0 : !strcmp(kind, "grand") ? 4 : !strcmp(kind, "null") ? 5 : 6;
   long n = arg_int(argc, argv, "--n", 20000);
   int threads = arg_threads(argc, argv, 2);
-  g.seed = arg_int(argc, argv, "--seed", 1);
+  g.seed = arg_seed(argc, argv, 1);
   g.temp = arg_num(argc, argv, "--temp", 0.7);
   g.accept = arg_num(argc, argv, "--accept", 1.0);
   if (weights_load(arg_str(argc, argv, "--weights", "lab/weights.txt"))) return fprintf(stderr, "no weights\n"), 1;
@@ -111,7 +111,7 @@ int main(int argc, char **argv) {
   const char *out = arg_str(argc, argv, "--out", NULL);
   FILE *f = out ? fopen(out, "wb") : NULL;
   if (out && !f) return fprintf(stderr, "cannot write %s\n", out), 1;
-  g.out = calloc(n, sizeof(Sample));
+  g.out = calloc((size_t)n, sizeof(Sample));
   g.play = (int)arg_int(argc, argv, "--play", 0);
   g.width = arg_int(argc, argv, "--exact", 0) ? WIDTH_EXACT : WIDTH_WIDE; /* for the open-card result */
   g.skill = SKILL_DEFAULT;
@@ -128,7 +128,7 @@ int main(int argc, char **argv) {
   fprintf(stderr, "%s: %ld deals, declarer wins %.3f, %.1f s, %.3f ms CPU per deal, %.0f nodes per deal\n", kind, n,
           share(win, n), dt, dc / (double)n * 1e3, (double)nodes / (double)n);
   if (f) {
-    fwrite(g.out, sizeof(Sample), n, f);
+    fwrite(g.out, sizeof(Sample), (size_t)n, f);
     fclose(f);
   }
   for (int i = 0; i < threads; i++) solver_free(g.solver[i]);

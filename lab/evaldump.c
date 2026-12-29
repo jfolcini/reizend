@@ -29,7 +29,7 @@ int main(int argc, char **argv) {
     print_cards(stdout, ten);
     printf("\",\"");
     print_cards(stdout, skat);
-    printf("\",%d,%d,%d,%d,%.4f]%s\n", game, fore, pts, known, v, i + 1 < n ? "," : "");
+    printf("\",%d,%d,%d,%d,%.4f]%s\n", game, fore, pts, known, (double)v, i + 1 < n ? "," : "");
   }
   printf("]}\n");
   return 0;

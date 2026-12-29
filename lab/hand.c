@@ -49,6 +49,7 @@ static int one_deal(Solver *s, int game, u32 ten, u32 skat, int leader, const ch
   int trumps = env_int("TRUMPS", 0);
   if (ten & skat) fail("a card cannot be in the hand and in the skat", "");
   if (trumps && game >= GRAND) fail("TRUMPS is for suit games", "");
+  if (trumps && trumps > most_trumps(~(ten | skat), 0, game)) fail("so many trumps are not out", "");
   double start = cpu();
   long won = 0;
   for (long i = 0; i < deals; i++) {
@@ -103,7 +104,7 @@ static int discards(Solver *s, int game, u32 twelve, int leader, long deals, u64
   int played = getenv("PLAYED") != NULL, auction = getenv("AUCTION") != NULL;
   Pair pairs[66] = {0};
   int n = read_pairs(pairs, twelve);
-  for (int j = 0; j < n; j++) pairs[j].result = calloc(deals, 1);
+  for (int j = 0; j < n; j++) pairs[j].result = calloc((size_t)deals, 1);
   double start = cpu();
   for (long i = 0; i < deals; i++) {
     Rng r = rng_for(seed, i);

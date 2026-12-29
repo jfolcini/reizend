@@ -10,6 +10,7 @@ lab/bin/
 lab/out/
 __pycache__/
 .ruff_cache/
+.hypothesis/
 
 # reports of the test runners
 coverage/

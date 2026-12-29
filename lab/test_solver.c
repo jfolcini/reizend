@@ -78,7 +78,7 @@ int main(int argc, char **argv) {
       deck = 0;
       while (POP(deck) < 3 * k) deck |= 1u << rng_below(&r, 32) | 0x80808080u;
     }
-    u32 h[3];
+    u32 h[3] = {0};
     for (int p = 0; p < 3; p++) {
       h[p] = rng_subset(&r, deck, k);
       deck &= ~h[p];
